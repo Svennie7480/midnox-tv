@@ -86,7 +86,9 @@ public class MainActivity extends Activity {
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                     c.setConnectTimeout(8000); c.setReadTimeout(30000); c.setRequestMethod(method);
                     if (token != null && token.length() > 0) c.setRequestProperty("Authorization", "Bearer " + token);
-                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setRequestProperty("User-Agent", "midnox-laden/1.1 (Android; svennie7480@github)");
+                    c.setRequestProperty("Accept", "application/json");
+                    c.setRequestProperty("Content-Type", body != null && body.startsWith("data=") ? "application/x-www-form-urlencoded" : "application/json");
                     if (body != null && body.length() > 0) { c.setDoOutput(true); OutputStream o = c.getOutputStream(); o.write(body.getBytes("UTF-8")); o.close(); }
                     code = c.getResponseCode();
                     InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();

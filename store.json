@@ -354,7 +354,7 @@
       "cat": "midnox",
       "pkg": "de.midnox.laden",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-laden.apk",
-      "version": "1.0",
+      "version": "1.1",
       "desc": "E-Auto-Ladeapp mit Preisvergleich: Ladesäulen in der Nähe (OpenStreetMap, Liste und Karte) mit Leistung, Steckern und deinen Tarifen – sortiert nach Preis, Nähe oder Leistung. Laderechner (von/auf Prozent, Kosten, Dauer, Heimladen im Vergleich), Ladelogbuch mit Verbrauch und Kosten pro 100 km. Mit Home Assistant: Ladestand, Reichweite und km-Stand aus deinem BYD, Ladevorgänge automatisch ins Logbuch. Große Schrift für Auto und Fernseher."
     }
   ]

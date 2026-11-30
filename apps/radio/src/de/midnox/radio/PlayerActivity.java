@@ -45,6 +45,10 @@ public class PlayerActivity extends Activity {
         else { ScrollView sv = new ScrollView(this); sv.setFillViewport(true); sv.addView(main, new FrameLayout.LayoutParams(-1, -2)); root.addView(sv, new FrameLayout.LayoutParams(-1, -1)); if (!portrait) main.setMinimumHeight(dm.heightPixels - U.px(30)); }
 
         art = new Art(this);
+        art.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View v, MotionEvent e) {
+            if (e.getAction() == MotionEvent.ACTION_UP && e.getX() > v.getWidth() - 70 * U.dp && e.getY() < 70 * U.dp) {
+                PlayerService ps = PlayerService.inst; if (ps != null && ps.station != null) { Catalog.toggleFav(PlayerActivity.this, ps.station); update(); } }
+            return e.getX() > v.getWidth() - 70 * U.dp && e.getY() < 70 * U.dp; } });
         int as = U.tv ? U.px(330) : portrait ? Math.min(dm.widthPixels - U.px(70), U.px(340)) : Math.min(dm.heightPixels - U.px(60), U.px(300));
         main.addView(art, new LinearLayout.LayoutParams(as, as));
 
@@ -81,7 +85,7 @@ public class PlayerActivity extends Activity {
             LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(-2, -2); b2.topMargin = U.px(10);
             info.addView(btns2, b2);
         }
-        favBtn = pill(btns2, "♡  Favorit", new Runnable() { public void run() {
+        favBtn = pill(btns2, "☆  Favorit", new Runnable() { public void run() {
             PlayerService ps = PlayerService.inst; if (ps == null || ps.station == null) return;
             Catalog.toggleFav(PlayerActivity.this, ps.station); update(); } });
         sleepBtn = pill(btns2, "Einschlaf-Timer", new Runnable() { public void run() {
@@ -124,7 +128,7 @@ public class PlayerActivity extends Activity {
         else { titleV.setText(s.name); artistV.setText(ps.preparing ? "" : s.caption()); }
         group.setText(s.group == null || s.group.isEmpty() || s.group.equals("Suche") ? "" : s.group);
         playBtn.setText(ps.playing || ps.preparing ? "❚❚  Pause" : "▶  Abspielen");
-        favBtn.setText(Catalog.isFav(this, s) ? "♥  Favorit" : "♡  Favorit");
+        favBtn.setText(Catalog.isFav(this, s) ? "★  Favorit" : "☆  Favorit");
         int sl = ps.sleepLeft();
         sleepBtn.setText(sl > 0 ? "Aus in " + sl + " Min." : "Einschlaf-Timer");
         Bitmap cov = ps.cover;
@@ -197,6 +201,11 @@ public class PlayerActivity extends Activity {
             p.setColor(0x66000000);
             c.drawRoundRect(new RectF(r.left + 4 * dp, r.top + 10 * dp, r.right + 4 * dp, r.bottom + 12 * dp), 26 * dp, 26 * dp, p);
             Ui.logo(c, r, s, cover != null ? cover : logo, 26 * dp);
+            boolean fv = Catalog.isFav(getContext(), s);
+            float sr = 20 * dp, sx = r.right - sr - 10 * dp, sy = r.top + sr + 10 * dp;
+            p.setColor(0xB30B0A14); c.drawCircle(sx, sy, sr, p);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG); tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(26 * dp); tp.setColor(fv ? 0xFFFBBF24 : 0xCCFFFFFF);
+            c.drawText(fv ? "★" : "☆", sx, sy + 9 * dp, tp);
             if (cover != null && logo != null) {   // kleines Senderlogo in der Ecke
                 float ls = 64 * dp;
                 RectF lr = new RectF(r.right - ls - 10 * dp, r.bottom - ls - 10 * dp, r.right - 10 * dp, r.bottom - 10 * dp);

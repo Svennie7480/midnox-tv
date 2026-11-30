@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
         hint = U.text(this, "", 14, U.MUTED);
         hint.setPadding(0, U.px(16), 0, 0);
         right.addView(hint);
-        grid = new GridView(this);
+        grid = new GridView(this) { @Override public boolean dispatchTouchEvent(MotionEvent e) { tx = e.getX(); ty = e.getY(); return super.dispatchTouchEvent(e); } };
         if (U.tv) grid.setNumColumns(5);
         else { grid.setNumColumns(GridView.AUTO_FIT); grid.setColumnWidth(U.px(portrait ? 104 : 130)); grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH); }
         grid.setVerticalSpacing(U.px(U.tv ? 14 : 10)); grid.setHorizontalSpacing(U.px(U.tv ? 14 : 10));
@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
         });
         side.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
             Nav n = nav.get(pos);
+            if ("region".equals(n.id)) { startActivity(new Intent(MainActivity.this, RegionActivity.class)); return; }
             if (n != current) show(n);
             if ("search".equals(n.id)) { search.requestFocus(); showKeyboard(); }
             else if (!shown.isEmpty()) grid.requestFocus();
@@ -154,6 +155,7 @@ public class MainActivity extends Activity {
         grid.setOnFocusChangeListener(new View.OnFocusChangeListener() { public void onFocusChange(View v, boolean f) { for (int i = 0; i < grid.getChildCount(); i++) grid.getChildAt(i).invalidate(); } });
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
             Station s = shown.get(pos);
+            if (!U.tv && tx - v.getLeft() > v.getWidth() - 46 * U.dp && ty - v.getTop() < 46 * U.dp) { fav(s); return; }
             PlayerService ps = PlayerService.inst;
             playList = new ArrayList<>(shown);
             if (ps != null && ps.station != null && ps.station.id.equals(s.id) && (ps.playing || ps.preparing)) openPlayer();
@@ -175,6 +177,7 @@ public class MainActivity extends Activity {
         }}).start();
     }
 
+    float tx, ty;
     boolean portrait; String restoreId;
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); if (current != null) o.putString("nav", current.id); }
 
@@ -202,6 +205,7 @@ public class MainActivity extends Activity {
         l.setOnItemClickListener(new AdapterView.OnItemClickListener() { public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
             Nav n = nav.get(pos); if (n.header) return;
             d.dismiss();
+            if ("region".equals(n.id)) { startActivity(new Intent(MainActivity.this, RegionActivity.class)); return; }
             if ("search".equals(n.id)) openSearch(); else if (n != current) show(n);
         }});
         d.setContentView(l);
@@ -213,7 +217,7 @@ public class MainActivity extends Activity {
     }
 
     final ShowSel showSel = new ShowSel();
-    final class ShowSel implements Runnable { Nav n; public void run() { if (n != null && n != current && !n.header) show(n); } }
+    final class ShowSel implements Runnable { Nav n; public void run() { if (n != null && n != current && !n.header && !"region".equals(n.id)) show(n); } }
 
     void setGroups(List<Catalog.Group> g) {
         String keep = current == null ? null : current.id;
@@ -233,9 +237,10 @@ public class MainActivity extends Activity {
         Catalog.Group midnox = null;
         for (Catalog.Group g : groups) if (g.id.equals("midnox")) midnox = g;
         if (midnox != null) add(midnox, "midnox Radio");
-        Nav f = new Nav("favs", "Favoriten"); f.color = 0xFFEC4899; nav.add(f);
+        Nav f = new Nav("favs", "Favoriten"); f.color = 0xFFFBBF24; nav.add(f);
         Nav r = new Nav("recent", "Zuletzt gehört"); r.color = U.C3; nav.add(r);
         Nav s = new Nav("search", "Suche"); s.color = U.C2; nav.add(s);
+        Nav rg = new Nav("region", "Wetter & News"); rg.color = U.C3; nav.add(rg);
         header("SENDERFAMILIEN");
         for (Catalog.Group g : groups) if ("network".equals(g.type)) add(g, g.name);
         header("MUSIKRICHTUNGEN");
@@ -264,7 +269,7 @@ public class MainActivity extends Activity {
         hint.setVisibility(View.GONE);
         bg.tint = n.color != 0 ? n.color : U.C1; bg.invalidateSelf();
         if (n.group != null) { setShown(n.group.stations, ""); return; }
-        if ("favs".equals(n.id)) { setShown(Catalog.list(this, "favs"), U.tv ? "Noch keine Favoriten.\nAuf einem Sender OK gedrückt halten (oder Menü-Taste) – dann landet er hier." : "Noch keine Favoriten.\nEinen Sender lange antippen – dann landet er hier."); return; }
+        if ("favs".equals(n.id)) { setShown(Catalog.list(this, "favs"), U.tv ? "Noch keine Favoriten.\nAuf einem Sender OK gedrückt halten (oder Menü-Taste) – dann landet er hier." : "Noch keine Favoriten.\nAuf den Stern oben rechts an einem Sender tippen – dann landet er hier."); return; }
         if ("recent".equals(n.id)) { setShown(Catalog.list(this, "recent"), "Hier erscheinen die Sender, die du zuletzt gehört hast."); return; }
         if ("search".equals(n.id)) {
             setShown(new ArrayList<Station>(), "Über 50.000 Sender weltweit: Name, Stadt oder Musikrichtung eingeben.");
@@ -320,7 +325,7 @@ public class MainActivity extends Activity {
 
     void fav(Station s) {
         boolean on = Catalog.toggleFav(this, s);
-        Toast.makeText(this, on ? "♥  " + s.name + " ist jetzt ein Favorit" : s.name + " aus den Favoriten entfernt", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, on ? "★  " + s.name + " ist jetzt ein Favorit" : s.name + " aus den Favoriten entfernt", Toast.LENGTH_SHORT).show();
         if (current != null && "favs".equals(current.id)) show(current);
         else gridAdapter.notifyDataSetChanged();
         bar.invalidate();
@@ -470,7 +475,13 @@ public class MainActivity extends Activity {
                 }
                 p.setShader(null);
             }
-            if (Catalog.isFav(MainActivity.this, s)) { t.setColor(0xFFEC4899); t.setTextSize(15 * dp); t.setTextAlign(Paint.Align.LEFT); c.drawText("♥", lr.left + 6 * dp, lr.top + 18 * dp, t); }
+            boolean fv = Catalog.isFav(MainActivity.this, s);
+            if (fv || !U.tv) {   // Stern: Handy antippen, TV lange OK
+                float sr = (U.tv ? 13 : 15) * dp, sx = card.right - sr - 7 * dp, sy = card.top + sr + 7 * dp;
+                p.setColor(0xB30B0A14); c.drawCircle(sx, sy, sr, p);
+                t.setTextAlign(Paint.Align.CENTER); t.setTextSize((U.tv ? 15 : 18) * dp); t.setColor(fv ? 0xFFFBBF24 : 0xAAFFFFFF);
+                c.drawText(fv ? "★" : "☆", sx, sy + 6 * dp, t);
+            }
             t.setTextAlign(Paint.Align.CENTER);
             t.setColor(0xFFFFFFFF); t.setTextSize((U.tv ? 13.5f : 12.5f) * dp); t.setFakeBoldText(foc);
             boolean chan = !s.sub.isEmpty() && current != null && current.group != null && "network".equals(current.group.type);
@@ -505,7 +516,7 @@ public class MainActivity extends Activity {
             if (isFocused()) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.5f * dp); p.setShader(U.brand(0, w)); c.drawRoundRect(r, 18 * dp, 18 * dp, p); p.setShader(null); p.setStyle(Paint.Style.FILL); }
             if (s == null) {
                 t.setColor(U.MUTED); t.setTextSize(13 * dp); t.setTextAlign(Paint.Align.LEFT);
-                c.drawText(Ui.ell(U.tv ? "Sender wählen und OK drücken  ·  OK lange drücken = Favorit  ·  Pause-Taste = Radio an/aus" : "Sender antippen  ·  lange antippen = Favorit", t, w - 44 * dp), 22 * dp, r.centerY() + 5 * dp, t);
+                c.drawText(Ui.ell(U.tv ? "Sender wählen und OK drücken  ·  OK lange drücken = Favorit  ·  Pause-Taste = Radio an/aus" : "Sender antippen  ·  Stern = Favorit", t, w - 44 * dp), 22 * dp, r.centerY() + 5 * dp, t);
                 return;
             }
             float ls = r.height() - 16 * dp;

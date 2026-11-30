@@ -2,7 +2,7 @@ package de.midnox.radio;
 
 import android.app.*;
 import android.content.*;
-import android.graphics.Bitmap;
+import android.graphics.*;
 import android.media.*;
 import android.media.browse.MediaBrowser;
 import android.media.session.*;
@@ -159,13 +159,38 @@ public class PlayerService extends MediaBrowserService {
         mb.putString(MediaMetadata.METADATA_KEY_ARTIST, song ? current.artist : station.caption());
         mb.putString(MediaMetadata.METADATA_KEY_ALBUM, station.name);
         mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, song ? current.title : station.name);
-        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) : station.caption());
+        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) + (station.caption().isEmpty() ? "" : " · " + station.caption()) : station.caption());
         mb.putLong(MediaMetadata.METADATA_KEY_DURATION, -1);
-        Bitmap art = cover != null ? cover : Img.now(station.logo);
+        Bitmap art = cover != null ? withLogo(cover, Img.now(station.logo)) : Img.now(station.logo);
         if (art != null) { mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art); mb.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, art); }
         else if (station.logo != null) { mb.putString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, LogoProvider.uri(station.logo).toString());
             final Station want = station; Img.load(station.logo, 512, new Img.Cb() { public void done(Bitmap x) { if (x != null && want == station) { session(); notif(); } } }); }
         try { ms.setMetadata(mb.build()); } catch (Exception ignored) {}
+    }
+
+    Bitmap compSrc, compLogo, compOut;
+    /** Songcover mit kleinem Senderlogo unten rechts (im Auto gibt es nur ein Bild). */
+    Bitmap withLogo(Bitmap cov, Bitmap logo) {
+        if (logo == null) return cov;
+        if (compSrc == cov && compLogo == logo && compOut != null) return compOut;
+        try {
+            int n = 512;
+            Bitmap o = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(o);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            c.drawBitmap(cov, null, new RectF(0, 0, n, n), p);
+            float b = n * 0.30f, m = n * 0.04f;
+            RectF r = new RectF(n - b - m, n - b - m, n - m, n - m);
+            p.setColor(0xE60B0A14); c.drawRoundRect(new RectF(r.left - 6, r.top - 6, r.right + 6, r.bottom + 6), 26, 26, p);
+            p.setColor(0xFFFFFFFF); c.drawRoundRect(r, 20, 20, p);
+            Path clip = new Path(); clip.addRoundRect(r, 20, 20, Path.Direction.CW);
+            c.save(); c.clipPath(clip);
+            float pad = b * 0.08f;
+            c.drawBitmap(logo, null, new RectF(r.left + pad, r.top + pad, r.right - pad, r.bottom - pad), p);
+            c.restore();
+            compSrc = cov; compLogo = logo; compOut = o;
+            return o;
+        } catch (Exception e) { return cov; }
     }
 
     void step(int d) {
@@ -330,12 +355,14 @@ public class PlayerService extends MediaBrowserService {
         @Override public void onSkipToNext() { step(1); }
         @Override public void onSkipToPrevious() { step(-1); }
         @Override public void onPlayFromMediaId(String id, Bundle extras) {
+            if (id != null && id.startsWith("loc:")) { String[] f = id.substring(4).split("\\|"); if (f.length >= 3) setPlace(f[0], f[1], f[2], f.length > 4 ? f[4] : ""); return; }
             Station st = known.get(id);
             if (st == null && id.startsWith("s:")) st = findById(id.substring(2));
             if (st != null) switchTo(st);
         }
         @Override public void onPlayFromSearch(final String query, Bundle extras) {
             if (query == null || query.trim().isEmpty()) { onPlay(); return; }
+            if (query.toLowerCase(Locale.GERMANY).startsWith("wetter")) { placeByVoice(query.replaceFirst("(?i)^wetter\\s*(in|für|fuer|von)?\\s*", "").trim()); return; }
             new Thread(new Runnable() { public void run() {
                 final List<Station> r = search(query);
                 h.post(new Runnable() { public void run() { if (!r.isEmpty()) { queue = r; switchTo(r.get(0)); } else { error = "Kein Sender zu „" + query + "“ gefunden"; changed(); } } });
@@ -401,7 +428,13 @@ public class PlayerService extends MediaBrowserService {
             out.add(folder("t:region", "Bundesländer", "Regionale Sender", null));
             return out;
         }
-        if (parent.equals("wx")) return wxDays();
+        if (parent.equals("wx")) { List<MediaBrowser.MediaItem> l = wxDays(); l.add(folder("loc", "📍 Ort ändern", "Aktuell: " + U.prefs(this).getString("loc_name", "nicht gesetzt") + " · oder sagen: „Wetter in Hamburg“", null)); return l; }
+        if (parent.equals("loc")) {
+            List<MediaBrowser.MediaItem> l = new ArrayList<>();
+            for (String c : CITIES) { String[] f = c.split("\\|"); MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("loc:" + c).setTitle(f[0]).setSubtitle(f[3]);
+                d.setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon")); l.add(new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)); }
+            return l;
+        }
         List<Station> list = null;
         if (parent.equals("favs") || parent.equals("recent")) list = Catalog.list(this, parent);
         else if (parent.startsWith("t:")) {
@@ -427,6 +460,36 @@ public class PlayerService extends MediaBrowserService {
         String cap = s.caption(); if (!cap.isEmpty()) d.setSubtitle(cap);
         if (s.logo != null) d.setIconUri(LogoProvider.uri(s.logo));
         return new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE);
+    }
+
+    // ------------------------------------------------------------ Ort im Auto
+    static final String[] CITIES = {
+        "Lübeck|53.8655|10.6866|Schleswig-Holstein|Schleswig-Holstein", "Bad Schwartau|53.9189|10.6960|Schleswig-Holstein|Schleswig-Holstein",
+        "Travemünde|53.9600|10.8700|Schleswig-Holstein|Schleswig-Holstein", "Timmendorfer Strand|54.0000|10.7800|Schleswig-Holstein|Schleswig-Holstein",
+        "Eutin|54.1400|10.6200|Schleswig-Holstein|Schleswig-Holstein", "Bad Segeberg|53.9400|10.3100|Schleswig-Holstein|Schleswig-Holstein",
+        "Ratzeburg|53.7000|10.7600|Schleswig-Holstein|Schleswig-Holstein", "Neumünster|54.0700|9.9800|Schleswig-Holstein|Schleswig-Holstein",
+        "Kiel|54.3233|10.1228|Schleswig-Holstein|Schleswig-Holstein", "Flensburg|54.7800|9.4400|Schleswig-Holstein|Schleswig-Holstein",
+        "Hamburg|53.5511|9.9937|Hamburg|Hamburg", "Schwerin|53.6355|11.4012|Mecklenburg-Vorpommern|Mecklenburg-Vorpommern",
+        "Rostock|54.0924|12.0991|Mecklenburg-Vorpommern|Mecklenburg-Vorpommern", "Hannover|52.3759|9.7320|Niedersachsen|Niedersachsen",
+        "Bremen|53.0793|8.8017|Bremen|Bremen", "Berlin|52.5200|13.4050|Berlin|Berlin",
+        "Köln|50.9375|6.9603|Nordrhein-Westfalen|Nordrhein-Westfalen", "Frankfurt am Main|50.1109|8.6821|Hessen|Hessen",
+        "Stuttgart|48.7758|9.1829|Baden-Württemberg|Baden-Württemberg", "München|48.1351|11.5820|Bayern|Bayern" };
+
+    void setPlace(String name, String lat, String lon, String state) {
+        U.prefs(this).edit().putString("loc_name", name).putString("loc_lat", lat).putString("loc_lon", lon).putString("loc_state", state).apply();
+        wx = null;
+        try { notifyChildrenChanged(ROOT); notifyChildrenChanged("wx"); } catch (Exception ignored) {}
+        error = null; changed();
+    }
+    void placeByVoice(final String q) {
+        if (q.length() < 2) return;
+        new Thread(new Runnable() { public void run() {
+            try {
+                org.json.JSONArray a = new org.json.JSONObject(U.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&format=json&name=" + java.net.URLEncoder.encode(q, "UTF-8"))).optJSONArray("results");
+                if (a != null && a.length() > 0) { final org.json.JSONObject o = a.getJSONObject(0);
+                    h.post(new Runnable() { public void run() { setPlace(o.optString("name"), "" + o.optDouble("latitude"), "" + o.optDouble("longitude"), o.optString("admin1", "")); } }); }
+            } catch (Exception ignored) {}
+        }}).start();
     }
 
     // ------------------------------------------------------------ Wetter im Auto

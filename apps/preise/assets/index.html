@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>midnox Preise</title>
+<style>
+:root{--am:#F59E0B;--tx:#f4f2ff;--mu:#a9a4d3;--gr:#34d399;--rd:#fb7185;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.16);--r:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;color:var(--tx);font:16px/1.35 system-ui,Roboto,"Segoe UI",sans-serif;background:#0a0816;overflow:hidden}
+body.tv{font-size:22px}
+.bg{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60vmax 50vmax at 8% -6%,rgba(124,58,237,.75),transparent 62%),
+ radial-gradient(50vmax 45vmax at 105% 8%,rgba(245,158,11,.42),transparent 60%),
+ radial-gradient(55vmax 50vmax at 70% 112%,rgba(14,165,233,.45),transparent 62%),
+ radial-gradient(40vmax 40vmax at -6% 90%,rgba(236,72,153,.32),transparent 60%),#0a0816}
+.glass{background:var(--gl);border:1px solid var(--gb);border-radius:var(--r);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+body.lite .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(36,30,72,.72)}
+#app{display:flex;height:100%}
+#rail{display:none;flex-direction:column;gap:6px;padding:16px 12px;width:210px;flex:none}
+#rail .logo{font-weight:900;font-size:1.25em;padding:6px 12px 14px}#rail .logo span,.logo span{color:var(--am)}
+#main{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 96px;-webkit-overflow-scrolling:touch}
+#nav{position:fixed;left:10px;right:10px;bottom:10px;display:flex;padding:6px;z-index:20}
+.nb{flex:1;background:none;border:0;color:var(--mu);font:inherit;font-size:.72em;padding:7px 2px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nb b{font-size:1.6em;line-height:1;font-weight:400}.nb.on{color:#1a1200;background:linear-gradient(135deg,#fbbf24,#F59E0B);font-weight:800}
+@media(min-width:900px){#rail{display:flex}#nav{display:none}#main{padding:22px 26px 40px;--pad:26px}#rail .nb{flex:none}
+ #rail .nb{flex-direction:row;font-size:1em;padding:12px 14px;gap:12px;justify-content:flex-start}}
+button{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible,.foc:focus{outline:3px solid var(--am);outline-offset:2px}
+h1{font-size:1.5em;margin:0 0 2px;font-weight:900;letter-spacing:-.01em}h2{font-size:1.05em;margin:22px 2px 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.mu{color:var(--mu)}.sm{font-size:.84em}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.g{flex:1;min-width:0}
+input,select{background:rgba(0,0,0,.3);color:var(--tx);border:1px solid var(--gb);border-radius:14px;padding:12px 14px;font:inherit;width:100%;min-width:0}
+input::placeholder{color:#8b86b8}
+.btn{background:linear-gradient(135deg,#fbbf24,#F59E0B);color:#1a1200;border:0;border-radius:14px;padding:12px 18px;font-weight:800}
+.btn.s{background:rgba(255,255,255,.12);color:var(--tx);font-weight:600;border:1px solid var(--gb)}.btn.d{background:rgba(251,113,133,.2);color:#fecdd3}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.09);border:1px solid var(--gb);border-radius:99px;padding:7px 14px;margin:0 6px 8px 0;font-size:.9em;color:var(--mu)}
+.chip.on{background:rgba(245,158,11,.92);color:#1a1200;border-color:transparent;font-weight:800}
+.dot{width:.7em;height:.7em;border-radius:50%;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+body.tv .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{position:relative;text-align:left;padding:0;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s}
+.card:focus-visible,.card:hover{transform:translateY(-3px) scale(1.02)}
+.pic{height:92px;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.02))}
+.pic .ic{font-size:2.7em;line-height:1}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:6px}
+.badge{position:absolute;top:8px;left:8px;background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff;font-weight:900;font-size:.82em;padding:3px 9px;border-radius:99px;z-index:2}
+.cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.ch{font-size:.74em;font-weight:800;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.tt{font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.pr{display:flex;align-items:baseline;gap:8px;margin-top:auto}.pr b{font-size:1.5em;font-weight:900}.pr s{color:var(--mu);font-size:.88em}
+.sub{font-size:.76em;color:var(--mu)}
+#main{--pad:14px}.hs{display:flex;gap:12px;overflow-x:auto;padding:2px var(--pad) 14px;margin:0 calc(-1*var(--pad));scroll-snap-type:x proximity;scroll-padding:0 var(--pad)}.hs .card{flex:none;width:168px;scroll-snap-align:start}
+body.tv .hs .card{width:240px}
+.hero{padding:18px 18px 16px;margin-bottom:10px;position:relative;overflow:hidden}
+.demo{background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.5);color:#fde68a;border-radius:14px;padding:9px 14px;font-size:.88em;margin-bottom:12px}
+.hit{background:linear-gradient(135deg,rgba(52,211,153,.25),rgba(52,211,153,.08));border:1px solid rgba(52,211,153,.5);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+#sheet{position:fixed;inset:0;z-index:50;display:none;background:rgba(5,4,14,.6);align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#sh{width:100%;max-width:640px;max-height:92%;overflow-y:auto;padding:18px;border-radius:26px 26px 0 0;background:rgba(28,23,64,.9)}
+@media(min-width:900px){#sheet{align-items:center}#sh{border-radius:26px}}
+.big{font-size:2.5em;font-weight:900;line-height:1}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);padding:10px 18px;border-radius:99px;background:rgba(40,34,90,.95);border:1px solid var(--gb);display:none;z-index:99;max-width:90%;text-align:center}
+.alrow{display:flex;gap:12px;align-items:center;padding:12px 14px;margin-bottom:10px}
+.empty{text-align:center;padding:34px 10px;color:var(--mu)}
+table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.1)}
+</style></head>
+<body><div class="bg"></div>
+<div id="app"><aside id="rail" class="glass"></aside><main id="main"></main></div>
+<nav id="nav" class="glass"></nav>
+<div id="sheet"><div id="sh" class="glass"></div></div><div id="toast"></div>
+<script src="demo.js"></script>
+<script>
+/* ================= Grundlagen ================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=x=>x==null?'':x.toFixed(2).replace('.',',')+' €';
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||2600)}
+const DEF={server:'',saved:[],alerts:[],lite:null,tv:null,chains:[],seen:{}};
+let S=(function(){try{return Object.assign({},DEF,JSON.parse(localStorage.getItem('mp')||'{}'))}catch(e){return Object.assign({},DEF)}})();
+const save=()=>{try{localStorage.setItem('mp',JSON.stringify(S))}catch(e){}};
+const isTV=!!(window.Android&&Android.tv&&Android.tv());
+if(S.tv==null)S.tv=isTV||innerWidth>=1500; if(S.lite==null)S.lite=isTV;
+document.body.classList.toggle('tv',!!S.tv);document.body.classList.toggle('lite',!!S.lite);
+const COL=['#f472b6','#fb923c','#facc15','#4ade80','#22d3ee','#818cf8','#c084fc','#f87171'];
+const chCol=c=>{let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))>>>0;return COL[h%COL.length]};
+const ICON={'Milch & Käse':'🧀','Fleisch & Wurst':'🥩','Obst & Gemüse':'🥬','Backwaren':'🥖','Tiefkühl':'🧊','Getränke':'🥤','Alkohol':'🍺','Süßes & Snacks':'🍫','Drogerie':'🧴','Haushalt':'🧽','Sonstiges':'🛒'};
+function norm(s){s=String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');return s.replace(/[^a-z0-9% ]+/g,' ').trim()}
+const todayS=()=>new Date().toISOString().slice(0,10);
+function dayName(d){if(!d)return'';const x=new Date(d+'T12:00:00');const diff=Math.round((x-new Date(todayS()+'T12:00:00'))/864e5);if(diff===0)return'nur heute';if(diff===1)return'bis morgen';return'bis '+['So','Mo','Di','Mi','Do','Fr','Sa'][x.getDay()]+'.'}
+
+/* ================= Daten: Server oder Demo ================= */
+let DEMOFLAT=null;
+function demoData(){
+  if(DEMOFLAT)return DEMOFLAT;DEMOFLAT=[];let i=0;
+  for(const ch in (window.DEMO||{}))for(const o of DEMO[ch]){
+    const old=o.old&&o.old>o.price?o.old:null;
+    DEMOFLAT.push({id:'d'+(i++),k:ch+'|'+norm(o.title),chain:ch,title:o.title,brand:'',price:o.price,old:old,disc:old?Math.round((old-o.price)*100/old):null,base:o.base,unit:o.unit,from:o.from,to:o.to,img:'',cat:o.cat,url:'',note:o.note||'',norm:norm(o.title)});
+  }
+  return DEMOFLAT;
+}
+function filt(list,p){
+  const t=todayS();let a=list.filter(o=>o.to>=t);
+  if(p.chain)a=a.filter(o=>p.chain.split(',').includes(o.chain));
+  if(p.cat)a=a.filter(o=>o.cat===p.cat);
+  if(p.q)for(const tk of norm(p.q).split(/\s+/))if(tk)a=a.filter(o=>o.norm.includes(tk));
+  if(p.max)a=a.filter(o=>o.price<=+p.max);
+  if(p.min_disc)a=a.filter(o=>o.disc!=null&&o.disc>=+p.min_disc);
+  return a;
+}
+const SORT={price:(a,b)=>a.price-b.price,disc:(a,b)=>(b.disc||0)-(a.disc||0)||a.price-b.price,name:(a,b)=>a.norm<b.norm?-1:1,ending:(a,b)=>a.to<b.to?-1:a.to>b.to?1:a.price-b.price,new:(a,b)=>a.price-b.price};
+async function jget(path,body){
+  const r=await fetch(S.server.replace(/\/+$/,'')+path,body?{method:'POST',body:JSON.stringify(body)}:undefined);
+  if(!r.ok)throw new Error('Server '+r.status);return r.json();
+}
+const API={
+  demo:()=>!S.server,
+  async offers(p){
+    if(!S.server){const a=filt(demoData(),p).sort(SORT[p.sort||'disc']);const off=+p.offset||0,lim=+p.limit||60;return{total:a.length,items:a.slice(off,off+lim)}}
+    const q=new URLSearchParams(p);return jget('?a=offers&'+q.toString());
+  },
+  async top(){return S.server?jget('?a=top&limit=24'):this.offers({sort:'disc',min_disc:20,limit:24})},
+  async meta(){
+    if(S.server)return jget('?a=meta');
+    const a=filt(demoData(),{}),cn={},kn={};a.forEach(o=>{cn[o.chain]=(cn[o.chain]||0)+1;kn[o.cat]=(kn[o.cat]||0)+1});
+    return{chains:Object.keys(cn).map(c=>({chain:c,n:cn[c]})),cats:Object.keys(kn).map(c=>({cat:c,n:kn[c]})),updated:todayS()};
+  },
+  async hist(o){
+    if(S.server)return(await jget('?a=hist&k='+o.k)).points;
+    let h=0;for(const c of o.k)h=(h*31+c.charCodeAt(0))>>>0;const r=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296};
+    const base=o.old||o.price*1.25,pts=[];for(let i=8;i>=1;i--){const d=new Date(Date.now()-i*7*864e5).toISOString().slice(0,10);pts.push({d,price:+(base*(.92+r()*.16)).toFixed(2)})}
+    pts.push({d:todayS(),price:o.price});return pts;
+  },
+  async alt(o){
+    if(S.server)return(await jget('?a=alt&id='+o.id)).items;
+    const toks=o.norm.split(' ').filter(t=>t.length>3&&!/^\d/.test(t)).slice(0,2);
+    return filt(demoData(),{}).filter(x=>x.chain!==o.chain&&toks.length&&toks.every(t=>x.norm.includes(t))).sort(SORT.price).slice(0,6);
+  },
+  async check(){
+    if(!S.alerts.length)return[];
+    if(S.server)return(await jget('?a=check',{alerts:S.alerts})).matches;
+    const m=[];S.alerts.forEach(al=>filt(demoData(),{q:al.q,max:al.max,chain:(al.chains||[]).join(',')}).sort(SORT.price).slice(0,3).forEach(o=>m.push(Object.assign({alert:al.id},o))));return m;
+  }
+};
+
+/* ================= Bausteine ================= */
+function card(o,i){
+  const pic=o.img?`<img src="${esc(o.img)}" loading="lazy" onerror="this.remove()">`:'';
+  return `<button class="card glass foc" data-i="${i}"><div class="pic"><span class="ic">${ICON[o.cat]||'🛒'}</span>${pic}${o.disc?`<span class="badge">−${o.disc} %</span>`:''}</div>
+  <div class="cb"><div class="ch" style="color:${chCol(o.chain)}"><span class="dot" style="background:${chCol(o.chain)}"></span>${esc(o.chain)}</div>
+  <div class="tt">${esc(o.title)}</div><div class="pr"><b>${eur(o.price)}</b>${o.old?`<s>${eur(o.old)}</s>`:''}</div>
+  <div class="sub">${esc(dayName(o.to))}${o.note?' · '+esc(o.note):''}</div></div></button>`;
+}
+let LIST=[];
+function bind(el,list){LIST=list;$$(el+' .card').forEach(b=>b.onclick=()=>detail(list[+b.dataset.i]))}
+function chipsHtml(items,sel,attr){return items.map(x=>`<button class="chip foc ${sel(x)?'on':''}" ${attr}="${esc(x.v)}">${x.dot?`<span class="dot" style="background:${chCol(x.v)}"></span>`:''}${esc(x.t)}</button>`).join('')}
+const demoBanner=()=>API.demo()?'<div class="demo">🧪 <b>Demo-Modus:</b> Die Angebote hier sind Beispieldaten, keine echten Preise. Echte Daten bekommst du, sobald du in den Einstellungen deinen Server einträgst.</div>':'';
+
+/* ================= Seiten ================= */
+const TABS=[['home','🏠','Start'],['search','🔎','Suche'],['saved','♥','Merkliste'],['alerts','🔔','Alarme'],['set','⚙️','Mehr']];
+let tab='home',sheetOpen=false;
+function nav(){
+  const h=TABS.map(t=>`<button class="nb foc ${tab==t[0]?'on':''}" data-t="${t[0]}"><b>${t[1]}</b>${t[2]}</button>`).join('');
+  $('#nav').innerHTML=h;$('#rail').innerHTML='<div class="logo">midnox <span>Preise</span></div>'+h;
+  $$('.nb').forEach(b=>b.onclick=()=>go(b.dataset.t));
+}
+function go(t){tab=t;closeSheet();nav();({home:pHome,search:pSearch,saved:pSaved,alerts:pAlerts,set:pSet})[t]();$('#main').scrollTop=0}
+window.onBack=()=>{if(sheetOpen){closeSheet();return true}if(tab!=='home'){go('home');return true}return false};
+
+async function pHome(){
+  const m=$('#main');m.innerHTML=`${demoBanner()}<div class="hero glass"><h1>midnox <span style="color:var(--am)">Preise</span></h1><div class="mu">Alle Wochenangebote an einem Ort – suchen, merken, Preisalarm setzen.</div>
+  <div class="row" style="margin-top:14px"><div class="g"><input id="hq" placeholder="Was suchst du? z. B. Butter, Cola, Kaffee …" enterkeyhint="search"></div><button class="btn foc" id="hg">Suchen</button></div></div>
+  <div id="hit"></div><h2>🔥 Top-Deals</h2><div id="top" class="hs"><div class="mu">Lade …</div></div><h2>⏳ Läuft bald ab</h2><div id="end" class="hs"></div><h2>Händler</h2><div id="chs"></div>`;
+  const go1=()=>{S.q0=$('#hq').value.trim();S.ch0=null;go('search')};$('#hg').onclick=go1;$('#hq').onkeydown=e=>{if(e.key==='Enter')go1()};
+  try{
+    const [t,e,me]=await Promise.all([API.top(),API.offers({sort:'ending',limit:12}),API.meta()]);
+    if(tab!=='home')return;
+    $('#top').innerHTML=t.items.map(card).join('')||'<div class="mu">Noch keine Angebote geladen.</div>';bind('#top',t.items);
+    const lt=[...t.items];$('#end').innerHTML=e.items.map((o,i)=>card(o,lt.length+i)).join('');$$('#end .card').forEach(b=>b.onclick=()=>detail(e.items[+b.dataset.i-lt.length]));
+    $('#chs').innerHTML=me.chains.map(c=>`<button class="chip foc" data-c="${esc(c.chain)}"><span class="dot" style="background:${chCol(c.chain)}"></span>${esc(c.chain)} <span class="mu">${c.n}</span></button>`).join('');
+    $$('#chs .chip').forEach(b=>b.onclick=()=>{S.q0='';S.ch0=b.dataset.c;go('search')});
+    checkAlerts();
+  }catch(err){$('#top').innerHTML='<div class="empty">Keine Verbindung zum Server.<br><span class="sm">'+esc(err.message)+'</span></div>'}
+}
+async function checkAlerts(){
+  try{const hits=await API.check();const box=$('#hit');if(!box||!hits.length)return;
+    const lines=hits.slice(0,4).map(o=>`<div class="row"><b>${esc(o.title)}</b><span class="g"></span><span>${eur(o.price)} · ${esc(o.chain)}</span></div>`).join('');
+    box.innerHTML=`<div class="hit"><b>🔔 Preisalarm: ${hits.length} Treffer</b>${lines}</div>`;}catch(e){}
+}
+let SQ={q:'',chain:'',cat:'',sort:'disc',offset:0},SR=[];
+async function pSearch(){
+  if(S.q0!=null){SQ.q=S.q0;SQ.chain=S.ch0||'';SQ.offset=0;S.q0=null;S.ch0=null}
+  const me=await API.meta().catch(()=>({chains:[],cats:[]}));
+  $('#main').innerHTML=`${demoBanner()}<h1>Suche</h1><div class="row" style="margin:10px 0"><div class="g"><input id="q" value="${esc(SQ.q)}" placeholder="Produkt suchen …" enterkeyhint="search"></div><button class="btn foc" id="sg">Suchen</button></div>
+  <div class="sm mu" style="margin-bottom:6px">Händler</div><div id="fc">${chipsHtml(me.chains.map(c=>({v:c.chain,t:c.chain,dot:1})),x=>SQ.chain.split(',').includes(x.v),'data-c')}</div>
+  <div class="sm mu" style="margin:4px 0 6px">Kategorie</div><div id="fk">${chipsHtml([{v:'',t:'Alle'}].concat(me.cats.map(c=>({v:c.cat,t:(ICON[c.cat]||'')+' '+c.cat}))),x=>SQ.cat===x.v,'data-k')}</div>
+  <div class="sm mu" style="margin:4px 0 6px">Sortieren</div><div id="fs">${chipsHtml([{v:'disc',t:'Größter Rabatt'},{v:'price',t:'Preis'},{v:'ending',t:'Endet bald'},{v:'name',t:'A–Z'}],x=>SQ.sort===x.v,'data-s')}</div>
+  <div id="res" style="margin-top:8px"></div>`;
+  const run=()=>{SQ.q=$('#q').value.trim();SQ.offset=0;SR=[];load(true)};
+  $('#sg').onclick=run;$('#q').onkeydown=e=>{if(e.key==='Enter')run()};
+  $$('#fc .chip').forEach(b=>b.onclick=()=>{const s=new Set(SQ.chain.split(',').filter(Boolean));s.has(b.dataset.c)?s.delete(b.dataset.c):s.add(b.dataset.c);SQ.chain=[...s].join(',');b.classList.toggle('on');SQ.offset=0;SR=[];load(true)});
+  $$('#fk .chip').forEach(b=>b.onclick=()=>{SQ.cat=b.dataset.k;$$('#fk .chip').forEach(x=>x.classList.toggle('on',x===b));SQ.offset=0;SR=[];load(true)});
+  $$('#fs .chip').forEach(b=>b.onclick=()=>{SQ.sort=b.dataset.s;$$('#fs .chip').forEach(x=>x.classList.toggle('on',x===b));SQ.offset=0;SR=[];load(true)});
+  SR=[];SQ.offset=0;load(true);
+}
+async function load(first){
+  const box=$('#res');if(!box)return;if(first)box.innerHTML='<div class="empty">Lade …</div>';
+  try{const r=await API.offers({q:SQ.q,chain:SQ.chain,cat:SQ.cat,sort:SQ.sort,limit:60,offset:SQ.offset});SR=SR.concat(r.items);
+    if(!SR.length){box.innerHTML='<div class="empty">Nichts gefunden.<br><span class="sm">Anderes Wort oder weniger Filter probieren.</span>'+(SQ.q?'<br><br><button class="btn s foc" id="mkal">🔔 Alarm für „'+esc(SQ.q)+'“ anlegen</button>':'')+'</div>';const b=$('#mkal');if(b)b.onclick=()=>alertForm({q:SQ.q});return}
+    box.innerHTML=`<div class="sm mu" style="margin:0 2px 10px">${r.total} Angebote${SQ.q?' für „'+esc(SQ.q)+'“':''}${SQ.q?' · <a href="#" id="mkal" class="foc" style="color:var(--am)">🔔 Alarm anlegen</a>':''}</div><div class="grid">${SR.map(card).join('')}</div>${SR.length<r.total?'<div style="text-align:center;margin:16px"><button class="btn s foc" id="more">Mehr laden</button></div>':''}`;
+    bind('#res',SR);const mo=$('#more');if(mo)mo.onclick=()=>{SQ.offset=SR.length;load(false)};const ma=$('#mkal');if(ma)ma.onclick=e=>{e.preventDefault();alertForm({q:SQ.q})};
+  }catch(e){box.innerHTML='<div class="empty">Keine Verbindung.<br><span class="sm">'+esc(e.message)+'</span></div>'}
+}
+function pSaved(){
+  const list=S.saved;$('#main').innerHTML=`<h1>Merkliste</h1><div class="mu sm" style="margin-bottom:12px">Angebote, die du dir gemerkt hast. Abgelaufene sind abgedunkelt.</div>`+
+   (list.length?`<div class="grid">${list.map((o,i)=>{const ex=o.to<todayS();return card(o,i).replace('class="card glass foc"','class="card glass foc" style="'+(ex?'opacity:.5':'')+'"')}).join('')}</div>`:'<div class="empty">Noch nichts gemerkt.<br><span class="sm">Tippe bei einem Angebot auf ♥.</span></div>');
+  bind('#main',list);
+}
+function pAlerts(){
+  const m=$('#main');m.innerHTML=`<h1>Preisalarme</h1><div class="mu sm" style="margin-bottom:12px">Sag mir, was du kaufen willst und ab welchem Preis. Du bekommst eine Meldung, sobald es das Angebot gibt.</div>
+  <button class="btn foc" id="na">＋ Neuer Alarm</button><div id="al" style="margin-top:14px"></div><div class="sm mu" style="margin-top:14px" id="nt"></div>`;
+  $('#na').onclick=()=>alertForm({});
+  const box=$('#al');
+  if(!S.alerts.length){box.innerHTML='<div class="empty">Noch keine Alarme.</div>'}
+  API.check().then(hits=>{
+    box.innerHTML=S.alerts.map(a=>{const h=hits.filter(x=>x.alert===a.id).sort((p,q)=>p.price-q.price)[0];
+      return `<div class="alrow glass"><div class="g"><b>${esc(a.q)}</b> <span class="mu sm">bis ${eur(+a.max)}${a.chains&&a.chains.length?' · '+esc(a.chains.join(', ')):''}</span><div class="sm" style="margin-top:3px">${h?`<span style="color:var(--gr)">✔ ${eur(h.price)} bei ${esc(h.chain)}</span>`:'<span class="mu">Aktuell kein Treffer</span>'}</div></div><button class="btn d foc" data-del="${esc(a.id)}">✕</button></div>`}).join('');
+    $$('[data-del]').forEach(b=>b.onclick=()=>{S.alerts=S.alerts.filter(x=>x.id!==b.dataset.del);save();syncAlerts();pAlerts()});
+  }).catch(e=>{if(S.alerts.length)box.innerHTML='<div class="empty">Keine Verbindung.<br><span class="sm">'+esc(e.message)+'</span></div>'});
+  $('#nt').textContent=(window.Android&&Android.setAlerts)?'Im Hintergrund wird alle paar Stunden geprüft; bei Treffern kommt eine Benachrichtigung.':'Benachrichtigungen im Hintergrund gibt es in der Android-App.';
+}
+function alertForm(p){
+  openSheet(`<div class="row"><h1 class="g" style="margin:0">Neuer Preisalarm</h1><button class="btn s foc" onclick="closeSheet()">✕</button></div>
+  <label class="mu sm">Was suchst du?</label><input id="aq" value="${esc(p.q||'')}" placeholder="z. B. Kaffee, Butter, Pizza"><label class="mu sm" style="margin-top:10px;display:block">Höchstpreis (€)</label><input id="am" inputmode="decimal" value="${p.max?String(p.max).replace('.',','):''}" placeholder="z. B. 1,99">
+  <div class="sm mu" style="margin:12px 0 6px">Nur bei diesen Händlern (leer = alle)</div><div id="ac"></div><button class="btn foc" id="as" style="margin-top:8px;width:100%">Alarm speichern</button>`);
+  API.meta().then(me=>{const box=$('#ac');if(!box)return;box.innerHTML=chipsHtml(me.chains.map(c=>({v:c.chain,t:c.chain,dot:1})),()=>false,'data-c');$$('#ac .chip').forEach(b=>b.onclick=()=>b.classList.toggle('on'))});
+  $('#as').onclick=()=>{const q=$('#aq').value.trim(),mx=parseFloat($('#am').value.replace(',','.'));if(!q||!(mx>0)){toast('Bitte Suchbegriff und Höchstpreis angeben');return}
+    S.alerts.push({id:'a'+Date.now(),q,max:mx,chains:$$('#ac .chip.on').map(b=>b.dataset.c)});save();syncAlerts();closeSheet();toast('Alarm gespeichert');if(tab==='alerts')pAlerts();else go('alerts')};
+}
+function syncAlerts(){try{if(window.Android&&Android.setAlerts)Android.setAlerts(S.server||'',JSON.stringify({alerts:S.alerts}))}catch(e){}}
+function pSet(){
+  $('#main').innerHTML=`<h1>Mehr</h1><h2>Datenquelle</h2><div class="glass" style="padding:16px"><div class="mu sm" style="margin-bottom:8px">Adresse deines Angebots-Servers (leer = Demo-Modus mit Beispieldaten)</div>
+  <input id="sv" value="${esc(S.server)}" placeholder="https://midnox.de/midnoxtv/preise/index.php" autocapitalize="off"><div class="row" style="margin-top:10px"><button class="btn foc" id="ss">Speichern & prüfen</button><span id="st" class="sm mu"></span></div></div>
+  <h2>Anzeige</h2><div class="glass" style="padding:8px 16px"><label class="row" style="padding:10px 0"><input type="checkbox" id="tvm" style="width:auto" ${S.tv?'checked':''}><span class="g">Große Darstellung (Fernseher)</span></label>
+  <label class="row" style="padding:10px 0"><input type="checkbox" id="lt" style="width:auto" ${S.lite?'checked':''}><span class="g">Leichte Glas-Optik (flüssiger auf schwachen Geräten)</span></label></div>
+  <h2>Benachrichtigungen</h2><div class="glass" style="padding:16px"><button class="btn s foc" id="nf">Benachrichtigungen erlauben</button></div>
+  <div class="mu sm" style="text-align:center;margin-top:20px">midnox Preise 1.0 · Preise ohne Gewähr, vor dem Kauf im Markt prüfen.</div>`;
+  $('#ss').onclick=async()=>{S.server=$('#sv').value.trim();save();DEMOFLAT=null;const st=$('#st');if(!S.server){st.textContent='Demo-Modus';return}
+    st.textContent='Prüfe …';try{const m=await API.meta();st.textContent='✔ Verbunden – '+m.chains.reduce((a,c)=>a+c.n,0)+' aktuelle Angebote';syncAlerts()}catch(e){st.textContent='✖ '+e.message}};
+  $('#tvm').onchange=e=>{S.tv=e.target.checked;document.body.classList.toggle('tv',S.tv);save()};
+  $('#lt').onchange=e=>{S.lite=e.target.checked;document.body.classList.toggle('lite',S.lite);save()};
+  $('#nf').onclick=()=>{if(window.Android&&Android.askNotif){Android.askNotif();toast('Bitte im Dialog erlauben')}else toast('Nur in der Android-App')};
+}
+
+/* ================= Detail ================= */
+function openSheet(h){sheetOpen=true;$('#sh').innerHTML=h;$('#sheet').classList.add('on');$('#sh').scrollTop=0}
+function closeSheet(){sheetOpen=false;$('#sheet').classList.remove('on')}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+function spark(pts){
+  if(!pts||pts.length<2)return'<div class="mu sm">Noch kein Preisverlauf – wird mit jeder Woche besser.</div>';
+  const W=300,H=80,p=6,v=pts.map(x=>x.price),mn=Math.min(...v),mx=Math.max(...v),rg=mx-mn||1;
+  const xy=pts.map((x,i)=>[p+i*(W-2*p)/(pts.length-1),H-p-(x.price-mn)/rg*(H-2*p)]);
+  const last=xy[xy.length-1];
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="90" preserveAspectRatio="none"><defs><linearGradient id="gg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F59E0B" stop-opacity=".45"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="${xy.map(a=>a.join(',')).join(' ')} ${last[0]},${H} ${p},${H}" fill="url(#gg)"/><polyline points="${xy.map(a=>a.join(',')).join(' ')}" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="#fff"/></svg>
+  <div class="row sm mu"><span>niedrigster ${eur(mn)}</span><span class="g"></span><span>höchster ${eur(mx)}</span></div>`;
+}
+function isSaved(o){return S.saved.some(x=>x.k===o.k)}
+async function detail(o){
+  if(!o)return;
+  openSheet(`<div class="row" style="align-items:flex-start"><div class="g"><div class="ch" style="color:${chCol(o.chain)}"><span class="dot" style="background:${chCol(o.chain)}"></span>${esc(o.chain)}</div><h1 style="margin:4px 0 0">${esc(o.title)}</h1><div class="mu sm">${esc(o.cat||'')}${o.brand?' · '+esc(o.brand):''}</div></div><button class="btn s foc" onclick="closeSheet()">✕</button></div>
+  <div class="row" style="margin:14px 0;align-items:flex-end"><span class="big">${eur(o.price)}</span>${o.old?`<s class="mu">${eur(o.old)}</s>`:''}${o.disc?`<span class="badge" style="position:static">−${o.disc} %</span>`:''}</div>
+  <div class="sm mu">${esc(o.base||o.unit||'')}${o.note?' · '+esc(o.note):''} · ${esc(dayName(o.to))}${o.to?' (bis '+o.to.split('-').reverse().join('.')+')':''}</div>
+  <h2 style="margin-top:16px">Preisverlauf</h2><div id="hs"><div class="mu sm">Lade …</div></div>
+  <h2>In anderen Märkten</h2><div id="alt"><div class="mu sm">Lade …</div></div>
+  <div class="row" style="margin-top:18px"><button class="btn foc" id="sv">${isSaved(o)?'♥ Gemerkt':'♡ Merken'}</button><button class="btn s foc" id="ar">🔔 Alarm</button>${o.url?'<button class="btn s foc" id="ou">Zur Seite ↗</button>':''}</div>`);
+  $('#sv').onclick=()=>{if(isSaved(o))S.saved=S.saved.filter(x=>x.k!==o.k);else S.saved.unshift(o);save();$('#sv').textContent=isSaved(o)?'♥ Gemerkt':'♡ Merken';toast(isSaved(o)?'Gemerkt':'Entfernt')};
+  $('#ar').onclick=()=>alertForm({q:o.title.replace(/\s*\d+([,.]\d+)?\s*(g|kg|ml|l|stk|stück)\b.*$/i,'').split(' ').slice(0,3).join(' '),max:Math.max(.1,+(o.price-.01).toFixed(2))});
+  const ou=$('#ou');if(ou)ou.onclick=()=>{if(window.Android&&Android.openUrl)Android.openUrl(o.url);else window.open(o.url,'_blank')};
+  API.hist(o).then(p=>{const h=$('#hs');if(h)h.innerHTML=spark(p)}).catch(()=>{const h=$('#hs');if(h)h.innerHTML='<div class="mu sm">Nicht verfügbar</div>'});
+  API.alt(o).then(a=>{const b=$('#alt');if(!b)return;b.innerHTML=a.length?'<table>'+a.map(x=>`<tr><td><span class="dot" style="background:${chCol(x.chain)}"></span> ${esc(x.chain)}</td><td class="sm mu">${esc(x.title)}</td><td style="text-align:right"><b>${eur(x.price)}</b>${x.price<o.price?' <span style="color:var(--gr)">▼</span>':''}</td></tr>`).join('')+'</table>':'<div class="mu sm">Nichts Vergleichbares im Angebot gefunden.</div>'}).catch(()=>{});
+}
+
+nav();go('home');
+</script></body></html>

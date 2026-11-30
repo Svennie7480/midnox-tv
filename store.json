@@ -356,6 +356,15 @@
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-laden.apk",
       "version": "1.1",
       "desc": "E-Auto-Ladeapp mit Preisvergleich: Ladesäulen in der Nähe (OpenStreetMap, Liste und Karte) mit Leistung, Steckern und deinen Tarifen – sortiert nach Preis, Nähe oder Leistung. Laderechner (von/auf Prozent, Kosten, Dauer, Heimladen im Vergleich), Ladelogbuch mit Verbrauch und Kosten pro 100 km. Mit Home Assistant: Ladestand, Reichweite und km-Stand aus deinem BYD, Ladevorgänge automatisch ins Logbuch. Große Schrift für Auto und Fernseher."
+    },
+    {
+      "id": "midnox-preise",
+      "name": "midnox Preise",
+      "cat": "midnox",
+      "pkg": "de.midnox.preise",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-preise.apk",
+      "version": "1.0",
+      "desc": "Angebote aller Märkte an einem Ort in Glas-Optik: Top-Deals, Suche mit Filter nach Händler und Kategorie, Merkliste, Preisverlauf und Vergleich mit anderen Märkten. Preisalarm mit Benachrichtigung, sobald ein gesuchtes Produkt unter deinem Wunschpreis im Angebot ist. Läuft auf Handy, Tablet und Fire TV (Fernbedienung). Ohne eigenen Server startet die App im Demo-Modus mit Beispieldaten; die echten Angebote liefert dein eigener midnox-Preise-Server."
     }
   ]
 }

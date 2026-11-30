@@ -148,6 +148,8 @@ public class PlayerService extends MediaBrowserService {
         int st = preparing ? PlaybackState.STATE_BUFFERING : playing ? PlaybackState.STATE_PLAYING : error != null ? PlaybackState.STATE_ERROR : station != null ? PlaybackState.STATE_PAUSED : PlaybackState.STATE_NONE;
         PlaybackState.Builder pb = new PlaybackState.Builder().setActions(acts).setState(st, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f);
         if (error != null && !playing) pb.setErrorMessage(error);
+        if (station != null) { boolean fv = Catalog.isFav(this, station);
+            pb.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fv ? "Aus Favoriten entfernen" : "Zu Favoriten", fv ? R.drawable.ic_star_on : R.drawable.ic_star_off).build()); }
         try { ms.setPlaybackState(pb.build()); } catch (Exception ignored) {}
         if (station == null) return;
         MediaMetadata.Builder mb = new MediaMetadata.Builder();
@@ -322,6 +324,9 @@ public class PlayerService extends MediaBrowserService {
         @Override public void onPlay() { if (station == null) station = Catalog.last(PlayerService.this); if (station == null) { List<Station> f = favsOrMidnox(); if (!f.isEmpty()) { switchTo(f.get(0)); return; } } if (station != null) start(); }
         @Override public void onPause() { stop(); }
         @Override public void onStop() { stop(); }
+        @Override public void onCustomAction(String action, Bundle extras) {
+            if ("fav".equals(action) && station != null) { Catalog.toggleFav(PlayerService.this, station); session(); notif(); changed(); }
+        }
         @Override public void onSkipToNext() { step(1); }
         @Override public void onSkipToPrevious() { step(-1); }
         @Override public void onPlayFromMediaId(String id, Bundle extras) {
@@ -387,14 +392,16 @@ public class PlayerService extends MediaBrowserService {
         List<MediaBrowser.MediaItem> out = new ArrayList<>();
         List<Catalog.Group> gs = groups();
         if (ROOT.equals(parent)) {
-            for (Catalog.Group g : gs) if (g.id.equals("midnox")) out.add(folder("g:midnox", "midnox Radio", "Unser Sender", g.logo != null ? g.logo : g.stations.get(0).logo));
-            out.add(folder("favs", "Favoriten", "Deine Lieblingssender", null));
+            for (Catalog.Group g : gs) if (g.id.equals("midnox")) out.add(folder("g:midnox", "midnox Radio", "Unser Sender · midnox.de", g.logo != null ? g.logo : g.stations.get(0).logo));
+            out.add(wxFolder());
+            out.add(folder("favs", "★ Favoriten", "Deine Lieblingssender", null));
             out.add(folder("recent", "Zuletzt gehört", "", null));
             out.add(folder("t:network", "Senderfamilien", "ffn, RTL, bigFM …", null));
             out.add(folder("t:genre", "Musikrichtungen", "Rock, Pop, Schlager …", null));
             out.add(folder("t:region", "Bundesländer", "Regionale Sender", null));
             return out;
         }
+        if (parent.equals("wx")) return wxDays();
         List<Station> list = null;
         if (parent.equals("favs") || parent.equals("recent")) list = Catalog.list(this, parent);
         else if (parent.startsWith("t:")) {
@@ -411,14 +418,59 @@ public class PlayerService extends MediaBrowserService {
     MediaBrowser.MediaItem folder(String id, String title, String sub, String logo) {
         MediaDescription.Builder d = new MediaDescription.Builder().setMediaId(id).setTitle(title);
         if (sub != null && !sub.isEmpty()) d.setSubtitle(sub);
-        if (logo != null) d.setIconUri(LogoProvider.uri(logo));
+        d.setIconUri(logo != null ? LogoProvider.uri(logo) : Uri.parse("android.resource://de.midnox.radio/drawable/icon"));
         return new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_BROWSABLE);
     }
     MediaBrowser.MediaItem item(Station s) {
         known.put("s:" + s.id, s);
-        MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("s:" + s.id).setTitle(s.name);
+        MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("s:" + s.id).setTitle((Catalog.isFav(this, s) ? "★ " : "") + s.name);
         String cap = s.caption(); if (!cap.isEmpty()) d.setSubtitle(cap);
         if (s.logo != null) d.setIconUri(LogoProvider.uri(s.logo));
         return new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE);
+    }
+
+    // ------------------------------------------------------------ Wetter im Auto
+    org.json.JSONObject wx; long wxAt; String wxPlace = "";
+    org.json.JSONObject weather() {
+        android.content.SharedPreferences p = U.prefs(this);
+        String name = p.getString("loc_name", null);
+        if (name == null) return null;
+        if (wx != null && System.currentTimeMillis() - wxAt < 15 * 60000L && name.equals(wxPlace)) return wx;
+        try {
+            wx = new org.json.JSONObject(U.get("https://api.open-meteo.com/v1/forecast?latitude=" + p.getString("loc_lat", "0") + "&longitude=" + p.getString("loc_lon", "0")
+                + "&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5&wind_speed_unit=kmh"));
+            wxAt = System.currentTimeMillis(); wxPlace = name;
+        } catch (Exception e) { return wx != null && name.equals(wxPlace) ? wx : null; }
+        return wx;
+    }
+    MediaBrowser.MediaItem wxFolder() {
+        String place = U.prefs(this).getString("loc_name", null);
+        if (place == null) return folder("wx", "☁️ Wetter", "Ort in der App festlegen: Wetter & News", null);
+        org.json.JSONObject w = weather();
+        if (w == null) return folder("wx", "☁️ Wetter · " + place, "Gerade nicht erreichbar", null);
+        try {
+            org.json.JSONObject c = w.getJSONObject("current");
+            String[] d = RegionActivity.wmo(c.getInt("weather_code"));
+            org.json.JSONObject dl = w.getJSONObject("daily");
+            return folder("wx", d[1] + " " + Math.round(c.getDouble("temperature_2m")) + "° · " + place,
+                d[0] + " · Wind " + Math.round(c.getDouble("wind_speed_10m")) + " km/h · heute " + Math.round(dl.getJSONArray("temperature_2m_max").getDouble(0)) + "°/" + Math.round(dl.getJSONArray("temperature_2m_min").getDouble(0)) + "°", null);
+        } catch (Exception e) { return folder("wx", "☁️ Wetter · " + place, "", null); }
+    }
+    List<MediaBrowser.MediaItem> wxDays() {
+        List<MediaBrowser.MediaItem> out = new ArrayList<>();
+        org.json.JSONObject w = weather();
+        if (w == null) return out;
+        try {
+            org.json.JSONObject dl = w.getJSONObject("daily");
+            org.json.JSONArray dt = dl.getJSONArray("time"), wc = dl.getJSONArray("weather_code"), mx = dl.getJSONArray("temperature_2m_max"), mn = dl.getJSONArray("temperature_2m_min"), pr = dl.optJSONArray("precipitation_probability_max");
+            java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), fo = new java.text.SimpleDateFormat("EEEE", Locale.GERMANY);
+            for (int i = 0; i < dt.length(); i++) {
+                String[] d = RegionActivity.wmo(wc.getInt(i));
+                String day = i == 0 ? "Heute" : i == 1 ? "Morgen" : fo.format(in.parse(dt.getString(i)));
+                out.add(folder("wx:" + i, day + "  " + d[1] + " " + Math.round(mx.getDouble(i)) + "° / " + Math.round(mn.getDouble(i)) + "°",
+                    d[0] + (pr != null && !pr.isNull(i) ? " · Regen " + pr.getInt(i) + " %" : ""), null));
+            }
+        } catch (Exception ignored) {}
+        return out;
     }
 }

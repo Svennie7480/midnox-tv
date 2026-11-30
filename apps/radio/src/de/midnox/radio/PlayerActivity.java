@@ -8,6 +8,7 @@ import android.view.*;
 import android.widget.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import org.json.JSONObject;
 
 /** Grosse Ansicht des laufenden Senders: Cover, Titel, Verlauf; links/rechts wechselt den Sender. */
 public class PlayerActivity extends Activity {
@@ -15,7 +16,9 @@ public class PlayerActivity extends Activity {
     Ui.Bg bg;
     Art art;
     TextView station, titleV, artistV, group, sleepV;
-    LinearLayout hist;
+    LinearLayout hist, infoBox;
+    String infoFor;
+    static final Map<String, JSONObject> INFO = new HashMap<>();
     Ui.Pill playBtn, favBtn, sleepBtn;
     Bitmap bgSrc;
     static final int[] SLEEP = {0, 15, 30, 45, 60, 90};
@@ -57,6 +60,18 @@ public class PlayerActivity extends Activity {
         info.setPadding(portrait ? 0 : U.px(U.tv ? 46 : 26), portrait ? U.px(10) : 0, 0, 0);
         if (portrait) info.setGravity(Gravity.CENTER_HORIZONTAL);
         main.addView(info, portrait ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout brand = new LinearLayout(this); brand.setGravity(Gravity.CENTER_VERTICAL);
+        if (portrait) brand.setGravity(Gravity.CENTER);
+        brand.setPadding(0, 0, 0, U.px(12));
+        ImageView bi = new ImageView(this); bi.setImageResource(R.drawable.icon);
+        brand.addView(bi, new LinearLayout.LayoutParams(U.px(24), U.px(24)));
+        TextView bm = U.text(this, "  midnox", 15, 0xFFFFFFFF); bm.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); brand.addView(bm);
+        brand.addView(Ui.gradient(this, " Radio", 15));
+        TextView bd = U.text(this, "   ·   midnox.de", 12, U.MUTED); brand.addView(bd);
+        brand.setClickable(true);
+        brand.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://midnox.de"))); } catch (Exception ignored) {} } });
+        info.addView(brand);
         station = U.text(this, "", 13, U.MUTED); station.setLetterSpacing(0.2f);
         info.addView(station);
         titleV = U.text(this, "", U.tv ? 34 : 26, 0xFFFFFFFF);
@@ -101,6 +116,11 @@ public class PlayerActivity extends Activity {
         info.addView(hh);
         hist = new LinearLayout(this); hist.setOrientation(LinearLayout.VERTICAL);
         info.addView(hist);
+        TextView ih = U.text(this, "SENDER-INFO", 11, U.MUTED); ih.setLetterSpacing(0.22f);
+        ih.setPadding(0, U.px(26), 0, U.px(8));
+        info.addView(ih);
+        infoBox = new LinearLayout(this); infoBox.setOrientation(LinearLayout.VERTICAL);
+        info.addView(infoBox);
         TextView tip = U.text(this, U.tv ? "◀  ▶  Sender wechseln" : "", 11, 0x668A8FA8);
         tip.setPadding(0, U.px(18), 0, 0);
         info.addView(tip);
@@ -137,6 +157,7 @@ public class PlayerActivity extends Activity {
         art.set(s, cov, logo, ps.playing);
         Bitmap bsrc = cov != null ? cov : logo;
         if (bsrc != bgSrc) { bgSrc = bsrc; bg.art = Ui.soft(bsrc); bg.tint = s.color; bg.invalidateSelf(); }
+        if (!s.id.equals(infoFor)) { infoFor = s.id; showInfo(s, INFO.get(s.id)); if (!INFO.containsKey(s.id)) loadInfo(s); }
         hist.removeAllViews();
         SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.GERMANY);
         int n = 0;
@@ -148,6 +169,63 @@ public class PlayerActivity extends Activity {
             hist.addView(t);
         }
         if (n == 0) hist.addView(U.text(this, "Titel erscheinen hier, sobald der Sender sie mitsendet.", 12, U.MUTED));
+    }
+
+    void row(String k, String v, final String link) {
+        if (v == null || v.trim().isEmpty()) return;
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(0, U.px(3), 0, U.px(3));
+        TextView a = U.text(this, k, 12, U.MUTED); r.addView(a, new LinearLayout.LayoutParams(U.px(U.tv ? 120 : 92), -2));
+        TextView b = U.text(this, v, 13, link != null ? 0xFF8AB4FF : 0xFFE6E8F2); b.setMaxLines(2); b.setEllipsize(TextUtils.TruncateAt.END);
+        r.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (link != null) { r.setClickable(true); r.setFocusable(true);
+            r.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))); } catch (Exception ignored) {} } }); }
+        infoBox.addView(r);
+    }
+
+    /** Zeigt, was wir ueber den Sender wissen (Katalog + radio-browser). */
+    void showInfo(Station s, JSONObject o) {
+        infoBox.removeAllViews();
+        if (s.midnox()) row("Sender", "Unser eigener Sender – midnox.de", "https://midnox.de");
+        row("Familie", s.group == null || s.group.equals("Suche") ? "" : s.group, null);
+        StringBuilder g = new StringBuilder();
+        for (String t : s.tags) { if (g.length() > 0) g.append(", "); g.append(t); }
+        String tags = g.toString();
+        if (o != null) {
+            String ot = o.optString("tags", "").replace(",", ", ");
+            if (!ot.trim().isEmpty()) tags = ot;
+            row("Genre", tags, null);
+            String land = o.optString("country", ""), st = o.optString("state", "");
+            row("Land", land + (st.isEmpty() ? "" : " · " + st), null);
+            row("Sprache", o.optString("language", ""), null);
+            String codec = o.optString("codec", ""); int br = o.optInt("bitrate", 0);
+            row("Qualität", (codec.isEmpty() ? "" : codec.toUpperCase(Locale.ROOT)) + (br > 0 ? (codec.isEmpty() ? "" : " · ") + br + " kbit/s" : ""), null);
+            int v = o.optInt("votes", 0); if (v > 0) row("Beliebtheit", v + " Stimmen", null);
+            String hp = o.optString("homepage", "").trim();
+            if (hp.startsWith("http")) row("Webseite", hp.replaceFirst("^https?://(www\\.)?", "").replaceAll("/$", ""), hp);
+        } else row("Genre", tags, null);
+        if (infoBox.getChildCount() == 0) infoBox.addView(U.text(this, "Keine weiteren Angaben vorhanden.", 12, U.MUTED));
+    }
+
+    void loadInfo(final Station s) {
+        new Thread(new Runnable() { public void run() {
+            JSONObject best = null;
+            try {
+                org.json.JSONArray a;
+                if (s.id != null && s.id.length() == 36 && s.id.indexOf('-') > 0) a = Browser.raw("/stations/byuuid/" + s.id);
+                else a = Browser.raw("/stations/search?hidebroken=true&order=votes&reverse=true&limit=8&name=" + java.net.URLEncoder.encode(s.name, "UTF-8"));
+                String key = s.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+                for (int i = 0; i < a.length() && best == null; i++) { JSONObject o = a.getJSONObject(i); if (o.optString("name").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "").equals(key)) best = o; }
+                if (best == null && a.length() > 0 && s.id != null && s.id.length() == 36) best = a.getJSONObject(0);
+                if (best == null && a.length() > 0) { JSONObject o = a.getJSONObject(0); String k2 = o.optString("name").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""); if (k2.contains(key) || key.contains(k2)) best = o; }
+            } catch (Exception ignored) {}
+            final JSONObject fb = best;
+            h.post(new Runnable() { public void run() {
+                INFO.put(s.id, fb == null ? new JSONObject() : fb);
+                PlayerService ps = PlayerService.inst;
+                if (ps != null && ps.station != null && ps.station.id.equals(s.id)) showInfo(s, INFO.get(s.id));
+            }});
+        }}).start();
     }
 
     void step(int d) {

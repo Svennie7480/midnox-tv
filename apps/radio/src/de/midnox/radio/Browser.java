@@ -17,6 +17,15 @@ final class Browser {
         throw last;
     }
 
+    static JSONArray raw(String path) throws Exception {
+        Exception last = null;
+        for (String s : SERVERS) {
+            try { return new JSONArray(U.get(s + "/json" + path)); }
+            catch (Exception e) { last = e; }
+        }
+        throw last;
+    }
+
     static List<Station> search(String q) throws Exception {
         return query("/stations/search?name=" + URLEncoder.encode(q, "UTF-8") + "&order=votes&reverse=true&limit=120");
     }

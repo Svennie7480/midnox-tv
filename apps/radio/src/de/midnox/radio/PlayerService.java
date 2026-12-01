@@ -59,6 +59,7 @@ public class PlayerService extends MediaBrowserService {
         try { ms.setSessionActivity(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), pif())); } catch (Exception ignored) {}
         setSessionToken(ms.getSessionToken());
         ms.setActive(true);
+        try { if (station == null) station = Catalog.last(this); } catch (Throwable ignored) {}
         session();
         am = (AudioManager) getSystemService(AUDIO_SERVICE);
         focus = new AudioManager.OnAudioFocusChangeListener() { public void onAudioFocusChange(int f) {
@@ -150,8 +151,8 @@ public class PlayerService extends MediaBrowserService {
         if (error != null && !playing) pb.setErrorMessage(error);
         if (station != null) { boolean fv = Catalog.isFav(this, station);
             pb.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fv ? "Aus Favoriten entfernen" : "Zu Favoriten", fv ? R.drawable.ic_star_on : R.drawable.ic_star_off).build());
-            boolean mk = current != null && !current.title.isEmpty() && Tracks.has(this, current.artist, current.title);
-            pb.addCustomAction(new PlaybackState.CustomAction.Builder("mark", mk ? "Titel nicht mehr merken" : "Titel merken", mk ? R.drawable.ic_mark_on : R.drawable.ic_mark_off).build()); }
+            try { boolean mk = current != null && !current.title.isEmpty() && Tracks.has(this, current.artist, current.title);
+                pb.addCustomAction(new PlaybackState.CustomAction.Builder("mark", mk ? "Titel nicht mehr merken" : "Titel merken", mk ? R.drawable.ic_mark_on : R.drawable.ic_mark_off).build()); } catch (Throwable ignored) {} }
         try { ms.setPlaybackState(pb.build()); } catch (Exception ignored) {}
         if (station == null) return;
         MediaMetadata.Builder mb = new MediaMetadata.Builder();

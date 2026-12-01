@@ -1,6 +1,6 @@
 {
-  "versionCode": 33,
-  "versionName": "2.13",
+  "versionCode": 34,
+  "versionName": "2.14",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Neu: Programmführer (EPG) für MagentaTV – auch BR, SWR, MDR, rbb und SR bekommen ihr Programm; Quelle in den Paketen einstellbar."
+  "notes": "MagentaTV jetzt leichter zu finden: Einstellungen > Live-TV > MagentaTV (Multicast) sowie im Live-TV-Startbildschirm."
 }

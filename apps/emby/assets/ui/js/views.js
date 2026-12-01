@@ -592,6 +592,7 @@ ROUTER.reg('settings', async (scr) => {
     let lst = {}; try { lst = JSON.parse(Live.status() || '{}'); } catch (e) {}
     const srcs = lst.sources || [];
     row('Einzelne Quellen verwalten', srcs.length ? srcs.map(x => x.name + (x.on ? '' : ' (aus)')).join(' · ') : 'Noch keine Quelle eingerichtet', () => LIVESET.open(), 'live');
+    { let on = false; try { on = (JSON.parse(Live.packs() || '[]')[0] || {}).on; } catch (e) {} row('MagentaTV (Multicast)', on ? 'An – 52 Sender · antippen zum Ändern' : 'Aus – optionales Paket, antippen zum Einschalten', () => LIVESET.packs(), 'live'); }
     // jede Art von Quelle einzeln: aus = wird gar nicht erst geladen
     const ty = lst.types || {};
     const cnt = (t) => srcs.filter(x => x.type === t).length;

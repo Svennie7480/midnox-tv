@@ -230,6 +230,7 @@ ROUTER.reg('live', async (scr, arg) => {
       if (st.liveInstalled) b.appendChild(onOk(h('div', 'btn pri', ic('download') + 'Aus midnox Live übernehmen'), () => LIVESET.importLocal()));
       b.appendChild(onOk(h('div', 'btn' + (st.liveInstalled ? '' : ' pri'), ic('wifi') + 'Von anderem Gerät'), () => LIVESET.fromPeer()));
       b.appendChild(onOk(h('div', 'btn', ic('plus') + 'Quelle hinzufügen'), () => LIVESET.add()));
+      b.appendChild(onOk(h('div', 'btn', ic('wifi') + 'Pakete (MagentaTV)'), () => LIVESET.packs()));
       s.appendChild(b); el.appendChild(s);
       NAV.focus($('.btn', s));
       return;

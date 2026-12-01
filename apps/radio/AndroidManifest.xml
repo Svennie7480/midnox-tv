@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.midnox.radio" android:versionCode="6" android:versionName="2.4">
+    package="de.midnox.radio" android:versionCode="7" android:versionName="2.5">
   <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -22,6 +22,7 @@
       </intent-filter>
     </activity>
     <activity android:name=".RegionActivity" android:exported="false"/>
+    <activity android:name=".TrafficActivity" android:exported="false"/>
     <activity android:name=".PlayerActivity" android:exported="false" android:excludeFromRecents="true"/>
     <service android:name=".PlayerService" android:exported="true" android:foregroundServiceType="mediaPlayback">
       <intent-filter><action android:name="android.media.browse.MediaBrowserService"/></intent-filter>

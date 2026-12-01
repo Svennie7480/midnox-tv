@@ -83,7 +83,7 @@ public class PlayerService extends MediaBrowserService {
         return START_NOT_STICKY;
     }
 
-    @Override public void onDestroy() { stop(); fgOff(true); h.removeCallbacksAndMessages(null); try { ms.release(); } catch (Exception ignored) {} inst = null; super.onDestroy(); }
+    @Override public void onDestroy() { stop(); fgOff(true); h.removeCallbacksAndMessages(null); try { if (tts != null) tts.shutdown(); } catch (Exception ignored) {} try { ms.release(); } catch (Exception ignored) {} inst = null; super.onDestroy(); }
     @Override public void onTaskRemoved(Intent i) { if (!playing && !preparing) stopSelf(); super.onTaskRemoved(i); }
 
     void changed() {
@@ -355,6 +355,7 @@ public class PlayerService extends MediaBrowserService {
         @Override public void onSkipToNext() { step(1); }
         @Override public void onSkipToPrevious() { step(-1); }
         @Override public void onPlayFromMediaId(String id, Bundle extras) {
+            if (id != null && id.startsWith("tm:")) { speakTraffic(id.substring(3)); return; }
             if (id != null && id.startsWith("loc:")) { String[] f = id.substring(4).split("\\|"); if (f.length >= 3) setPlace(f[0], f[1], f[2], f.length > 4 ? f[4] : ""); return; }
             Station st = known.get(id);
             if (st == null && id.startsWith("s:")) st = findById(id.substring(2));
@@ -362,6 +363,7 @@ public class PlayerService extends MediaBrowserService {
         }
         @Override public void onPlayFromSearch(final String query, Bundle extras) {
             if (query == null || query.trim().isEmpty()) { onPlay(); return; }
+            if (query.toLowerCase(Locale.GERMANY).matches("^(verkehr|stau|staumeldungen?|verkehrsmeldungen?)\\b.*")) { speakTraffic("q:" + query.replaceFirst("(?i)^\\S+\\s*(auf|der|die|von|für|fuer|a)?\\s*", "").trim()); return; }
             if (query.toLowerCase(Locale.GERMANY).startsWith("wetter")) { placeByVoice(query.replaceFirst("(?i)^wetter\\s*(in|für|fuer|von)?\\s*", "").trim()); return; }
             new Thread(new Runnable() { public void run() {
                 final List<Station> r = search(query);
@@ -421,6 +423,7 @@ public class PlayerService extends MediaBrowserService {
         if (ROOT.equals(parent)) {
             for (Catalog.Group g : gs) if (g.id.equals("midnox")) out.add(folder("g:midnox", "midnox Radio", "Unser Sender · midnox.de", g.logo != null ? g.logo : g.stations.get(0).logo));
             out.add(wxFolder());
+            out.add(trFolder());
             out.add(folder("favs", "★ Favoriten", "Deine Lieblingssender", null));
             out.add(folder("recent", "Zuletzt gehört", "", null));
             out.add(folder("t:network", "Senderfamilien", "ffn, RTL, bigFM …", null));
@@ -428,6 +431,8 @@ public class PlayerService extends MediaBrowserService {
             out.add(folder("t:region", "Bundesländer", "Regionale Sender", null));
             return out;
         }
+        if (parent.equals("tr")) return trRoads();
+        if (parent.startsWith("tr:")) return trItems(parent.substring(3));
         if (parent.equals("wx")) { List<MediaBrowser.MediaItem> l = wxDays(); l.add(folder("loc", "📍 Ort ändern", "Aktuell: " + U.prefs(this).getString("loc_name", "nicht gesetzt") + " · oder sagen: „Wetter in Hamburg“", null)); return l; }
         if (parent.equals("loc")) {
             List<MediaBrowser.MediaItem> l = new ArrayList<>();
@@ -535,5 +540,80 @@ public class PlayerService extends MediaBrowserService {
             }
         } catch (Exception ignored) {}
         return out;
+    }
+
+    // ------------------------------------------------------------ Verkehr im Auto
+    MediaBrowser.MediaItem trFolder() {
+        try {
+            Map<String, List<Traffic.Item>> m = Traffic.all(this);
+            int n = 0, blocked = 0; StringBuilder s = new StringBuilder();
+            for (Map.Entry<String, List<Traffic.Item>> e : m.entrySet()) { n += e.getValue().size(); for (Traffic.Item i : e.getValue()) if (i.blocked || i.closure) blocked++; if (!e.getValue().isEmpty()) { if (s.length() > 0) s.append(", "); s.append(e.getKey()).append(" ").append(e.getValue().size()); } }
+            if (n == 0) return folder("tr", "🚦 Verkehr · alles frei", "Strecken: " + Arrays.toString(Traffic.roads(this)).replaceAll("[\\[\\]]", "") + " · sagen: „Verkehr“", null);
+            return folder("tr", "🚦 Verkehr · " + n + " Meldung" + (n == 1 ? "" : "en"), s + (blocked > 0 ? " · " + blocked + " Sperrung" : ""), null);
+        } catch (Exception e) { return folder("tr", "🚦 Verkehr", "Gerade nicht erreichbar", null); }
+    }
+    List<MediaBrowser.MediaItem> trRoads() {
+        List<MediaBrowser.MediaItem> out = new ArrayList<>();
+        MediaDescription.Builder all = new MediaDescription.Builder().setMediaId("tm:all").setTitle("🔊 Alle Meldungen vorlesen").setSubtitle("oder sagen: „Verkehr“")
+            .setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon"));
+        out.add(new MediaBrowser.MediaItem(all.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE));
+        for (Map.Entry<String, List<Traffic.Item>> e : Traffic.all(this).entrySet()) {
+            int n = e.getValue().size();
+            out.add(folder("tr:" + e.getKey(), (n == 0 ? "✅ " : "🚗 ") + e.getKey(), n == 0 ? "Keine Meldungen" : n + " Meldung" + (n == 1 ? "" : "en"), null));
+        }
+        return out;
+    }
+    List<MediaBrowser.MediaItem> trItems(String road) {
+        List<MediaBrowser.MediaItem> out = new ArrayList<>();
+        List<Traffic.Item> l = Traffic.road(road);
+        if (l.isEmpty()) { MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("tm:" + road).setTitle("✅ " + road + " · freie Fahrt").setSubtitle("Antippen zum Vorlesen").setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon")); out.add(new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)); return out; }
+        for (int i = 0; i < l.size(); i++) {
+            Traffic.Item it = l.get(i);
+            MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("tm:" + road + ":" + i).setTitle(Traffic.sym(it) + " " + it.title)
+                .setSubtitle(it.sub.isEmpty() ? it.text : it.sub).setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon"));
+            out.add(new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE));
+        }
+        return out;
+    }
+
+    android.speech.tts.TextToSpeech tts; boolean ttsReady;
+    void speakTraffic(final String ref) {
+        new Thread(new Runnable() { public void run() {
+            final StringBuilder sb = new StringBuilder();
+            try {
+                if (ref.equals("all") || ref.startsWith("q:")) {
+                    String q = ref.startsWith("q:") ? ref.substring(2).toUpperCase(Locale.ROOT).replace(" ", "") : "";
+                    int total = 0;
+                    for (Map.Entry<String, List<Traffic.Item>> e : Traffic.all(PlayerService.this).entrySet()) {
+                        if (!q.isEmpty() && q.matches("A\\d+") && !e.getKey().equals(q)) continue;
+                        for (Traffic.Item i : e.getValue()) { if (total >= 6) break; sb.append(i.spoken()).append(". "); total++; }
+                    }
+                    if (total == 0) sb.append("Auf deinen Strecken sind keine Meldungen. Freie Fahrt.");
+                } else {
+                    String[] f = ref.split(":");
+                    List<Traffic.Item> l = Traffic.road(f[0]);
+                    if (f.length > 1) { int k = Integer.parseInt(f[1]); if (k < l.size()) sb.append(l.get(k).spoken()); }
+                    else if (l.isEmpty()) sb.append("Auf der ").append(f[0].replace("A", "A ")).append(" sind keine Meldungen.");
+                    else for (int k = 0; k < l.size() && k < 5; k++) sb.append(l.get(k).spoken()).append(". ");
+                }
+            } catch (Exception e) { sb.append("Verkehrslage gerade nicht erreichbar."); }
+            h.post(new Runnable() { public void run() { say(sb.toString()); } });
+        }}).start();
+    }
+    void say(final String text) {
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(this, new android.speech.tts.TextToSpeech.OnInitListener() { public void onInit(int s) {
+                ttsReady = s == android.speech.tts.TextToSpeech.SUCCESS;
+                if (ttsReady) { tts.setLanguage(Locale.GERMANY); tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    public void onStart(String u) { h.post(new Runnable() { public void run() { if (player != null) player.setVolume(0.12f, 0.12f); } }); }
+                    public void onDone(String u) { h.post(new Runnable() { public void run() { if (player != null) player.setVolume(1f, 1f); } }); }
+                    public void onError(String u) { onDone(u); } });
+                    say(text); }
+            }});
+            return;
+        }
+        if (!ttsReady) return;
+        Bundle b = new Bundle(); b.putInt(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "tr");
     }
 }

@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
             Nav n = nav.get(pos);
             if ("region".equals(n.id)) { startActivity(new Intent(MainActivity.this, RegionActivity.class)); return; }
             if ("traffic".equals(n.id)) { startActivity(new Intent(MainActivity.this, TrafficActivity.class)); return; }
+            if ("tracks".equals(n.id)) { startActivity(new Intent(MainActivity.this, TracksActivity.class)); return; }
             if (n != current) show(n);
             if ("search".equals(n.id)) { search.requestFocus(); showKeyboard(); }
             else if (!shown.isEmpty()) grid.requestFocus();
@@ -208,6 +209,7 @@ public class MainActivity extends Activity {
             d.dismiss();
             if ("region".equals(n.id)) { startActivity(new Intent(MainActivity.this, RegionActivity.class)); return; }
             if ("traffic".equals(n.id)) { startActivity(new Intent(MainActivity.this, TrafficActivity.class)); return; }
+            if ("tracks".equals(n.id)) { startActivity(new Intent(MainActivity.this, TracksActivity.class)); return; }
             if ("search".equals(n.id)) openSearch(); else if (n != current) show(n);
         }});
         d.setContentView(l);
@@ -219,7 +221,7 @@ public class MainActivity extends Activity {
     }
 
     final ShowSel showSel = new ShowSel();
-    final class ShowSel implements Runnable { Nav n; public void run() { if (n != null && n != current && !n.header && !"region".equals(n.id) && !"traffic".equals(n.id)) show(n); } }
+    final class ShowSel implements Runnable { Nav n; public void run() { if (n != null && n != current && !n.header && !"region".equals(n.id) && !"traffic".equals(n.id) && !"tracks".equals(n.id)) show(n); } }
 
     void setGroups(List<Catalog.Group> g) {
         String keep = current == null ? null : current.id;
@@ -244,6 +246,7 @@ public class MainActivity extends Activity {
         Nav s = new Nav("search", "Suche"); s.color = U.C2; nav.add(s);
         Nav rg = new Nav("region", "Wetter & News"); rg.color = U.C3; nav.add(rg);
         Nav tr = new Nav("traffic", "Verkehr & Stau"); tr.color = U.C2; nav.add(tr);
+        Nav tk = new Nav("tracks", "Gemerkte Titel"); tk.color = U.C1; nav.add(tk);
         header("SENDERFAMILIEN");
         for (Catalog.Group g : groups) if ("network".equals(g.type)) add(g, g.name);
         header("MUSIKRICHTUNGEN");

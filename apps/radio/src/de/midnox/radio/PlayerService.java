@@ -149,7 +149,9 @@ public class PlayerService extends MediaBrowserService {
         PlaybackState.Builder pb = new PlaybackState.Builder().setActions(acts).setState(st, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f);
         if (error != null && !playing) pb.setErrorMessage(error);
         if (station != null) { boolean fv = Catalog.isFav(this, station);
-            pb.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fv ? "Aus Favoriten entfernen" : "Zu Favoriten", fv ? R.drawable.ic_star_on : R.drawable.ic_star_off).build()); }
+            pb.addCustomAction(new PlaybackState.CustomAction.Builder("fav", fv ? "Aus Favoriten entfernen" : "Zu Favoriten", fv ? R.drawable.ic_star_on : R.drawable.ic_star_off).build());
+            boolean mk = current != null && !current.title.isEmpty() && Tracks.has(this, current.artist, current.title);
+            pb.addCustomAction(new PlaybackState.CustomAction.Builder("mark", mk ? "Titel nicht mehr merken" : "Titel merken", mk ? R.drawable.ic_mark_on : R.drawable.ic_mark_off).build()); }
         try { ms.setPlaybackState(pb.build()); } catch (Exception ignored) {}
         if (station == null) return;
         MediaMetadata.Builder mb = new MediaMetadata.Builder();
@@ -363,6 +365,7 @@ public class PlayerService extends MediaBrowserService {
         @Override public void onPause() { stop(); }
         @Override public void onStop() { stop(); }
         @Override public void onCustomAction(String action, Bundle extras) {
+            if ("mark".equals(action)) { markTrack(); return; }
             if ("fav".equals(action) && station != null) { Catalog.toggleFav(PlayerService.this, station); session(); notif(); changed(); }
         }
         @Override public void onSkipToNext() { step(1); }
@@ -377,6 +380,7 @@ public class PlayerService extends MediaBrowserService {
         @Override public void onPlayFromSearch(final String query, Bundle extras) {
             if (query == null || query.trim().isEmpty()) { onPlay(); return; }
             if (query.toLowerCase(Locale.GERMANY).matches("^(verkehr|stau|staumeldungen?|verkehrsmeldungen?)\\b.*")) { speakTraffic("q:" + query.replaceFirst("(?i)^\\S+\\s*(auf|der|die|von|für|fuer|a)?\\s*", "").trim()); return; }
+            if (query.toLowerCase(Locale.GERMANY).matches(".*(titel|song|lied)\\s*merken.*|.*merk(e)?\\s*(dir\\s*)?(den|das|diesen|dieses)?\\s*(titel|song|lied).*")) { markTrack(); return; }
             if (query.toLowerCase(Locale.GERMANY).startsWith("wetter")) { placeByVoice(query.replaceFirst("(?i)^wetter\\s*(in|für|fuer|von)?\\s*", "").trim()); return; }
             new Thread(new Runnable() { public void run() {
                 final List<Station> r = search(query);
@@ -439,12 +443,18 @@ public class PlayerService extends MediaBrowserService {
                 .setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon")); out.add(new MediaBrowser.MediaItem(vd.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)); }
             out.add(wxFolder());
             out.add(trFolder());
+            out.add(folder("tk", "🔖 Gemerkte Titel · " + Tracks.list(this).size(), "Lesezeichen-Taste in der Wiedergabe oder sagen: „Titel merken“", null));
             out.add(folder("favs", "★ Favoriten", "Deine Lieblingssender", null));
             out.add(folder("recent", "Zuletzt gehört", "", null));
             out.add(folder("t:network", "Senderfamilien", "ffn, RTL, bigFM …", null));
             out.add(folder("t:genre", "Musikrichtungen", "Rock, Pop, Schlager …", null));
             out.add(folder("t:region", "Bundesländer", "Regionale Sender", null));
             return out;
+        }
+        if (parent.equals("tk")) {
+            List<MediaBrowser.MediaItem> l = new ArrayList<>(); int i = 0;
+            for (Tracks.T t : Tracks.list(this)) { if (i >= 100) break; MediaDescription.Builder d = new MediaDescription.Builder().setMediaId("tk:" + (i++)).setTitle(t.title).setSubtitle((t.artist.isEmpty() ? "" : t.artist + " · ") + t.station).setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon")); l.add(new MediaBrowser.MediaItem(d.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)); }
+            return l;
         }
         if (parent.equals("tr")) return trRoads();
         if (parent.startsWith("tr:")) return trItems(parent.substring(3));
@@ -633,4 +643,12 @@ public class PlayerService extends MediaBrowserService {
     }
 
     String ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
+
+    void markTrack() {
+        if (station == null || current == null || current.title.isEmpty()) { say("Gerade kein Titel erkannt."); return; }
+        boolean added = Tracks.toggle(this, current.artist, current.title, station.name);
+        session(); notif();
+        try { notifyChildrenChanged(ROOT); notifyChildrenChanged("tk"); } catch (Exception ignored) {}
+        say(added ? "Titel gemerkt." : "Titel entfernt.");
+    }
 }

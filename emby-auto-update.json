@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "MagentaTV: neuer, nativer Empfangsweg (IGMPv3 mit Quelle, wie VLC) – behebt „Sender nicht erreichbar“ am LAN."
+  "notes": "MagentaTV: Empfang jetzt wie bei VLC (eigener Socket, Beitritt mit Quelle, längere Wartezeit)."
 }

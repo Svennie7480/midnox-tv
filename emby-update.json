@@ -1,6 +1,6 @@
 {
-  "versionCode": 36,
-  "versionName": "2.16",
+  "versionCode": 37,
+  "versionName": "2.17",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "MagentaTV: neuer, nativer Empfangsweg (IGMPv3 mit Quelle, wie VLC) – behebt „Sender nicht erreichbar“ am LAN."
+  "notes": "MagentaTV: Empfang jetzt wie bei VLC (eigener Socket, Beitritt mit Quelle, längere Wartezeit)."
 }

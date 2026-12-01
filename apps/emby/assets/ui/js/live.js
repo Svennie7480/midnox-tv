@@ -523,7 +523,7 @@ const TVP = {
     TVP.lastUrl = e.url;
     ADAPTER.play({ url: e.url, ua: e.ua, ref: e.ref, video: true, startMs: 0, durMs: 0, live: true });
     TVP.banner(false);
-    clearTimeout(TVP.wd); TVP.wd = setTimeout(() => { if (!TVP.ready && TVP.active) TVP.next('keine Antwort'); }, 15000);
+    clearTimeout(TVP.wd); TVP.wd = setTimeout(() => { if (!TVP.ready && TVP.active) TVP.next('keine Antwort'); }, (e.url && e.url.indexOf('rtp:') === 0) ? 32000 : 15000);
   },
   next(why) {
     if (!TVP.active) return;

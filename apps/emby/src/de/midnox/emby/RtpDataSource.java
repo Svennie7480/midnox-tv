@@ -45,23 +45,25 @@ final class RtpDataSource extends BaseDataSource {
         } catch (Throwable ignored) {}
         StringBuilder dg = new StringBuilder((ni == null ? "keine Netzwerkkarte" : ni.getName()) + ":");
         boolean ok = false;
-        // 0) quellenspezifisch nativ (IGMPv3) – so machen es VLC & Co.
+        // 0) wie VLC: eigener Socket an die Gruppe gebunden, Beitritt mit Quelle direkt beim System, bis 10 s warten
         if (src != null && !src.isEmpty() && ni != null) {
-            MulticastSocket ms = null;
+            java.io.FileDescriptor fd = null;
             try {
                 if (!Mc.ok) throw new IllegalStateException("Bibliothek fehlt " + Mc.err);
-                ms = new MulticastSocket(null);
-                ms.setReuseAddress(true);
-                ms.bind(new InetSocketAddress(port));
-                try { ms.setReceiveBufferSize(2 * 1024 * 1024); } catch (Throwable ignored) {}
-                android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.fromDatagramSocket(ms);
-                int r = Mc.join(pfd.getFd(), Mc.ip(group), Mc.ip(Mc.v4(ni)), Mc.ip(InetAddress.getByName(src)));
-                try { pfd.close(); } catch (Throwable ignored) {}
-                if (r != 0) throw new IllegalStateException("Fehler " + r);
-                ms.setSoTimeout(4000);
-                if (firstPacket(ms)) { sock = ms; ok = true; dg.append(" nativ ok"); }
-                else { dg.append(" nativ: kein Paket in 4 s"); ms.close(); }
-            } catch (Throwable t) { dg.append(" nativ: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (ms != null) ms.close(); } catch (Throwable ignored) {} }
+                fd = android.system.Os.socket(android.system.OsConstants.AF_INET, android.system.OsConstants.SOCK_DGRAM, android.system.OsConstants.IPPROTO_UDP);
+                android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_REUSEADDR, 1);
+                try { android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_RCVBUF, 4 * 1024 * 1024); } catch (Throwable ignored) {}
+                try { android.system.Os.bind(fd, group, port); dg.append(" an Gruppe"); }
+                catch (Throwable t) { android.system.Os.bind(fd, Inet4Address.getByName("0.0.0.0"), port); dg.append(" an alle"); }
+                android.os.ParcelFileDescriptor d = android.os.ParcelFileDescriptor.dup(fd);
+                int g = Mc.ip(group), q = Mc.ip(InetAddress.getByName(src));
+                int r = Mc.join2(d.getFd(), g, ni.getIndex(), q);
+                if (r == 0) dg.append(" (MCAST)");
+                else { int r2 = Mc.join(d.getFd(), g, Mc.ip(Mc.v4(ni)), q); dg.append(r2 == 0 ? " (IP)" : " Beitritt Fehler " + r + "/" + r2); }
+                try { d.close(); } catch (Throwable ignored) {}
+                if (osFirst(fd, 10000)) { osFd = fd; ok = true; dg.append(" ok"); }
+                else { dg.append(": kein Paket in 10 s"); android.system.Os.close(fd); }
+            } catch (Throwable t) { dg.append(" nativ: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (fd != null) android.system.Os.close(fd); } catch (Throwable ignored) {} }
             if (!ok) dg.append(" ·");
         }
         // 1) quellenspezifisch (SSM) wie VLC
@@ -96,7 +98,7 @@ final class RtpDataSource extends BaseDataSource {
         }
         lastInfo = dg.toString();
         if (!ok) { release(); throw new IOException("Kein Multicast-Signal (" + lastInfo + ")"); }
-        try { sock.setSoTimeout(6000); } catch (Throwable ignored) {}
+        try { if (sock != null) sock.setSoTimeout(6000); } catch (Throwable ignored) {}
         opened = true;
         transferStarted(spec);
         return C.LENGTH_UNSET;
@@ -112,6 +114,23 @@ final class RtpDataSource extends BaseDataSource {
         } catch (Throwable t) { return false; }
     }
     int pending = -1;
+    java.io.FileDescriptor osFd;
+
+    /** Mit poll() bis zu ms auf ein Paket warten und es in buf lesen. */
+    int osRecv(java.io.FileDescriptor fd, int ms) throws Exception {
+        android.system.StructPollfd pf = new android.system.StructPollfd();
+        pf.fd = fd; pf.events = (short) android.system.OsConstants.POLLIN;
+        long end = System.currentTimeMillis() + ms;
+        while (true) {
+            int left = (int) (end - System.currentTimeMillis());
+            if (left <= 0) return -1;
+            int r;
+            try { r = android.system.Os.poll(new android.system.StructPollfd[]{pf}, left); }
+            catch (android.system.ErrnoException e) { if (e.errno == android.system.OsConstants.EINTR) continue; throw e; }
+            if (r > 0) return android.system.Os.read(fd, buf, 0, buf.length);
+        }
+    }
+    boolean osFirst(java.io.FileDescriptor fd, int ms) { try { int n = osRecv(fd, ms); if (n > 0) { pending = n; return true; } } catch (Throwable ignored) {} return false; }
 
     /** Netzwerkkarte fuer Multicast: LAN oder WLAN mit IPv4, keine Mobilfunk- oder VPN-Schnittstellen. */
     static NetworkInterface pickInterface() {
@@ -145,6 +164,10 @@ final class RtpDataSource extends BaseDataSource {
     void fill() throws IOException {
         int n;
         if (pending >= 0) { n = pending; pending = -1; }
+        else if (osFd != null) {
+            try { n = osRecv(osFd, 6000); } catch (Exception e) { throw new IOException("Empfang: " + e.getMessage()); }
+            if (n < 0) throw new IOException("Signal abgebrochen – Router (IGMP/Multicast) prüfen");
+        }
         else {
             DatagramPacket p = new DatagramPacket(buf, buf.length);
             try { sock.receive(p); }
@@ -167,6 +190,8 @@ final class RtpDataSource extends BaseDataSource {
         uri = null; pos = lim = 0; pending = -1;
         try { if (sock instanceof MulticastSocket) ((MulticastSocket) sock).leaveGroup(new InetSocketAddress(group, 0), ni); } catch (Throwable ignored) {}
         try { if (chan != null) chan.close(); else if (sock != null) sock.close(); } catch (Throwable ignored) {}
+        try { if (osFd != null) android.system.Os.close(osFd); } catch (Throwable ignored) {}
+        osFd = null;
         sock = null; chan = null;
         release();
         if (opened) { opened = false; transferEnded(); }

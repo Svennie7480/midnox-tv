@@ -45,8 +45,27 @@ final class RtpDataSource extends BaseDataSource {
         } catch (Throwable ignored) {}
         StringBuilder dg = new StringBuilder((ni == null ? "keine Netzwerkkarte" : ni.getName()) + ":");
         boolean ok = false;
-        // 1) quellenspezifisch (SSM) wie VLC
+        // 0) quellenspezifisch nativ (IGMPv3) – so machen es VLC & Co.
         if (src != null && !src.isEmpty() && ni != null) {
+            MulticastSocket ms = null;
+            try {
+                if (!Mc.ok) throw new IllegalStateException("Bibliothek fehlt " + Mc.err);
+                ms = new MulticastSocket(null);
+                ms.setReuseAddress(true);
+                ms.bind(new InetSocketAddress(port));
+                try { ms.setReceiveBufferSize(2 * 1024 * 1024); } catch (Throwable ignored) {}
+                android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.fromDatagramSocket(ms);
+                int r = Mc.join(pfd.getFd(), Mc.ip(group), Mc.ip(Mc.v4(ni)), Mc.ip(InetAddress.getByName(src)));
+                try { pfd.close(); } catch (Throwable ignored) {}
+                if (r != 0) throw new IllegalStateException("Fehler " + r);
+                ms.setSoTimeout(4000);
+                if (firstPacket(ms)) { sock = ms; ok = true; dg.append(" nativ ok"); }
+                else { dg.append(" nativ: kein Paket in 4 s"); ms.close(); }
+            } catch (Throwable t) { dg.append(" nativ: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (ms != null) ms.close(); } catch (Throwable ignored) {} }
+            if (!ok) dg.append(" ·");
+        }
+        // 1) quellenspezifisch (SSM) wie VLC
+        if (!ok && src != null && !src.isEmpty() && ni != null) {
             DatagramChannel ch = null;
             try {
                 ch = DatagramChannel.open(StandardProtocolFamily.INET);

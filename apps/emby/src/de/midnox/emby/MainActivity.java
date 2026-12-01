@@ -90,7 +90,11 @@ public class MainActivity extends Activity {
         DefaultLoadControl lc = new DefaultLoadControl.Builder().setBufferDurationsMs(4000, 50000, 900, 2500).setPrioritizeTimeOverSizeThresholds(true).build();
         ds = new DefaultHttpDataSource.Factory().setUserAgent("midnoxEmby/" + U.versionName(this))
             .setConnectTimeoutMs(10000).setReadTimeoutMs(30000).setAllowCrossProtocolRedirects(true);
-        player = new ExoPlayer.Builder(this).setLoadControl(lc).setMediaSourceFactory(new DefaultMediaSourceFactory(ds)).build();
+        androidx.media3.datasource.DataSource.Factory mixed = new androidx.media3.datasource.DataSource.Factory() {
+            public androidx.media3.datasource.DataSource createDataSource() { return new SwitchDataSource(ds.createDataSource(), new RtpDataSource(MainActivity.this)); } };
+        androidx.media3.extractor.DefaultExtractorsFactory ex = new androidx.media3.extractor.DefaultExtractorsFactory()
+            .setTsExtractorFlags(androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
+        player = new ExoPlayer.Builder(this).setLoadControl(lc).setMediaSourceFactory(new DefaultMediaSourceFactory(mixed, ex)).build();
         player.setVideoSurfaceView(surface);
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.addListener(new Player.Listener() {
@@ -166,6 +170,7 @@ public class MainActivity extends Activity {
         ds.setDefaultRequestProperties(hd);
         MediaItem.Builder mb = new MediaItem.Builder().setUri(Uri.parse(url));
         if (o.optBoolean("hls") || url.contains(".m3u8")) mb.setMimeType(MimeTypes.APPLICATION_M3U8);
+        else if (url.startsWith("rtp:") || url.matches(".*/(rtp|udp)/[0-9.]+:[0-9]+.*")) mb.setMimeType(MimeTypes.VIDEO_MP2T);   // Multicast / udpxy: MPEG-TS
         JSONArray subs = o.optJSONArray("subs");
         if (subs != null) {
             List<MediaItem.SubtitleConfiguration> sc = new ArrayList<>();

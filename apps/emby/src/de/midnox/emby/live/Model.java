@@ -54,7 +54,7 @@ final class Model {
         /** Aktuell zu verwendende Basis-URL (Ausweich, falls aktiv). */
         String activeUrl() { return active != null && !active.isEmpty() ? active : url; }
         String label() {
-            return type.equals("stalker") ? "Stalker-Portal" : type.equals("xtream") ? "Xtream Codes" : "M3U-Liste";
+            return type.equals("pack") ? "Paket" : type.equals("stalker") ? "Stalker-Portal" : type.equals("xtream") ? "Xtream Codes" : "M3U-Liste";
         }
     }
 }

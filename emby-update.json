@@ -1,6 +1,6 @@
 {
- "versionCode": 31,
- "versionName": "2.11",
- "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
- "notes": "Neu: Bibliothek nach neuen Filmen durchsuchen (Einstellungen > Server, für Administratoren)."
+  "versionCode": 32,
+  "versionName": "2.12",
+  "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
+  "notes": "Neu: MagentaTV als optionales Paket (Einstellungen > Live-TV einrichten > Pakete): 52 Sender per Multicast (Das Erste, ZDF, Dritte, RTL, Sat.1 …), nur mit Telekom-Entertain-Anschluss und multicastfähigem Router."
 }

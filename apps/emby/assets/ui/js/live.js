@@ -393,10 +393,28 @@ const LIVESET = {
       if (st.liveInstalled) b.appendChild(onOk(h('div', 'btn pri', ic('download') + 'Aus midnox Live übernehmen'), () => { close(); LIVESET.importLocal(); }));
       b.appendChild(onOk(h('div', 'btn', ic('wifi') + 'Von anderem Gerät'), () => { close(); LIVESET.fromPeer(); }));
       b.appendChild(onOk(h('div', 'btn', ic('plus') + 'Quelle hinzufügen'), () => { close(); LIVESET.add(); }));
+      b.appendChild(onOk(h('div', 'btn', ic('wifi') + 'Pakete (MagentaTV)'), () => { close(); LIVESET.packs(); }));
       b.appendChild(onOk(h('div', 'btn', ic('refresh') + 'Neu laden'), () => { close(); Live.reload(); UI.toast('Sender und Programm werden neu geladen …', { icon: '📺' }); }));
       b.appendChild(onOk(h('div', 'btn', 'Schließen'), () => close()));
       box.appendChild(b);
     });
+  },
+  async packs() {
+    const list = JSON.parse(Live.packs() || '[]');
+    const p = list[0]; if (!p) return;
+    const v = await UI.choose('Pakete', [
+      { label: p.on ? '✅ ' + p.name + ' – ausschalten' : p.name + ' – einschalten', sub: p.count + ' Sender (Das Erste, ZDF, Dritte, RTL, Sat.1 …) über Multicast – nur mit Telekom-Entertain-Anschluss und multicastfähigem Router', value: 'tog' },
+      { label: 'Multicast-Proxy (udpxy) einstellen', sub: p.proxy ? 'Aktuell: ' + p.proxy : 'Optional – wenn der direkte Empfang im WLAN nicht klappt', value: 'proxy' },
+    ]);
+    if (v === 'tog') {
+      if (!p.on && !await UI.confirm('MagentaTV zuschalten?', 'Die Sender kommen per Multicast aus dem Telekom-Netz. Das geht nur mit Telekom-Anschluss (altes Entertain/MagentaTV 1) und einem Router mit Multicast/IGMP-Proxy – am besten per LAN-Kabel. Am Fire TV gibt es dafür keine Garantie.', 'Zuschalten')) return;
+      Live.setPack(p.id, !p.on);
+      UI.toast(p.on ? 'MagentaTV ausgeschaltet' : 'MagentaTV wird zugeschaltet – Sender werden geladen …', { icon: '📡', ms: 4000 });
+    }
+    if (v === 'proxy') {
+      const x = await TEXT.ask('udpxy-Adresse', { placeholder: '192.168.1.5:4022', sub: 'Leer lassen für direkten Multicast-Empfang. Ein udpxy-Dienst auf Router, NAS oder Raspberry wandelt Multicast in normales Netz-Fernsehen um.', allowEmpty: true });
+      if (x != null) { Live.setProxy(x); UI.toast(x ? 'Proxy gespeichert: ' + x : 'Direkter Multicast-Empfang', { icon: '📡' }); }
+    }
   },
   importLocal() {
     UI.toast('Übernehme Einstellungen aus midnox Live …', { icon: '📺' });

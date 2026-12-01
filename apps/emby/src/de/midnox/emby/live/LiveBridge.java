@@ -170,7 +170,7 @@ public class LiveBridge {
                 Model.Source s = Lib.source(c, t.ch.src);
                 String url, ua;
                 if (s != null && s.type.equals("stalker")) { url = Stalker.link(s, t.ch, Math.max(0, t.mac)); ua = Stalker.MAG_UA; }
-                else { url = t.ch.url; ua = t.ch.ua.isEmpty() ? U.UA : t.ch.ua; }
+                else { url = t.ch.url; ua = t.ch.ua.isEmpty() ? U.UA : t.ch.ua; if (s != null && s.type.equals("pack")) url = Packs.playUrl(c, url); }
                 JSONObject o = new JSONObject().put("e", "tune").put("req", req).put("k", k).put("n", pl.size()).put("url", url).put("ua", ua)
                     .put("ref", t.ch.referer).put("label", t.label).put("cid", t.ch.id).put("mac", t.mac);
                 ev(o.toString());
@@ -186,6 +186,24 @@ public class LiveBridge {
         if (mac >= 0) { Stalker.active.put(ch.src, mac); U.prefs(c).edit().putInt("mac_" + ch.src, mac).apply(); }
     }
     @JavascriptInterface public String last() { return U.prefs(c).getString("last", ""); }
+
+    // ------------------------------------------------------------ Pakete (optional zuschaltbar)
+    @JavascriptInterface public String packs() {
+        boolean on = false; for (Model.Source s : Lib.sources(c)) if (s.id.equals(Packs.MAGENTA_ID)) on = true;
+        try { return new JSONArray().put(new JSONObject().put("id", Packs.MAGENTA).put("name", "MagentaTV (Multicast)").put("on", on).put("count", Packs.MAGENTA_LIST.length)
+            .put("proxy", U.prefs(c).getString("mc_proxy", ""))).toString(); } catch (Exception e) { return "[]"; }
+    }
+    @JavascriptInterface public void setPack(String id, boolean on) {
+        if (!Packs.MAGENTA.equals(id)) return;
+        boolean have = false; for (Model.Source s : Lib.sources(c)) if (s.id.equals(Packs.MAGENTA_ID)) have = true;
+        if (on && !have) {
+            Model.Source s = new Model.Source(); s.id = Packs.MAGENTA_ID; s.type = "pack"; s.name = "MagentaTV (Multicast)"; s.url = "pack:magenta";
+            List<Model.Source> l = Lib.sources(c); l.add(s); Lib.saveSources(c, l); reload();
+        } else if (!on && have) removeSource(Packs.MAGENTA_ID);
+    }
+    /** Optional: udpxy-Proxy im Heimnetz (Adresse mit Port), leer = direkter Multicast-Empfang. */
+    @JavascriptInterface public void setProxy(String hostPort) { U.prefs(c).edit().putString("mc_proxy", hostPort == null ? "" : hostPort.trim()).apply(); }
+    @JavascriptInterface public String mcInfo() { return RtpInfo.get(); }
 
     // ------------------------------------------------------------ Quellen verwalten
     @JavascriptInterface public String addSource(String json) {

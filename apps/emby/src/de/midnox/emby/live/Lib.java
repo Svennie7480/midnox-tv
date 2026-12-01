@@ -65,7 +65,8 @@ final class Lib {
                         if (cands.size() > 1) status = "Lade " + s.name + (ci > 0 ? " · Ausweich-Server " + (ci + 1) : "") + " …";
                         try {
                             List<Model.Channel> r;
-                            if (s.type.equals("xtream")) r = Xtream.channels(s);
+                            if (s.type.equals("pack")) r = Packs.channels(s);
+                            else if (s.type.equals("xtream")) r = Xtream.channels(s);
                             else if (s.type.equals("stalker")) r = Stalker.channels(s);
                             else {
                                 InputStream in = local ? new FileInputStream(m3uFile(c, s.id)) : U.stream(s.active, null, 60000);

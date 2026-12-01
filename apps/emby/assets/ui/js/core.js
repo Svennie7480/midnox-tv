@@ -130,13 +130,13 @@ const NAV = {
   cur: null, lastMove: 0,
   root() {
     const m = $$('#layer .modal'); if (m.length) return m[m.length - 1];
-    if (window.TVP && TVP.active) return $('#osd');
+    if ((window.TVP && TVP.active) || (window.RECP && RECP.active)) return $('#osd');
     if (window.PLAYER && PLAYER.active && PLAYER.navRoot) return PLAYER.navRoot();
     return ROUTER.top() ? ROUTER.top().el : document.body;
   },
   scope() {
     const r = NAV.root(); const out = [r];
-    if (!$('#layer .modal') && !(window.PLAYER && PLAYER.active) && !(window.TVP && TVP.active) && !$('#rail').classList.contains('hidden') && ROUTER.top() && !ROUTER.top().noRail) out.push($('#rail'));
+    if (!$('#layer .modal') && !(window.PLAYER && PLAYER.active) && !(window.TVP && TVP.active) && !(window.RECP && RECP.active) && !$('#rail').classList.contains('hidden') && ROUTER.top() && !ROUTER.top().noRail) out.push($('#rail'));
     return out;
   },
   items() {
@@ -228,6 +228,7 @@ window.KEY = function (k, repeat) {
     if (TEXT.active && TEXT.key(k)) return;
     const modals = $$('#layer .modal'); const m = modals[modals.length - 1];
     if (m) { if (m._key && m._key(k)) return; if (k === 'back') { m._close(null); return; } if (k === 'ok') { if (NAV.cur && NAV.cur._ok) NAV.cur._ok(); return; } if (['up', 'down', 'left', 'right'].includes(k)) NAV.move(k); return; }
+    if (window.RECP && RECP.active) { RECP.key(k, repeat); return; }
     if (window.TVP && TVP.active) { TVP.key(k, repeat); return; }
     if (window.PLAYER && PLAYER.active) { PLAYER.key(k, repeat); return; }
     const s = ROUTER.top();

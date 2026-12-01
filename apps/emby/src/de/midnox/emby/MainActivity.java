@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         ds.setDefaultRequestProperties(hd);
         MediaItem.Builder mb = new MediaItem.Builder().setUri(Uri.parse(url));
         if (o.optBoolean("hls") || url.contains(".m3u8")) mb.setMimeType(MimeTypes.APPLICATION_M3U8);
-        else if (url.startsWith("rtp:") || url.matches(".*/(rtp|udp)/[0-9.]+:[0-9]+.*")) mb.setMimeType(MimeTypes.VIDEO_MP2T);   // Multicast / udpxy: MPEG-TS
+        else if (url.startsWith("rtp:") || (url.startsWith("file:") && url.endsWith(".ts")) || url.matches(".*/(rtp|udp)/[0-9.]+:[0-9]+.*")) mb.setMimeType(MimeTypes.VIDEO_MP2T);   // Multicast / udpxy: MPEG-TS
         JSONArray subs = o.optJSONArray("subs");
         if (subs != null) {
             List<MediaItem.SubtitleConfiguration> sc = new ArrayList<>();

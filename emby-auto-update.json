@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
+  "versionCode": 9,
+  "versionName": "1.8",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "MagentaTV: Empfang jetzt wie bei VLC (eigener Socket, Beitritt mit Quelle, längere Wartezeit)."
+  "notes": "Live-TV: Aufnahmen (◀▶ beim Fernsehen → „Aufnehmen“, Liste unter Live-TV › Aufnahmen) und schnelleres Umschalten bei MagentaTV (nächster Sender wird vorgeladen)."
 }

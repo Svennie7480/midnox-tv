@@ -179,6 +179,47 @@ public class LiveBridge {
             }
         }}, "live-tune").start();
     }
+    /** Erste Abspiel-Adresse eines Senders: {url, ua, ref, name, typ}. */
+    String[] resolve(String id) throws Exception {
+        Model.Channel ch = Lib.byId(id); if (ch == null) throw new Exception("Sender nicht gefunden");
+        List<Try> pl = plan(ch); if (pl.isEmpty()) throw new Exception("Keine Adresse");
+        Try t = pl.get(0);
+        Model.Source s = Lib.source(c, t.ch.src);
+        String url, ua;
+        if (s != null && s.type.equals("stalker")) { url = Stalker.link(s, t.ch, Math.max(0, t.mac)); ua = Stalker.MAG_UA; }
+        else { url = t.ch.url; ua = t.ch.ua.isEmpty() ? U.UA : t.ch.ua; if (s != null && s.type.equals("pack")) url = Packs.playUrl(c, url); }
+        return new String[]{url, ua, t.ch.referer, ch.name, s == null ? "" : s.type};
+    }
+
+    // ------------------------------------------------------------ Schnelles Umschalten (MagentaTV): naechsten Sender vorwaermen
+    @JavascriptInterface public void mcPrep(final String id) {
+        new Thread(new Runnable() { public void run() {
+            try {
+                if (id == null || id.isEmpty() || !U.prefs(c).getBoolean("mc_warm", true)) { de.midnox.emby.Warm.stop(); return; }
+                Model.Channel ch = Lib.byId(id); Model.Source src = ch == null ? null : Lib.source(c, ch.src);
+                if (src == null || !"pack".equals(src.type)) { de.midnox.emby.Warm.stop(); return; }
+                String[] r = resolve(id);
+                if (r[0] != null && r[0].startsWith("rtp://")) de.midnox.emby.Warm.start(c, r[0]); else de.midnox.emby.Warm.stop();
+            } catch (Throwable t) { de.midnox.emby.Warm.stop(); }
+        }}, "mc-prep").start();
+    }
+    @JavascriptInterface public boolean mcWarmOn() { return U.prefs(c).getBoolean("mc_warm", true); }
+    @JavascriptInterface public void setMcWarm(boolean on) { U.prefs(c).edit().putBoolean("mc_warm", on).apply(); if (!on) de.midnox.emby.Warm.stop(); }
+
+    // ------------------------------------------------------------ Aufnahmen
+    @JavascriptInterface public String recStart(String id, String title, String endMs) {
+        try {
+            String[] r = resolve(id);
+            long end = 0; try { end = (long) Double.parseDouble(endMs); } catch (Exception ignored) {}
+            return de.midnox.emby.Rec.start(c, id, r[3], title, r[0], r[1], r[2], end);
+        } catch (Throwable t) { return t.getMessage() == null ? "Aufnahme nicht möglich" : t.getMessage(); }
+    }
+    @JavascriptInterface public void recStop(String id) { de.midnox.emby.Rec.stop(id); }
+    @JavascriptInterface public String recState() { return de.midnox.emby.Rec.state(); }
+    @JavascriptInterface public String recList() { return de.midnox.emby.Rec.list(c); }
+    @JavascriptInterface public boolean recDel(String path) { return de.midnox.emby.Rec.del(c, path); }
+    @JavascriptInterface public String recFree() { return String.valueOf(de.midnox.emby.Rec.free(c)); }
+
     /** Versuch hat geklappt: funktionierende MAC merken. */
     @JavascriptInterface public void ok(String cid, int mac) {
         Model.Channel ch = Lib.byId(cid); if (ch == null) return;

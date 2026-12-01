@@ -45,22 +45,17 @@ final class RtpDataSource extends BaseDataSource {
         } catch (Throwable ignored) {}
         StringBuilder dg = new StringBuilder((ni == null ? "keine Netzwerkkarte" : ni.getName()) + ":");
         boolean ok = false;
+        // vorgewaermter Sender? Dann sofort loslegen (Daten der letzten Sekunden liegen schon bereit)
+        if (!noWarm && src != null) {
+            Object[] w = Warm.take(host + ":" + port + ":" + src);
+            if (w != null) { osFd = (java.io.FileDescriptor) w[0]; @SuppressWarnings("unchecked") java.util.ArrayDeque<byte[]> q = (java.util.ArrayDeque<byte[]>) w[1]; warmQ = q; ok = true; dg.append(" vorgewärmt (" + q.size() + " Pakete)"); }
+            else Warm.stop();   // Bandbreite fuer den neuen Sender freimachen
+        }
         // 0) wie VLC: eigener Socket an die Gruppe gebunden, Beitritt mit Quelle direkt beim System, bis 10 s warten
-        if (src != null && !src.isEmpty() && ni != null) {
+        if (!ok && src != null && !src.isEmpty() && ni != null) {
             java.io.FileDescriptor fd = null;
             try {
-                if (!Mc.ok) throw new IllegalStateException("Bibliothek fehlt " + Mc.err);
-                fd = android.system.Os.socket(android.system.OsConstants.AF_INET, android.system.OsConstants.SOCK_DGRAM, android.system.OsConstants.IPPROTO_UDP);
-                android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_REUSEADDR, 1);
-                try { android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_RCVBUF, 4 * 1024 * 1024); } catch (Throwable ignored) {}
-                try { android.system.Os.bind(fd, group, port); dg.append(" an Gruppe"); }
-                catch (Throwable t) { android.system.Os.bind(fd, Inet4Address.getByName("0.0.0.0"), port); dg.append(" an alle"); }
-                android.os.ParcelFileDescriptor d = android.os.ParcelFileDescriptor.dup(fd);
-                int g = Mc.ip(group), q = Mc.ip(InetAddress.getByName(src));
-                int r = Mc.join2(d.getFd(), g, ni.getIndex(), q);
-                if (r == 0) dg.append(" (MCAST)");
-                else { int r2 = Mc.join(d.getFd(), g, Mc.ip(Mc.v4(ni)), q); dg.append(r2 == 0 ? " (IP)" : " Beitritt Fehler " + r + "/" + r2); }
-                try { d.close(); } catch (Throwable ignored) {}
+                fd = joinOs(group, port, src, ni, dg);
                 if (osFirst(fd, 10000)) { osFd = fd; ok = true; dg.append(" ok"); }
                 else { dg.append(": kein Paket in 10 s"); android.system.Os.close(fd); }
             } catch (Throwable t) { dg.append(" nativ: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (fd != null) android.system.Os.close(fd); } catch (Throwable ignored) {} }
@@ -115,6 +110,27 @@ final class RtpDataSource extends BaseDataSource {
     }
     int pending = -1;
     java.io.FileDescriptor osFd;
+    java.util.ArrayDeque<byte[]> warmQ;
+    boolean noWarm;   // Aufnahme: vorgewaermten Sender nicht wegnehmen
+
+    /** Socket wie VLC: an die Gruppe binden, quellspezifisch beitreten (MCAST_JOIN_SOURCE_GROUP, sonst IP_ADD_SOURCE_MEMBERSHIP). */
+    static java.io.FileDescriptor joinOs(InetAddress group, int port, String src, NetworkInterface ni, StringBuilder dg) throws Exception {
+        if (!Mc.ok) throw new IllegalStateException("Bibliothek fehlt " + Mc.err);
+        java.io.FileDescriptor fd = android.system.Os.socket(android.system.OsConstants.AF_INET, android.system.OsConstants.SOCK_DGRAM, android.system.OsConstants.IPPROTO_UDP);
+        try {
+            android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_REUSEADDR, 1);
+            try { android.system.Os.setsockoptInt(fd, android.system.OsConstants.SOL_SOCKET, android.system.OsConstants.SO_RCVBUF, 4 * 1024 * 1024); } catch (Throwable ignored) {}
+            try { android.system.Os.bind(fd, group, port); if (dg != null) dg.append(" an Gruppe"); }
+            catch (Throwable t) { android.system.Os.bind(fd, Inet4Address.getByName("0.0.0.0"), port); if (dg != null) dg.append(" an alle"); }
+            android.os.ParcelFileDescriptor d = android.os.ParcelFileDescriptor.dup(fd);
+            int g = Mc.ip(group), q = Mc.ip(InetAddress.getByName(src));
+            int r = Mc.join2(d.getFd(), g, ni.getIndex(), q);
+            if (r == 0) { if (dg != null) dg.append(" (MCAST)"); }
+            else { int r2 = Mc.join(d.getFd(), g, Mc.ip(Mc.v4(ni)), q); if (dg != null) dg.append(r2 == 0 ? " (IP)" : " Beitritt Fehler " + r + "/" + r2); }
+            try { d.close(); } catch (Throwable ignored) {}
+            return fd;
+        } catch (Exception e) { try { android.system.Os.close(fd); } catch (Throwable ignored) {} throw e; }
+    }
 
     /** Mit poll() bis zu ms auf ein Paket warten und es in buf lesen. */
     int osRecv(java.io.FileDescriptor fd, int ms) throws Exception {
@@ -164,6 +180,7 @@ final class RtpDataSource extends BaseDataSource {
     void fill() throws IOException {
         int n;
         if (pending >= 0) { n = pending; pending = -1; }
+        else if (warmQ != null && !warmQ.isEmpty()) { byte[] x = warmQ.poll(); n = Math.min(x.length, buf.length); System.arraycopy(x, 0, buf, 0, n); }
         else if (osFd != null) {
             try { n = osRecv(osFd, 6000); } catch (Exception e) { throw new IOException("Empfang: " + e.getMessage()); }
             if (n < 0) throw new IOException("Signal abgebrochen – Router (IGMP/Multicast) prüfen");
@@ -191,7 +208,7 @@ final class RtpDataSource extends BaseDataSource {
         try { if (sock instanceof MulticastSocket) ((MulticastSocket) sock).leaveGroup(new InetSocketAddress(group, 0), ni); } catch (Throwable ignored) {}
         try { if (chan != null) chan.close(); else if (sock != null) sock.close(); } catch (Throwable ignored) {}
         try { if (osFd != null) android.system.Os.close(osFd); } catch (Throwable ignored) {}
-        osFd = null;
+        osFd = null; warmQ = null;
         sock = null; chan = null;
         release();
         if (opened) { opened = false; transferEnded(); }

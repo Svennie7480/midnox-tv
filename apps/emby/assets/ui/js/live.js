@@ -148,6 +148,7 @@ ROUTER.reg('live', async (scr, arg) => {
       if (!res.length) { UI.toast('Kein Sender gefunden', { icon: '🔎' }); return; }
       grp = '🔎 ' + q; cur = res; drawGroups(); drawList(true);
     }));
+    if (REC.on()) btns.appendChild(onOk(h('div', 'btn', '⏺ Aufnahmen'), () => RECLIST.open()));
     btns.appendChild(onOk(h('div', 'btn', ic('gear') + 'Einrichten'), () => LIVESET.open()));
     head.appendChild(btns);
   };
@@ -344,6 +345,7 @@ ROUTER.reg('liveguide', async (scr, arg) => {
     if (p[3]) box.appendChild(h('p', 'desc', esc(p[3])));
     const b = h('div', 'btns');
     b.appendChild(onOk(h('div', 'btn pri', ic('play') + 'Sender einschalten'), () => { close(); TVP.play(c.id, list.map(x => x.id)); }));
+    if (REC.on() && p[0] <= Date.now() && p[1] > Date.now()) b.appendChild(onOk(h('div', 'btn', REC.isRec(c.id) ? '⏹ Aufnahme beenden' : '⏺ Aufnehmen'), () => { close(); if (REC.isRec(c.id)) REC.stop(c.id); else REC.start(c, { now: p }); }));
     if (p[0] > Date.now()) b.appendChild(onOk(h('div', 'btn', ic('bell') + (REMIND.has(c.id, p[0]) ? 'Erinnerung löschen' : 'Erinnern')), () => { REMIND.toggle(c.id, p[0], p[2]); close(); scr.refresh(); }));
     b.appendChild(onOk(h('div', 'btn', 'Schließen'), () => close()));
     box.appendChild(b);
@@ -406,6 +408,7 @@ const LIVESET = {
     const v = await UI.choose('Pakete', [
       { label: p.on ? '✅ ' + p.name + ' – ausschalten' : p.name + ' – einschalten', sub: p.count + ' Sender (Das Erste, ZDF, Dritte, RTL, Sat.1 …) über Multicast – nur mit Telekom-Entertain-Anschluss und multicastfähigem Router', value: 'tog' },
       { label: 'Programmführer-Quelle (EPG)', sub: Live.epgExtra().replace(/^https?:\/\//, ''), value: 'epg' },
+      { label: 'Nächsten Sender vorladen: ' + (Live.mcWarmOn && Live.mcWarmOn() ? 'an' : 'aus'), sub: 'Schnelleres Umschalten – der nächste Sender läuft im Hintergrund mit (braucht etwas mehr Bandbreite)', value: 'warm' },
       { label: 'Multicast-Proxy (udpxy) einstellen', sub: p.proxy ? 'Aktuell: ' + p.proxy : 'Optional – wenn der direkte Empfang im WLAN nicht klappt', value: 'proxy' },
     ]);
     if (v === 'tog') {
@@ -413,6 +416,7 @@ const LIVESET = {
       Live.setPack(p.id, !p.on);
       UI.toast(p.on ? 'MagentaTV ausgeschaltet' : 'MagentaTV wird zugeschaltet – Sender werden geladen …', { icon: '📡', ms: 4000 });
     }
+    if (v === 'warm' && Live.setMcWarm) { const on = !Live.mcWarmOn(); Live.setMcWarm(on); UI.toast(on ? 'Vorladen an – Umschalten geht schneller' : 'Vorladen aus', { icon: '⚡' }); }
     if (v === 'epg') {
       const x = await TEXT.ask('Programmführer-Adresse (XMLTV)', { placeholder: 'https://…/epg.xml.gz', sub: 'Auch .gz möglich. Leer lassen für den Standard (epgshare01, Deutschland).', allowEmpty: true });
       if (x != null) { Live.setEpgExtra(x); UI.toast('Programm wird neu geladen …', { icon: '📺' }); }
@@ -465,6 +469,7 @@ const TVP = {
     if (window.THEMESONG) THEMESONG.stop();
     if (window.MUSIC && MUSIC.active) MUSIC.stop();
     if (window.PLAYER && PLAYER.active) PLAYER.stop('user');
+    if (window.RECP && RECP.active) RECP.stop(true);
     TVP.ids = ids && ids.length ? ids : [id];
     if (!TVP.active) {
       TVP.active = true;
@@ -533,7 +538,7 @@ const TVP = {
     Live.tune(TVP.req, TVP.id, k);
   },
   ev(e) {
-    if (e.e === 'ready') { if (!TVP.ready) { TVP.ready = true; clearTimeout(TVP.wd); TVP.loading(false); TVP.status(''); localStorage.setItem('lv_last', TVP.id); if (!TVP.mx) Live.ok(TVP.cid || TVP.id, TVP.mac); else { MXSHOW.clear(); MXSHOW.bug(true); } TVP.hideSoon(); } }
+    if (e.e === 'ready') { if (!TVP.ready) { TVP.ready = true; clearTimeout(TVP.wd); TVP.loading(false); TVP.status(''); localStorage.setItem('lv_last', TVP.id); if (!TVP.mx) { Live.ok(TVP.cid || TVP.id, TVP.mac); TVP.prewarm(); } else { MXSHOW.clear(); MXSHOW.bug(true); } TVP.hideSoon(); } }
     else if (TVP.mx && e.e === 'tick' && !TVP.mx.pause && Date.now() > TVP.mx.stop - 120e3 && Date.now() < TVP.mx.stop) MXSHOW.soon(TVP.mx);
     else if (TVP.mx && (e.e === 'ended' || (e.e === 'tick' && Date.now() > TVP.mx.stop + 3000))) { const req = TVP.req = 'r' + Date.now(); TVP.ready = false; TVP.mxStopEnc(); TVP.tuneMx(TVP.id, req); TVP.banner(false); }
     else if (TVP.mx && e.e === 'error') TVP.mxFail((e.msg || 'Fehler').replace(/^ERROR_CODE_/, ''));
@@ -541,7 +546,14 @@ const TVP = {
     else if (e.e === 'tick') { if (e.state === 3 && !TVP.ready) TVP.ev({ e: 'ready' }); TVP.loading(e.state === 2 && e.wantPlay); }
   },
   async fail(title, text) { if (SENIOR.on()) { title = 'Dieser Sender geht gerade nicht'; text = 'Das ist nicht schlimm. Bitte mit „Zurück“ zur Startseite gehen und einen anderen Sender wählen.'; } await UI.alert(title, text); if (TVP.active && !TVP.ready) TVP.stop(); },
+  prewarm() {
+    if (!HAS_LIVE || !Live.mcPrep || TVP.ids.length < 2) return;
+    const i = TVP.ids.indexOf(TVP.id); if (i < 0) return;
+    const n = TVP.ids[(i + (TVP.dir || 1) + TVP.ids.length) % TVP.ids.length];
+    if (n && n.indexOf('mx:') !== 0) Live.mcPrep(n);
+  },
   zap(d) {
+    TVP.dir = d;
     const i = TVP.ids.indexOf(TVP.pend || TVP.id); if (i < 0) return;
     const n = TVP.ids[(i + d + TVP.ids.length) % TVP.ids.length];
     TVP.pend = n; TVP.banner(true, n);
@@ -551,6 +563,7 @@ const TVP = {
     if (!TVP.active) return;
     clearTimeout(TVP.wd); clearTimeout(TVP.zapT); clearTimeout(TVP.hideT);
     TVP.active = false; TVP.req = ''; TVP.listOn = false;
+    if (HAS_LIVE && Live.mcPrep) Live.mcPrep('');
     ADAPTER.stop(); TVP.mxStopEnc(); MXSHOW.clear(); clearTimeout(TVP.mxT); { const so = $('#mxsoon'); if (so) so.remove(); }
     document.body.classList.remove('playing', 'tvlive'); document.documentElement.classList.remove('playing');
     const o = $('#osd'); o.className = 'off'; o.innerHTML = '';
@@ -583,10 +596,10 @@ const TVP = {
     b.innerHTML = '';
     b.appendChild(LIVE.logo(c, 'big'));
     const t = h('div', 'tvt');
-    t.innerHTML = '<div class="l1"><span class="no">' + (c.num || '') + '</span><b>' + esc(c.name) + '</b>' + (LIVE.isFav(c.id) ? '<span class="star">★</span>' : '') + '<span class="clock">' + LIVE.hm(Date.now()) + '</span></div>' +
+    t.innerHTML = '<div class="l1"><span class="no">' + (c.num || '') + '</span><b>' + esc(c.name) + '</b>' + (LIVE.isFav(c.id) ? '<span class="star">★</span>' : '') + (window.REC && REC.isRec(c.id) ? '<span class="rec">⏺ REC</span>' : '') + '<span class="clock">' + LIVE.hm(Date.now()) + '</span></div>' +
       (nn.now ? '<div class="l2"><span class="tm">' + LIVE.hm(nn.now[0]) + '–' + LIVE.hm(nn.now[1]) + '</span>' + esc(nn.now[2]) + '</div><i class="pb"><em style="width:' + LIVE.pct(nn.now) + '%"></em></i>' : '<div class="l2 mut">Keine Programminfos</div>') +
       (nn.next ? '<div class="l3">Danach ' + LIVE.hm(nn.next[0]) + ' · ' + esc(nn.next[2]) + '</div>' : '') +
-      '<div class="l4"><span class="tvstat"></span><span class="src">' + esc(previewId ? '' : TVP.label) + '</span><span class="hint">' + (document.body.classList.contains('touch') ? '' : '▲▼ Sender · OK Senderliste · MENU Favorit · ◀▶ Info') + '</span></div>';
+      '<div class="l4"><span class="tvstat"></span><span class="src">' + esc(previewId ? '' : TVP.label) + '</span><span class="hint">' + (document.body.classList.contains('touch') ? '' : '▲▼ Sender · OK Senderliste · MENU Favorit · ◀▶ Info & Aufnahme') + '</span></div>';
     b.appendChild(t);
     if (document.body.classList.contains('touch')) {
       const tb = h('div', 'tvtouch');
@@ -606,13 +619,20 @@ const TVP = {
     if (TVP.mx && TVP.mx.it && TVP.mx.it.i) { MXSHOW.info(TVP.mx.it.i, { chan: (c.emoji || '') + ' ' + c.name, when: LIVE.hm(TVP.mx.start || Date.now()) + '–' + LIVE.hm(TVP.mx.stop) }); return; }
     if (TVP.mx && TVP.mx.pause && TVP.mx.next && TVP.mx.next.i) { MXSHOW.info(TVP.mx.next.i, { chan: (c.emoji || '') + ' ' + c.name, when: 'ab ' + LIVE.hm(TVP.mx.stop) }); return; }
     const nn = LIVE.nowNext(c.id);
-    if (!nn.now) { TVP.banner(false); return; }
     UI.modal((box, close) => {
-      box.appendChild(h('h2', '', esc(nn.now[2])));
-      box.appendChild(h('p', '', esc(c.name) + ' · ' + LIVE.hm(nn.now[0]) + '–' + LIVE.hm(nn.now[1])));
-      if (nn.now[3]) box.appendChild(h('p', 'desc', esc(nn.now[3])));
-      if (nn.next) box.appendChild(h('p', 'mut', 'Danach: ' + LIVE.hm(nn.next[0]) + ' · ' + esc(nn.next[2])));
-      const b = h('div', 'btns'); b.appendChild(onOk(h('div', 'btn pri', 'OK'), () => close())); box.appendChild(b);
+      box.appendChild(h('h2', '', esc(nn.now ? nn.now[2] : c.name)));
+      if (nn.now) {
+        box.appendChild(h('p', '', esc(c.name) + ' · ' + LIVE.hm(nn.now[0]) + '–' + LIVE.hm(nn.now[1])));
+        if (nn.now[3]) box.appendChild(h('p', 'desc', esc(nn.now[3])));
+        if (nn.next) box.appendChild(h('p', 'mut', 'Danach: ' + LIVE.hm(nn.next[0]) + ' · ' + esc(nn.next[2])));
+      } else box.appendChild(h('p', 'mut', 'Keine Programminfos'));
+      const b = h('div', 'btns'); b.style.flexWrap = 'wrap';
+      b.appendChild(onOk(h('div', 'btn pri', 'OK'), () => close()));
+      if (REC.on()) {
+        if (REC.isRec(c.id)) b.appendChild(onOk(h('div', 'btn', '⏹ Aufnahme beenden'), () => { close(); REC.stop(c.id); }));
+        else b.appendChild(onOk(h('div', 'btn', '⏺ Aufnehmen' + (nn.now ? ' bis ' + LIVE.hm(nn.now[1]) : ' (2 Std.)')), () => { close(); REC.start(c, nn); }));
+      }
+      box.appendChild(b);
     });
   },
   chanList() {
@@ -654,6 +674,107 @@ const TVP = {
     if (k === 'playpause' || k === 'pause' || k === 'play') { if (TVP._paused) { ADAPTER.resume(); TVP._paused = false; } else { ADAPTER.pause(); TVP._paused = true; } TVP.banner(false); return; }
   },
 };
+// ---------------------------------------------------------------- Aufnahmen
+const REC = {
+  st: [],
+  on() { return HAS_LIVE && typeof Live.recStart === 'function'; },
+  poll() { if (!REC.on()) return; try { REC.st = JSON.parse(Live.recState() || '[]'); } catch (e) { REC.st = []; } },
+  isRec(id) { return REC.st.some(j => j.cid === id); },
+  start(c, nn) {
+    const end = nn && nn.now ? nn.now[1] + 5 * 60e3 : 0;
+    const err = Live.recStart(c.id, nn && nn.now ? nn.now[2] : c.name, String(end));
+    if (err) { UI.alert('Aufnahme nicht möglich', err); return; }
+    REC.poll(); if (TVP.active) TVP.banner(false);
+    UI.toast('Aufnahme läuft' + (end ? ' bis ' + LIVE.hm(end) : ' (2 Std.)') + ' – du kannst umschalten', { icon: '⏺', ms: 4000 });
+  },
+  stop(id) { Live.recStop(id); UI.toast('Aufnahme beendet – zu finden unter Live-TV › Aufnahmen', { icon: '⏹', ms: 4000 }); setTimeout(() => { REC.poll(); if (TVP.active) TVP.banner(false); }, 1200); },
+  size(b) { return b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB'; },
+  dur(ms) { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? Math.floor(m / 60) + ' Std. ' + (m % 60) + ' Min.' : m + ' Min.'; },
+  day(t) { const d = new Date(t); return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + LIVE.hm(t); },
+};
+setInterval(() => { if (REC.on() && (TVP.active || REC.st.length)) REC.poll(); }, 5000);
+
+const RECLIST = {
+  async open() {
+    const l = JSON.parse(Live.recList() || '[]'); REC.poll();
+    const free = +Live.recFree() || 0;
+    if (!l.length) { UI.alert('Noch keine Aufnahmen', 'Beim Fernsehen ◀ oder ▶ drücken und „Aufnehmen“ wählen. Die laufende Sendung wird dann bis zum Ende gespeichert – auch wenn du umschaltest.'); return; }
+    const v = await UI.choose('Aufnahmen · ' + REC.size(free) + ' frei', l.map((r, i) => ({
+      label: (r.active ? '⏺ ' : '') + (r.title || 'Aufnahme'),
+      sub: [r.ch, REC.day(r.start), r.active ? 'läuft gerade' : REC.dur((r.end || r.start) - r.start), REC.size(r.bytes)].filter(Boolean).join(' · '),
+      value: String(i),
+    })));
+    if (v == null) return;
+    const r = l[+v]; if (!r) return;
+    const opts = [{ label: '▶ Abspielen', value: 'play' }];
+    if (r.active) opts.push({ label: '⏹ Aufnahme beenden', value: 'stop' });
+    opts.push({ label: '🗑 Löschen', value: 'del' });
+    const a = await UI.choose(r.title || 'Aufnahme', opts);
+    if (a === 'play') RECP.play(r);
+    else if (a === 'stop') { REC.stop(r.id); }
+    else if (a === 'del' && await UI.confirm('Aufnahme löschen?', (r.title || '') + ' (' + REC.size(r.bytes) + ') wird endgültig gelöscht.', 'Löschen')) { Live.recDel(r.path); localStorage.removeItem('rp_' + r.path); UI.toast('Gelöscht', { icon: '🗑' }); RECLIST.open(); }
+  },
+};
+
+/** Einfacher Player für Aufnahmen: ◀▶ springen, OK Pause, Zurück beenden. */
+const RECP = {
+  active: false, r: null, pos: 0, dur: 0, paused: false, saveT: 0,
+  play(r) {
+    if (window.TVP && TVP.active) TVP.stop(true);
+    if (window.PLAYER && PLAYER.active) PLAYER.stop('user');
+    if (window.MUSIC && MUSIC.active) MUSIC.stop();
+    RECP.active = true; RECP.r = r; RECP.paused = false;
+    RECP.dur = r.active ? 0 : Math.max(0, (r.end || 0) - (r.start || 0));
+    document.body.classList.add('playing', 'tvlive'); document.documentElement.classList.add('playing');
+    const o = $('#osd'); o.className = 'show tv'; o.innerHTML = '';
+    if (HAS_ANDROID) try { Android.keepAwake(true); } catch (e) {}
+    const st = +(localStorage.getItem('rp_' + r.path) || 0);
+    RECP.pos = st;
+    ADAPTER.play({ url: 'file://' + r.path, video: true, startMs: st > 0 && (!RECP.dur || st < RECP.dur - 30000) ? st : 0, durMs: RECP.dur });
+    RECP.draw(); RECP.loading(true);
+  },
+  loading(on) { const o = $('#osd'); if (o) o.classList.toggle('loading', !!on); },
+  t(ms) { const s = Math.max(0, Math.floor(ms / 1000)), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60; return (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0'); },
+  draw() {
+    const o = $('#osd'); if (!o || !RECP.active) return; const r = RECP.r;
+    let b = $('.tvb', o); if (!b) { b = h('div', 'tvb'); o.appendChild(b); }
+    if (!$('.tvspin', o)) o.appendChild(h('div', 'tvspin', '<i></i>'));
+    const pc = RECP.dur ? Math.min(100, RECP.pos / RECP.dur * 100) : 0;
+    b.innerHTML = '<div class="tvt"><div class="l1"><span class="rec">⏺</span><b>' + esc(r.title || 'Aufnahme') + '</b><span class="clock">' + RECP.t(RECP.pos) + (RECP.dur ? ' / ' + RECP.t(RECP.dur) : '') + '</span></div>' +
+      '<div class="l2">' + esc((r.ch ? r.ch + ' · ' : '') + REC.day(r.start)) + (RECP.paused ? ' · ⏸ Pause' : '') + '</div><i class="pb"><em style="width:' + pc + '%"></em></i>' +
+      '<div class="l4"><span class="tvstat"></span><span class="hint">◀▶ 30 Sek. · ⏪⏩ 5 Min. · OK Pause · ZURÜCK Ende</span></div></div>';
+  },
+  show() { const o = $('#osd'); if (!o) return; o.classList.remove('hid'); RECP.draw(); clearTimeout(RECP.hideT); RECP.hideT = setTimeout(() => { if (RECP.active && !RECP.paused) o.classList.add('hid'); }, 4000); },
+  ev(e) {
+    if (e.e === 'tick') {
+      if (e.pos != null) RECP.pos = e.pos; if (e.dur > 0 && e.dur < 864e5) RECP.dur = e.dur;
+      RECP.loading(e.state === 2 && e.wantPlay);
+      if (!$('#osd').classList.contains('hid')) RECP.draw();
+      if (Date.now() - RECP.saveT > 10000) { RECP.saveT = Date.now(); try { localStorage.setItem('rp_' + RECP.r.path, String(RECP.pos)); } catch (x) {} }
+    } else if (e.e === 'ready') { RECP.loading(false); RECP.show(); }
+    else if (e.e === 'ended') { localStorage.removeItem('rp_' + RECP.r.path); RECP.stop(); }
+    else if (e.e === 'error') { const m = (e.msg || 'Fehler').replace(/^ERROR_CODE_/, ''); RECP.stop(); UI.alert('Aufnahme lässt sich nicht abspielen', m); }
+  },
+  seek(d) { RECP.pos = Math.max(0, RECP.dur ? Math.min(RECP.dur - 2000, RECP.pos + d) : RECP.pos + d); ADAPTER.seek(RECP.pos); RECP.show(); },
+  key(k) {
+    if (k === 'left' || k === 'rew') { RECP.seek(k === 'rew' ? -300000 : -30000); return; }
+    if (k === 'right' || k === 'ff') { RECP.seek(k === 'ff' ? 300000 : 30000); return; }
+    if (k === 'ok' || k === 'playpause' || k === 'play' || k === 'pause') { if (RECP.paused) { ADAPTER.resume(); RECP.paused = false; } else { ADAPTER.pause(); RECP.paused = true; } RECP.show(); return; }
+    if (k === 'up' || k === 'down' || k === 'info' || k === 'menu') { RECP.show(); return; }
+    if (k === 'back' || k === 'stop') { RECP.stop(); return; }
+  },
+  stop(silent) {
+    if (!RECP.active) return;
+    try { localStorage.setItem('rp_' + RECP.r.path, String(RECP.pos)); } catch (x) {}
+    RECP.active = false; clearTimeout(RECP.hideT);
+    ADAPTER.stop();
+    document.body.classList.remove('playing', 'tvlive'); document.documentElement.classList.remove('playing');
+    const o = $('#osd'); o.className = 'off'; o.innerHTML = '';
+    if (HAS_ANDROID) try { Android.keepAwake(false); } catch (e) {}
+    if (!silent) { const t = ROUTER.top(); if (t) NAV.focus(NAV.first(t.el)); }
+  },
+};
+window.REC = REC; window.RECLIST = RECLIST; window.RECP = RECP;
 window.LIVE = LIVE; window.TVP = TVP; window.LIVESET = LIVESET;
 
 // ---------------------------------------------------------------- Live-TV-Statistik & Errungenschaften

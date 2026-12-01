@@ -1004,3 +1004,7 @@ body:not(.tvlive) #mxsoon { display: none; }
 .mxident { padding-top: 16vh; }
 #mxsoon { bottom: auto; top: 3.2rem; left: 5rem; transform: translateY(-160%); }
 #mxsoon.on { transform: none; }
+
+#osd.tv .l1 .rec { color: #ef4444; font-weight: 800; margin-left: .6em; animation: recb 1.6s infinite; }
+#osd.tv .l1 .rec:first-child { margin: 0 .5em 0 0; }
+@keyframes recb { 50% { opacity: .35; } }

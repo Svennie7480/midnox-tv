@@ -171,7 +171,6 @@ public class PlayerService extends MediaBrowserService {
     Bitmap compSrc, compLogo, compOut;
     /** Songcover mit kleinem Senderlogo unten rechts (im Auto gibt es nur ein Bild). */
     Bitmap withLogo(Bitmap cov, Bitmap logo) {
-        if (logo == null) return cov;
         if (compSrc == cov && compLogo == logo && compOut != null) return compOut;
         try {
             int n = 512;
@@ -179,15 +178,29 @@ public class PlayerService extends MediaBrowserService {
             Canvas c = new Canvas(o);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             c.drawBitmap(cov, null, new RectF(0, 0, n, n), p);
-            float b = n * 0.30f, m = n * 0.04f;
-            RectF r = new RectF(n - b - m, n - b - m, n - m, n - m);
-            p.setColor(0xE60B0A14); c.drawRoundRect(new RectF(r.left - 6, r.top - 6, r.right + 6, r.bottom + 6), 26, 26, p);
-            p.setColor(0xFFFFFFFF); c.drawRoundRect(r, 20, 20, p);
-            Path clip = new Path(); clip.addRoundRect(r, 20, 20, Path.Direction.CW);
-            c.save(); c.clipPath(clip);
-            float pad = b * 0.08f;
-            c.drawBitmap(logo, null, new RectF(r.left + pad, r.top + pad, r.right - pad, r.bottom - pad), p);
-            c.restore();
+            float m = n * 0.04f;
+            if (logo != null) {
+                float b = n * 0.30f;
+                RectF r = new RectF(n - b - m, n - b - m, n - m, n - m);
+                p.setColor(0xE60B0A14); c.drawRoundRect(new RectF(r.left - 6, r.top - 6, r.right + 6, r.bottom + 6), 26, 26, p);
+                p.setColor(0xFFFFFFFF); c.drawRoundRect(r, 20, 20, p);
+                Path clip = new Path(); clip.addRoundRect(r, 20, 20, Path.Direction.CW);
+                c.save(); c.clipPath(clip);
+                float pad = b * 0.08f;
+                c.drawBitmap(logo, null, new RectF(r.left + pad, r.top + pad, r.right - pad, r.bottom - pad), p);
+                c.restore();
+            }
+            // langes midnox-Radio-Logo oben rechts: "midnox" weiss, "Radio" im midnox-Verlauf
+            float bw = n * 0.50f, bh = n * 0.13f;
+            RectF br = new RectF(n - bw - m, m, n - m, m + bh);
+            p.setShader(null); p.setColor(0xE60B0A14); c.drawRoundRect(br, bh / 2, bh / 2, p);
+            Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); t.setTextSize(bh * 0.55f);
+            String a = "midnox", z = " Radio";
+            float wa = t.measureText(a), wz = t.measureText(z);
+            float x = br.left + (bw - wa - wz) / 2f, y = br.top + bh / 2f + t.getTextSize() * 0.35f;
+            t.setColor(0xFFFFFFFF); c.drawText(a, x, y, t);
+            t.setShader(U.brand(x + wa, x + wa + wz)); c.drawText(z, x + wa, y, t);
             compSrc = cov; compLogo = logo; compOut = o;
             return o;
         } catch (Exception e) { return cov; }

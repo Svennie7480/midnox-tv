@@ -161,7 +161,7 @@ public class PlayerService extends MediaBrowserService {
         mb.putString(MediaMetadata.METADATA_KEY_ARTIST, song ? current.artist : station.caption());
         mb.putString(MediaMetadata.METADATA_KEY_ALBUM, station.name);
         mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, song ? current.title : station.name);
-        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, (song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) + (station.caption().isEmpty() ? "" : " · " + station.caption()) : station.caption()) + " · v" + ver());
+        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, (song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) + (station.caption().isEmpty() ? "" : " · " + station.caption()) : station.caption()) + " · midnox Radio v" + ver());
         mb.putLong(MediaMetadata.METADATA_KEY_DURATION, -1);
         Bitmap art = cover != null ? withLogo(cover, Img.now(station.logo)) : Img.now(station.logo);
         if (art != null) { mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art); mb.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, art); }
@@ -173,6 +173,7 @@ public class PlayerService extends MediaBrowserService {
     Bitmap compSrc, compLogo, compOut;
     /** Songcover mit kleinem Senderlogo unten rechts (im Auto gibt es nur ein Bild). */
     Bitmap withLogo(Bitmap cov, Bitmap logo) {
+        if (true) return cov;   // sauberes Cover: keine Logos im Bild
         if (compSrc == cov && compLogo == logo && compOut != null) return compOut;
         try {
             int n = 512;

@@ -516,10 +516,11 @@ const TVP = {
   mxStopEnc() { if (TVP.mx && TVP.mx.info && TVP.mx.info.method === 'Transcode') EMBY.stopEncoding(TVP.mx.info.playSessionId); TVP.mx = null; },
   onTune(e) {
     if (!TVP.active || e.req !== TVP.req) return;
-    if (e.end) { TVP.loading(false); TVP.fail('Sender nicht erreichbar', 'Alle Wege (MACs und gleichnamige Sender) wurden probiert.'); return; }
+    if (e.end) { TVP.loading(false); TVP.fail('Sender nicht erreichbar', 'Alle Wege (MACs und gleichnamige Sender) wurden probiert.' + (TVP.lastUrl && TVP.lastUrl.indexOf('rtp:') === 0 ? ' Multicast – ' + (Live.mcInfo() || 'keine Angaben') : '')); return; }
     if (e.err) { TVP.next(e.err); return; }
     TVP.k = e.k; TVP.cid = e.cid; TVP.mac = e.mac; TVP.label = e.label || '';
     TVP.ready = false;
+    TVP.lastUrl = e.url;
     ADAPTER.play({ url: e.url, ua: e.ua, ref: e.ref, video: true, startMs: 0, durMs: 0, live: true });
     TVP.banner(false);
     clearTimeout(TVP.wd); TVP.wd = setTimeout(() => { if (!TVP.ready && TVP.active) TVP.next('keine Antwort'); }, 15000);

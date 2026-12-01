@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "MagentaTV jetzt leichter zu finden: Einstellungen > Live-TV > MagentaTV (Multicast) sowie im Live-TV-Startbildschirm."
+  "notes": "MagentaTV: Empfang probiert jetzt mehrere Wege (mit und ohne Quelle) und zeigt bei einem Fehler genau, woran es hakt."
 }

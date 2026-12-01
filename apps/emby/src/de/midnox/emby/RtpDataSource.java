@@ -43,34 +43,56 @@ final class RtpDataSource extends BaseDataSource {
             WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
             if (wm != null) { lock = wm.createMulticastLock("midnox-multicast"); lock.setReferenceCounted(false); lock.acquire(); }
         } catch (Throwable ignored) {}
-        boolean ok = false; String mode = "";
+        StringBuilder dg = new StringBuilder((ni == null ? "keine Netzwerkkarte" : ni.getName()) + ":");
+        boolean ok = false;
+        // 1) quellenspezifisch (SSM) wie VLC
         if (src != null && !src.isEmpty() && ni != null) {
-            try {   // quellenspezifisch (SSM) wie VLC
-                DatagramChannel ch = DatagramChannel.open(StandardProtocolFamily.INET);
-                try {
-                    ch.setOption(StandardSocketOptions.SO_REUSEADDR, true);
-                    ch.bind(new InetSocketAddress(port));
-                    ch.join(group, ni, InetAddress.getByName(src));
-                    chan = ch; sock = ch.socket(); ok = true; mode = "Quelle " + src;
-                } catch (Throwable t) { try { ch.close(); } catch (Throwable ignored) {} }
-            } catch (Throwable ignored) {}
+            DatagramChannel ch = null;
+            try {
+                ch = DatagramChannel.open(StandardProtocolFamily.INET);
+                ch.setOption(StandardSocketOptions.SO_REUSEADDR, true);
+                ch.bind(new InetSocketAddress(port));
+                ch.join(group, ni, InetAddress.getByName(src));
+                DatagramSocket ds = ch.socket();
+                try { ds.setReceiveBufferSize(2 * 1024 * 1024); } catch (Throwable ignored) {}
+                ds.setSoTimeout(3500);
+                if (firstPacket(ds)) { chan = ch; sock = ds; ok = true; dg.append(" Quelle ok"); }
+                else { dg.append(" Quelle: kein Paket in 3,5 s"); ch.close(); }
+            } catch (Throwable t) { dg.append(" Quelle: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (ch != null) ch.close(); } catch (Throwable ignored) {} }
         }
+        // 2) normaler Beitritt (ohne Quelle)
         if (!ok) {
-            MulticastSocket ms = new MulticastSocket(null);
-            ms.setReuseAddress(true);
-            ms.bind(new InetSocketAddress(port));
-            if (ni != null) { try { ms.setNetworkInterface(ni); } catch (Exception ignored) {} }
-            try { ms.joinGroup(new InetSocketAddress(group, port), ni); }
-            catch (IOException e) { ms.close(); release(); throw new IOException("Multicast-Beitritt nicht möglich: " + e.getMessage()); }
-            sock = ms; mode = "ohne Quelle";
+            MulticastSocket ms = null;
+            try {
+                ms = new MulticastSocket(null);
+                ms.setReuseAddress(true);
+                ms.bind(new InetSocketAddress(port));
+                if (ni != null) { try { ms.setNetworkInterface(ni); } catch (Exception ignored) {} }
+                ms.joinGroup(new InetSocketAddress(group, port), ni);
+                try { ms.setReceiveBufferSize(2 * 1024 * 1024); } catch (Throwable ignored) {}
+                ms.setSoTimeout(4000);
+                if (firstPacket(ms)) { sock = ms; ok = true; dg.append(" · ohne Quelle ok"); }
+                else { dg.append(" · ohne Quelle: kein Paket in 4 s"); ms.close(); }
+            } catch (Throwable t) { dg.append(" · ohne Quelle: " + t.getClass().getSimpleName() + (t.getMessage() == null ? "" : " " + t.getMessage())); try { if (ms != null) ms.close(); } catch (Throwable ignored) {} }
         }
-        try { sock.setReceiveBufferSize(2 * 1024 * 1024); } catch (Throwable ignored) {}
-        sock.setSoTimeout(6000);
-        lastInfo = (ni == null ? "?" : ni.getName()) + " · " + mode;
+        lastInfo = dg.toString();
+        if (!ok) { release(); throw new IOException("Kein Multicast-Signal (" + lastInfo + ")"); }
+        try { sock.setSoTimeout(6000); } catch (Throwable ignored) {}
         opened = true;
         transferStarted(spec);
         return C.LENGTH_UNSET;
     }
+
+    /** Wartet auf das erste Paket (bleibt im Puffer, damit nichts verloren geht). */
+    boolean firstPacket(DatagramSocket ds) {
+        try {
+            DatagramPacket p = new DatagramPacket(buf, buf.length);
+            ds.receive(p);
+            pending = p.getLength();
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+    int pending = -1;
 
     /** Netzwerkkarte fuer Multicast: LAN oder WLAN mit IPv4, keine Mobilfunk- oder VPN-Schnittstellen. */
     static NetworkInterface pickInterface() {
@@ -102,10 +124,15 @@ final class RtpDataSource extends BaseDataSource {
 
     /** Naechstes Paket holen und den RTP-Kopf entfernen. */
     void fill() throws IOException {
-        DatagramPacket p = new DatagramPacket(buf, buf.length);
-        try { sock.receive(p); }
-        catch (SocketTimeoutException e) { throw new IOException("Kein Multicast-Signal – Router (IGMP/Multicast) oder Telekom-Anschluss prüfen"); }
-        int n = p.getLength(), start = 0, end = n;
+        int n;
+        if (pending >= 0) { n = pending; pending = -1; }
+        else {
+            DatagramPacket p = new DatagramPacket(buf, buf.length);
+            try { sock.receive(p); }
+            catch (SocketTimeoutException e) { throw new IOException("Signal abgebrochen – Router (IGMP/Multicast) oder WLAN prüfen"); }
+            n = p.getLength();
+        }
+        int start = 0, end = n;
         if (n >= 12 && (buf[0] & 0xC0) == 0x80) {   // RTP Version 2
             int cc = buf[0] & 0x0F;
             start = 12 + 4 * cc;
@@ -118,7 +145,7 @@ final class RtpDataSource extends BaseDataSource {
     @Override public Uri getUri() { return uri; }
 
     @Override public void close() {
-        uri = null; pos = lim = 0;
+        uri = null; pos = lim = 0; pending = -1;
         try { if (sock instanceof MulticastSocket) ((MulticastSocket) sock).leaveGroup(new InetSocketAddress(group, 0), ni); } catch (Throwable ignored) {}
         try { if (chan != null) chan.close(); else if (sock != null) sock.close(); } catch (Throwable ignored) {}
         sock = null; chan = null;

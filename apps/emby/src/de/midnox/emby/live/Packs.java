@@ -26,11 +26,23 @@ final class Packs {
         {"NITRO", "Privat", "232.0.10.143"}, {"RTL+", "Privat", "232.0.10.240"}, {"n-tv", "Privat", "232.0.10.111"},
         {"SAT.1", "Privat", "232.0.10.146"}, {"SAT.1 Gold", "Privat", "232.0.10.149"}};
 
+    /** Regionale Sender, die im Programmfuehrer (epgshare01) unter einem gemeinsamen Namen stehen. */
+    static String epgId(String name) {
+        String n = name.replace(" HD", "");
+        if (n.startsWith("BR ")) return "BR.de";
+        if (n.startsWith("SWR ") || n.equals("SR")) return "SWR/SR.de";
+        if (n.startsWith("MDR ")) return "MDR.de";
+        if (n.startsWith("rbb ")) return "RBB.de";
+        if (n.startsWith("NDR ")) return "NDR.de";
+        return "";
+    }
+
     static List<Model.Channel> channels(Model.Source s) {
         List<Model.Channel> l = new ArrayList<>();
         for (String[] e : MAGENTA_LIST) {
             Model.Channel c = new Model.Channel();
             c.src = s.id; c.name = e[0]; c.group = "MagentaTV " + e[1];
+            c.tvgId = epgId(c.name);
             c.url = "rtp://" + SRC_IP + "@" + e[2] + ":10000";
             c.id = s.id + ":" + Integer.toHexString((c.name + "|" + c.url).hashCode());
             l.add(c);

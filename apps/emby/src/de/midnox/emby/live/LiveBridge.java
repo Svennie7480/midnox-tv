@@ -203,6 +203,12 @@ public class LiveBridge {
     }
     /** Optional: udpxy-Proxy im Heimnetz (Adresse mit Port), leer = direkter Multicast-Empfang. */
     @JavascriptInterface public void setProxy(String hostPort) { U.prefs(c).edit().putString("mc_proxy", hostPort == null ? "" : hostPort.trim()).apply(); }
+    /** Zusaetzliche Programmfuehrer-Adresse (XMLTV, auch .gz); leer = Standard (epgshare01 Deutschland). */
+    @JavascriptInterface public String epgExtra() { return U.prefs(c).getString("epg_extra", Epg.DEFAULT_EXTRA); }
+    @JavascriptInterface public void setEpgExtra(String url) {
+        U.prefs(c).edit().putString("epg_extra", url == null || url.trim().isEmpty() ? Epg.DEFAULT_EXTRA : url.trim()).apply();
+        new Thread(new Runnable() { public void run() { Thread.currentThread().setPriority(Thread.MIN_PRIORITY); reloadEpg(); } }).start();
+    }
     @JavascriptInterface public String mcInfo() { return RtpInfo.get(); }
 
     // ------------------------------------------------------------ Quellen verwalten

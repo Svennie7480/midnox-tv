@@ -159,7 +159,7 @@ public class PlayerService extends MediaBrowserService {
         mb.putString(MediaMetadata.METADATA_KEY_ARTIST, song ? current.artist : station.caption());
         mb.putString(MediaMetadata.METADATA_KEY_ALBUM, station.name);
         mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, song ? current.title : station.name);
-        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) + (station.caption().isEmpty() ? "" : " · " + station.caption()) : station.caption());
+        mb.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, (song ? (current.artist.isEmpty() ? station.name : current.artist + " · " + station.name) + (station.caption().isEmpty() ? "" : " · " + station.caption()) : station.caption()) + " · v" + ver());
         mb.putLong(MediaMetadata.METADATA_KEY_DURATION, -1);
         Bitmap art = cover != null ? withLogo(cover, Img.now(station.logo)) : Img.now(station.logo);
         if (art != null) { mb.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art); mb.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, art); }
@@ -422,6 +422,8 @@ public class PlayerService extends MediaBrowserService {
         List<Catalog.Group> gs = groups();
         if (ROOT.equals(parent)) {
             for (Catalog.Group g : gs) if (g.id.equals("midnox")) out.add(folder("g:midnox", "midnox Radio", "Unser Sender · midnox.de", g.logo != null ? g.logo : g.stations.get(0).logo));
+            { MediaDescription.Builder vd = new MediaDescription.Builder().setMediaId("ver").setTitle("midnox Radio · Version " + ver()).setSubtitle("midnox.de")
+                .setIconUri(Uri.parse("android.resource://de.midnox.radio/drawable/icon")); out.add(new MediaBrowser.MediaItem(vd.build(), MediaBrowser.MediaItem.FLAG_PLAYABLE)); }
             out.add(wxFolder());
             out.add(trFolder());
             out.add(folder("favs", "★ Favoriten", "Deine Lieblingssender", null));
@@ -616,4 +618,6 @@ public class PlayerService extends MediaBrowserService {
         Bundle b = new Bundle(); b.putInt(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
         tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "tr");
     }
+
+    String ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; } }
 }

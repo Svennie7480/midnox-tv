@@ -73,7 +73,7 @@ const G = {
       mapId: mapId in MAPS ? mapId : 'luebeck', map: m, t: 0, speed: 1, paused: false, over: false,
       stops: [], lines: [], score: 0, week: 0, nextStopT: 2, uid: 1,
       freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
-      W: m.W, H: m.H, S: m.S, cam: null,
+      W: m.W, H: m.H, S: m.S, cam: null, hold: false,
       fx: [], msg: null, upgradePending: false, overStop: null, delivered: [0, 0, 0, 0, 0, 0, 0, 0],
     });
     const c = m.center;
@@ -313,7 +313,7 @@ const G = {
   },
   // ---------- Simulation
   step(dt) {
-    if (G.over || G.paused || G.upgradePending) return;
+    if (G.over || G.paused || G.hold || G.upgradePending) return;
     G.t += dt;
     const day = Math.floor(G.t / DAY), wk = Math.floor(day / 7);
     if (wk > G.week) { G.week = wk; G.upgradePending = true; if (G.onWeek) G.onWeek(); return; }

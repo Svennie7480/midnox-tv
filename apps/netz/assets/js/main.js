@@ -53,7 +53,7 @@ function toScreen(p) { return R.toScreen(p); }
 // ---------------------------------------------------------------- Spiel starten
 function startGame(mapId) {
   SND.init();
-  G.reset(mapId); UI.bot = false; UI.mode = 'game'; UI.draw = null; R.bg = null; R.camReset = true;
+  G.reset(mapId); UI.bot = false; UI.bar = null; UI.mode = 'game'; UI.draw = null; R.bg = null; R.camReset = true;
   UI.cur = G.stops[0];
   $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide');
   hookEvents();
@@ -83,7 +83,8 @@ function moveCursor(dir) {
     const sc = d * (1 + (1 - cos) * 2.2);
     if (sc < bs) { bs = sc; best = s; }
   }
-  if (best) { UI.cur = best; SND.click(); }
+  if (best) { UI.cur = best; SND.click(); return true; }
+  return false;
 }
 
 // ---------------------------------------------------------------- Bauen
@@ -127,7 +128,7 @@ function pauseMenu() {
     title: 'Pause', sub: G.map.name + ' · Woche ' + (G.week + 1) + ' · ' + G.score + ' Fahrgäste',
     items: [
       { t: 'Weiterspielen', ic: '▶', fn: () => G.paused = false },
-      { t: 'Tempo: ' + G.speed + '×', s: 'Auch mit ⏩ auf der Fernbedienung', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
+      { t: 'Tempo: ' + (G.hold ? 'Pause' : G.speed + '×'), s: 'Auch unten in der Leiste: ▼ an der untersten Haltestelle', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
       { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); pauseMenu(); } },
       { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); pauseMenu(); } },
       { t: 'So geht’s', ic: '?', fn: () => help(pauseMenu) },
@@ -136,7 +137,17 @@ function pauseMenu() {
     ], back: () => G.paused = false,
   });
 }
-function cycleSpeed() { G.speed = G.speed >= 3 ? 1 : G.speed + 1; toast('Tempo ' + G.speed + '×'); }
+function cycleSpeed() { setSpeed(G.hold ? 1 : G.speed >= 3 ? 1 : G.speed + 1); }
+// 0 = Pause (Bauen geht weiter), 1–3 = Tempo
+function setSpeed(v) { if (v === 0) { G.hold = true; toast('Pause'); } else { G.hold = false; G.speed = v; toast('Tempo ' + v + '×'); } SND.click(); }
+// Tempo-Leiste unten: ◀▶ wählen, OK setzen, ▲/ZURÜCK zurück zur Karte
+function barKey(k) {
+  if (k === 'left') { UI.bar = Math.max(0, UI.bar - 1); SND.click(); }
+  else if (k === 'right') { UI.bar = Math.min(3, UI.bar + 1); SND.click(); }
+  else if (k === 'ok') { setSpeed(UI.bar); }
+  else if (k === 'up' || k === 'back') { UI.bar = null; SND.click(); }
+  else if (k === 'menu' || k === 'playpause') { UI.bar = null; pauseMenu(); }
+}
 function weekMenu() {
   SND.fanfare(); UI.draw = null;
   G.freeBuses++;
@@ -184,7 +195,8 @@ function help(after) {
       '<li>In Parks und Gärten entstehen keine Haltestellen – <b>Wahrzeichen</b> kommen nach und nach als eigene Haltestellen dazu.</li>' +
       '<li>Warten zu viele an einer Haltestelle, läuft ein <b>roter Ring</b> – ist er voll, ist das Spiel vorbei.</li>' +
       '<li>Die Stadt wächst: Mit jeder Woche zoomt die Karte weiter heraus.</li>' +
-      '<li>Jede Woche gibt es Verstärkung. <b>⏩</b> = schneller, <b>MENU</b> oder <b>⏯</b> = Pause.</li></ul>',
+      '<li>Jede Woche gibt es Verstärkung.</li>' +
+      '<li>Tempo: unten in der Leiste (▼ an der untersten Haltestelle) oder <b>⏩</b>. <b>⏯</b> pausiert – bauen geht trotzdem. <b>MENU</b> öffnet das Menü.</li></ul>',
     items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
   });
 }
@@ -241,14 +253,17 @@ function key(k) {
   if (UI.menu) { menuKey(k); return; }
   if (UI.mode === 'title') { titleKey(k); return; }
   if (G.over) return;
-  if (['up', 'down', 'left', 'right'].indexOf(k) >= 0) { moveCursor(k); return; }
+  if (UI.bar != null) { barKey(k); return; }
+  if (['up', 'down', 'left', 'right'].indexOf(k) >= 0) { if (!moveCursor(k) && k === 'down') { UI.bar = G.hold ? 0 : G.speed; SND.click(); } return; }
   if (k === 'ok') { const s = UI.cur; if (!s) return; if (UI.draw) drawTo(s); else stopMenu(s); return; }
   if (k === 'back') { if (UI.draw) { finishDraw(); SND.click(); } else pauseMenu(); return; }
-  if (k === 'menu' || k === 'playpause' || k === 'play' || k === 'pause') { if (UI.draw) finishDraw(); pauseMenu(); return; }
+  if (k === 'playpause' || k === 'play' || k === 'pause') { setSpeed(G.hold ? (G.speed || 1) : 0); return; }
+  if (k === 'menu') { if (UI.draw) finishDraw(); pauseMenu(); return; }
   if (k === 'ff') { cycleSpeed(); return; }
-  if (k === 'rew') { G.speed = 1; toast('Tempo 1×'); }
+  if (k === 'rew') { setSpeed(1); }
 }
 window.TV = { key };
+document.getElementById('speeds').addEventListener('click', e => { const t = e.target.closest('.sp'); if (t && UI.mode === 'game') { SND.init(); setSpeed(+t.dataset.v); } });
 window.APP_PAUSE = () => { if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
 const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', f: 'ff', p: 'playpause', MediaPlayPause: 'playpause', MediaFastForward: 'ff', MediaRewind: 'rew' };
 document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
@@ -268,11 +283,12 @@ function hud() {
   setT('#day', DAYS[day % 7]); setT('#week', 'Woche ' + (G.week + 1)); setT('#score', String(G.score));
   $('#dayring').style.strokeDashoffset = (113.1 * (1 - (G.t % DAY) / DAY)).toFixed(1);
   setT('#nbus', String(G.freeBuses)); setT('#nbr', String(G.freeBridges));
-  const sp = (G.speed > 1 ? '⏩ ' : '▶ ') + G.speed + '×' + (UI.draw ? ' · Bauen' : ''); if (hudC.spd !== sp) { hudC.spd = sp; $('#spd').textContent = sp; $('#spd').className = G.speed > 1 ? 'fast' : ''; }
+  const sk = (G.hold ? 0 : G.speed) + '|' + UI.bar; if (hudC.spd !== sk) { hudC.spd = sk; [...document.querySelectorAll('.sp')].forEach(e => { const v = +e.dataset.v; e.classList.toggle('on', v === (G.hold ? 0 : G.speed)); e.classList.toggle('cur', UI.bar === v); }); $('#speeds').classList.toggle('foc', UI.bar != null); }
+  $('#pausetag').classList.toggle('on', !!G.hold && !UI.menu);
   const sl = [0, 1, 2, 3, 4, 5, 6].map(i => { const l = G.lines.find(x => x.c === i); if (l) return 'u' + i + l.buses.length; return 'f'; });
   const total = G.lines.length + G.freeLines, key2 = sl.join() + total;
   if (hudC.slots !== key2) { hudC.slots = key2; let h = '', n = 0; G.lines.slice().sort((a, b) => a.c - b.c).forEach(l => { h += '<div class="slot used" style="background:' + LINE_COLORS[l.c] + ';color:' + LINE_COLORS[l.c] + '"><span style="color:#0009">' + l.buses.length + '</span></div>'; n++; }); for (let i = 0; i < G.freeLines; i++, n++) h += '<div class="slot free"></div>'; for (; n < 7; n++) h += '<div class="slot lock"></div>'; $('#slots').innerHTML = h; }
-  const hint = UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>◀▲▼▶</b> Haltestelle · <b>OK</b> bauen · <b>⏩</b> Tempo · <b>MENU</b> Pause';
+  const hint = UI.bar != null ? '<b>◀▶</b> Tempo wählen · <b>OK</b> übernehmen · <b>▲</b> zurück zur Karte' : UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>◀▲▼▶</b> Haltestelle · <b>OK</b> bauen · <b>▼</b> ganz unten: Tempo · <b>MENU</b> Menü';
   if (hudC.hint !== hint) { hudC.hint = hint; $('#hint').innerHTML = hint; }
 }
 

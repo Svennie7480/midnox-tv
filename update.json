@@ -1,6 +1,6 @@
 {
- "versionCode": 73,
- "versionName": "10.13",
+ "versionCode": 74,
+ "versionName": "10.14",
  "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tv.apk",
- "notes": "„Jetzt im TV“: Ist waipu.tv als TV-App gewählt, startet ein Sender jetzt direkt im Live-Fernsehen von waipu.tv statt auf der Startseite der App."
+ "notes": "midnox Store: Detailbereich mit großem App-Symbol (Text wird nicht mehr abgeschnitten), kein abgeschnittener Rand links, Filter (Alle, midnox-Apps, Installiert, Updates, Noch nicht installiert) und „Alle aktualisieren“."
 }

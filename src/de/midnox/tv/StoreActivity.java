@@ -21,6 +21,12 @@ public class StoreActivity extends Activity {
     Theme.Overlay overlay;
     final List<Card> cards = new ArrayList<>();
     Store.App focused;
+    // Filter und "Alle aktualisieren"
+    String filter = "alle";
+    LinearLayout chips;
+    final List<Store.App> queue = new ArrayList<>();
+    boolean resumed;
+    IconView dIcon;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -41,21 +47,38 @@ public class StoreActivity extends Activity {
         status = Style.text(this, "Lade Katalog …", 14, Style.MUTED);
         main.addView(status);
 
-        // Detail des fokussierten Eintrags
+        // Detail des fokussierten Eintrags: großes Symbol links, Text rechts (Höhe passt sich an, nichts wird abgeschnitten)
         LinearLayout det = new LinearLayout(this);
-        det.setOrientation(LinearLayout.VERTICAL);
-        det.setPadding(0, Style.px(14), 0, Style.px(10));
-        main.addView(det, new LinearLayout.LayoutParams(-1, Style.px(96)));
+        det.setOrientation(LinearLayout.HORIZONTAL);
+        det.setGravity(Gravity.CENTER_VERTICAL);
+        det.setPadding(0, Style.px(12), 0, Style.px(8));
+        det.setMinimumHeight(Style.px(104));
+        main.addView(det, new LinearLayout.LayoutParams(-1, -2));
+        dIcon = new IconView();
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Style.px(72), Style.px(72)); il.rightMargin = Style.px(20);
+        det.addView(dIcon, il);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        det.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
         dTitle = Style.text(this, "", 18, Color.WHITE);
         dTitle.setTypeface(Typeface.create(Style.POP, Typeface.BOLD));
-        det.addView(dTitle);
+        dTitle.setSingleLine(true); dTitle.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(dTitle);
         dDesc = Style.text(this, "", 13, 0xFFC9CCE0);
         dDesc.setMaxLines(2); dDesc.setEllipsize(TextUtils.TruncateAt.END);
-        dDesc.setMaxWidth(Style.px(720));
-        det.addView(dDesc);
-        dHint = Style.text(this, "", 11, Style.MUTED);
-        dHint.setPadding(0, Style.px(4), 0, 0);
-        det.addView(dHint);
+        dDesc.setLineSpacing(0, 1.1f);
+        col.addView(dDesc);
+        dHint = Style.text(this, "", 11.5f, 0xFF9CA3C7);
+        dHint.setSingleLine(true); dHint.setEllipsize(TextUtils.TruncateAt.END);
+        dHint.setPadding(0, Style.px(5), 0, Style.px(2));
+        col.addView(dHint);
+
+        // Filter-Leiste
+        chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setPadding(Style.px(8), Style.px(4), 0, Style.px(6));
+        chips.setClipChildren(false);
+        main.addView(chips, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -65,6 +88,7 @@ public class StoreActivity extends Activity {
         grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         grid.setClipChildren(false);
+        grid.setPadding(Style.px(14), Style.px(10), Style.px(14), Style.px(10));   // Platz fürs Vergrößern der fokussierten Kachel – sonst wird der Rand links abgeschnitten
         sv.addView(grid);
 
         setContentView(root);
@@ -99,13 +123,71 @@ public class StoreActivity extends Activity {
         int upd = 0, inst = 0;
         for (Store.App a : apps) { if (a.hasUpdate()) upd++; if (a.isInstalled()) inst++; }
         status.setText(apps.size() + " Apps  ·  " + inst + " installiert" + (upd > 0 ? "  ·  " + upd + (upd == 1 ? " Update verfügbar" : " Updates verfügbar") : "  ·  alles aktuell"));
+        chips();
     }
 
-    void build() {
+    int count(String f) { int n = 0; for (Store.App a : apps) if (match(a, f)) n++; return n; }
+    boolean match(Store.App a, String f) {
+        if (f.equals("inst")) return a.isInstalled();
+        if (f.equals("upd")) return a.hasUpdate();
+        if (f.equals("neu")) return !a.isInstalled();
+        if (f.equals("midnox")) return a.id != null && a.id.startsWith("midnox");
+        return true;
+    }
+
+    void chips() {
+        View had = getCurrentFocus(); String hadTag = had != null && had.getParent() == chips ? (String) had.getTag() : null;
+        chips.removeAllViews();
+        int upd = count("upd");
+        String[][] defs = { { "alle", "Alle" }, { "midnox", "midnox-Apps" }, { "inst", "Installiert (" + count("inst") + ")" }, { "upd", "Updates (" + upd + ")" }, { "neu", "Noch nicht installiert" } };
+        for (String[] d : defs) chips.addView(chip(d[0], d[1], false), chipLp());
+        if (upd > 0) chips.addView(chip("all", "⟳  Alle " + upd + " aktualisieren", true), chipLp());
+        if (hadTag != null) for (int i = 0; i < chips.getChildCount(); i++) if (hadTag.equals(chips.getChildAt(i).getTag())) chips.getChildAt(i).requestFocus();
+    }
+    LinearLayout.LayoutParams chipLp() { LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, Style.px(34)); l.rightMargin = Style.px(10); return l; }
+    TextView chip(final String id, String label, final boolean action) {
+        final TextView t = Style.text(this, label, 12.5f, Color.WHITE);
+        t.setTag(id); t.setGravity(Gravity.CENTER); t.setPadding(Style.px(16), 0, Style.px(16), 0);
+        t.setFocusable(true); t.setClickable(true);
+        final Runnable paint = new Runnable() { public void run() {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setCornerRadius(Style.px(17));
+            boolean on = id.equals(filter), f = t.isFocused();
+            if (f) { g.setColors(new int[] { Style.C1, Style.C3 }); g.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT); }
+            else g.setColor(action ? 0x55F59E0B : on ? 0x553B5BF0 : 0x3315141F);
+            g.setStroke(Style.px(1.5), f ? 0x00000000 : on ? 0xAA7C9CFF : action ? 0xAAF59E0B : 0x33FFFFFF);
+            t.setBackground(g); t.setTextColor(f || on || action ? Color.WHITE : 0xFFC9CCE0);
+        }};
+        paint.run();
+        t.setOnFocusChangeListener(new View.OnFocusChangeListener() { public void onFocusChange(View v, boolean has) { paint.run(); } });
+        t.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (action) { updateAll(); return; }
+            filter = id; build(false); chips();
+        }});
+        return t;
+    }
+
+    // Alle Updates nacheinander: nach jeder Installation (und Rückkehr vom Installationsdialog) kommt die nächste
+    void updateAll() {
+        queue.clear();
+        for (Store.App a : apps) if (a.hasUpdate() && !a.appstore() && a.apk != null) queue.add(a);
+        if (queue.isEmpty()) { Style.toast(this, "Alles aktuell"); return; }
+        Style.toast(this, queue.size() == 1 ? "Ein Update wird installiert" : queue.size() + " Updates werden nacheinander installiert");
+        next();
+    }
+    void next() {
+        if (queue.isEmpty() || Installer.busy) return;
+        for (Store.App a : apps) if (a.busy) return;
+        Store.App a = queue.remove(0);
+        if (a.hasUpdate()) act(a); else next();
+    }
+
+    void build() { build(true); }
+    void build(boolean focus) {
         grid.removeAllViews(); cards.clear();
         int cols = 6;
         LinkedHashMap<String, List<Store.App>> groups = new LinkedHashMap<>();
-        for (Store.App a : apps) { String k = a.cat.isEmpty() ? "Weitere" : a.cat; if (!groups.containsKey(k)) groups.put(k, new ArrayList<Store.App>()); groups.get(k).add(a); }
+        for (Store.App a : apps) { if (!match(a, filter)) continue; String k = a.cat.isEmpty() ? "Weitere" : a.cat; if (!groups.containsKey(k)) groups.put(k, new ArrayList<Store.App>()); groups.get(k).add(a); }
         for (Map.Entry<String, List<Store.App>> g : groups.entrySet()) {
         TextView gh = Style.text(this, g.getKey().toUpperCase(Locale.GERMANY), 11, Style.MUTED);
         gh.setLetterSpacing(0.25f);
@@ -129,7 +211,9 @@ public class StoreActivity extends Activity {
         }
         if (sorted.size() % cols != 0) for (int i = sorted.size() % cols; i < cols; i++) row.addView(new View(this), new LinearLayout.LayoutParams(0, -1, 1f));
         }
-        if (!cards.isEmpty()) cards.get(0).requestFocus();
+        if (cards.isEmpty()) { TextView e = Style.text(this, filter.equals("upd") ? "Alles aktuell – keine Updates nötig ✓" : "Hier ist gerade nichts", 14, Style.MUTED); e.setPadding(Style.px(6), Style.px(20), 0, 0); grid.addView(e); }
+        if (focus && !cards.isEmpty()) cards.get(0).requestFocus();
+        chips();
     }
 
     void refresh() {
@@ -140,6 +224,7 @@ public class StoreActivity extends Activity {
 
     void detail(Store.App a) {
         focused = a;
+        if (dIcon != null) { dIcon.a = a; dIcon.invalidate(); }
         dTitle.setText(a.name + (a.cat.isEmpty() ? "" : "   ·   " + a.cat));
         dDesc.setText(a.desc);
         String v = a.isInstalled() ? "Installiert: " + a.installed + (a.latest != null ? "   ·   Neueste: " + a.latest : "") : a.latest != null ? "Neueste Version: " + a.latest : "";
@@ -178,6 +263,7 @@ public class StoreActivity extends Activity {
                 if (!fok) Style.toast(StoreActivity.this, fmsg);
                 refresh(); summary();
                 SetupActivity.changed = true;   // Startseite zeigt die neue App
+                if (!queue.isEmpty()) { if (!fok) queue.clear(); else if (resumed) h.postDelayed(new Runnable() { public void run() { next(); } }, 1500); }
             }});
         }}).start();
     }
@@ -190,8 +276,26 @@ public class StoreActivity extends Activity {
         SetupActivity.changed = true;
     }
 
-    @Override protected void onResume() { super.onResume(); overlay.start(); if (!apps.isEmpty()) { refresh(); summary(); } }
-    @Override protected void onPause() { super.onPause(); overlay.stop(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; overlay.start(); if (!apps.isEmpty()) { refresh(); summary(); } if (!queue.isEmpty()) h.postDelayed(new Runnable() { public void run() { next(); } }, 1200); }
+    @Override protected void onPause() { super.onPause(); resumed = false; overlay.stop(); }
+
+    /** Großes App-Symbol im Detailbereich. */
+    class IconView extends View {
+        Store.App a;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        IconView() { super(StoreActivity.this); }
+        @Override protected void onDraw(Canvas c) {
+            if (a == null) return;
+            float w = getWidth(), dp = Style.dp;
+            Drawable icon = null;
+            if (a.isInstalled()) try { icon = getPackageManager().getApplicationIcon(a.pkg); } catch (Exception ignored) {}
+            if (icon != null) { icon.setBounds(0, 0, (int) w, (int) w); icon.draw(c); return; }
+            p.setShader(new LinearGradient(0, 0, w, w, Style.C1, Style.C3, Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(0, 0, w, w), 18 * dp, 18 * dp, p);
+            p.setShader(null); p.setColor(Color.WHITE); p.setTextSize(34 * dp); p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(true); p.setTypeface(Style.POP);
+            c.drawText(a.name.replace("midnox ", "").substring(0, 1).toUpperCase(Locale.GERMANY), w / 2, w / 2 + 12 * dp, p);
+        }
+    }
 
     /** Kachel einer App. */
     class Card extends View {
@@ -235,7 +339,7 @@ public class StoreActivity extends Activity {
                 c.drawRoundRect(new RectF(ix, iy, ix + is, iy + is), 14 * dp, 14 * dp, p);
                 p.setShader(null);
                 t.setColor(Color.WHITE); t.setTextSize(26 * dp); t.setTextAlign(Paint.Align.CENTER); t.setFakeBoldText(true);
-                c.drawText(a.name.substring(0, 1).toUpperCase(Locale.GERMANY), w / 2, iy + is / 2 + 9 * dp, t);
+                c.drawText(a.name.replace("midnox ", "").substring(0, 1).toUpperCase(Locale.GERMANY), w / 2, iy + is / 2 + 9 * dp, t);
                 t.setFakeBoldText(false);
             }
             // Name

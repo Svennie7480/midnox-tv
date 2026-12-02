@@ -296,10 +296,11 @@ Object.assign(MAPS, {
   }
   function over(x) {
     rails(x); labels(x);
-    for (const l of G.map.landmarks || []) if (IC[l.icon]) { x.save(); IC[l.icon](x, l.x, l.y - 28); x.restore(); }
+    for (const l of G.map.landmarks || []) if (IC[l.icon]) { x.save(); const g = x.createRadialGradient(l.x + 8, l.y - 26, 0, l.x + 8, l.y - 26, 90); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(l.x + 8, l.y - 26, 90, 18, 0, 0, 7); x.fill(); IC[l.icon](x, l.x, l.y - 28); x.restore(); }
   }
   function boat(x, kind, px, py, ang) {
     x.save(); x.translate(px, py); x.rotate(ang);
+    if (kind !== 'segel') { x.strokeStyle = 'rgba(224,242,254,0.22)'; x.lineWidth = 2; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(-26, sd * 4); x.quadraticCurveTo(-60, sd * 10, -96, sd * 22); x.stroke(); } x.strokeStyle = 'rgba(224,242,254,0.12)'; x.lineWidth = 6; x.beginPath(); x.moveTo(-30, 0); x.lineTo(-80, 0); x.stroke(); }
     if (kind === 'faehre') { x.fillStyle = '#f8fafc'; R.rr(x, -34, -9, 68, 18, 8); x.fill(); x.fillStyle = '#1d4ed8'; x.fillRect(-30, 2, 60, 3); x.fillStyle = '#fde68a'; for (let i = 0; i < 8; i++) x.fillRect(-26 + i * 7, -5, 4, 3); x.fillStyle = '#ef4444'; x.fillRect(8, -13, 7, 6); }
     else if (kind === 'segel') { x.rotate(-ang); x.fillStyle = '#e2e8f0'; x.beginPath(); x.ellipse(0, 4, 12, 4, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 2); x.lineTo(0, -26); x.lineTo(12, 0); x.closePath(); x.fill(); x.fillStyle = '#38bdf8'; x.beginPath(); x.moveTo(-2, 0); x.lineTo(-2, -18); x.lineTo(-10, 0); x.closePath(); x.fill(); }
     else if (kind === 'gondel') { x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(0, 0, 26, 4.5, 0, 0, 7); x.fill(); x.fillStyle = '#facc15'; x.fillRect(-4, -2, 8, 4); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(18, -6); x.lineTo(24, 6); x.stroke(); }

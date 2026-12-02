@@ -338,6 +338,7 @@ function optionsMenu() {
     { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); optionsMenu(); } },
     { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); optionsMenu(); } },
     { t: 'Ansagen: ' + (ANN.on ? 'an' : 'aus'), s: '„Nächster Halt …“ mit Gong', ic: '🔔', fn: () => { ANN.set(!ANN.on); optionsMenu(); } },
+    { t: 'Grafik: ' + (R.hq ? 'Hoch' : 'Schnell'), s: 'Hoch: Wolken, Vögel, Glitzern, Lichtpunkte auf den Linien. Schnell: für ältere Fire-TV-Sticks', ic: '✨', fn: () => { R.setHq(!R.hq); R.perfDone = true; optionsMenu(); } },
     { t: 'Städte: ' + (META.get('netz_all', false) ? 'alle offen' : 'nach und nach freischalten'), s: 'Alle Städte sofort spielbar machen', ic: '🔓', fn: () => { META.set('netz_all', !META.get('netz_all', false)); paintTitle(); optionsMenu(); } },
     { t: '📱 Mitspieler per Handy', s: 'QR-Code fürs Handy – im Spiel auch im Pausenmenü', ic: '📱', fn: () => COOP.show(optionsMenu) },
     { t: 'Name für die Bestenliste: ' + (META.get('netz_name', '') || '–'), ic: '✎', fn: () => { LB.name(true); optionsMenu(); } },
@@ -470,7 +471,7 @@ function loop(ts) {
   if (SND.ctx) SND.rain(UI.mode === 'game' && G.wx ? (G.wx.k === 'regen' ? 0.6 : G.wx.k === 'sturm' ? 1 : 0) : 0);
   SND.busy = Math.min(1, G.lines.length * 0.14 + G.stops.length * 0.012 + G.week * 0.05);
   SND.mood = 0.5 - 0.5 * Math.cos((G.t % DAY) / DAY * Math.PI * 2);
-  UI.hideCursor = !!UI.touch; R.frame(UI); hud(); COOP.push();
+  R.perf(dt); UI.hideCursor = !!UI.touch; R.frame(UI); hud(); COOP.push();
   requestAnimationFrame(loop);
 }
 R.init(document.getElementById('cv'));

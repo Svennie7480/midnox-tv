@@ -21,7 +21,9 @@ const R = {
     for (let i = 0; i < 46; i++) { const y = rnd() * H, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + Math.tan(a) * W); x.stroke(); }
     for (let i = 0; i < 70; i++) { const X = rnd() * W, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(X, 0); x.lineTo(X + Math.tan(a) * H, H); x.stroke(); }
     // Parks
-    for (let i = 0; i < 9; i++) { const px = 120 + rnd() * (W - 240), py = TOP + 40 + rnd() * (H - TOP - BOT - 80); if (G.inWater({ x: px, y: py }, 80)) continue; const rg = x.createRadialGradient(px, py, 0, px, py, 70 + rnd() * 60); rg.addColorStop(0, 'rgba(34,197,94,0.10)'); rg.addColorStop(1, 'rgba(34,197,94,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 130, 0, 7); x.fill(); }
+    for (let i = 0; i < (G.map.parks ? 0 : 9); i++) { const px = 120 + rnd() * (W - 240), py = TOP + 40 + rnd() * (H - TOP - BOT - 80); if (G.inWater({ x: px, y: py }, 80)) continue; const rg = x.createRadialGradient(px, py, 0, px, py, 70 + rnd() * 60); rg.addColorStop(0, 'rgba(34,197,94,0.10)'); rg.addColorStop(1, 'rgba(34,197,94,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 130, 0, 7); x.fill(); }
+    const ex = R.extra && R.extra[G.mapId];
+    if (ex && ex.under) ex.under(x);
     // Wasser
     const water = (w, col, blur) => { x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = col; x.lineWidth = w; if (blur) { x.shadowColor = '#38bdf8'; x.shadowBlur = blur; } return x; };
     for (const w of G.map.water) {
@@ -35,6 +37,7 @@ const R = {
     x.font = 'italic 600 22px system-ui, sans-serif'; x.fillStyle = 'rgba(125,211,252,0.35)'; x.textAlign = 'center';
     for (const w of G.map.water) { const p = w.pts[Math.floor(w.pts.length / 2) - 1], q = w.pts[Math.floor(w.pts.length / 2)]; x.save(); x.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); let a = Math.atan2(q[1] - p[1], q[0] - p[0]); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; x.rotate(a); x.fillText(w.name.toUpperCase().split('').join(' '), 0, 7); x.restore(); }
     for (const l of G.map.lakes) x.fillText(l.name.toUpperCase(), l.x, l.y + 7);
+    if (ex && ex.over) ex.over(x);
     R.bg = c;
   },
   // ---------- Formen
@@ -61,6 +64,7 @@ const R = {
     // Tageszeit: abends wärmer, nachts dunkler
     const dp = (G.t % DAY) / DAY, night = 0.5 - 0.5 * Math.cos(dp * Math.PI * 2);
     x.fillStyle = `rgba(${Math.round(40 + 60 * (1 - night))},${Math.round(20 + 10 * night)},${Math.round(80 + 40 * night)},${0.05 + 0.12 * night})`; x.fillRect(0, 0, W, H);
+    { const ex = R.extra && R.extra[G.mapId]; if (ex && ex.dyn) ex.dyn(x, night); }
     // Wasser glitzert
     x.save(); x.globalAlpha = 0.25; x.strokeStyle = '#7dd3fc'; x.lineWidth = 2; x.setLineDash([6, 38]); x.lineDashOffset = -R.time * 14;
     for (const w of G.map.water) { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); for (let i = 1; i < w.pts.length; i++) x.lineTo(w.pts[i][0], w.pts[i][1]); x.stroke(); }
@@ -108,13 +112,14 @@ const R = {
       const age = G.t - s.born, pop = Math.min(1, age / 0.5), r = 17 * (pop < 1 ? 0.6 + 0.6 * Math.sin(pop * Math.PI / 2) : 1);
       // Überfüllung: roter Ring
       if (s.over > 0) {
-        const f = s.over / 40, pulse = 0.6 + 0.4 * Math.sin(R.time * (6 + f * 10));
+        const f = s.over / (G.overT || 40), pulse = 0.6 + 0.4 * Math.sin(R.time * (6 + f * 10));
         x.save(); x.globalAlpha = 0.25 * pulse; x.fillStyle = '#ef4444'; x.beginPath(); x.arc(s.x, s.y, 40 + f * 30, 0, 7); x.fill(); x.restore();
         x.strokeStyle = '#ef4444'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(s.x, s.y, 32, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); x.stroke();
       }
       if (s.hub) { x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 3; x.beginPath(); x.arc(s.x, s.y, 28, 0, 7); x.stroke(); }
-      x.fillStyle = '#100e26'; x.strokeStyle = '#f5f3ff'; x.lineWidth = 5;
+      x.fillStyle = '#100e26'; x.strokeStyle = s.name ? '#fde68a' : '#f5f3ff'; x.lineWidth = 5;
       R.shape(x, s.type, s.x, s.y, r); x.fill(); x.stroke();
+      if (s.name) { x.font = '700 17px system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(7,6,26,0.85)'; x.strokeText(s.name, s.x, s.y + 40); x.fillStyle = '#fde68a'; x.fillText(s.name, s.x, s.y + 40); }
       // Wartende als kleine Formen
       const n = s.pax.length, per = 6;
       for (let i = 0; i < n; i++) {

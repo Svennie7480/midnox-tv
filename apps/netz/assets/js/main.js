@@ -2,7 +2,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: 0, tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
-const MAPIDS = ['luebeck', 'hamburg'];
+const MAPIDS = ['luebeck', 'hamburg', 'berlin'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -66,6 +66,7 @@ function hookEvents() {
   G.onArrive = (l, b) => { if (!UI.bot || Math.random() < 0.3) SND.stopTone(l.c, b.k); };
   G.onStop = () => { if (!UI.bot) SND.newStop(); };
   G.onWeek = () => { if (UI.bot) { botUpgrade(); return; } weekMenu(); };
+  G.onLandmark = l => { if (UI.bot) return; SND.fanfare(); toast('Neue Haltestelle: ' + l.name); };
   G.onOver = () => { if (UI.bot) { setTimeout(attract, 1500); return; } gameOver(); };
   G._warn = () => { const t = performance.now(); if (t - lastWarn > 2200) { lastWarn = t; SND.warn(); } };
 }
@@ -194,7 +195,7 @@ function toTitle() {
   paintTitle(); attract();
 }
 function paintTitle() {
-  $('#maps').innerHTML = MAPIDS.map((id, i) => '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + '" data-i="' + i + '"><b>' + MAPS[id].name + '</b><p>' + MAPS[id].sub + '</p><div class="hs">' + (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') + '</div></div>').join('');
+  $('#maps').innerHTML = MAPIDS.map((id, i) => '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + '" data-i="' + i + '"><b>' + MAPS[id].name + '</b><span class="lv lv' + (MAPS[id].level || '').replace(/ /g, '') + '">' + (MAPS[id].level || '') + '</span><p>' + MAPS[id].sub + '</p><div class="hs">' + (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') + '</div></div>').join('');
   const tb = [['help', 'So geht’s'], ['music', 'Musik: ' + (SND.musicOn ? 'an' : 'aus')], ['snd', 'Klänge: ' + (SND.on ? 'an' : 'aus')], ['quit', 'Beenden']];
   $('#tbtns').innerHTML = tb.map((b, i) => '<div class="tb' + (UI.tSel === 1 && UI.tbSel === i ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</div>').join('');
   [...document.querySelectorAll('.map')].forEach(e => e.onclick = () => { UI.mapSel = +e.dataset.i; startGame(MAPIDS[UI.mapSel]); });

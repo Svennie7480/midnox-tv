@@ -8,7 +8,7 @@ const DAY = 22, DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const MAPS = {
   luebeck: {
-    name: 'Lübeck', sub: 'Trave & Wakenitz – die Altstadt liegt auf einer Insel', bridges: 3, lines: 3, buses: 3,
+    level: 'Mittel', name: 'Lübeck', sub: 'Trave & Wakenitz – die Altstadt liegt auf einer Insel', bridges: 3, lines: 3, buses: 3,
     center: { x: 960, y: 560 },
     water: [
       { name: 'Trave', w: 64, pts: [[620, 0], [640, 160], [700, 300], [720, 420], [700, 560], [720, 700], [800, 840], [980, 920], [1160, 990], [1300, 1080]] },
@@ -17,13 +17,34 @@ const MAPS = {
     lakes: [],
   },
   hamburg: {
-    name: 'Hamburg', sub: 'Elbe und Alster – viel Wasser, wenig Brücken', bridges: 3, lines: 3, buses: 3,
+    level: 'Schwer', name: 'Hamburg', sub: 'Elbe und Alster – viel Wasser, wenig Brücken', bridges: 3, lines: 3, buses: 3,
     center: { x: 900, y: 470 },
     water: [
       { name: 'Elbe', w: 110, pts: [[0, 760], [300, 740], [600, 790], [900, 770], [1200, 820], [1500, 790], [1920, 840]] },
       { name: 'Alster', w: 34, pts: [[1040, 96], [1010, 250], [980, 380], [970, 470]] },
     ],
     lakes: [{ name: 'Außenalster', x: 990, y: 330, rx: 95, ry: 70 }],
+  },
+  berlin: {
+    name: 'Berlin', sub: 'Tiergarten, Spree & Landwehrkanal – Wahrzeichen statt Bauland', level: 'Sehr schwer', bridges: 2, lines: 3, buses: 3,
+    spawnMul: 1.25, overT: 30, center: { x: 980, y: 600 },
+    water: [
+      { name: 'Spree', w: 50, pts: [[0, 330], [150, 350], [300, 300], [430, 250], [560, 290], [660, 360], [760, 400], [880, 392], [1000, 350], [1100, 300], [1200, 330], [1300, 380], [1390, 430], [1480, 448], [1560, 410], [1660, 370], [1780, 380], [1920, 350]] },
+      { name: 'Landwehrkanal', w: 32, pts: [[0, 905], [250, 885], [450, 868], [640, 902], [860, 930], [1100, 915], [1350, 942], [1600, 922], [1920, 962]] },
+    ],
+    lakes: [{ name: 'Neuer See', x: 690, y: 790, rx: 62, ry: 28 }],
+    // Tiergarten: hier entstehen keine normalen Haltestellen
+    parks: [{ name: 'Tiergarten', pts: [[420, 480], [560, 455], [700, 445], [790, 470], [1000, 438], [1200, 432], [1330, 470], [1420, 520], [1435, 640], [1425, 780], [1300, 845], [1100, 858], [900, 862], [760, 850], [600, 842], [470, 800], [415, 690]] }],
+    landmarks: [
+      { n: 'Siegessäule', x: 940, y: 650, type: 0, day: 0, icon: 'saeule' },
+      { n: 'Brandenburger Tor', x: 1505, y: 700, type: 2, day: 0, icon: 'tor' },
+      { n: 'Schloss Bellevue', x: 845, y: 488, type: 1, day: 0, icon: 'schloss' },
+      { n: 'Reichstag', x: 1430, y: 540, type: 0, day: 2, icon: 'reichstag' },
+      { n: 'Hauptbahnhof', x: 1235, y: 245, type: 3, day: 4, icon: 'hbf' },
+      { n: 'Zoologischer Garten', x: 470, y: 838, type: 1, day: 6, icon: 'zoo' },
+      { n: 'Potsdamer Platz', x: 1600, y: 830, type: 4, day: 8, icon: 'potsdamer' },
+      { n: 'Fritz-Schloss-Park', x: 1080, y: 150, type: 2, day: 10, icon: 'fritz' },
+    ],
   },
 };
 
@@ -38,8 +59,9 @@ const G = {
       fx: [], msg: null, upgradePending: false, overStop: null, delivered: [0, 0, 0, 0, 0, 0, 0, 0],
     });
     const c = m.center;
-    const types = [0, 1, 2]; types.sort(() => Math.random() - 0.5);
-    for (let i = 0; i < 3; i++) G.addStop(types[i], 200, c);
+    G.overT = m.overT || 40; G.lmDone = {};
+    if (m.landmarks) G.landmarksDue();
+    else { const types = [0, 1, 2]; types.sort(() => Math.random() - 0.5); for (let i = 0; i < 3; i++) G.addStop(types[i], 200, c); }
     G.route();
   },
   // ---------- Geometrie
@@ -49,6 +71,24 @@ const G = {
     for (const w of G.map.water) for (let i = 1; i < w.pts.length; i++) if (G.segDist(p, w.pts[i - 1], w.pts[i]) < w.w / 2 + pad) return true;
     for (const l of G.map.lakes) { const dx = (p.x - l.x) / (l.rx + pad), dy = (p.y - l.y) / (l.ry + pad); if (dx * dx + dy * dy < 1) return true; }
     return false;
+  },
+  inPoly(p, pts) { let o = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > p.y) !== (b[1] > p.y) && p.x < (b[0] - a[0]) * (p.y - a[1]) / (b[1] - a[1]) + a[0]) o = !o; } return o; },
+  // Park oder Wahrzeichen: kein Platz für normale Haltestellen
+  blocked(p) {
+    for (const k of G.map.parks || []) if (G.inPoly(p, k.pts)) return true;
+    for (const l of G.map.landmarks || []) if (Math.hypot(p.x - l.x, p.y - (l.y - 30)) < 115) return true;
+    return false;
+  },
+  landmarksDue() {
+    let added = null;
+    for (const l of G.map.landmarks || []) {
+      if (G.lmDone[l.n] || G.t < l.day * DAY) continue;
+      G.lmDone[l.n] = true;
+      const st = { id: G.uid++, x: l.x, y: l.y, type: l.type, pax: [], over: 0, cap: 6, born: G.t, spawnT: 4 + Math.random() * 5, hub: false, name: l.n };
+      G.stops.push(st); G.fx.push({ k: 'ring', x: st.x, y: st.y, t: 0, d: 1.6, c: '#facc15' }); added = st;
+    }
+    if (added) G.route();
+    return added;
   },
   cross(a, b, c, d) { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; },
   // Kreuzt die Strecke a→b Wasser? (zählt Flüsse und Seen)
@@ -75,7 +115,7 @@ const G = {
       const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
       const p = { x: Math.round(c.x + Math.cos(ang) * r * 1.45), y: Math.round(c.y + Math.sin(ang) * r * 0.85) };
       if (p.x < 90 || p.x > W - 90 || p.y < TOP + 60 || p.y > H - BOT - 40) continue;
-      if (G.inWater(p, 34)) continue;
+      if (G.inWater(p, 34) || G.blocked(p)) continue;
       if (G.stops.some(s => G.dist(s, p) < 125)) continue;
       if (type == null) {
         const have = new Set(G.stops.map(s => s.type)), r2 = Math.random(), wk = G.t / DAY / 7;
@@ -228,14 +268,15 @@ const G = {
     const day = Math.floor(G.t / DAY), wk = Math.floor(day / 7);
     if (wk > G.week) { G.week = wk; G.upgradePending = true; if (G.onWeek) G.onWeek(); return; }
     // neue Haltestellen
+    if (G.map.landmarks) { const lm = G.landmarksDue(); if (lm && G.onLandmark) G.onLandmark(lm); }
     G.nextStopT -= dt;
     if (G.nextStopT <= 0) { if (G.addStop() && G.onStop) G.onStop(); G.nextStopT = Math.max(9, 24 - G.week * 1.6) * (0.7 + Math.random() * 0.6); G.route(); }
     // Fahrgäste
-    const rate = 1 + G.week * 0.18 + G.t / DAY * 0.012;
+    const rate = (1 + G.week * 0.18 + G.t / DAY * 0.012) * (G.map.spawnMul || 1);
     for (const s of G.stops) {
       s.spawnT -= dt * rate;
       if (s.spawnT <= 0) { G.spawnPax(s); s.spawnT = (G.t - s.born < 8 ? 6 : 9) + Math.random() * 9; }
-      if (s.pax.length > s.cap) { s.over += dt; if (s.over >= 40) { G.over = true; G.overStop = s; if (G.onOver) G.onOver(); return; } }
+      if (s.pax.length > s.cap) { s.over += dt; if (s.over >= G.overT) { G.over = true; G.overStop = s; if (G.onOver) G.onOver(); return; } }
       else s.over = Math.max(0, s.over - dt * 0.6);
     }
     // Busse

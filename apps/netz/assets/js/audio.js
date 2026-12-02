@@ -24,6 +24,9 @@ const SND = {
     SND.nextT = c.currentTime + 0.1;
     SND.timer = setInterval(SND.tick, 50);
   },
+  // App im Hintergrund oder beendet: Ton komplett anhalten
+  mute() { SND.paused = true; try { if (SND.ctx && SND.ctx.state === 'running') SND.ctx.suspend(); } catch (e) {} },
+  unmute() { SND.paused = false; try { if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume(); } catch (e) {} },
   setOn(v) { SND.on = v; SND.save(); if (SND.master) SND.master.gain.setTargetAtTime(v ? 0.8 : 0, SND.ctx.currentTime, 0.1); },
   setMusic(v) { SND.musicOn = v; SND.save(); if (SND.music) SND.music.gain.setTargetAtTime(v ? 0.5 : 0, SND.ctx.currentTime, 0.3); },
   hz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
@@ -55,6 +58,7 @@ const SND = {
   },
   // ---- Sequenzer (8tel-Raster); busy 0..1 = wie viel in der Stadt los ist
   tick() {
+    if (SND.paused) return;
     const c = SND.ctx; if (!c || c.state !== 'running') return;
     const e = 60 / SND.bpm / 2;
     while (SND.nextT < c.currentTime + 0.2) {

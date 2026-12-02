@@ -249,19 +249,28 @@ function applyUp(id) {
 function gameOver() {
   if (G.mission && !G.misDone && MIS.cur()) { MIS.fail(MIS.cur(), 'over'); return; }
   SND.over(); UI.draw = null; SAVE.clear();
-  const ch = !!G.challenge, old = ch ? CH.best() : hs(G.mapId), rec = G.score > old;
+  const ch = !!G.challenge, old = ch ? CH.best() : hs(G.mapId), rec = G.score > old, rank = !ch && !G.creative && G.score > 0;
   if (rec) { if (ch) META.set('netz_ch_' + CH.day(), G.score); else localStorage.setItem('netz_hs_' + G.mapId, G.score); }
   const s = G.overStop; if (s) UI.cur = s;
   const stats = '<div class="stats"><div><b>' + G.score + '</b><small>Fahrgäste</small></div><div><b>' + G.earned + ' €</b><small>Einnahmen</small></div><div><b>' + (G.week + 1) + '</b><small>Wochen</small></div><div><b>' + G.stops.length + '</b><small>Haltestellen</small></div><div><b>' + Math.max(old, G.score) + '</b><small>' + (ch ? 'Heute bestes' : 'Rekord') + '</small></div></div>';
   function again() {
     menu({
       title: (s && (s.name || s.sname) ? (s.name || s.sname) + ' ist' : 'Haltestelle') + ' überfüllt', sub: 'In ' + G.map.name + ' warten zu viele Fahrgäste – das Netz ist zusammengebrochen.',
-      html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + stats + (ch ? '<div id="lbx"><div class="lb off">Bestenliste wird geladen …</div></div>' : ''),
+      html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + stats + (ch ? '<div id="lbx"><div class="lb off">Bestenliste wird geladen …</div></div>' : '') + (rank ? '<div id="lbc"><div class="lb off">Rangliste ' + esc(G.map.name) + ' wird geladen …</div></div>' : ''),
       items: [{ t: 'Nochmal ' + G.map.name, ic: '↺', fn: () => startGame(G.mapId, { challenge: ch }) }, { t: 'Zeitraffer ansehen', s: 'Dein Netz wächst noch einmal von Tag 1 an', ic: '🎞', fn: () => REPLAY.start(again) }, { t: 'Liniennetzplan als Bild', s: 'Speichern und aufs Handy holen', ic: '🗺', fn: () => REPLAY.share(again) }, { t: 'Titelbild', ic: '⌂', fn: toTitle }], back: false,
     });
     if (ch) { if (!again.lb) { const name = LB.name(); again.lb = LB.submit({ day: G.challenge, name, score: G.score, map: G.mapId, rule: G.rule }); } again.lb.then(r => { const name = META.get('netz_name', ''); const e = document.getElementById('lbx'); if (e) e.innerHTML = (r && r.rank ? '<div class="rec">Platz ' + r.rank + ' heute</div>' : '') + LB.html(r ? r.top : null, name); }); }
   }
+  if (rank) { const mapId = G.mapId, mapName = G.map.name, score = G.score; again.lbc = new Promise(res => setTimeout(() => res(LB.submit({ day: LB.city(mapId), name: LB.name(), score, map: mapId, rule: '' })), 1500));
+    const show = () => again.lbc.then(r => { const e = document.getElementById('lbc'); if (e) e.innerHTML = '<div class="lbh"><span>🏅 Rangliste ' + esc(mapName) + '</span><span>' + (r && r.rank ? 'Du: Platz ' + r.rank : '') + '</span></div>' + LB.html(r ? r.top : null, META.get('netz_name', ''), 'Noch keine Einträge'); });
+    const a0 = again; again = function () { a0(); show(); }; again.lbc = a0.lbc; }
   setTimeout(again, 1400);
+}
+function rankMenu(i) {
+  const id = MAPIDS[i], m = MAPS[id], n = MAPIDS.length;
+  const items = [{ t: 'Nächste Stadt', s: MAPS[MAPIDS[(i + 1) % n]].name, ic: '▶', fn: () => rankMenu((i + 1) % n) }, { t: 'Vorherige Stadt', s: MAPS[MAPIDS[(i - 1 + n) % n]].name, ic: '◀', fn: () => rankMenu((i - 1 + n) % n) }, { t: 'Name ändern: ' + (META.get('netz_name', '') || '–'), ic: '✎', fn: () => { LB.name(true); rankMenu(i); } }, { t: 'Zurück', ic: '←', fn: () => { UI.mapSel = i; paintTitle(); } }];
+  menu({ title: '🏅 Rangliste · ' + m.name, sub: 'Die besten Spieler dieser Stadt – zählt automatisch nach jedem Spiel (nicht im Kreativmodus). Dein Rekord hier: ' + hs(id), html: '<div id="lbr"><div class="lb off">Wird geladen …</div></div>', items, back: () => { UI.mapSel = i; paintTitle(); } });
+  LB.top(LB.city(id)).then(list => { const e = document.getElementById('lbr'); if (e) e.innerHTML = LB.html(list, META.get('netz_name', ''), 'Noch keine Einträge – sei der Erste!', 20); });
 }
 function help(after) {
   menu({
@@ -283,7 +292,7 @@ function help(after) {
     items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
   });
 }
-function quit() { try { if (window.Android && Android.exit) { Android.exit(); return; } } catch (e) {} toTitle(); }
+function quit() { SND.mute(); try { if (window.Android && Android.exit) { Android.exit(); return; } } catch (e) {} toTitle(); }
 
 // ---------------------------------------------------------------- Titelbild + Vorführ-Bot
 function toTitle() {
@@ -297,7 +306,7 @@ UI.mode2 = META.get('netz_mode', 'spiel');
 function titleButtons() {
   const sv = SAVE.get(), b = [];
   if (sv) b.push(['cont', '▶ Weiterspielen']);
-  b.push(['camp', '🎖 Kampagne ' + MIS.total() + '★'], ['chal', '📅 Tageschallenge'], ['mode', UI.mode2 === 'kreativ' ? '🎨 Modus: Kreativ' : '🎮 Modus: Spiel'], ['ach', '🏆 Erfolge'], ['more', '⚙ Optionen'], ['quit', 'Beenden']);
+  b.push(['camp', '🎖 Kampagne ' + MIS.total() + '★'], ['rank', '🏅 Rangliste'], ['chal', '📅 Tageschallenge'], ['mode', UI.mode2 === 'kreativ' ? '🎨 Modus: Kreativ' : '🎮 Modus: Spiel'], ['ach', '🏆 Erfolge'], ['more', '⚙ Optionen'], ['quit', 'Beenden']);
   return b;
 }
 function paintTitle() {
@@ -325,6 +334,7 @@ function titleKey(k) {
     if (b === 'cont') { const sv = SAVE.get(); if (sv) { startGame(sv.mapId, { load: sv }); return; } }
     if (b === 'chal') { challengeMenu(); return; }
     if (b === 'camp') { campMenu(); return; }
+    if (b === 'rank') { rankMenu(UI.mapSel || 0); return; }
     if (b === 'mode') { UI.mode2 = UI.mode2 === 'kreativ' ? 'spiel' : 'kreativ'; META.set('netz_mode', UI.mode2); toast(UI.mode2 === 'kreativ' ? '🎨 Kreativmodus: kein Game Over, alles gratis, alle Städte offen' : '🎮 Normales Spiel'); }
     if (b === 'ach') { achMenu(); return; }
     if (b === 'more') { optionsMenu(); return; }
@@ -394,7 +404,8 @@ function key(k) {
 }
 window.TV = { key };
 document.getElementById('speeds').addEventListener('click', e => { const t = e.target.closest('.sp'); if (t && UI.mode === 'game') { SND.init(); if (+t.dataset.v === 4) shopMenu(); else setSpeed(+t.dataset.v); } });
-window.APP_PAUSE = () => { SAVE.put(); if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
+window.APP_RESUME = () => { SND.unmute(); };
+window.APP_PAUSE = () => { SND.mute(); SAVE.put(); if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
 const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', f: 'ff', p: 'playpause', MediaPlayPause: 'playpause', MediaFastForward: 'ff', MediaRewind: 'rew' };
 document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
 // ---------------------------------------------------------------- Finger & Maus
@@ -439,6 +450,7 @@ const hudC = {};
 function setT(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
 function hud() {
   MIS.hud();
+  { const cn = UI.mode === 'game' && !REPLAY.on ? G.map.name : ''; if (hudC.city !== cn) { hudC.city = cn; $('#cityn').textContent = cn; } }
   if (UI.mode !== 'game') return;
   const day = Math.floor(G.t / DAY);
   setT('#day', DAYS[day % 7]); setT('#week', 'Woche ' + (G.week + 1)); setT('#score', String(G.score));

@@ -136,7 +136,7 @@ const R = {
       x.fillStyle = '#100e26'; x.strokeStyle = s.name ? '#fde68a' : '#f5f3ff'; x.lineWidth = 5;
       R.shape(x, s.type, 0, 0, r); x.fill(); x.stroke();
       x.save(); R.shape(x, s.type, 0, 0, r - 4); x.clip(); x.fillStyle = 'rgba(167,139,250,0.22)'; x.beginPath(); x.arc(-r * 0.5, -r * 0.6, r * 0.9, 0, 7); x.fill(); x.restore();
-      if (s.name) { x.font = '700 17px system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(7,6,26,0.85)'; x.strokeText(s.name, 0, 0 + 40); x.fillStyle = '#fde68a'; x.fillText(s.name, 0, 0 + 40); }
+      if (s.name) { x.font = '800 19px system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = 'rgba(5,4,18,0.95)'; x.strokeText(s.name, 0, 0 + 40); x.fillStyle = '#fde68a'; x.fillText(s.name, 0, 0 + 40); }
       // Wartende als kleine Formen
       const n = s.pax.length, per = 6;
       if (n) { const rows = Math.ceil(n / per), cols = Math.min(n, per); x.fillStyle = 'rgba(7,6,26,0.62)'; R.rr(x, 21, -25, cols * 15 + 3, rows * 15 + 3, 8); x.fill(); }

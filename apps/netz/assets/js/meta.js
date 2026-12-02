@@ -115,9 +115,11 @@ const LB = {
   sig(o) { return CH.hash(unescape(encodeURIComponent(o.day + '|' + o.name + '|' + o.score + '|' + o.map + '|midnox-netz-2026'))).toString(16); },
   async top(day) { try { const r = await fetch(LB.url + '?day=' + encodeURIComponent(day) + '&t=' + Date.now()); if (!r.ok) throw 0; return await r.json(); } catch (e) { return null; } },
   async submit(o) { o.sig = LB.sig(o); try { const r = await fetch(LB.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(o) }); if (!r.ok) throw 0; return await r.json(); } catch (e) { return null; } },
-  html(list, me) {
+  // Rangliste je Stadt (Allzeit): gleicher Server, Kennung c-<stadt>
+  city(id) { return 'c-' + id; },
+  html(list, me, empty, n) {
     if (!list) return '<div class="lb off">Online-Bestenliste gerade nicht erreichbar</div>';
-    if (!list.length) return '<div class="lb off">Heute noch keine Einträge – sei der Erste!</div>';
-    return '<ol class="lb">' + list.slice(0, 10).map((e, i) => '<li' + (me && e.name === me ? ' class="me"' : '') + '><span>' + (i + 1) + '.</span><b>' + esc(e.name) + '</b><em>' + e.score + '</em></li>').join('') + '</ol>';
+    if (!list.length) return '<div class="lb off">' + (empty || 'Heute noch keine Einträge – sei der Erste!') + '</div>';
+    return '<ol class="lb' + (n > 10 ? ' big' : '') + '">' + list.slice(0, n || 10).map((e, i) => '<li' + (me && e.name === me ? ' class="me"' : '') + '><span>' + (i + 1) + '.</span><b>' + esc(e.name) + '</b><em>' + e.score + '</em></li>').join('') + '</ol>';
   },
 };

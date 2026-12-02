@@ -40,7 +40,8 @@ public class GameActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
     @Override protected void onPause() { super.onPause(); push("window.APP_PAUSE&&APP_PAUSE()"); if (web != null) web.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); web.resumeTimers(); } push("window.APP_RESUME&&APP_RESUME()"); }
+    @Override protected void onStop() { super.onStop(); push("window.APP_PAUSE&&APP_PAUSE()"); if (web != null) web.pauseTimers(); }
 
     void push(final String js) { if (web != null) web.post(new Runnable() { public void run() { web.evaluateJavascript(js, null); } }); }
 
@@ -76,7 +77,7 @@ public class GameActivity extends Activity {
             if (ttsOk) tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ann");
         } });
     }
-    @Override protected void onDestroy() { if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {} Web.stop(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {} Web.stop(); if (web != null) try { web.loadUrl("about:blank"); web.destroy(); web = null; } catch (Exception ignored) {} super.onDestroy(); }
 
     final class Bridge {
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }

@@ -68,3 +68,4 @@ html,body{width:100%;height:100%;overflow:hidden;background:#07061a;color:#f5f3f
 .help{font-size:2vh;line-height:1.6;color:#d6d3f5;max-width:90vh}.help li{margin:.6vh 0 .6vh 2.4vh}.help b{color:#fff}
 .map .lv{display:table;font-size:1.5vh;font-weight:800;padding:.4vh 1.1vh;border-radius:2vh;background:#ffffff14;color:#c4b5fd;margin-bottom:1vh}.map .lvSchwer{color:#fdba74;background:#f9731622}.map .lvSehrschwer{color:#fca5a5;background:#ef444426}
 #maps .map{width:34vh;flex:none}
+.map .lvLeicht{color:#86efac;background:#22c55e22}.map .lvSehrleicht{color:#67e8f9;background:#06b6d422}

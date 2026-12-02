@@ -202,5 +202,101 @@ const IC = (() => {
     x.strokeStyle = 'rgba(203,213,225,0.7)'; x.lineWidth = 1; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(cx + 36 + i * 4, by); x.lineTo(cx + 36 + i * 4, by - 8); x.stroke(); }
     arc(x, cx + 40, by - 3, 3, '#f97316');
   };
+  // ---------------- Ostsee & Holstein
+  I.seebruecke = (x, cx, by) => {        // Seebrücke mit Teehaus am Ende
+    Rc(x, cx, by - 14, 150, 6, '#a8a29e'); x.fillStyle = '#78716c'; for (let i = 0; i < 10; i++) x.fillRect(cx + 4 + i * 15, by - 8, 2, 10);
+    Rc(x, cx + 120, by - 40, 46, 26, '#f8fafc'); P(x, [[cx + 116, by - 40], [cx + 143, by - 58], [cx + 170, by - 40]], '#0f766e'); win(x, cx + 125, by - 34, 4, 1, 10, 0, 6, 10, 'rgba(253,230,138,0.85)');
+  };
+  I.strandkorb = (x, cx, by) => {
+    const c = [['#2563eb', '#fff'], ['#dc2626', '#fff'], ['#16a34a', '#fff']];
+    c.forEach(([a, b], i) => { const X = cx - 50 + i * 36; x.fillStyle = '#f5e6c4'; x.beginPath(); x.moveTo(X, by); x.lineTo(X, by - 30); x.quadraticCurveTo(X + 14, by - 44, X + 28, by - 30); x.lineTo(X + 28, by); x.closePath(); x.fill(); for (let k = 0; k < 3; k++) { x.fillStyle = k % 2 ? b : a; x.fillRect(X + 3 + k * 7.5, by - 30, 7, 18); } Rc(x, X, by - 8, 28, 8, '#d6c39b'); });
+    x.fillStyle = 'rgba(253,230,138,0.25)'; x.beginPath(); x.ellipse(cx, by + 2, 70, 6, 0, 0, 7); x.fill();
+  };
+  I.musikmuschel = (x, cx, by) => {      // Konzertmuschel im Kurpark
+    Rc(x, cx - 44, by - 8, 88, 8, '#d6d3d1');
+    x.fillStyle = '#f8fafc'; x.beginPath(); x.moveTo(cx - 40, by - 8); x.quadraticCurveTo(cx - 40, by - 60, cx, by - 62); x.quadraticCurveTo(cx + 40, by - 60, cx + 40, by - 8); x.closePath(); x.fill();
+    x.strokeStyle = '#cbd5e1'; x.lineWidth = 1.5; for (let i = 1; i < 4; i++) { x.beginPath(); x.ellipse(cx, by - 8, 40 * i / 4, 54 * i / 4, 0, Math.PI, 0); x.stroke(); }
+    for (const o of [-62, 62]) { arc(x, cx + o, by - 24, 14, 'rgba(34,197,94,0.75)'); Rc(x, cx + o - 2, by - 12, 4, 12, '#78350f'); }
+  };
+  I.rathaus_klein = (x, cx, by) => {
+    Rc(x, cx - 50, by - 34, 100, 34, '#e7d3b0'); P(x, [[cx - 54, by - 34], [cx, by - 52], [cx + 54, by - 34]], '#9a3412');
+    Rc(x, cx - 8, by - 72, 16, 22, '#e7d3b0'); spire(x, cx, by - 72, 18, 16, '#0f766e'); arc(x, cx, by - 62, 4, '#f8fafc');
+    win(x, cx - 44, by - 28, 8, 2, 11.5, 12, 5, 7, '#3f3a2e'); Rc(x, cx - 6, by - 14, 12, 14, '#3b2f20');
+  };
+  I.kutter = (x, cx, by) => {            // kleiner Hafen mit Fischkuttern
+    Rc(x, cx - 60, by - 6, 120, 6, '#78716c');
+    for (const [o, c] of [[-40, '#dc2626'], [8, '#2563eb']]) { x.fillStyle = c; x.beginPath(); x.moveTo(cx + o - 18, by - 16); x.lineTo(cx + o + 18, by - 16); x.lineTo(cx + o + 12, by - 6); x.lineTo(cx + o - 14, by - 6); x.closePath(); x.fill(); Rc(x, cx + o - 6, by - 26, 12, 10, '#f8fafc'); Rc(x, cx + o + 6, by - 46, 2, 30, '#94a3b8'); x.strokeStyle = '#94a3b8'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx + o + 7, by - 46); x.lineTo(cx + o + 22, by - 16); x.stroke(); }
+    Rc(x, cx + 40, by - 30, 16, 24, '#f8fafc'); Rc(x, cx + 40, by - 22, 16, 5, '#dc2626');
+  };
+  I.kalkberg = (x, cx, by) => {          // Kalkberg mit Freilichtbühne
+    x.fillStyle = '#e7e5e4'; x.beginPath(); x.moveTo(cx - 80, by); x.lineTo(cx - 50, by - 50); x.lineTo(cx - 20, by - 66); x.lineTo(cx + 10, by - 72); x.lineTo(cx + 40, by - 54); x.lineTo(cx + 80, by); x.closePath(); x.fill();
+    x.fillStyle = '#a8a29e'; x.beginPath(); x.moveTo(cx - 20, by - 66); x.lineTo(cx - 10, by - 40); x.lineTo(cx + 10, by - 72); x.closePath(); x.fill();
+    x.fillStyle = '#57534e'; for (let r = 0; r < 4; r++) { x.beginPath(); x.ellipse(cx, by - 6, 30 + r * 10, 6 + r * 3, 0, Math.PI, 0); x.lineWidth = 2; x.strokeStyle = '#78716c'; x.stroke(); }
+    Rc(x, cx - 18, by - 12, 36, 8, '#92400e'); arc(x, cx + 50, by - 60, 7, 'rgba(34,197,94,0.7)'); arc(x, cx - 56, by - 44, 8, 'rgba(34,197,94,0.7)');
+  };
+  I.marmelade = (x, cx, by) => {         // Marmeladenfabrik mit Schornstein und großem Glas
+    Rc(x, cx - 70, by - 40, 110, 40, '#b45309'); for (let i = 0; i < 4; i++) P(x, [[cx - 70 + i * 27.5, by - 40], [cx - 56 + i * 27.5, by - 54], [cx - 42 + i * 27.5, by - 40]], '#7c2d12');
+    win(x, cx - 64, by - 32, 9, 2, 11.5, 14, 6, 8, 'rgba(253,230,138,0.8)'); Rc(x, cx + 22, by - 90, 12, 50, '#9a3412'); Rc(x, cx + 20, by - 94, 16, 5, '#57534e');
+    Rc(x, cx + 46, by - 40, 30, 40, 'rgba(220,38,38,0.85)'); Rc(x, cx + 44, by - 46, 34, 7, '#f8fafc'); x.fillStyle = '#fca5a5'; x.fillRect(cx + 50, by - 34, 6, 22);
+    x.fillStyle = '#facc15'; x.beginPath(); x.ellipse(cx + 61, by - 50, 17, 4, 0, 0, 7); x.fill();
+  };
+  I.therme = (x, cx, by) => {
+    x.fillStyle = glassG(x, cx, by, 36); x.beginPath(); x.moveTo(cx - 64, by); x.lineTo(cx - 64, by - 20); x.quadraticCurveTo(cx, by - 52, cx + 64, by - 20); x.lineTo(cx + 64, by); x.closePath(); x.fill();
+    x.fillStyle = '#22d3ee'; x.beginPath(); x.ellipse(cx, by - 6, 46, 5, 0, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 2; for (const o of [-20, 0, 20]) { x.beginPath(); x.moveTo(cx + o, by - 56); x.quadraticCurveTo(cx + o + 6, by - 64, cx + o, by - 72); x.quadraticCurveTo(cx + o - 6, by - 80, cx + o, by - 88); x.stroke(); }
+  };
+  I.segelschiff = (x, cx, by) => {       // Viermastbark
+    x.fillStyle = '#111827'; x.beginPath(); x.moveTo(cx - 80, by - 18); x.lineTo(cx + 84, by - 18); x.lineTo(cx + 66, by); x.lineTo(cx - 70, by); x.closePath(); x.fill(); Rc(x, cx - 76, by - 14, 150, 3, '#f8fafc'); Rc(x, cx - 76, by - 9, 150, 2, '#dc2626');
+    for (let i = 0; i < 4; i++) { const mx = cx - 52 + i * 34; Rc(x, mx - 1, by - 100, 2.5, 82, '#a16207'); for (let k = 0; k < 4; k++) Rc(x, mx - 13 + k, by - 92 + k * 18, 26 - 2 * k, 2, '#a16207'); }
+    x.strokeStyle = 'rgba(203,213,225,0.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx - 80, by - 18); x.lineTo(cx - 52, by - 100); x.lineTo(cx + 50, by - 100); x.lineTo(cx + 84, by - 18); x.stroke();
+  };
+  // ---------------- Lüneburg & Bremen
+  I.wasserturm = (x, cx, by) => {
+    Rc(x, cx - 14, by - 86, 28, 86, '#b45309'); x.fillStyle = '#9a3412'; x.beginPath(); x.ellipse(cx, by - 92, 24, 14, 0, 0, 7); x.fill();
+    Rc(x, cx - 24, by - 100, 48, 10, '#c2410c'); spire(x, cx, by - 100, 40, 22, copper); win(x, cx - 8, by - 76, 2, 5, 12, 14, 4, 8, 'rgba(253,230,138,0.8)');
+    for (const o of [-24, 20]) Rc(x, cx + o, by - 104, 4, 6, '#fde68a');
+  };
+  I.kran_alt = (x, cx, by) => {          // historischer Holzkran am Hafen
+    Rc(x, cx - 18, by - 40, 36, 40, '#78350f'); P(x, [[cx - 22, by - 40], [cx, by - 62], [cx + 22, by - 40]], '#44403c');
+    x.strokeStyle = '#92400e'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx + 12, by - 54); x.lineTo(cx + 52, by - 70); x.stroke();
+    x.strokeStyle = '#d6d3d1'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx + 50, by - 69); x.lineTo(cx + 50, by - 26); x.stroke(); Rc(x, cx + 44, by - 26, 12, 8, '#a16207');
+    arc(x, cx, by - 22, 8, '#a16207'); x.strokeStyle = '#78350f'; x.beginPath(); x.arc(cx, by - 22, 8, 0, 7); x.stroke();
+  };
+  I.giebel = (x, cx, by) => {            // Backstein-Treppengiebel
+    const cols = ['#9a3412', '#b45309', '#7c2d12', '#c2410c'];
+    cols.forEach((c, i) => { const X = cx - 66 + i * 33, h = 48 + (i % 2) * 10; Rc(x, X, by - h, 31, h, c); for (let k = 0; k < 3; k++) Rc(x, X + k * 5, by - h - 6 - k * 6, 31 - k * 10, 6, c); win(x, X + 5, by - h + 8, 3, Math.floor((h - 14) / 12), 8, 12, 4, 7, 'rgba(253,230,138,0.8)'); });
+  };
+  I.saline = (x, cx, by) => {
+    Rc(x, cx - 60, by - 30, 100, 30, '#e7e5e4'); P(x, [[cx - 64, by - 30], [cx - 10, by - 48], [cx + 44, by - 30]], '#57534e');
+    Rc(x, cx + 46, by - 88, 14, 88, '#9a3412'); x.fillStyle = 'rgba(226,232,240,0.5)'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(cx + 53 + i * 6, by - 96 - i * 10, 6 + i * 2, 0, 7); x.fill(); }
+    win(x, cx - 54, by - 24, 7, 1, 13, 0, 7, 12, '#57534e');
+  };
+  I.rathaus_bremen = (x, cx, by) => {    // Renaissance-Fassade mit grünem Dach
+    Rc(x, cx - 74, by - 42, 148, 42, '#a8a29e'); x.fillStyle = '#57534e'; for (let i = 0; i < 11; i++) { x.beginPath(); x.arc(cx - 66 + i * 13.2, by - 14, 5, Math.PI, 0); x.fill(); x.fillRect(cx - 71 + i * 13.2, by - 14, 10, 14); }
+    Rc(x, cx - 74, by - 54, 148, 12, '#15803d'); for (const o of [-46, 0, 46]) { Rc(x, cx + o - 12, by - 74, 24, 22, '#d6d3d1'); P(x, [[cx + o - 14, by - 74], [cx + o, by - 88], [cx + o + 14, by - 74]], '#15803d'); }
+    win(x, cx - 68, by - 38, 12, 1, 12, 0, 6, 10, 'rgba(253,230,138,0.7)');
+  };
+  I.roland = (x, cx, by) => {            // Roland-Statue
+    Rc(x, cx - 14, by - 14, 28, 14, '#a8a29e'); Rc(x, cx - 8, by - 76, 16, 62, '#d6d3d1');
+    arc(x, cx, by - 82, 7, '#d6d3d1'); P(x, [[cx - 12, by - 60], [cx - 4, by - 70], [cx - 4, by - 40], [cx - 12, by - 46]], '#64748b');
+    Rc(x, cx + 7, by - 90, 2.5, 40, '#cbd5e1'); x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(cx - 10, by - 92); x.lineTo(cx + 10, by - 92); x.lineTo(cx, by - 100); x.closePath(); x.fill();
+  };
+  I.musikanten = (x, cx, by) => {        // Esel, Hund, Katze, Hahn übereinander
+    Rc(x, cx - 18, by - 10, 36, 10, '#78716c');
+    x.fillStyle = '#9ca3af'; x.beginPath(); x.ellipse(cx, by - 22, 20, 11, 0, 0, 7); x.fill(); x.fillRect(cx - 14, by - 14, 4, 8); x.fillRect(cx + 10, by - 14, 4, 8); x.beginPath(); x.ellipse(cx + 22, by - 30, 6, 9, 0.4, 0, 7); x.fill(); x.fillRect(cx + 22, by - 44, 3, 10); x.fillRect(cx + 26, by - 42, 3, 9);
+    x.fillStyle = '#a16207'; x.beginPath(); x.ellipse(cx, by - 40, 13, 7, 0, 0, 7); x.fill(); x.beginPath(); x.arc(cx + 13, by - 46, 5, 0, 7); x.fill();
+    x.fillStyle = '#57534e'; x.beginPath(); x.ellipse(cx, by - 52, 8, 6, 0, 0, 7); x.fill(); P(x, [[cx + 4, by - 58], [cx + 8, by - 64], [cx + 9, by - 56]], '#57534e');
+    x.fillStyle = '#b91c1c'; x.beginPath(); x.ellipse(cx, by - 64, 6, 5, 0, 0, 7); x.fill(); P(x, [[cx + 5, by - 66], [cx + 11, by - 64], [cx + 5, by - 62]], '#facc15'); P(x, [[cx - 2, by - 70], [cx + 1, by - 75], [cx + 3, by - 69]], '#dc2626');
+  };
+  I.fachwerk = (x, cx, by) => {          // kleine Fachwerkhäuser (Schnoor)
+    for (let i = 0; i < 4; i++) { const X = cx - 64 + i * 32, h = 34 + (i % 2) * 8; Rc(x, X, by - h, 30, h, '#f5f5f4'); P(x, [[X - 2, by - h], [X + 15, by - h - 16], [X + 32, by - h]], '#9a3412');
+      x.strokeStyle = '#44403c'; x.lineWidth = 2; x.strokeRect(X, by - h, 30, h); x.beginPath(); x.moveTo(X, by - h / 2); x.lineTo(X + 30, by - h / 2); x.moveTo(X + 15, by - h); x.lineTo(X + 15, by); x.moveTo(X, by - h); x.lineTo(X + 15, by - h / 2); x.stroke(); win(x, X + 4, by - h + 4, 2, 2, 16, h / 2, 6, 6, 'rgba(253,230,138,0.85)'); }
+  };
+  I.rathaus_barock = (x, cx, by) => {    // Lüneburger Rathaus
+    Rc(x, cx - 70, by - 44, 140, 44, '#e7d3b0'); Rc(x, cx - 74, by - 48, 148, 6, '#78716c');
+    win(x, cx - 62, by - 38, 10, 2, 13, 16, 6, 10, '#475569');
+    Rc(x, cx - 12, by - 82, 24, 34, '#e7d3b0'); x.fillStyle = copper; x.beginPath(); x.ellipse(cx, by - 86, 14, 10, 0, 0, 7); x.fill(); spire(x, cx, by - 90, 8, 24, copper); arc(x, cx, by - 68, 5, '#facc15');
+    for (const o of [-60, 60]) { Rc(x, cx + o - 2, by - 60, 4, 12, '#a8a29e'); arc(x, cx + o, by - 62, 4, '#a8a29e'); }
+  };
   return I;
 })();

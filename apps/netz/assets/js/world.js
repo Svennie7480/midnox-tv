@@ -49,7 +49,7 @@ const MAPS = {
 };
 
 // Karten werden vergrößert: mehr Platz, die Kamera zoomt im Lauf des Spiels heraus
-const MAP_SCALE = { luebeck: 1.35, hamburg: 1.35, kiel: 1.3, hannover: 1.35, herrenhausen: 1.25, koeln: 1.3, muenchen: 1.3, berlin: 1 };
+const MAP_SCALE = { timmendorf: 1.15, segeberg: 1.15, schwartau: 1.2, travemuende: 1.2, lueneburg: 1.2, bremen: 1.25, luebeck: 1.35, hamburg: 1.35, kiel: 1.3, hannover: 1.35, herrenhausen: 1.25, koeln: 1.3, muenchen: 1.3, berlin: 1 };
 function scaleMap(m, S) {
   if (m._scaled) return; m._scaled = true; m.S = S; m.W = Math.round(W * S); m.H = Math.round(H * S);
   if (S === 1) return;

@@ -124,6 +124,116 @@ Object.assign(MAPS, {
   },
 });
 
+
+// ---------------------------------------------------------------- leichte Städte
+const EASY = { bridges: 4, lines: 3, buses: 4, spawnMul: 0.82, overT: 48, level: 'Leicht' };
+const VEASY = { bridges: 5, lines: 4, buses: 4, spawnMul: 0.66, overT: 58, level: 'Sehr leicht' };
+Object.assign(MAPS, {
+  timmendorf: Object.assign({}, VEASY, {
+    name: 'Timmendorfer Strand', sub: 'Ostsee, Seebrücke und Strandkörbe – zum Reinkommen', center: { x: 1000, y: 560 },
+    water: [{ name: 'Ostsee', w: 320, pts: [[1760, 0], [1700, 300], [1720, 640], [1780, 1080]] }],
+    lakes: [{ name: 'Hemmelsdorfer See', x: 280, y: 360, rx: 150, ry: 90 }],
+    parks: [{ name: 'Kurpark', style: 'wiese', pts: [[960, 640], [1180, 620], [1220, 780], [980, 800]] }],
+    roads: [{ pts: [[1440, 150], [1440, 950]], w: 8, a: 0.10, name: 'Strandallee' }, { pts: [[500, 700], [1440, 640]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Seebrücke', x: 1400, y: 470, type: 0, day: 0, icon: 'seebruecke' },
+      { n: 'Strandpromenade', x: 1380, y: 760, type: 1, day: 0, icon: 'strandkorb' },
+      { n: 'Kurpark', x: 1080, y: 590, type: 2, day: 0, icon: 'musikmuschel' },
+      { n: 'Rathaus', x: 800, y: 760, type: 0, day: 3, icon: 'rathaus_klein' },
+      { n: 'Bahnhof', x: 520, y: 840, type: 1, day: 5, icon: 'bahnhof' },
+      { n: 'Hafen Niendorf', x: 1360, y: 230, type: 3, day: 7, icon: 'kutter' },
+    ],
+    anim: [{ k: 'boat', kind: 'segel', pts: [[1680, 300], [1720, 700]], sp: 10 }, { k: 'boat', kind: 'segel', pts: [[1800, 150], [1760, 500]], sp: 8 }, { k: 'boat', kind: 'segel', pts: [[220, 330], [360, 390]], sp: 5 }],
+  }),
+  segeberg: Object.assign({}, VEASY, {
+    name: 'Bad Segeberg', sub: 'Kalkberg, Freilichtbühne und Segeberger See – gemütlich', center: { x: 900, y: 560 },
+    water: [{ name: 'Trave', w: 34, pts: [[0, 930], [600, 900], [1200, 950], [1920, 920]] }],
+    lakes: [{ name: 'Großer Segeberger See', x: 1560, y: 470, rx: 250, ry: 280 }],
+    parks: [{ name: 'Kalkberg', style: 'wald', pts: [[560, 330], [840, 320], [860, 420], [580, 430]] }],
+    roads: [{ pts: [[400, 640], [1260, 600]], w: 8, a: 0.10, name: 'Kurhausstraße' }, { pts: [[980, 300], [980, 900]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Kalkberg', x: 700, y: 500, type: 0, day: 0, icon: 'kalkberg' },
+      { n: 'Marienkirche', x: 960, y: 700, type: 1, day: 0, icon: 'lutherkirche' },
+      { n: 'Rathaus', x: 1120, y: 520, type: 2, day: 0, icon: 'rathaus_klein' },
+      { n: 'Bahnhof', x: 520, y: 800, type: 1, day: 3, icon: 'bahnhof' },
+      { n: 'Seepromenade', x: 1200, y: 800, type: 3, day: 6, icon: 'musikmuschel' },
+    ],
+    anim: [{ k: 'boat', kind: 'segel', pts: [[1450, 380], [1640, 560]], sp: 6 }],
+  }),
+  schwartau: Object.assign({}, EASY, {
+    name: 'Bad Schwartau', sub: 'Marmeladenstadt an der Schwartau – mit Bahn und Trave', center: { x: 900, y: 560 },
+    water: [
+      { name: 'Schwartau', w: 30, pts: [[700, 0], [760, 300], [720, 500], [800, 700], [880, 900], [1000, 1080]] },
+      { name: 'Trave', w: 74, pts: [[1920, 700], [1700, 820], [1500, 1000], [1450, 1080]] },
+    ],
+    lakes: [],
+    rails: [{ name: 'Bahn', w: 24, pts: [[1300, 0], [1250, 500], [1180, 1080]] }],
+    parks: [{ name: 'Kurpark', style: 'wald', pts: [[300, 230], [560, 220], [600, 400], [330, 420]] }],
+    roads: [{ pts: [[400, 560], [1200, 560]], w: 8, a: 0.10, name: 'Lübecker Straße' }, { pts: [[560, 300], [960, 860]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Marmeladenfabrik', x: 1010, y: 420, type: 0, day: 0, icon: 'marmelade' },
+      { n: 'Rathaus', x: 540, y: 620, type: 2, day: 0, icon: 'rathaus_klein' },
+      { n: 'Bahnhof', x: 1110, y: 670, type: 1, day: 0, icon: 'bahnhof' },
+      { n: 'Kurpark', x: 450, y: 470, type: 3, day: 3, icon: 'musikmuschel' },
+      { n: 'Kirche Rensefeld', x: 980, y: 870, type: 1, day: 5, icon: 'lutherkirche' },
+      { n: 'Holstein-Therme', x: 560, y: 860, type: 4, day: 7, icon: 'therme' },
+    ],
+    anim: [{ k: 'boat', kind: 'kahn', pts: [[1900, 712], [1490, 1010]], sp: 9 }],
+  }),
+  travemuende: Object.assign({}, EASY, {
+    name: 'Travemünde', sub: 'Strand, Leuchtturm, Passat und die Fähren auf der Trave', center: { x: 860, y: 560 },
+    water: [
+      { name: 'Ostsee', w: 240, pts: [[0, 170], [600, 150], [1200, 160], [1920, 140]] },
+      { name: 'Trave', w: 92, pts: [[1520, 1080], [1400, 800], [1260, 560], [1160, 330], [1120, 170]] },
+    ],
+    lakes: [],
+    parks: [{ name: 'Brodtener Ufer', style: 'wald', pts: [[90, 330], [330, 310], [360, 520], [100, 560]] }],
+    roads: [{ pts: [[380, 380], [1080, 380]], w: 7, a: 0.10, name: 'Strandpromenade' }, { pts: [[700, 380], [760, 900]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Alter Leuchtturm', x: 620, y: 480, type: 0, day: 0, icon: 'leuchtturm' },
+      { n: 'Hochhaus am Strand', x: 880, y: 440, type: 2, day: 0, icon: 'hochhaus' },
+      { n: 'Passat', x: 1420, y: 430, type: 1, day: 0, icon: 'segelschiff' },
+      { n: 'Strandkörbe', x: 420, y: 400, type: 3, day: 3, icon: 'strandkorb' },
+      { n: 'Strandbahnhof', x: 700, y: 760, type: 1, day: 5, icon: 'bahnhof' },
+      { n: 'Skandinavienkai', x: 1160, y: 880, type: 4, day: 7, icon: 'hafen' },
+    ],
+    anim: [{ k: 'boat', kind: 'faehre', pts: [[1490, 1000], [1380, 760], [1250, 540], [1150, 300], [1000, 150]], sp: 16 }, { k: 'boat', kind: 'segel', pts: [[200, 120], [700, 180]], sp: 9 }, { k: 'boat', kind: 'segel', pts: [[1300, 110], [1800, 160]], sp: 7 }, { k: 'beam', x: 620, y: 360 }],
+  }),
+  lueneburg: Object.assign({}, EASY, {
+    name: 'Lüneburg', sub: 'Salz, Backsteingiebel, Wasserturm und der alte Kran an der Ilmenau', center: { x: 900, y: 580 },
+    water: [{ name: 'Ilmenau', w: 46, pts: [[1250, 1080], [1300, 800], [1230, 560], [1300, 300], [1260, 0]] }],
+    lakes: [],
+    parks: [{ name: 'Kurpark', style: 'wald', pts: [[300, 760], [520, 740], [540, 920], [300, 930]] }],
+    roads: [{ pts: [[560, 520], [1100, 560]], w: 8, a: 0.10, name: 'Bardowicker Straße' }, { pts: [[820, 300], [800, 900]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Rathaus', x: 830, y: 620, type: 0, day: 0, icon: 'rathaus_barock' },
+      { n: 'Wasserturm', x: 1110, y: 830, type: 2, day: 0, icon: 'wasserturm' },
+      { n: 'Alter Kran', x: 1150, y: 440, type: 1, day: 0, icon: 'kran_alt' },
+      { n: 'St. Johannis', x: 660, y: 860, type: 1, day: 3, icon: 'christuskirche' },
+      { n: 'Am Sande', x: 560, y: 430, type: 3, day: 5, icon: 'giebel' },
+      { n: 'Salzmuseum', x: 420, y: 640, type: 4, day: 7, icon: 'saline' },
+    ],
+    anim: [{ k: 'boat', kind: 'kahn', pts: [[1268, 1000], [1240, 620], [1290, 320]], sp: 7 }],
+  }),
+  bremen: Object.assign({}, EASY, {
+    name: 'Bremen', sub: 'Rathaus, Roland, Stadtmusikanten, Schnoor und die Weser', center: { x: 960, y: 520 },
+    water: [{ name: 'Weser', w: 110, pts: [[0, 820], [500, 780], [900, 720], [1300, 660], [1920, 580]] }],
+    lakes: [],
+    parks: [{ name: 'Wallanlagen', style: 'wald', pts: [[480, 520], [560, 330], [800, 240], [1100, 240], [1300, 330], [1240, 380], [1060, 300], [820, 300], [620, 390], [560, 540]] }],
+    roads: [{ pts: [[700, 520], [1200, 470]], w: 7, a: 0.10, name: 'Obernstraße' }, { pts: [[900, 120], [900, 520]], w: 6, a: 0.08 }],
+    landmarks: [
+      { n: 'Rathaus', x: 900, y: 560, type: 0, day: 0, icon: 'rathaus_bremen' },
+      { n: 'Roland', x: 1080, y: 590, type: 2, day: 0, icon: 'roland' },
+      { n: 'Dom St. Petri', x: 760, y: 430, type: 1, day: 0, icon: 'dom' },
+      { n: 'Stadtmusikanten', x: 1000, y: 440, type: 3, day: 3, icon: 'musikanten' },
+      { n: 'Schnoor', x: 1220, y: 540, type: 4, day: 5, icon: 'fachwerk' },
+      { n: 'Weserstadion', x: 1500, y: 790, type: 1, day: 7, icon: 'arena' },
+      { n: 'Hauptbahnhof', x: 900, y: 200, type: 2, day: 9, icon: 'bahnhof' },
+    ],
+    anim: [{ k: 'boat', kind: 'kahn', pts: [[60, 815], [900, 720], [1880, 585]], sp: 12 }, { k: 'boat', kind: 'faehre', pts: [[1100, 690], [1500, 630]], sp: 8 }],
+  }),
+});
+
 // ---------------------------------------------------------------- gemeinsamer Renderer
 (function () {
   let seed = 1; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -226,5 +336,5 @@ Object.assign(MAPS, {
     // nachts leuchten die Wahrzeichen leicht
     if (night > 0.3) for (const l of G.map.landmarks || []) { const g = x.createRadialGradient(l.x, l.y - 70, 0, l.x, l.y - 70, 80); g.addColorStop(0, `rgba(253,230,138,${(night - 0.3) * 0.16})`); g.addColorStop(1, 'rgba(253,230,138,0)'); x.fillStyle = g; x.fillRect(l.x - 80, l.y - 150, 160, 160); }
   }
-  for (const id of ['kiel', 'hannover', 'herrenhausen', 'koeln', 'muenchen']) R.extra[id] = { under, over, dyn };
+  for (const id of ['kiel', 'hannover', 'herrenhausen', 'koeln', 'muenchen', 'timmendorf', 'segeberg', 'schwartau', 'travemuende', 'lueneburg', 'bremen']) R.extra[id] = { under, over, dyn };
 })();

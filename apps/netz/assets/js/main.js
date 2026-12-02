@@ -1,8 +1,8 @@
 // midnox Netz – Steuerung, Menüs, Titelbild, Bot
 'use strict';
 const $ = s => document.querySelector(s);
-const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: 0, tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
-const MAPIDS = ['luebeck', 'kiel', 'hamburg', 'hannover', 'herrenhausen', 'koeln', 'muenchen', 'berlin'];
+const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: Math.max(0, +(localStorage.getItem('netz_map') || 0)), tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
+const MAPIDS = ['timmendorf', 'segeberg', 'schwartau', 'travemuende', 'lueneburg', 'bremen', 'luebeck', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'herrenhausen', 'berlin'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -52,7 +52,7 @@ function toScreen(p) { return R.toScreen(p); }
 
 // ---------------------------------------------------------------- Spiel starten
 function startGame(mapId) {
-  SND.init();
+  SND.init(); try { localStorage.setItem('netz_map', String(Math.max(0, MAPIDS.indexOf(mapId)))); } catch (e) {}
   G.reset(mapId); UI.bot = false; UI.bar = null; UI.mode = 'game'; UI.draw = null; R.bg = null; R.camReset = true;
   UI.cur = G.stops[0];
   $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide');

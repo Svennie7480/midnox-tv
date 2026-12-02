@@ -1,0 +1,292 @@
+// midnox Netz – Steuerung, Menüs, Titelbild, Bot
+'use strict';
+const $ = s => document.querySelector(s);
+const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: 0, tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
+const MAPIDS = ['luebeck', 'hamburg'];
+const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---------------------------------------------------------------- Meldungen
+let toastT = 0;
+function toast(t, bad) { const e = $('#toast'); e.textContent = t; e.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => e.className = '', 2600); }
+
+// ---------------------------------------------------------------- Menüs (Fernbedienung + Touch)
+// opts: { title, sub, items:[{t,s,ic,col,off,fn}], back:fn|false, pos:{x,y}, cards:true, bonus }
+function menu(o) {
+  closeMenu();
+  const d = document.createElement('div');
+  if (o.pos) { d.className = 'pop'; const p = toScreen(o.pos); d.style.left = Math.min(window.innerWidth - 380, p.x + 50) + 'px'; d.style.top = Math.max(80, Math.min(window.innerHeight - 60 - o.items.length * 62, p.y - 40)) + 'px'; }
+  else d.className = 'dim';
+  const pn = document.createElement('div'); pn.className = 'panel';
+  if (o.title) pn.insertAdjacentHTML('beforeend', '<h2>' + esc(o.title) + '</h2>');
+  if (o.sub) pn.insertAdjacentHTML('beforeend', '<div class="sub">' + o.sub + '</div>');
+  if (o.html) pn.insertAdjacentHTML('beforeend', o.html);
+  const wrap = document.createElement('div'); if (o.cards) wrap.className = 'cards';
+  o.items.forEach((it, i) => {
+    const e = document.createElement('div');
+    if (o.cards) { e.className = 'card'; e.innerHTML = '<div class="big">' + it.ic + '</div><b>' + esc(it.t) + '</b><small>' + esc(it.s || '') + '</small>'; }
+    else { e.className = 'it' + (it.off ? ' off' : ''); e.innerHTML = (it.ic != null ? '<span class="ic" style="background:' + (it.col || '#ffffff14') + '">' + it.ic + '</span>' : '') + '<div>' + esc(it.t) + (it.s ? '<small>' + esc(it.s) + '</small>' : '') + '</div>'; }
+    e.onclick = ev => { ev.stopPropagation(); UI.menu.sel = i; menuKey('ok'); };
+    wrap.appendChild(e);
+  });
+  pn.appendChild(wrap);
+  if (o.bonus) pn.insertAdjacentHTML('beforeend', '<div class="bonus">' + o.bonus + '</div>');
+  d.appendChild(pn);
+  if (!o.pos) d.onclick = () => { if (o.back !== false) menuKey('back'); };
+  $('#layer').appendChild(d);
+  UI.menu = Object.assign({ el: d, sel: Math.max(0, o.items.findIndex(x => !x.off)) }, o);
+  if (o.start != null) UI.menu.sel = o.start;
+  paintMenu();
+}
+function paintMenu() { const m = UI.menu; if (!m) return; [...m.el.querySelectorAll('.it,.card')].forEach((e, i) => e.classList.toggle('sel', i === m.sel)); }
+function closeMenu() { if (UI.menu) { UI.menu.el.remove(); UI.menu = null; } }
+function menuKey(k) {
+  const m = UI.menu, n = m.items.length;
+  const mv = d => { let i = m.sel; for (let j = 0; j < n; j++) { i = (i + d + n) % n; if (!m.items[i].off) break; } m.sel = i; SND.click(); paintMenu(); };
+  if (k === (m.cards ? 'left' : 'up')) mv(-1);
+  else if (k === (m.cards ? 'right' : 'down')) mv(1);
+  else if (k === 'ok') { const it = m.items[m.sel]; if (!it || it.off) { SND.error(); return; } closeMenu(); it.fn && it.fn(); }
+  else if (k === 'back' || k === 'menu') { if (m.back === false) return; closeMenu(); if (typeof m.back === 'function') m.back(); }
+}
+function toScreen(p) { const dpr = R.cv.width / R.cv.clientWidth; return { x: (p.x * R.sc + R.ox) / dpr, y: (p.y * R.sc + R.oy) / dpr }; }
+
+// ---------------------------------------------------------------- Spiel starten
+function startGame(mapId) {
+  SND.init();
+  G.reset(mapId); UI.bot = false; UI.mode = 'game'; UI.draw = null; R.bg = null;
+  UI.cur = G.stops[0];
+  $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide');
+  hookEvents();
+  toast('Wähle eine Haltestelle und drücke OK, um deine erste Linie zu bauen');
+  if (!localStorage.getItem('netz_help')) { localStorage.setItem('netz_help', '1'); setTimeout(help, 400); }
+}
+function hookEvents() {
+  let lastDel = 0, lastWarn = 0;
+  G.onDeliver = () => { const t = performance.now(); if (t - lastDel > 90) { lastDel = t; if (!UI.bot) SND.deliver(); } };
+  G.onArrive = (l, b) => { if (!UI.bot || Math.random() < 0.3) SND.stopTone(l.c, b.k); };
+  G.onStop = () => { if (!UI.bot) SND.newStop(); };
+  G.onWeek = () => { if (UI.bot) { botUpgrade(); return; } weekMenu(); };
+  G.onOver = () => { if (UI.bot) { setTimeout(attract, 1500); return; } gameOver(); };
+  G._warn = () => { const t = performance.now(); if (t - lastWarn > 2200) { lastWarn = t; SND.warn(); } };
+}
+
+// ---------------------------------------------------------------- Cursor
+function moveCursor(dir) {
+  const c = UI.cur || G.stops[0]; if (!c) return;
+  const v = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir];
+  let best = null, bs = 1e9;
+  for (const s of G.stops) {
+    if (s === c) continue;
+    const dx = s.x - c.x, dy = s.y - c.y, d = Math.hypot(dx, dy), cos = (dx * v[0] + dy * v[1]) / d;
+    if (cos < 0.34) continue;
+    const sc = d * (1 + (1 - cos) * 2.2);
+    if (sc < bs) { bs = sc; best = s; }
+  }
+  if (best) { UI.cur = best; SND.click(); }
+}
+
+// ---------------------------------------------------------------- Bauen
+function stopMenu(s) {
+  const items = [];
+  const ends = G.lines.filter(l => !l.loop && (l.stops[0] === s.id || l.stops[l.stops.length - 1] === s.id));
+  ends.forEach(l => items.push({ t: 'Linie ' + LINE_NAMES[l.c] + ' verlängern', ic: '➜', col: LINE_COLORS[l.c], fn: () => startDraw(l, l.stops[0] === s.id && l.stops.length > 1 ? 0 : 1) }));
+  if (G.freeLines > 0) items.push({ t: 'Neue Linie ab hier', s: G.freeBuses > 0 ? '' : 'Kein Bus frei – erst einen Bus von einer Linie nehmen', ic: '+', col: LINE_COLORS[[0, 1, 2, 3, 4, 5, 6].find(i => !G.lines.some(l => l.c === i))], off: G.freeBuses <= 0, fn: () => { const l = G.newLine(s.id); startDraw(l, 1); } });
+  const thru = G.lines.filter(l => l.stops.indexOf(s.id) >= 0);
+  thru.forEach(l => { if (G.freeBuses > 0 && l.buses.length < 4) items.push({ t: 'Bus auf Linie ' + LINE_NAMES[l.c] + ' einsetzen', s: l.buses.length + ' Bus' + (l.buses.length === 1 ? '' : 'se') + ' · ' + G.freeBuses + ' frei', ic: '🚌', col: LINE_COLORS[l.c], fn: () => { G.addBus(l); SND.connect(l.c); toast('Neuer Bus auf Linie ' + LINE_NAMES[l.c]); } }); });
+  thru.forEach(l => { if (l.buses.length > 1) items.push({ t: 'Bus von Linie ' + LINE_NAMES[l.c] + ' abziehen', ic: '−', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.pop(); const st = G.stopById(l.stops[b.k]); st.pax.push(...b.pax); G.freeBuses++; if (b.big) G.bigBuses++; toast('Bus ist frei'); } }); });
+  thru.forEach(l => items.push({ t: 'Haltestelle aus Linie ' + LINE_NAMES[l.c] + ' nehmen', ic: '✂', col: LINE_COLORS[l.c], fn: () => { G.removeStop(l, s.id); SND.click(); } }));
+  thru.forEach(l => items.push({ t: 'Linie ' + LINE_NAMES[l.c] + ' löschen', ic: '✕', col: LINE_COLORS[l.c], fn: () => { G.deleteLine(l); SND.click(); toast('Linie ' + LINE_NAMES[l.c] + ' entfernt'); } }));
+  if (!items.length) { toast('Keine Linie frei – lösche eine oder warte auf die nächste Woche', true); SND.error(); return; }
+  if (items.length === 1 && !items[0].off) { items[0].fn(); return; }
+  menu({ items, pos: s, back: () => {} });
+}
+function startDraw(l, end) {
+  UI.draw = { line: l, end };
+  SND.connect(l.c);
+}
+function drawTo(s) {
+  const d = UI.draw, l = d.line;
+  const err = G.extend(l, d.end, s.id);
+  if (err === 'same') { finishDraw(); return; }
+  if (err) { toast(err, true); SND.error(); return; }
+  SND.connect(l.c + l.stops.length);
+  G.fx.push({ k: 'ring', x: s.x, y: s.y, t: 0, d: 0.8, c: LINE_COLORS[l.c] });
+  if (l.loop) { toast('Ringlinie ' + LINE_NAMES[l.c] + ' geschlossen'); finishDraw(); }
+}
+function finishDraw() {
+  const l = UI.draw && UI.draw.line; UI.draw = null;
+  if (l && l.stops.length < 2 && G.lines.indexOf(l) >= 0) { G.deleteLine(l, true); }
+  else if (l && !l.buses.length && G.lines.indexOf(l) >= 0) { if (!G.addBus(l)) toast('Linie hat noch keinen Bus – Bus von anderer Linie abziehen', true); }
+}
+
+// ---------------------------------------------------------------- Pause, Woche, Ende
+function pauseMenu() {
+  G.paused = true;
+  menu({
+    title: 'Pause', sub: G.map.name + ' · Woche ' + (G.week + 1) + ' · ' + G.score + ' Fahrgäste',
+    items: [
+      { t: 'Weiterspielen', ic: '▶', fn: () => G.paused = false },
+      { t: 'Tempo: ' + G.speed + '×', s: 'Auch mit ⏩ auf der Fernbedienung', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
+      { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); pauseMenu(); } },
+      { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); pauseMenu(); } },
+      { t: 'So geht’s', ic: '?', fn: () => help(pauseMenu) },
+      { t: 'Neues Spiel', s: 'Zurück zum Titelbild', ic: '↺', fn: toTitle },
+      { t: 'Beenden', ic: '⏻', fn: quit },
+    ], back: () => G.paused = false,
+  });
+}
+function cycleSpeed() { G.speed = G.speed >= 3 ? 1 : G.speed + 1; toast('Tempo ' + G.speed + '×'); }
+function weekMenu() {
+  SND.fanfare(); UI.draw = null;
+  G.freeBuses++;
+  const ups = G.upgrades();
+  menu({
+    title: 'Woche ' + (G.week + 1) + ' beginnt', sub: G.score + ' Fahrgäste bisher. Die Stadt wächst – such dir eine Verstärkung aus.',
+    cards: true, back: false, bonus: '+ 1 Bus gibt es jede Woche dazu',
+    items: ups.map(u => ({ t: u.t, s: u.d, ic: u.ic, fn: () => applyUp(u.id) })),
+  });
+}
+function applyUp(id) {
+  const done = () => { G.upgradePending = false; };
+  if (id === 'line') { G.freeLines++; toast('Neue Linie verfügbar'); }
+  if (id === 'bridge') { G.freeBridges += 2; toast('2 Brücken dazu'); }
+  if (id === 'bus') { G.freeBuses++; toast('2 Busse frei – über eine Haltestelle einsetzen'); }
+  if (id === 'hub') {
+    const s = G.stops.slice().sort((a, b) => (b.pax.length + b.over) - (a.pax.length + a.over)).find(x => !x.hub);
+    if (s) { s.hub = true; s.cap = 12; UI.cur = s; toast('Größte Haltestelle ist jetzt Umsteigeknoten (12 Plätze)'); }
+  }
+  if (id === 'big') {
+    const ls = G.lines.filter(l => l.buses.some(b => !b.big));
+    if (!ls.length) { G.freeBuses++; toast('Noch keine Linie mit Bus – dafür ein Extra-Bus'); done(); return; }
+    menu({ title: 'Wer bekommt den Gelenkbus?', items: ls.map(l => ({ t: 'Linie ' + LINE_NAMES[l.c], s: l.stops.length + ' Haltestellen · ' + l.buses.reduce((a, b) => a + b.pax.length, 0) + ' Fahrgäste an Bord', ic: '🚌', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.find(x => !x.big); b.big = true; b.cap = 10; toast('Gelenkbus auf Linie ' + LINE_NAMES[l.c]); done(); } })), back: false });
+    return;
+  }
+  done();
+}
+function gameOver() {
+  SND.over(); UI.draw = null;
+  const old = hs(G.mapId), rec = G.score > old; if (rec) localStorage.setItem('netz_hs_' + G.mapId, G.score);
+  const s = G.overStop; if (s) UI.cur = s;
+  setTimeout(() => menu({
+    title: 'Haltestelle überfüllt', sub: 'In ' + G.map.name + ' warten zu viele Fahrgäste – das Netz ist zusammengebrochen.',
+    html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + '<div class="stats"><div><b>' + G.score + '</b><small>Fahrgäste</small></div><div><b>' + (G.week + 1) + '</b><small>Wochen</small></div><div><b>' + G.stops.length + '</b><small>Haltestellen</small></div><div><b>' + Math.max(old, G.score) + '</b><small>Rekord</small></div></div>',
+    items: [{ t: 'Nochmal ' + G.map.name, ic: '↺', fn: () => startGame(G.mapId) }, { t: 'Titelbild', ic: '⌂', fn: toTitle }], back: false,
+  }), 1400);
+}
+function help(after) {
+  menu({
+    title: 'So geht’s', html: '<ul class="help">' +
+      '<li>Fahrgäste wollen zu einer Haltestelle <b>mit ihrer Form</b> (●, ▲, ■ …).</li>' +
+      '<li>Mit <b>◀▲▼▶</b> eine Haltestelle wählen, <b>OK</b> → Linie bauen. Dann Ziel wählen und <b>OK</b> drücken – so oft du willst. <b>ZURÜCK</b> beendet den Bau.</li>' +
+      '<li>Fährst du zum anderen Ende der Linie, wird sie zum <b>Ring</b>.</li>' +
+      '<li>Über Wasser brauchst du <b>Brücken</b>. Fahrgäste steigen selbst um.</li>' +
+      '<li>Warten zu viele an einer Haltestelle, läuft ein <b>roter Ring</b> – ist er voll, ist das Spiel vorbei.</li>' +
+      '<li>Jede Woche gibt es Verstärkung. <b>⏩</b> = schneller, <b>MENU</b> oder <b>⏯</b> = Pause.</li></ul>',
+    items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
+  });
+}
+function quit() { try { if (window.Android && Android.exit) { Android.exit(); return; } } catch (e) {} toTitle(); }
+
+// ---------------------------------------------------------------- Titelbild + Vorführ-Bot
+function toTitle() {
+  closeMenu(); UI.mode = 'title'; UI.draw = null;
+  $('#title').classList.remove('gone'); $('#hud').classList.add('hide'); $('#bar').classList.add('hide');
+  paintTitle(); attract();
+}
+function paintTitle() {
+  $('#maps').innerHTML = MAPIDS.map((id, i) => '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + '" data-i="' + i + '"><b>' + MAPS[id].name + '</b><p>' + MAPS[id].sub + '</p><div class="hs">' + (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') + '</div></div>').join('');
+  const tb = [['help', 'So geht’s'], ['music', 'Musik: ' + (SND.musicOn ? 'an' : 'aus')], ['snd', 'Klänge: ' + (SND.on ? 'an' : 'aus')], ['quit', 'Beenden']];
+  $('#tbtns').innerHTML = tb.map((b, i) => '<div class="tb' + (UI.tSel === 1 && UI.tbSel === i ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</div>').join('');
+  [...document.querySelectorAll('.map')].forEach(e => e.onclick = () => { UI.mapSel = +e.dataset.i; startGame(MAPIDS[UI.mapSel]); });
+  [...document.querySelectorAll('.tb')].forEach((e, i) => e.onclick = () => { UI.tSel = 1; UI.tbSel = i; titleKey('ok'); });
+}
+UI.tbSel = 0;
+function titleKey(k) {
+  SND.init();
+  if (k === 'down' && UI.tSel === 0) { UI.tSel = 1; SND.click(); }
+  else if (k === 'up' && UI.tSel === 1) { UI.tSel = 0; SND.click(); }
+  else if (k === 'left' || k === 'right') { const d = k === 'left' ? -1 : 1; if (UI.tSel === 0) UI.mapSel = (UI.mapSel + d + MAPIDS.length) % MAPIDS.length; else UI.tbSel = (UI.tbSel + d + 4) % 4; SND.click(); if (UI.tSel === 0) attract(); }
+  else if (k === 'ok') {
+    if (UI.tSel === 0) { startGame(MAPIDS[UI.mapSel]); return; }
+    const b = ['help', 'music', 'snd', 'quit'][UI.tbSel];
+    if (b === 'help') help(); if (b === 'music') SND.setMusic(!SND.musicOn); if (b === 'snd') SND.setOn(!SND.on); if (b === 'quit') quit();
+  } else if (k === 'back') { quit(); return; }
+  paintTitle();
+}
+function attract() { if (UI.mode !== 'title') return; G.reset(MAPIDS[UI.mapSel]); R.bg = null; UI.bot = true; UI.cur = null; G.speed = 2; hookEvents(); }
+// einfacher Bot: verbindet neue Haltestellen mit dem nächsten Linienende
+let botT = 0;
+function botStep(dt) {
+  if ((botT -= dt) > 0) return; botT = 0.8;
+  const onLine = new Set(); G.lines.forEach(l => l.stops.forEach(id => onLine.add(id)));
+  const loose = G.stops.filter(s => !onLine.has(s.id)); if (!loose.length) return;
+  const s = loose[0];
+  if (G.freeLines > 0 && G.freeBuses > 0 && (G.lines.length < 2 || Math.random() < 0.45)) {
+    const o = loose.filter(x => x !== s && x.type !== s.type).sort((a, b) => G.dist(a, s) - G.dist(b, s))[0] || G.stops.filter(x => x !== s).sort((a, b) => G.dist(a, s) - G.dist(b, s))[0];
+    if (!o) return; const l = G.newLine(s.id); if (G.extend(l, 1, o.id)) G.deleteLine(l, true); return;
+  }
+  let best = null, bd = 1e9;
+  for (const l of G.lines) { if (l.loop) continue; [0, 1].forEach(e => { const a = G.stopById(e ? l.stops[l.stops.length - 1] : l.stops[0]); const pts = G.bend(a, s); const d = G.dist(a, s) * (G.wet(pts) ? (G.freeBridges > 0 ? 1.6 : 99) : 1) * (1 + l.stops.length * 0.06); if (d < bd) { bd = d; best = [l, e]; } }); }
+  if (best && bd < 5000) { G.extend(best[0], best[1], s.id); if (best[0].buses.length < 1 + Math.floor(best[0].stops.length / 4)) G.addBus(best[0]); }
+}
+function botUpgrade() { G.freeBuses++; const u = G.upgrades()[0]; if (u.id === 'line') G.freeLines++; else if (u.id === 'bridge') G.freeBridges += 2; else if (u.id === 'bus') G.freeBuses++; else if (u.id === 'hub') { const s = G.stops.find(x => !x.hub); if (s) { s.hub = true; s.cap = 12; } } else { const l = G.lines.find(l => l.buses.some(b => !b.big)); if (l) { const b = l.buses.find(b => !b.big); b.big = true; b.cap = 10; } } G.upgradePending = false; }
+
+// ---------------------------------------------------------------- Tasten
+function key(k) {
+  SND.init();
+  if (UI.menu) { menuKey(k); return; }
+  if (UI.mode === 'title') { titleKey(k); return; }
+  if (G.over) return;
+  if (['up', 'down', 'left', 'right'].indexOf(k) >= 0) { moveCursor(k); return; }
+  if (k === 'ok') { const s = UI.cur; if (!s) return; if (UI.draw) drawTo(s); else stopMenu(s); return; }
+  if (k === 'back') { if (UI.draw) { finishDraw(); SND.click(); } else pauseMenu(); return; }
+  if (k === 'menu' || k === 'playpause' || k === 'play' || k === 'pause') { if (UI.draw) finishDraw(); pauseMenu(); return; }
+  if (k === 'ff') { cycleSpeed(); return; }
+  if (k === 'rew') { G.speed = 1; toast('Tempo 1×'); }
+}
+window.TV = { key };
+window.APP_PAUSE = () => { if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', f: 'ff', p: 'playpause', MediaPlayPause: 'playpause', MediaFastForward: 'ff', MediaRewind: 'rew' };
+document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
+document.getElementById('cv').addEventListener('click', e => {
+  SND.init(); if (UI.mode !== 'game' || UI.menu || G.over) return;
+  const p = R.toWorld(e.clientX, e.clientY); let best = null, bd = 70;
+  for (const s of G.stops) { const d = G.dist(s, p); if (d < bd) { bd = d; best = s; } }
+  if (best) { UI.cur = best; key('ok'); } else if (UI.draw) finishDraw();
+});
+
+// ---------------------------------------------------------------- HUD
+const hudC = {};
+function setT(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
+function hud() {
+  if (UI.mode !== 'game') return;
+  const day = Math.floor(G.t / DAY);
+  setT('#day', DAYS[day % 7]); setT('#week', 'Woche ' + (G.week + 1)); setT('#score', String(G.score));
+  $('#dayring').style.strokeDashoffset = (113.1 * (1 - (G.t % DAY) / DAY)).toFixed(1);
+  setT('#nbus', String(G.freeBuses)); setT('#nbr', String(G.freeBridges));
+  const sp = (G.speed > 1 ? '⏩ ' : '▶ ') + G.speed + '×' + (UI.draw ? ' · Bauen' : ''); if (hudC.spd !== sp) { hudC.spd = sp; $('#spd').textContent = sp; $('#spd').className = G.speed > 1 ? 'fast' : ''; }
+  const sl = [0, 1, 2, 3, 4, 5, 6].map(i => { const l = G.lines.find(x => x.c === i); if (l) return 'u' + i + l.buses.length; return 'f'; });
+  const total = G.lines.length + G.freeLines, key2 = sl.join() + total;
+  if (hudC.slots !== key2) { hudC.slots = key2; let h = '', n = 0; G.lines.slice().sort((a, b) => a.c - b.c).forEach(l => { h += '<div class="slot used" style="background:' + LINE_COLORS[l.c] + ';color:' + LINE_COLORS[l.c] + '"><span style="color:#0009">' + l.buses.length + '</span></div>'; n++; }); for (let i = 0; i < G.freeLines; i++, n++) h += '<div class="slot free"></div>'; for (; n < 7; n++) h += '<div class="slot lock"></div>'; $('#slots').innerHTML = h; }
+  const hint = UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>◀▲▼▶</b> Haltestelle · <b>OK</b> bauen · <b>⏩</b> Tempo · <b>MENU</b> Pause';
+  if (hudC.hint !== hint) { hudC.hint = hint; $('#hint').innerHTML = hint; }
+}
+
+// ---------------------------------------------------------------- Schleife
+function loop(ts) {
+  const dt = Math.min(0.1, (ts - (UI.last || ts)) / 1000); UI.last = ts;
+  // beim Bauen läuft die Zeit langsamer – entspannter mit der Fernbedienung
+  const sp = UI.bot ? 2 : UI.draw ? Math.min(0.35, G.speed) : G.speed;
+  if (!UI.menu || UI.bot || UI.menu.pos) {
+    let rest = dt * sp;
+    while (rest > 0) { const d = Math.min(1 / 30, rest); G.step(d); rest -= d; if (UI.bot) botStep(d); }
+  }
+  if (UI.mode === 'game' && G.stops.some(s => s.over > 4)) G._warn && G._warn();
+  SND.busy = Math.min(1, G.lines.length * 0.14 + G.stops.length * 0.012 + G.week * 0.05);
+  SND.mood = 0.5 - 0.5 * Math.cos((G.t % DAY) / DAY * Math.PI * 2);
+  R.frame(UI); hud();
+  requestAnimationFrame(loop);
+}
+R.init(document.getElementById('cv'));
+toTitle();
+requestAnimationFrame(loop);

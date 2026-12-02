@@ -1,0 +1,159 @@
+// midnox Netz – Darstellung (Canvas 2D, Neon-Look, Tag/Nacht)
+'use strict';
+const R = {
+  cv: null, x: null, bg: null, sc: 1, ox: 0, oy: 0, time: 0,
+  init(cv) { R.cv = cv; R.x = cv.getContext('2d'); R.resize(); window.addEventListener('resize', R.resize); },
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
+    const pw = Math.min(1920, Math.round(w * dpr)), ph = Math.round(pw * h / w);
+    R.cv.width = pw; R.cv.height = ph; R.cv.style.width = w + 'px'; R.cv.style.height = h + 'px';
+    R.sc = Math.min(pw / W, ph / H); R.ox = (pw - W * R.sc) / 2; R.oy = (ph - H * R.sc) / 2;
+    R.bg = null;
+  },
+  toWorld(cx, cy) { const dpr = R.cv.width / R.cv.clientWidth; return { x: (cx * dpr - R.ox) / R.sc, y: (cy * dpr - R.oy) / R.sc }; },
+  // ---------- statischer Hintergrund (einmal zeichnen)
+  drawBg() {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c0b1f'); g.addColorStop(1, '#151233'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // Straßenraster, leicht verdreht und unregelmäßig – wie ein Stadtplan
+    let seed = G.mapId === 'hamburg' ? 7 : 3; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    x.strokeStyle = 'rgba(160,150,255,0.045)'; x.lineWidth = 2;
+    for (let i = 0; i < 46; i++) { const y = rnd() * H, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + Math.tan(a) * W); x.stroke(); }
+    for (let i = 0; i < 70; i++) { const X = rnd() * W, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(X, 0); x.lineTo(X + Math.tan(a) * H, H); x.stroke(); }
+    // Parks
+    for (let i = 0; i < 9; i++) { const px = 120 + rnd() * (W - 240), py = TOP + 40 + rnd() * (H - TOP - BOT - 80); if (G.inWater({ x: px, y: py }, 80)) continue; const rg = x.createRadialGradient(px, py, 0, px, py, 70 + rnd() * 60); rg.addColorStop(0, 'rgba(34,197,94,0.10)'); rg.addColorStop(1, 'rgba(34,197,94,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 130, 0, 7); x.fill(); }
+    // Wasser
+    const water = (w, col, blur) => { x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = col; x.lineWidth = w; if (blur) { x.shadowColor = '#38bdf8'; x.shadowBlur = blur; } return x; };
+    for (const w of G.map.water) {
+      const path = () => { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); for (let i = 1; i < w.pts.length - 1; i++) { const mx = (w.pts[i][0] + w.pts[i + 1][0]) / 2, my = (w.pts[i][1] + w.pts[i + 1][1]) / 2; x.quadraticCurveTo(w.pts[i][0], w.pts[i][1], mx, my); } const L = w.pts[w.pts.length - 1]; x.lineTo(L[0], L[1]); };
+      water(w.w + 16, 'rgba(56,189,248,0.10)', 30); path(); x.stroke(); x.restore();
+      water(w.w, '#123a5c', 0); path(); x.stroke(); x.restore();
+      water(w.w - 18, '#164a72', 0); path(); x.stroke(); x.restore();
+    }
+    for (const l of G.map.lakes) { x.save(); x.shadowColor = '#38bdf8'; x.shadowBlur = 30; x.fillStyle = '#123a5c'; x.beginPath(); x.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, 7); x.fill(); x.restore(); x.fillStyle = '#164a72'; x.beginPath(); x.ellipse(l.x, l.y, l.rx - 10, l.ry - 10, 0, 0, 7); x.fill(); }
+    // Gewässernamen
+    x.font = 'italic 600 22px system-ui, sans-serif'; x.fillStyle = 'rgba(125,211,252,0.35)'; x.textAlign = 'center';
+    for (const w of G.map.water) { const p = w.pts[Math.floor(w.pts.length / 2) - 1], q = w.pts[Math.floor(w.pts.length / 2)]; x.save(); x.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); let a = Math.atan2(q[1] - p[1], q[0] - p[0]); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; x.rotate(a); x.fillText(w.name.toUpperCase().split('').join(' '), 0, 7); x.restore(); }
+    for (const l of G.map.lakes) x.fillText(l.name.toUpperCase(), l.x, l.y + 7);
+    R.bg = c;
+  },
+  // ---------- Formen
+  shape(x, t, cx, cy, r) {
+    x.beginPath();
+    switch (t) {
+      case 0: x.arc(cx, cy, r, 0, Math.PI * 2); break;
+      case 1: for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 3; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 1.2, cy + Math.sin(a) * r * 1.2 + r * 0.15); } x.closePath(); break;
+      case 2: x.rect(cx - r * 0.88, cy - r * 0.88, r * 1.76, r * 1.76); break;
+      case 3: for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.5 : r * 1.2; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); break;
+      case 4: x.moveTo(cx, cy - r * 1.2); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r * 1.2); x.lineTo(cx - r, cy); x.closePath(); break;
+      case 5: { const a = r * 0.38, b = r; x.moveTo(cx - a, cy - b); x.lineTo(cx + a, cy - b); x.lineTo(cx + a, cy - a); x.lineTo(cx + b, cy - a); x.lineTo(cx + b, cy + a); x.lineTo(cx + a, cy + a); x.lineTo(cx + a, cy + b); x.lineTo(cx - a, cy + b); x.lineTo(cx - a, cy + a); x.lineTo(cx - b, cy + a); x.lineTo(cx - b, cy - a); x.lineTo(cx - a, cy - a); x.closePath(); break; }
+      case 6: x.moveTo(cx, cy - r * 1.25); x.bezierCurveTo(cx + r * 1.1, cy - r * 0.1, cx + r * 0.9, cy + r, cx, cy + r); x.bezierCurveTo(cx - r * 0.9, cy + r, cx - r * 1.1, cy - r * 0.1, cx, cy - r * 1.25); break;
+      case 7: for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r * 1.1, cy + Math.sin(a) * r * 1.1); } x.closePath(); break;
+    }
+  },
+  // ---------- Bild
+  frame(ui) {
+    const x = R.x; R.time += 1 / 60;
+    if (!R.bg) R.drawBg();
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#07061a'; x.fillRect(0, 0, R.cv.width, R.cv.height);
+    x.setTransform(R.sc, 0, 0, R.sc, R.ox, R.oy);
+    x.drawImage(R.bg, 0, 0);
+    // Tageszeit: abends wärmer, nachts dunkler
+    const dp = (G.t % DAY) / DAY, night = 0.5 - 0.5 * Math.cos(dp * Math.PI * 2);
+    x.fillStyle = `rgba(${Math.round(40 + 60 * (1 - night))},${Math.round(20 + 10 * night)},${Math.round(80 + 40 * night)},${0.05 + 0.12 * night})`; x.fillRect(0, 0, W, H);
+    // Wasser glitzert
+    x.save(); x.globalAlpha = 0.25; x.strokeStyle = '#7dd3fc'; x.lineWidth = 2; x.setLineDash([6, 38]); x.lineDashOffset = -R.time * 14;
+    for (const w of G.map.water) { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); for (let i = 1; i < w.pts.length; i++) x.lineTo(w.pts[i][0], w.pts[i][1]); x.stroke(); }
+    x.restore();
+    R.lines(x, ui); R.preview(x, ui); R.stops(x, ui); R.buses(x); R.fx(x); R.cursor(x, ui);
+  },
+  lines(x) {
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    for (const l of G.lines) {
+      if (!l.path || l.path.length < 2) continue;
+      const col = LINE_COLORS[l.c];
+      const tracePath = () => { x.beginPath(); x.moveTo(l.path[0].x, l.path[0].y); for (let i = 1; i < l.path.length; i++) x.lineTo(l.path[i].x, l.path[i].y); if (l.loop) x.closePath(); };
+      x.globalAlpha = 0.22; x.strokeStyle = col; x.lineWidth = 26; tracePath(); x.stroke();
+      x.globalAlpha = 1; x.lineWidth = 11; tracePath(); x.stroke();
+      x.globalAlpha = 0.45; x.strokeStyle = '#ffffff'; x.lineWidth = 2; tracePath(); x.stroke(); x.globalAlpha = 1;
+      // Brücken: Geländer
+      G.lineSegs(l).forEach(([a, b], i) => { if (!l.wet[i]) return; const A = G.stopById(a), B = G.stopById(b), m = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; void m; });
+      // Endstationen: T-Balken
+      if (!l.loop) [0, 1].forEach(e => {
+        const p = e ? l.path[l.path.length - 1] : l.path[0], q = e ? l.path[l.path.length - 2] : l.path[1];
+        const a = Math.atan2(p.y - q.y, p.x - q.x), ex = p.x + Math.cos(a) * 34, ey = p.y + Math.sin(a) * 34;
+        x.strokeStyle = col; x.lineWidth = 11; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(ex, ey); x.stroke();
+        x.lineWidth = 10; x.beginPath(); x.moveTo(ex - Math.sin(a) * 15, ey + Math.cos(a) * 15); x.lineTo(ex + Math.sin(a) * 15, ey - Math.cos(a) * 15); x.stroke();
+      });
+    }
+    // Brückensymbole über dem Wasser
+    for (const l of G.lines) G.lineSegs(l).forEach(([a, b], i) => {
+      if (!l.wet[i]) return; const pts = G.bend(G.stopById(a), G.stopById(b));
+      for (let k = 1; k < pts.length; k++) for (let s = 0; s <= 30; s++) { const p = { x: pts[k - 1].x + (pts[k].x - pts[k - 1].x) * s / 30, y: pts[k - 1].y + (pts[k].y - pts[k - 1].y) * s / 30 }; if (G.inWater(p, -6)) { x.fillStyle = 'rgba(255,255,255,0.85)'; x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill(); } }
+    });
+  },
+  preview(x, ui) {
+    if (!ui.draw) return;
+    const l = ui.draw.line, endId = ui.draw.end === 0 ? l.stops[0] : l.stops[l.stops.length - 1], A = G.stopById(endId), B = ui.cur;
+    if (!A || !B || A === B) return;
+    const pts = G.bend(A, B), wet = G.wet(pts), bad = wet && G.freeBridges <= 0;
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash([18, 14]); x.lineDashOffset = -R.time * 40;
+    x.strokeStyle = bad ? '#ef4444' : LINE_COLORS[l.c]; x.globalAlpha = 0.85; x.lineWidth = 10;
+    x.beginPath(); x.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i].x, pts[i].y); x.stroke();
+    x.restore();
+    if (wet) { const m = pts[1] || pts[0]; x.font = '700 22px system-ui'; x.textAlign = 'center'; x.fillStyle = bad ? '#fca5a5' : '#e0f2fe'; x.fillText(bad ? 'Keine Brücke frei' : '🌉 Brücke (' + G.freeBridges + ' frei)', (pts[0].x + pts[pts.length - 1].x) / 2, (pts[0].y + pts[pts.length - 1].y) / 2 - 22); }
+  },
+  stops(x, ui) {
+    for (const s of G.stops) {
+      const age = G.t - s.born, pop = Math.min(1, age / 0.5), r = 17 * (pop < 1 ? 0.6 + 0.6 * Math.sin(pop * Math.PI / 2) : 1);
+      // Überfüllung: roter Ring
+      if (s.over > 0) {
+        const f = s.over / 40, pulse = 0.6 + 0.4 * Math.sin(R.time * (6 + f * 10));
+        x.save(); x.globalAlpha = 0.25 * pulse; x.fillStyle = '#ef4444'; x.beginPath(); x.arc(s.x, s.y, 40 + f * 30, 0, 7); x.fill(); x.restore();
+        x.strokeStyle = '#ef4444'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(s.x, s.y, 32, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); x.stroke();
+      }
+      if (s.hub) { x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 3; x.beginPath(); x.arc(s.x, s.y, 28, 0, 7); x.stroke(); }
+      x.fillStyle = '#100e26'; x.strokeStyle = '#f5f3ff'; x.lineWidth = 5;
+      R.shape(x, s.type, s.x, s.y, r); x.fill(); x.stroke();
+      // Wartende als kleine Formen
+      const n = s.pax.length, per = 6;
+      for (let i = 0; i < n; i++) {
+        const row = Math.floor(i / per), col = i % per, px = s.x + 30 + col * 15, py = s.y - 16 + row * 15;
+        x.fillStyle = i >= s.cap ? '#fca5a5' : '#e9e7ff'; R.shape(x, s.pax[i].to, px, py, 5); x.fill();
+      }
+    }
+  },
+  buses(x) {
+    for (const l of G.lines) for (const b of l.buses) {
+      if (!l.path) continue;
+      const col = LINE_COLORS[l.c], len = b.big ? 54 : 40, wd = 22;
+      x.save(); x.translate(b.x, b.y); x.rotate(b.ang);
+      // Scheinwerfer
+      const fwd = b.dir >= 0 || l.loop ? 1 : -1;
+      const lg = x.createRadialGradient(fwd * len / 2, 0, 0, fwd * len / 2, 0, 46); lg.addColorStop(0, 'rgba(255,248,220,0.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)');
+      x.fillStyle = lg; x.beginPath(); x.moveTo(fwd * len / 2, 0); x.arc(fwd * len / 2, 0, 46, fwd > 0 ? -0.45 : Math.PI - 0.45, fwd > 0 ? 0.45 : Math.PI + 0.45); x.closePath(); x.fill();
+      x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 14;
+      R.rr(x, -len / 2, -wd / 2, len, wd, 6); x.fill(); x.shadowBlur = 0;
+      if (b.big) { x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(2, -wd / 2); x.lineTo(2, wd / 2); x.stroke(); }
+      // Fahrgäste im Bus
+      x.fillStyle = '#ffffff';
+      b.pax.forEach((p, i) => { const cols = b.big ? 5 : 3, cx = -len / 2 + 7 + (i % cols) * ((len - 14) / (cols - 1 || 1)), cy = i < cols ? -5 : 5; R.shape(x, p.to, cx, cy, 3.4); x.fill(); });
+      x.restore();
+    }
+  },
+  rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); },
+  fx(x) {
+    for (const f of G.fx) {
+      const k = f.t / f.d;
+      if (f.k === 'ring') { x.strokeStyle = f.c; x.globalAlpha = 1 - k; x.lineWidth = 4; x.beginPath(); x.arc(f.x, f.y, 20 + k * 70, 0, 7); x.stroke(); x.globalAlpha = 1; }
+      if (f.k === 'pop') { x.globalAlpha = 1 - k; x.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.x; x.beginPath(); x.arc(f.x + Math.cos(a) * (14 + k * 34), f.y + Math.sin(a) * (14 + k * 34), 3.5 * (1 - k), 0, 7); x.fill(); } x.font = '800 20px system-ui'; x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.fillText('+1', f.x, f.y - 30 - k * 30); x.globalAlpha = 1; }
+    }
+  },
+  cursor(x, ui) {
+    const s = ui.cur; if (!s || ui.hideCursor) return;
+    const p = 0.5 + 0.5 * Math.sin(R.time * 5);
+    x.save(); x.strokeStyle = ui.draw ? LINE_COLORS[ui.draw.line.c] : '#c4b5fd'; x.lineWidth = 4; x.globalAlpha = 0.6 + 0.4 * p;
+    x.setLineDash([10, 8]); x.lineDashOffset = -R.time * 20;
+    x.beginPath(); x.arc(s.x, s.y, 34 + p * 4, 0, 7); x.stroke(); x.restore();
+  },
+};

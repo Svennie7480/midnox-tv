@@ -1,0 +1,298 @@
+// midnox Netz – Spielwelt: Karte, Haltestellen, Fahrgäste, Linien, Busse, Routing
+'use strict';
+const W = 1920, H = 1080, TOP = 96, BOT = 130;
+const SHAPES = ['kreis', 'dreieck', 'quadrat', 'stern', 'raute', 'kreuz', 'tropfen', 'fuenfeck'];
+const LINE_COLORS = ['#f43f5e', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#f97316', '#06b6d4'];
+const LINE_NAMES = ['Rot', 'Blau', 'Gelb', 'Grün', 'Lila', 'Orange', 'Türkis'];
+const DAY = 22, DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+const MAPS = {
+  luebeck: {
+    name: 'Lübeck', sub: 'Trave & Wakenitz – die Altstadt liegt auf einer Insel', bridges: 3, lines: 3, buses: 3,
+    center: { x: 960, y: 560 },
+    water: [
+      { name: 'Trave', w: 64, pts: [[620, 0], [640, 160], [700, 300], [720, 420], [700, 560], [720, 700], [800, 840], [980, 920], [1160, 990], [1300, 1080]] },
+      { name: 'Wakenitz', w: 46, pts: [[1400, 0], [1330, 180], [1240, 320], [1200, 460], [1220, 620], [1180, 760], [1060, 880], [980, 920]] },
+    ],
+    lakes: [],
+  },
+  hamburg: {
+    name: 'Hamburg', sub: 'Elbe und Alster – viel Wasser, wenig Brücken', bridges: 3, lines: 3, buses: 3,
+    center: { x: 900, y: 470 },
+    water: [
+      { name: 'Elbe', w: 110, pts: [[0, 760], [300, 740], [600, 790], [900, 770], [1200, 820], [1500, 790], [1920, 840]] },
+      { name: 'Alster', w: 34, pts: [[1040, 96], [1010, 250], [980, 380], [970, 470]] },
+    ],
+    lakes: [{ name: 'Außenalster', x: 990, y: 330, rx: 95, ry: 70 }],
+  },
+};
+
+const G = {
+  // ---------- Zustand
+  reset(mapId) {
+    const m = MAPS[mapId] || MAPS.luebeck;
+    Object.assign(G, {
+      mapId: mapId in MAPS ? mapId : 'luebeck', map: m, t: 0, speed: 1, paused: false, over: false,
+      stops: [], lines: [], score: 0, week: 0, nextStopT: 2, uid: 1,
+      freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
+      fx: [], msg: null, upgradePending: false, overStop: null, delivered: [0, 0, 0, 0, 0, 0, 0, 0],
+    });
+    const c = m.center;
+    const types = [0, 1, 2]; types.sort(() => Math.random() - 0.5);
+    for (let i = 0; i < 3; i++) G.addStop(types[i], 200, c);
+    G.route();
+  },
+  // ---------- Geometrie
+  dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); },
+  segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a[0] - t * dx, p.y - a[1] - t * dy); },
+  inWater(p, pad) {
+    for (const w of G.map.water) for (let i = 1; i < w.pts.length; i++) if (G.segDist(p, w.pts[i - 1], w.pts[i]) < w.w / 2 + pad) return true;
+    for (const l of G.map.lakes) { const dx = (p.x - l.x) / (l.rx + pad), dy = (p.y - l.y) / (l.ry + pad); if (dx * dx + dy * dy < 1) return true; }
+    return false;
+  },
+  cross(a, b, c, d) { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; },
+  // Kreuzt die Strecke a→b Wasser? (zählt Flüsse und Seen)
+  wet(pts) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = [pts[i - 1].x, pts[i - 1].y], b = [pts[i].x, pts[i].y];
+      for (const w of G.map.water) for (let j = 1; j < w.pts.length; j++) if (G.cross(a, b, w.pts[j - 1], w.pts[j])) return true;
+      for (let s = 0; s <= 20; s++) { const p = { x: a[0] + (b[0] - a[0]) * s / 20, y: a[1] + (b[1] - a[1]) * s / 20 }; for (const l of G.map.lakes) { const dx = (p.x - l.x) / l.rx, dy = (p.y - l.y) / l.ry; if (dx * dx + dy * dy < 1) return true; } }
+    }
+    return false;
+  },
+  // Metro-Stil: gerade + 45° (oktilinear)
+  bend(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax < 2 || ay < 2 || Math.abs(ax - ay) < 2) return [a, b];
+    const m = ax > ay ? { x: a.x + Math.sign(dx) * (ax - ay), y: a.y } : { x: a.x, y: a.y + Math.sign(dy) * (ay - ax) };
+    return [a, m, b];
+  },
+  // ---------- Haltestellen
+  addStop(type, radius, near) {
+    const c = near || G.map.center;
+    const R = radius || Math.min(820, 250 + G.t / DAY * 34);
+    for (let tries = 0; tries < 400; tries++) {
+      const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
+      const p = { x: Math.round(c.x + Math.cos(ang) * r * 1.45), y: Math.round(c.y + Math.sin(ang) * r * 0.85) };
+      if (p.x < 90 || p.x > W - 90 || p.y < TOP + 60 || p.y > H - BOT - 40) continue;
+      if (G.inWater(p, 34)) continue;
+      if (G.stops.some(s => G.dist(s, p) < 125)) continue;
+      if (type == null) {
+        const have = new Set(G.stops.map(s => s.type)), r2 = Math.random(), wk = G.t / DAY / 7;
+        if (r2 < 0.05 + Math.min(0.06, wk * 0.01) && G.stops.length > 6) { const rare = [3, 4, 5, 6, 7].filter(x => !have.has(x)); type = rare.length ? rare[Math.floor(Math.random() * rare.length)] : [3, 4, 5, 6, 7][Math.floor(Math.random() * 5)]; }
+        else type = r2 < 0.55 ? 0 : r2 < 0.8 ? 1 : 2;
+      }
+      const s = { id: G.uid++, x: p.x, y: p.y, type, pax: [], over: 0, cap: 6, born: G.t, spawnT: 3 + Math.random() * 6, hub: false };
+      G.stops.push(s);
+      G.fx.push({ k: 'ring', x: s.x, y: s.y, t: 0, d: 1.2, c: '#ffffff' });
+      return s;
+    }
+    return null;
+  },
+  types() { return [...new Set(G.stops.map(s => s.type))]; },
+  spawnPax(s) {
+    const ts = G.types().filter(t => t !== s.type); if (!ts.length) return;
+    // seltene Formen seltener als Ziel
+    const w = ts.map(t => t < 3 ? 1 : 0.35), sum = w.reduce((a, b) => a + b, 0); let r = Math.random() * sum, d = ts[0];
+    for (let i = 0; i < ts.length; i++) { r -= w[i]; if (r <= 0) { d = ts[i]; break; } }
+    s.pax.push({ to: d, t: G.t });
+  },
+  // ---------- Linien
+  stopById(id) { return G.stops.find(s => s.id === id); },
+  newLine(stopId) {
+    if (G.freeLines <= 0) return null;
+    const used = G.lines.map(l => l.c);
+    const c = [0, 1, 2, 3, 4, 5, 6].find(i => used.indexOf(i) < 0);
+    const l = { c, stops: [stopId], loop: false, buses: [], path: null };
+    G.lines.push(l); G.freeLines--;
+    return l;
+  },
+  lineSegs(l) { const out = []; for (let i = 1; i < l.stops.length; i++) out.push([l.stops[i - 1], l.stops[i]]); if (l.loop) out.push([l.stops[l.stops.length - 1], l.stops[0]]); return out; },
+  bridgesUsed() { let n = 0; for (const l of G.lines) for (const [a, b] of G.lineSegs(l)) if (G.wet(G.bend(G.stopById(a), G.stopById(b)))) n++; return n; },
+  // Haltestelle an ein Ende anhängen. @return Fehlertext oder ''
+  extend(l, end, stopId) {
+    const endId = end === 0 ? l.stops[0] : l.stops[l.stops.length - 1];
+    if (stopId === endId) return 'same';
+    if (l.loop) return 'Diese Linie ist ein Ring';
+    const other = end === 0 ? l.stops[l.stops.length - 1] : l.stops[0];
+    const a = G.stopById(endId), b = G.stopById(stopId);
+    if (l.stops.indexOf(stopId) >= 0) {
+      if (stopId === other && l.stops.length >= 3) { if (G.wet(G.bend(a, b)) && G.freeBridges <= 0) return 'Keine Brücke mehr frei'; if (G.wet(G.bend(a, b))) G.freeBridges--; l.loop = true; G.rebuild(); return ''; }
+      return 'Haltestelle liegt schon auf dieser Linie';
+    }
+    if (G.wet(G.bend(a, b))) { if (G.freeBridges <= 0) return 'Keine Brücke mehr frei – Wasser im Weg'; G.freeBridges--; }
+    if (end === 0) l.stops.unshift(stopId); else l.stops.push(stopId);
+    if (l.stops.length === 2 && !l.buses.length) G.addBus(l);
+    G.rebuild();
+    return '';
+  },
+  removeStop(l, stopId) {
+    const i = l.stops.indexOf(stopId); if (i < 0) return;
+    // Brücken der wegfallenden Strecken zurückgeben
+    const before = G.bridgesUsed();
+    l.stops.splice(i, 1);
+    if (l.loop && l.stops.length < 3) l.loop = false;
+    if (l.stops.length < 2) { G.deleteLine(l, true); return; }
+    G.rebuild();
+    G.freeBridges += Math.max(0, before - G.bridgesUsed());
+    G.repairBuses(l);
+  },
+  deleteLine(l, quiet) {
+    const before = G.bridgesUsed();
+    for (const b of l.buses) { const s = G.stopById(l.stops[Math.min(b.k, l.stops.length - 1)]) || G.stops[0]; if (s) s.pax.push(...b.pax); G.freeBuses++; if (b.big) G.bigBuses++; }
+    l.buses = [];
+    G.lines.splice(G.lines.indexOf(l), 1); G.freeLines++;
+    G.freeBridges += Math.max(0, before - G.bridgesUsed());
+    G.rebuild();
+  },
+  addBus(l) {
+    if (G.freeBuses <= 0 || l.stops.length < 2) return false;
+    G.freeBuses--;
+    const k = l.buses.length % 2 === 0 ? 0 : l.stops.length - 1;
+    l.buses.push({ k, dir: k === 0 ? 1 : -1, s: 0, state: 'dwell', wait: 0.5, pax: [], cap: 6, big: false, ang: 0, x: 0, y: 0 });
+    G.rebuild();
+    const b = l.buses[l.buses.length - 1]; b.s = l.stopS[k] || 0;
+    return true;
+  },
+  repairBuses(l) {
+    for (const b of l.buses) { b.k = Math.max(0, Math.min(b.k, l.stops.length - 1)); b.s = l.stopS[b.k]; b.state = 'dwell'; b.wait = 0.3; if (!l.loop) { if (b.k === 0) b.dir = 1; if (b.k === l.stops.length - 1) b.dir = -1; } }
+  },
+  // ---------- Pfade berechnen (mit Parallelversatz bei gemeinsamen Strecken)
+  rebuild() {
+    const shared = {};
+    for (const l of G.lines) for (const [a, b] of G.lineSegs(l)) { const k = Math.min(a, b) + '-' + Math.max(a, b); (shared[k] = shared[k] || []).push(l.c); }
+    for (const l of G.lines) {
+      const pts = [], stopS = [];
+      const segs = G.lineSegs(l);
+      let s = 0;
+      const push = p => { if (pts.length) { const q = pts[pts.length - 1]; const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 0.5) return; s += d; } pts.push({ x: p.x, y: p.y, s }); };
+      segs.forEach(([a, b], i) => {
+        const A = G.stopById(a), B = G.stopById(b);
+        const key = Math.min(a, b) + '-' + Math.max(a, b), grp = shared[key], n = grp.length, j = grp.indexOf(l.c);
+        const off = (j - (n - 1) / 2) * 11 * (a < b ? 1 : -1);
+        const raw = a < b ? G.bend(A, B) : G.bend(B, A).reverse();
+        const op = G.offset(raw, off);
+        if (i === 0) stopS.push(0);
+        op.forEach((p, k2) => { if (k2 === 0 && i > 0) return; push(p); });
+        stopS.push(s);
+      });
+      if (!segs.length) { const A = G.stopById(l.stops[0]); push(A); stopS.push(0); }
+      l.path = pts; l.len = s; l.stopS = stopS;
+      l.wet = segs.map(([a, b]) => G.wet(G.bend(G.stopById(a), G.stopById(b))));
+    }
+    G.route();
+  },
+  offset(pts, d) {
+    if (!d) return pts.map(p => ({ x: p.x, y: p.y }));
+    const nrm = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return { x: -dy / l, y: dx / l }; };
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      let n;
+      if (i === 0) n = nrm(pts[0], pts[1]); else if (i === pts.length - 1) n = nrm(pts[i - 1], pts[i]);
+      else { const n1 = nrm(pts[i - 1], pts[i]), n2 = nrm(pts[i], pts[i + 1]); n = { x: n1.x + n2.x, y: n1.y + n2.y }; const l = Math.hypot(n.x, n.y) || 1; const dot = (n1.x * n.x + n1.y * n.y) / l; n = { x: n.x / l / Math.max(0.5, dot), y: n.y / l / Math.max(0.5, dot) }; }
+      out.push({ x: pts[i].x + n.x * d, y: pts[i].y + n.y * d });
+    }
+    return out;
+  },
+  at(l, s) {
+    const p = l.path; if (!p || !p.length) return { x: 0, y: 0, a: 0 };
+    if (l.loop) s = ((s % l.len) + l.len) % l.len; else s = Math.max(0, Math.min(l.len, s));
+    let lo = 0, hi = p.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m].s <= s) lo = m; else hi = m; }
+    const a = p[lo], b = p[hi], f = b.s - a.s ? (s - a.s) / (b.s - a.s) : 0;
+    return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, a: Math.atan2(b.y - a.y, b.x - a.x) };
+  },
+  // ---------- Routing: für jede Form die Anzahl Halte bis zur nächsten Haltestelle dieser Form
+  route() {
+    const adj = {}; G.stops.forEach(s => adj[s.id] = new Set());
+    for (const l of G.lines) for (const [a, b] of G.lineSegs(l)) { adj[a].add(b); adj[b].add(a); }
+    G.adj = adj; G.dist2 = {};
+    for (const t of G.types()) {
+      const d = {}; const q = [];
+      G.stops.forEach(s => { if (s.type === t) { d[s.id] = 0; q.push(s.id); } });
+      while (q.length) { const x = q.shift(); for (const y of adj[x]) if (d[y] == null) { d[y] = d[x] + 1; q.push(y); } }
+      G.dist2[t] = d;
+    }
+  },
+  dd(stopId, t) { const d = G.dist2[t]; return d && d[stopId] != null ? d[stopId] : 1e9; },
+  nextStop(l, b) {
+    const n = l.stops.length;
+    if (l.loop) return l.stops[(b.k + b.dir + n) % n];
+    let k = b.k + b.dir; if (k < 0 || k >= n) k = b.k - b.dir;
+    return l.stops[Math.max(0, Math.min(n - 1, k))];
+  },
+  // ---------- Simulation
+  step(dt) {
+    if (G.over || G.paused || G.upgradePending) return;
+    G.t += dt;
+    const day = Math.floor(G.t / DAY), wk = Math.floor(day / 7);
+    if (wk > G.week) { G.week = wk; G.upgradePending = true; if (G.onWeek) G.onWeek(); return; }
+    // neue Haltestellen
+    G.nextStopT -= dt;
+    if (G.nextStopT <= 0) { if (G.addStop() && G.onStop) G.onStop(); G.nextStopT = Math.max(9, 24 - G.week * 1.6) * (0.7 + Math.random() * 0.6); G.route(); }
+    // Fahrgäste
+    const rate = 1 + G.week * 0.18 + G.t / DAY * 0.012;
+    for (const s of G.stops) {
+      s.spawnT -= dt * rate;
+      if (s.spawnT <= 0) { G.spawnPax(s); s.spawnT = (G.t - s.born < 8 ? 6 : 9) + Math.random() * 9; }
+      if (s.pax.length > s.cap) { s.over += dt; if (s.over >= 40) { G.over = true; G.overStop = s; if (G.onOver) G.onOver(); return; } }
+      else s.over = Math.max(0, s.over - dt * 0.6);
+    }
+    // Busse
+    for (const l of G.lines) {
+      if (l.stops.length < 2) continue;
+      for (const b of l.buses) G.moveBus(l, b, dt);
+    }
+    G.fx = G.fx.filter(f => (f.t += dt) < f.d);
+  },
+  moveBus(l, b, dt) {
+    const spd = 105;
+    if (b.state === 'dwell') { b.wait -= dt; if (b.wait > 0) { const p = G.at(l, b.s); b.x = p.x; b.y = p.y; return; } b.state = 'move'; }
+    const n = l.stops.length;
+    let tk = b.k + b.dir;
+    if (l.loop) tk = (tk + n) % n;
+    let target = l.stopS[tk];
+    if (l.loop) { if (b.dir > 0 && tk === 0) target = l.len; if (b.dir < 0 && b.k === 0) { b.s = l.len; target = l.stopS[tk]; } }
+    // weich anfahren und abbremsen
+    const rem = Math.abs(target - b.s), v = spd * Math.min(1, 0.35 + rem / 70);
+    const mv = v * dt;
+    if (mv >= rem) {
+      b.s = target; if (l.loop && b.s >= l.len) b.s = 0;
+      b.k = tk; G.arrive(l, b);
+    } else b.s += mv * Math.sign(target - b.s);
+    const p = G.at(l, b.s); b.x = p.x; b.y = p.y;
+    const p2 = G.at(l, b.s + 2 * (b.dir || 1)); const ang = Math.atan2(p2.y - p.y, p2.x - p.x); if (Math.hypot(p2.y - p.y, p2.x - p.x) > 0.3) b.ang = ang;
+  },
+  arrive(l, b) {
+    const n = l.stops.length, s = G.stopById(l.stops[b.k]);
+    if (!l.loop) { if (b.k === 0) b.dir = 1; else if (b.k === n - 1) b.dir = -1; }
+    let moved = 0;
+    // aussteigen
+    const nx = G.nextStop(l, b);
+    b.pax = b.pax.filter(p => {
+      if (p.to === s.type) { G.score++; G.delivered[p.to]++; moved++; G.fx.push({ k: 'pop', x: s.x, y: s.y, t: 0, d: 0.9, c: LINE_COLORS[l.c] }); return false; }
+      if (G.dd(nx, p.to) >= G.dd(s.id, p.to)) { s.pax.push({ to: p.to, t: G.t }); moved++; return false; }
+      return true;
+    });
+    // einsteigen
+    s.pax = s.pax.filter(p => {
+      if (b.pax.length >= b.cap) return true;
+      if (G.dd(nx, p.to) < G.dd(s.id, p.to)) { b.pax.push(p); moved++; return false; }
+      return true;
+    });
+    if (moved && G.onDeliver) G.onDeliver(l, s, moved);
+    if (G.onArrive) G.onArrive(l, b, s);
+    b.state = 'dwell'; b.wait = 0.35 + moved * 0.12;
+  },
+  // ---------- Wochen-Belohnungen
+  upgrades() {
+    const o = [];
+    if (G.lines.length + G.freeLines < 7) o.push({ id: 'line', t: 'Neue Linie', d: 'Eine weitere Buslinie mit eigener Farbe', ic: '〰' });
+    o.push({ id: 'bridge', t: '2 Brücken', d: 'Strecken über die Trave, Elbe & Co.', ic: '🌉' });
+    o.push({ id: 'big', t: 'Gelenkbus', d: 'Ein Bus fasst 10 statt 6 Fahrgäste', ic: '🚌' });
+    o.push({ id: 'hub', t: 'Umsteigeknoten', d: 'Eine Haltestelle fasst 12 statt 6 Wartende', ic: '◉' });
+    o.push({ id: 'bus', t: 'Extra-Bus', d: 'Noch ein Bus für eine Linie', ic: '+' });
+    o.sort(() => Math.random() - 0.5);
+    return o.slice(0, 2);
+  },
+};

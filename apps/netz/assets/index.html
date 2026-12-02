@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>midnox Netz</title>
+<link rel="stylesheet" href="css/netz.css">
+</head><body>
+<canvas id="cv"></canvas>
+<div id="hud" class="hide">
+  <div class="logo"><b>midnox</b> <span>Netz</span></div>
+  <div class="clock"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="bgc"/><circle cx="22" cy="22" r="18" class="fgc" id="dayring"/></svg><div><b id="day">Mo</b><small id="week">Woche 1</small></div></div>
+  <div class="score"><span class="pi">●▲■</span><b id="score">0</b><small>Fahrgäste</small></div>
+</div>
+<div id="bar" class="hide">
+  <div id="slots"></div>
+  <div class="res"><span title="Busse">🚌 <b id="nbus">0</b></span><span title="Brücken">🌉 <b id="nbr">0</b></span><span id="spd">▶ 1×</span></div>
+  <div id="hint"></div>
+</div>
+<div id="toast"></div>
+<div id="layer"></div>
+<div id="title">
+  <div class="tl"><b>midnox</b><span>Netz</span></div>
+  <p class="tag">Bau das Busnetz deiner Stadt – bevor sie überläuft.</p>
+  <div id="maps"></div>
+  <div id="tbtns"></div>
+  <p class="foot">OK starten · ◀▶ Stadt wählen · ▼ Optionen · midnox.de</p>
+</div>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body></html>

@@ -2,7 +2,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: 0, tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
-const MAPIDS = ['luebeck', 'hamburg', 'berlin'];
+const MAPIDS = ['luebeck', 'kiel', 'hamburg', 'hannover', 'herrenhausen', 'koeln', 'muenchen', 'berlin'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -180,7 +180,8 @@ function help(after) {
       '<li>Fahrgäste wollen zu einer Haltestelle <b>mit ihrer Form</b> (●, ▲, ■ …).</li>' +
       '<li>Mit <b>◀▲▼▶</b> eine Haltestelle wählen, <b>OK</b> → Linie bauen. Dann Ziel wählen und <b>OK</b> drücken – so oft du willst. <b>ZURÜCK</b> beendet den Bau.</li>' +
       '<li>Fährst du zum anderen Ende der Linie, wird sie zum <b>Ring</b>.</li>' +
-      '<li>Über Wasser brauchst du <b>Brücken</b>. Fahrgäste steigen selbst um.</li>' +
+      '<li>Über Wasser und Bahngleise brauchst du <b>Brücken</b>. Fahrgäste steigen selbst um.</li>' +
+      '<li>In Parks und Gärten entstehen keine Haltestellen – <b>Wahrzeichen</b> kommen nach und nach als eigene Haltestellen dazu.</li>' +
       '<li>Warten zu viele an einer Haltestelle, läuft ein <b>roter Ring</b> – ist er voll, ist das Spiel vorbei.</li>' +
       '<li>Jede Woche gibt es Verstärkung. <b>⏩</b> = schneller, <b>MENU</b> oder <b>⏯</b> = Pause.</li></ul>',
     items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
@@ -190,14 +191,15 @@ function quit() { try { if (window.Android && Android.exit) { Android.exit(); re
 
 // ---------------------------------------------------------------- Titelbild + Vorführ-Bot
 function toTitle() {
-  closeMenu(); UI.mode = 'title'; UI.draw = null;
+  closeMenu(); UI.mode = 'title'; UI.draw = null; $('#toast').className = '';
   $('#title').classList.remove('gone'); $('#hud').classList.add('hide'); $('#bar').classList.add('hide');
   paintTitle(); attract();
 }
 function paintTitle() {
-  $('#maps').innerHTML = MAPIDS.map((id, i) => '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + '" data-i="' + i + '"><b>' + MAPS[id].name + '</b><span class="lv lv' + (MAPS[id].level || '').replace(/ /g, '') + '">' + (MAPS[id].level || '') + '</span><p>' + MAPS[id].sub + '</p><div class="hs">' + (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') + '</div></div>').join('');
+  $('#maps').innerHTML = MAPIDS.map((id, i) => '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + '" data-i="' + i + '"><span class="lv lv' + (MAPS[id].level || '').replace(/ /g, '') + '">' + (MAPS[id].level || '') + '</span><b>' + MAPS[id].name + '</b><p>' + MAPS[id].sub + '</p><div class="hs">' + (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') + '</div></div>').join('');
   const tb = [['help', 'So geht’s'], ['music', 'Musik: ' + (SND.musicOn ? 'an' : 'aus')], ['snd', 'Klänge: ' + (SND.on ? 'an' : 'aus')], ['quit', 'Beenden']];
   $('#tbtns').innerHTML = tb.map((b, i) => '<div class="tb' + (UI.tSel === 1 && UI.tbSel === i ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</div>').join('');
+  { const card = document.querySelector('.map'); if (card) { const w = card.offsetWidth + parseFloat(getComputedStyle($('#maps')).gap || 0), vis = $('#mapsw').clientWidth; $('#maps').style.transform = 'translateX(' + Math.round(vis / 2 - w / 2 - UI.mapSel * w) + 'px)'; } }
   [...document.querySelectorAll('.map')].forEach(e => e.onclick = () => { UI.mapSel = +e.dataset.i; startGame(MAPIDS[UI.mapSel]); });
   [...document.querySelectorAll('.tb')].forEach((e, i) => e.onclick = () => { UI.tSel = 1; UI.tbSel = i; titleKey('ok'); });
 }

@@ -68,10 +68,12 @@ const G = {
   dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); },
   segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; let t = l ? ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a[0] - t * dx, p.y - a[1] - t * dy); },
   inWater(p, pad) {
-    for (const w of G.map.water) for (let i = 1; i < w.pts.length; i++) if (G.segDist(p, w.pts[i - 1], w.pts[i]) < w.w / 2 + pad) return true;
+    for (const w of G.barriers()) for (let i = 1; i < w.pts.length; i++) if (G.segDist(p, w.pts[i - 1], w.pts[i]) < w.w / 2 + pad) return true;
     for (const l of G.map.lakes) { const dx = (p.x - l.x) / (l.rx + pad), dy = (p.y - l.y) / (l.ry + pad); if (dx * dx + dy * dy < 1) return true; }
     return false;
   },
+  // Wasser und Bahngleise: beides braucht eine Brücke
+  barriers() { return G.map._bar || (G.map._bar = (G.map.water || []).concat(G.map.rails || [])); },
   inPoly(p, pts) { let o = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > p.y) !== (b[1] > p.y) && p.x < (b[0] - a[0]) * (p.y - a[1]) / (b[1] - a[1]) + a[0]) o = !o; } return o; },
   // Park oder Wahrzeichen: kein Platz für normale Haltestellen
   blocked(p) {
@@ -95,7 +97,7 @@ const G = {
   wet(pts) {
     for (let i = 1; i < pts.length; i++) {
       const a = [pts[i - 1].x, pts[i - 1].y], b = [pts[i].x, pts[i].y];
-      for (const w of G.map.water) for (let j = 1; j < w.pts.length; j++) if (G.cross(a, b, w.pts[j - 1], w.pts[j])) return true;
+      for (const w of G.barriers()) for (let j = 1; j < w.pts.length; j++) if (G.cross(a, b, w.pts[j - 1], w.pts[j])) return true;
       for (let s = 0; s <= 20; s++) { const p = { x: a[0] + (b[0] - a[0]) * s / 20, y: a[1] + (b[1] - a[1]) * s / 20 }; for (const l of G.map.lakes) { const dx = (p.x - l.x) / l.rx, dy = (p.y - l.y) / l.ry; if (dx * dx + dy * dy < 1) return true; } }
     }
     return false;

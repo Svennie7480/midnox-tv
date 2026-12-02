@@ -27,10 +27,10 @@ const R = {
     // Wasser
     const water = (w, col, blur) => { x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = col; x.lineWidth = w; if (blur) { x.shadowColor = '#38bdf8'; x.shadowBlur = blur; } return x; };
     for (const w of G.map.water) {
-      const path = () => { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); for (let i = 1; i < w.pts.length - 1; i++) { const mx = (w.pts[i][0] + w.pts[i + 1][0]) / 2, my = (w.pts[i][1] + w.pts[i + 1][1]) / 2; x.quadraticCurveTo(w.pts[i][0], w.pts[i][1], mx, my); } const L = w.pts[w.pts.length - 1]; x.lineTo(L[0], L[1]); };
-      water(w.w + 16, 'rgba(56,189,248,0.10)', 30); path(); x.stroke(); x.restore();
-      water(w.w, '#123a5c', 0); path(); x.stroke(); x.restore();
-      water(w.w - 18, '#164a72', 0); path(); x.stroke(); x.restore();
+      const path = () => { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); if (w.sharp) { for (let i = 1; i < w.pts.length; i++) x.lineTo(w.pts[i][0], w.pts[i][1]); return; } for (let i = 1; i < w.pts.length - 1; i++) { const mx = (w.pts[i][0] + w.pts[i + 1][0]) / 2, my = (w.pts[i][1] + w.pts[i + 1][1]) / 2; x.quadraticCurveTo(w.pts[i][0], w.pts[i][1], mx, my); } const L = w.pts[w.pts.length - 1]; x.lineTo(L[0], L[1]); };
+      water(w.w + 16, 'rgba(56,189,248,0.10)', 30); if (w.sharp) x.lineJoin = 'miter'; path(); x.stroke(); x.restore();
+      water(w.w, '#123a5c', 0); if (w.sharp) { x.lineJoin = 'miter'; x.lineCap = 'butt'; } path(); x.stroke(); x.restore();
+      water(Math.max(6, w.w - 18), '#164a72', 0); if (w.sharp) { x.lineJoin = 'miter'; x.lineCap = 'butt'; } path(); x.stroke(); x.restore();
     }
     for (const l of G.map.lakes) { x.save(); x.shadowColor = '#38bdf8'; x.shadowBlur = 30; x.fillStyle = '#123a5c'; x.beginPath(); x.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, 7); x.fill(); x.restore(); x.fillStyle = '#164a72'; x.beginPath(); x.ellipse(l.x, l.y, l.rx - 10, l.ry - 10, 0, 0, 7); x.fill(); }
     // Gewässernamen

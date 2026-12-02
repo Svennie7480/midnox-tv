@@ -107,7 +107,7 @@ const R = {
   },
   preview(x, ui) {
     if (!ui.draw) return;
-    const l = ui.draw.line, endId = ui.draw.end === 0 ? l.stops[0] : l.stops[l.stops.length - 1], A = G.stopById(endId), B = ui.cur;
+    const l = ui.draw.line, endId = ui.draw.end === 0 ? l.stops[0] : l.stops[l.stops.length - 1], A = G.stopById(endId), B = ui.dragPt || ui.cur;
     if (!A || !B || A === B) return;
     const pts = G.bend(A, B), wet = G.wet(pts), bad = wet && G.freeBridges <= 0;
     x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash([18, 14]); x.lineDashOffset = -R.time * 40;

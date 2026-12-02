@@ -1,7 +1,7 @@
 // midnox Netz – Steuerung, Menüs, Titelbild, Bot
 'use strict';
 const $ = s => document.querySelector(s);
-const UI = { cur: null, draw: null, menu: null, mode: 'title', mapSel: Math.max(0, +(localStorage.getItem('netz_map') || 0)), tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
+const UI = { touch: ('ontouchstart' in window) && navigator.maxTouchPoints > 0, cur: null, draw: null, menu: null, mode: 'title', mapSel: Math.max(0, +(localStorage.getItem('netz_map') || 0)), tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
 const MAPIDS = ['timmendorf', 'segeberg', 'schwartau', 'travemuende', 'lueneburg', 'bremen', 'luebeck', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'herrenhausen', 'berlin'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -55,9 +55,9 @@ function startGame(mapId) {
   SND.init(); try { localStorage.setItem('netz_map', String(Math.max(0, MAPIDS.indexOf(mapId)))); } catch (e) {}
   G.reset(mapId); UI.bot = false; UI.bar = null; UI.mode = 'game'; UI.draw = null; R.bg = null; R.camReset = true;
   UI.cur = G.stops[0];
-  $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide');
+  $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide'); $('#side').classList.remove('hide');
   hookEvents();
-  toast('Wähle eine Haltestelle und drücke OK, um deine erste Linie zu bauen');
+  toast(UI.touch ? 'Zieh mit dem Finger von Haltestelle zu Haltestelle, um eine Linie zu bauen' : 'Wähle eine Haltestelle und drücke OK, um deine erste Linie zu bauen');
   if (!localStorage.getItem('netz_help')) { localStorage.setItem('netz_help', '1'); setTimeout(help, 400); }
 }
 function hookEvents() {
@@ -94,7 +94,7 @@ function stopMenu(s) {
   const items = [];
   const ends = G.lines.filter(l => !l.loop && (l.stops[0] === s.id || l.stops[l.stops.length - 1] === s.id));
   ends.forEach(l => items.push({ t: 'Linie ' + LINE_NAMES[l.c] + ' verlängern', ic: '➜', col: LINE_COLORS[l.c], fn: () => startDraw(l, l.stops[0] === s.id && l.stops.length > 1 ? 0 : 1) }));
-  if (G.freeLines > 0) items.push({ t: 'Neue Linie ab hier', s: G.freeBuses > 0 ? '' : 'Kein Fahrzeug im Betriebshof – erst eins kaufen (▼ unten: Betriebshof)', ic: '+', col: LINE_COLORS[[0, 1, 2, 3, 4, 5, 6].find(i => !G.lines.some(l => l.c === i))], off: G.freeBuses <= 0, fn: () => { const l = G.newLine(s.id); startDraw(l, 1); } });
+  if (G.freeLines > 0) items.push({ t: 'Neue Linie ab hier', s: G.freeBuses > 0 ? '' : 'Kein Fahrzeug im Betriebshof – erst eins kaufen (🛒 rechts)', ic: '+', col: LINE_COLORS[[0, 1, 2, 3, 4, 5, 6].find(i => !G.lines.some(l => l.c === i))], off: G.freeBuses <= 0, fn: () => { const l = G.newLine(s.id); startDraw(l, 1); } });
   const thru = G.lines.filter(l => l.stops.indexOf(s.id) >= 0);
   thru.forEach(l => { if (l.buses.length < 5) items.push({ t: 'Fahrzeug auf Linie ' + LINE_NAMES[l.c] + ' einsetzen', s: l.buses.map(b => VEH[b.v || 'solo'].ic).join(' ') + (G.depot.length ? ' · ' + G.depot.length + ' im Betriebshof' : ' · Betriebshof leer – kaufen'), ic: '🚌', col: LINE_COLORS[l.c], fn: () => deployMenu(l) }); });
   thru.forEach(l => { if (l.buses.length > 1) items.push({ t: 'Bus von Linie ' + LINE_NAMES[l.c] + ' abziehen', ic: '−', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.pop(); const st = G.stopById(l.stops[b.k]); st.pax.push(...b.pax); G.depot.push(b.v || 'solo'); toast(VEH[b.v || 'solo'].n + ' steht jetzt im Betriebshof'); } }); });
@@ -159,7 +159,7 @@ function pauseMenu() {
     items: [
       { t: 'Weiterspielen', ic: '▶', fn: () => G.paused = false },
       { t: 'Betriebshof', s: G.money + ' € · Fahrzeuge, Linien und Brücken kaufen', ic: '🛒', fn: () => { G.paused = false; shopMenu(); } },
-      { t: 'Tempo: ' + (G.hold ? 'Pause' : G.speed + '×'), s: 'Auch unten in der Leiste: ▼ an der untersten Haltestelle', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
+      { t: 'Tempo: ' + (G.hold ? 'Pause' : G.speed + '×'), s: 'Auch rechts am Rand: ▶ an der Haltestelle ganz rechts', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
       { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); pauseMenu(); } },
       { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); pauseMenu(); } },
       { t: 'So geht’s', ic: '?', fn: () => help(pauseMenu) },
@@ -173,10 +173,10 @@ function cycleSpeed() { setSpeed(G.hold ? 1 : G.speed >= 3 ? 1 : G.speed + 1); }
 function setSpeed(v) { if (v === 0) { G.hold = true; toast('Pause'); } else { G.hold = false; G.speed = v; toast('Tempo ' + v + '×'); } SND.click(); }
 // Tempo-Leiste unten: ◀▶ wählen, OK setzen, ▲/ZURÜCK zurück zur Karte
 function barKey(k) {
-  if (k === 'left') { UI.bar = Math.max(0, UI.bar - 1); SND.click(); }
-  else if (k === 'right') { UI.bar = Math.min(4, UI.bar + 1); SND.click(); }
+  if (k === 'up') { UI.bar = Math.max(0, UI.bar - 1); SND.click(); }
+  else if (k === 'down') { UI.bar = Math.min(4, UI.bar + 1); SND.click(); }
   else if (k === 'ok') { if (UI.bar === 4) shopMenu(); else setSpeed(UI.bar); }
-  else if (k === 'up' || k === 'back') { UI.bar = null; SND.click(); }
+  else if (k === 'left' || k === 'back') { UI.bar = null; SND.click(); }
   else if (k === 'menu' || k === 'playpause') { UI.bar = null; pauseMenu(); }
 }
 function weekMenu() {
@@ -230,7 +230,7 @@ function help(after) {
       '<li>Achte auf <b>Ereignisse</b> (Fußball, Konzert, Weihnachtsmarkt, Stau), den <b>Berufsverkehr</b> und das <b>Wetter</b> – bei Schnee fahren alle langsamer.</li>' +
       '<li>Die Stadt wächst: Mit jeder Woche zoomt die Karte weiter heraus.</li>' +
       '<li>Jede Woche gibt es Verstärkung.</li>' +
-      '<li>Tempo: unten in der Leiste (▼ an der untersten Haltestelle) oder <b>⏩</b>. <b>⏯</b> pausiert – bauen geht trotzdem. <b>MENU</b> öffnet das Menü.</li></ul>',
+      '<li>Tempo & Betriebshof: rechts am Rand (▶ an der Haltestelle ganz rechts) oder <b>⏩</b>. Am Handy: Haltestelle antippen = Menü, ziehen = Linie bauen.'+'  <b>⏯</b> pausiert – bauen geht trotzdem. <b>MENU</b> öffnet das Menü.</li></ul>',
     items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
   });
 }
@@ -239,7 +239,7 @@ function quit() { try { if (window.Android && Android.exit) { Android.exit(); re
 // ---------------------------------------------------------------- Titelbild + Vorführ-Bot
 function toTitle() {
   closeMenu(); UI.mode = 'title'; UI.draw = null; $('#toast').className = '';
-  $('#title').classList.remove('gone'); $('#hud').classList.add('hide'); $('#bar').classList.add('hide');
+  $('#title').classList.remove('gone'); $('#hud').classList.add('hide'); $('#bar').classList.add('hide'); $('#side').classList.add('hide');
   paintTitle(); attract();
 }
 function paintTitle() {
@@ -289,7 +289,7 @@ function key(k) {
   if (UI.mode === 'title') { titleKey(k); return; }
   if (G.over) return;
   if (UI.bar != null) { barKey(k); return; }
-  if (['up', 'down', 'left', 'right'].indexOf(k) >= 0) { if (!moveCursor(k) && k === 'down') { UI.bar = G.hold ? 0 : G.speed; SND.click(); } return; }
+  if (['up', 'down', 'left', 'right'].indexOf(k) >= 0) { if (!moveCursor(k) && k === 'right') { UI.bar = G.hold ? 0 : G.speed; SND.click(); } return; }
   if (k === 'ok') { const s = UI.cur; if (!s) return; if (UI.draw) drawTo(s); else stopMenu(s); return; }
   if (k === 'back') { if (UI.draw) { finishDraw(); SND.click(); } else pauseMenu(); return; }
   if (k === 'playpause' || k === 'play' || k === 'pause') { setSpeed(G.hold ? (G.speed || 1) : 0); return; }
@@ -302,12 +302,41 @@ document.getElementById('speeds').addEventListener('click', e => { const t = e.t
 window.APP_PAUSE = () => { if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
 const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', f: 'ff', p: 'playpause', MediaPlayPause: 'playpause', MediaFastForward: 'ff', MediaRewind: 'rew' };
 document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
-document.getElementById('cv').addEventListener('click', e => {
-  SND.init(); if (UI.mode !== 'game' || UI.menu || G.over) return;
-  const p = R.toWorld(e.clientX, e.clientY); let best = null, bd = 70 * R.k;
-  for (const s of G.stops) { const d = G.dist(s, p); if (d < bd) { bd = d; best = s; } }
-  if (best) { UI.cur = best; key('ok'); } else if (UI.draw) finishDraw();
+// ---------------------------------------------------------------- Finger & Maus
+function stopAt(cx, cy, r) { const p = R.toWorld(cx, cy); let best = null, bd = (r || 60) * R.k; for (const s of G.stops) { const d = G.dist(s, p); if (d < bd) { bd = d; best = s; } } return best; }
+const cvEl = document.getElementById('cv');
+cvEl.addEventListener('pointerdown', e => {
+  SND.init(); if (e.pointerType !== 'mouse') UI.touch = true;
+  if (UI.mode !== 'game' || UI.menu || G.over) return;
+  const s = stopAt(e.clientX, e.clientY, 70);
+  if (!s) { if (UI.draw) { finishDraw(); SND.click(); } return; }
+  UI.cur = s; UI.drag = { s, moved: false, x0: e.clientX, y0: e.clientY, mine: false };
+  try { cvEl.setPointerCapture(e.pointerId); } catch (x) {}
 });
+cvEl.addEventListener('pointermove', e => {
+  const d = UI.drag; if (!d) return;
+  if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 14) return;
+  if (!d.moved) {
+    d.moved = true;
+    if (!UI.draw) {
+      const l = G.lines.find(q => !q.loop && (q.stops[0] === d.s.id || q.stops[q.stops.length - 1] === d.s.id));
+      if (l) startDraw(l, l.stops[0] === d.s.id && l.stops.length > 1 ? 0 : 1);
+      else if (G.freeLines > 0 && G.depot.length > 0) startDraw(G.newLine(d.s.id), 1);
+      else { toast(G.freeLines <= 0 ? 'Keine Linie frei – im Betriebshof kaufen' : 'Kein Fahrzeug frei – im Betriebshof kaufen', true); SND.error(); UI.drag = null; return; }
+      d.mine = true;
+    }
+  }
+  UI.dragPt = R.toWorld(e.clientX, e.clientY);
+  const t = stopAt(e.clientX, e.clientY, 46);
+  if (t && UI.draw) { const l = UI.draw.line, end = UI.draw.end === 0 ? l.stops[0] : l.stops[l.stops.length - 1]; if (t.id !== end && (l.stops.indexOf(t.id) < 0 || (t.id === (UI.draw.end === 0 ? l.stops[l.stops.length - 1] : l.stops[0]) && l.stops.length >= 3))) { UI.cur = t; drawTo(t); } }
+});
+function pointerEnd() {
+  const d = UI.drag; UI.drag = null; UI.dragPt = null; if (!d) return;
+  if (!d.moved) { key('ok'); return; }
+  if (UI.draw) finishDraw();
+}
+cvEl.addEventListener('pointerup', pointerEnd);
+cvEl.addEventListener('pointercancel', pointerEnd);
 
 // ---------------------------------------------------------------- HUD
 const hudC = {};
@@ -325,7 +354,7 @@ function hud() {
   const sl = [0, 1, 2, 3, 4, 5, 6].map(i => { const l = G.lines.find(x => x.c === i); if (l) return 'u' + i + l.buses.length; return 'f'; });
   const total = G.lines.length + G.freeLines, key2 = sl.join() + total;
   if (hudC.slots !== key2) { hudC.slots = key2; let h = '', n = 0; G.lines.slice().sort((a, b) => a.c - b.c).forEach(l => { h += '<div class="slot used" style="background:' + LINE_COLORS[l.c] + ';color:' + LINE_COLORS[l.c] + '"><span style="color:#0009">' + l.buses.length + '</span></div>'; n++; }); for (let i = 0; i < G.freeLines; i++, n++) h += '<div class="slot free"></div>'; for (; n < 7; n++) h += '<div class="slot lock"></div>'; $('#slots').innerHTML = h; }
-  const hint = UI.bar != null ? '<b>◀▶</b> Tempo oder Betriebshof · <b>OK</b> wählen · <b>▲</b> zurück zur Karte' : UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>OK</b> bauen · <b>▼</b> ganz unten: Tempo & Betriebshof · <b>MENU</b> Menü';
+  const hint = UI.bar != null ? '<b>▲▼</b> Tempo oder Betriebshof · <b>OK</b> wählen · <b>◀</b> zurück zur Karte' : UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : (UI.touch ? 'Haltestelle <b>antippen</b>: Menü · von Haltestelle zu Haltestelle <b>ziehen</b>: Linie bauen' : '<b>OK</b> bauen · <b>▶</b> ganz rechts: Tempo & Betriebshof · <b>MENU</b> Menü');
   if (hudC.hint !== hint) { hudC.hint = hint; $('#hint').innerHTML = hint; }
 }
 
@@ -342,9 +371,10 @@ function loop(ts) {
   if (SND.ctx) SND.rain(UI.mode === 'game' && G.wx ? (G.wx.k === 'regen' ? 0.6 : G.wx.k === 'sturm' ? 1 : 0) : 0);
   SND.busy = Math.min(1, G.lines.length * 0.14 + G.stops.length * 0.012 + G.week * 0.05);
   SND.mood = 0.5 - 0.5 * Math.cos((G.t % DAY) / DAY * Math.PI * 2);
-  R.frame(UI); hud();
+  UI.hideCursor = !!UI.touch; R.frame(UI); hud();
   requestAnimationFrame(loop);
 }
 R.init(document.getElementById('cv'));
+if (UI.touch) document.body.classList.add('touch');
 toTitle();
 requestAnimationFrame(loop);

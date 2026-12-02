@@ -73,6 +73,17 @@ const SND = {
   // Töne auf das Raster legen – klingt musikalisch statt chaotisch
   note(m, v, d) { if (!SND.ctx || !SND.on) return; if (SND.q.length > 6) return; SND.q.push({ m, v: v || 0.08, d: d || 0.9 }); },
   // ---- Effekte
+  noiseBuf() { const c = SND.ctx; if (!SND._nz2) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND._nz2 = b; } return SND._nz2; },
+  coin() { if (!SND.ctx) return; const t = SND.ctx.currentTime; SND.pluck(88, t, 0.03, SND.sfx, 0.25); SND.pluck(93, t + 0.06, 0.03, SND.sfx, 0.35); },
+  buy() { if (!SND.ctx) return; const t = SND.ctx.currentTime; [74, 78, 81, 86].forEach((m, i) => SND.pluck(m, t + i * 0.06, 0.07, SND.sfx, 0.6)); },
+  whistle() { if (!SND.ctx) return; const c = SND.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = 2400; l.frequency.value = 28; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.05, t + 0.35); g.gain.linearRampToValueAtTime(0, t + 0.45); o.connect(g); g.connect(SND.sfx); o.start(t); l.start(t); o.stop(t + 0.5); l.stop(t + 0.5); },
+  thunder() { if (!SND.ctx || !SND.on) return; const c = SND.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.noiseBuf(); f.type = 'lowpass'; f.frequency.value = 220; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 2.4); s.connect(f); f.connect(g); g.connect(SND.sfx); s.start(t); s.stop(t + 2.5); },
+  // Regenrauschen: läuft dauerhaft, Lautstärke folgt dem Wetter
+  rain(level) {
+    if (!SND.ctx) return; const c = SND.ctx;
+    if (!SND._rain) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = SND.noiseBuf(); s.loop = true; f.type = 'bandpass'; f.frequency.value = 1600; f.Q.value = 0.5; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SND.master); s.start(); SND._rain = g; }
+    SND._rain.gain.setTargetAtTime(SND.on ? level * 0.06 : 0, c.currentTime, 0.8);
+  },
   stopTone(lineIdx, stopIdx) { const ch = SND.chords[SND.chord]; const pool = SND.scale.filter(n => ch.some(c => (n - c) % 12 === 0)); SND.note(pool[(lineIdx * 2 + stopIdx) % pool.length] + 12, 0.05, 0.7); },
   deliver() { if (!SND.ctx) return; const t = SND.ctx.currentTime; SND.pluck(SND.scale[9 + Math.floor(Math.random() * 5)] + 12, t, 0.025, SND.sfx, 0.35); },
   newStop() { if (!SND.ctx) return; const t = SND.ctx.currentTime; SND.pluck(74, t, 0.07, SND.sfx, 1.2); SND.pluck(81, t + 0.12, 0.05, SND.sfx, 1.2); },

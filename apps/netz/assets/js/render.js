@@ -78,7 +78,7 @@ const R = {
     x.save(); x.globalAlpha = 0.25; x.strokeStyle = '#7dd3fc'; x.lineWidth = 2; x.setLineDash([6, 38]); x.lineDashOffset = -R.time * 14;
     for (const w of G.map.water) { x.beginPath(); x.moveTo(w.pts[0][0], w.pts[0][1]); for (let i = 1; i < w.pts.length; i++) x.lineTo(w.pts[i][0], w.pts[i][1]); x.stroke(); }
     x.restore();
-    R.lines(x, ui); R.preview(x, ui); R.stops(x, ui); R.buses(x); R.fx(x); R.cursor(x, ui);
+    R.lines(x, ui); R.preview(x, ui); R.stops(x, ui); R.buses(x); R.events(x); R.fx(x); R.cursor(x, ui); R.weather(x);
   },
   lines(x) {
     x.lineCap = 'round'; x.lineJoin = 'round';
@@ -142,19 +142,56 @@ const R = {
   buses(x) {
     for (const l of G.lines) for (const b of l.buses) {
       if (!l.path) continue;
-      const col = LINE_COLORS[l.c], len = b.big ? 54 : 40, wd = 22;
+      const v = VEH[b.v] || VEH.solo, col = LINE_COLORS[l.c], len = v.len, wd = b.v === 'mini' ? 18 : b.v === 'doppel' ? 26 : b.v === 'tram' ? 20 : 22;
       x.save(); x.translate(b.x, b.y); x.rotate(b.ang); x.scale(R.k, R.k);
       // Scheinwerfer
       const fwd = b.dir >= 0 || l.loop ? 1 : -1;
       const lg = x.createRadialGradient(fwd * len / 2, 0, 0, fwd * len / 2, 0, 46); lg.addColorStop(0, 'rgba(255,248,220,0.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)');
       x.fillStyle = lg; x.beginPath(); x.moveTo(fwd * len / 2, 0); x.arc(fwd * len / 2, 0, 46, fwd > 0 ? -0.45 : Math.PI - 0.45, fwd > 0 ? 0.45 : Math.PI + 0.45); x.closePath(); x.fill();
-      x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 14;
-      R.rr(x, -len / 2, -wd / 2, len, wd, 6); x.fill(); x.shadowBlur = 0;
-      if (b.big) { x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(2, -wd / 2); x.lineTo(2, wd / 2); x.stroke(); }
-      // Fahrgäste im Bus
+      x.fillStyle = col; x.shadowColor = b.v === 'ebus' ? '#2dd4bf' : col; x.shadowBlur = 14;
+      if (b.v === 'tram') { R.rr(x, -len / 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); R.rr(x, 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(-2, -wd / 2 + 3, 4, wd - 6); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-12, 0); x.lineTo(-4, -wd / 2 - 7); x.lineTo(6, -wd / 2 - 7); x.stroke(); }
+      else { R.rr(x, -len / 2, -wd / 2, len, wd, b.v === 'mini' ? 5 : 6); x.fill(); x.shadowBlur = 0; }
+      if (b.v === 'gelenk') { x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 3; x.beginPath(); x.moveTo(2, -wd / 2); x.lineTo(2, wd / 2); x.stroke(); }
+      if (b.v === 'doppel') { x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(-len / 2 + 3, -wd / 2 + 3, len - 6, 5); x.fillRect(-len / 2 + 3, wd / 2 - 8, len - 6, 5); }
+      if (b.v === 'ebus') { x.fillStyle = '#ecfeff'; x.beginPath(); x.moveTo(-fwd * len / 2 + fwd * 4, -5); x.lineTo(-fwd * len / 2 + fwd * 9, -1); x.lineTo(-fwd * len / 2 + fwd * 6, -1); x.lineTo(-fwd * len / 2 + fwd * 10, 6); x.lineTo(-fwd * len / 2 + fwd * 4, 1); x.lineTo(-fwd * len / 2 + fwd * 7, 1); x.closePath(); x.fill(); }
+      // Fahrgäste im Fahrzeug, zwei Reihen
       x.fillStyle = '#ffffff';
-      b.pax.forEach((p, i) => { const cols = b.big ? 5 : 3, cx = -len / 2 + 7 + (i % cols) * ((len - 14) / (cols - 1 || 1)), cy = i < cols ? -5 : 5; R.shape(x, p.to, cx, cy, 3.4); x.fill(); });
+      const cols = Math.max(2, Math.ceil(v.cap / 2)), x0 = -len / 2 + 6, step = (len - 12) / (cols - 1);
+      b.pax.forEach((p, i) => { const c = i % cols, r = Math.floor(i / cols); R.shape(x, p.to, x0 + c * step, r ? 4.5 : -4.5, v.cap > 12 ? 2.8 : 3.3); x.fill(); });
       x.restore();
+    }
+  },
+  // Wetter über dem ganzen Bild (Bildschirmkoordinaten)
+  weather(x) {
+    const k = G.wx ? G.wx.k : 'klar', cw = R.cv.width, ch = R.cv.height, t = R.time;
+    R.wxA = R.wxA || {}; for (const w of ['regen', 'schnee', 'nebel', 'sturm', 'wolken']) R.wxA[w] = (R.wxA[w] || 0) + ((k === w ? 1 : 0) - (R.wxA[w] || 0)) * 0.02;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const A = R.wxA, sc = cw / 1920;
+    if (A.wolken + A.regen + A.sturm > 0.02) { x.fillStyle = `rgba(10,10,30,${0.12 * (A.wolken + A.regen + A.sturm * 1.5)})`; x.fillRect(0, 0, cw, ch); }
+    const rain = A.regen + A.sturm * 1.6;
+    if (rain > 0.03) {
+      if (!R.drops) R.drops = Array.from({ length: 220 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.6 }));
+      x.strokeStyle = `rgba(186,230,253,${0.35 * Math.min(1, rain)})`; x.lineWidth = 1.4 * sc; x.beginPath();
+      const n = Math.floor(R.drops.length * Math.min(1, rain / 1.6) + 40 * Math.min(1, rain));
+      for (let i = 0; i < Math.min(n, R.drops.length); i++) { const d = R.drops[i]; d.y += 0.022 * d.s * (1 + A.sturm); d.x += 0.004 * (1 + A.sturm * 2); if (d.y > 1) { d.y = -0.05; d.x = Math.random(); } if (d.x > 1) d.x -= 1; const px = d.x * cw, py = d.y * ch; x.moveTo(px, py); x.lineTo(px - (5 + A.sturm * 8) * sc, py - 18 * sc * d.s); }
+      x.stroke();
+      if (A.sturm > 0.5) { if (!R.flashT || t > R.flashT + 6 + Math.random() * 6) { if (Math.random() < 0.01) { R.flashT = t; if (window.SND && SND.thunder) SND.thunder(); } } if (R.flashT && t - R.flashT < 0.25) { x.fillStyle = `rgba(255,255,255,${0.35 * (1 - (t - R.flashT) / 0.25)})`; x.fillRect(0, 0, cw, ch); } }
+    }
+    if (A.schnee > 0.03) {
+      if (!R.flakes) R.flakes = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), p: Math.random() * 7 }));
+      x.fillStyle = `rgba(255,255,255,${0.75 * A.schnee})`;
+      for (const f of R.flakes) { f.y += 0.0016 * f.s; f.x += Math.sin(t + f.p) * 0.0006; if (f.y > 1) { f.y = -0.02; f.x = Math.random(); } x.beginPath(); x.arc(f.x * cw, f.y * ch, (1.2 + f.s * 1.6) * sc, 0, 7); x.fill(); }
+      x.fillStyle = `rgba(226,232,240,${0.05 * A.schnee})`; x.fillRect(0, 0, cw, ch);
+    }
+    if (A.nebel > 0.03) {
+      for (let i = 0; i < 4; i++) { const fx = ((t * 0.01 + i * 0.27) % 1.4 - 0.2) * cw, fy = (0.2 + i * 0.2) * ch; const g = x.createRadialGradient(fx, fy, 0, fx, fy, cw * 0.4); g.addColorStop(0, `rgba(203,213,225,${0.22 * A.nebel})`); g.addColorStop(1, 'rgba(203,213,225,0)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+    }
+  },
+  // Ereignis-Symbole an Haltestellen und Stau-Baken an Linien
+  events(x) {
+    for (const e of G.events || []) {
+      if (e.k === 'surge') { const s = G.stopById(e.stop); if (!s) continue; const p = 0.5 + 0.5 * Math.sin(R.time * 4); x.save(); x.translate(s.x, s.y); x.scale(R.k, R.k); x.strokeStyle = `rgba(250,204,21,${0.4 + p * 0.4})`; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 40 + p * 6, 0, 7); x.stroke(); x.font = '30px system-ui'; x.textAlign = 'center'; x.fillText(e.ic, 0, -38); x.restore(); }
+      if (e.k === 'jam') { const l = G.lines.find(q => q.c === e.line); if (!l || !l.path) continue; const m = G.at(l, l.len / 2); x.save(); x.translate(m.x, m.y); x.scale(R.k, R.k); x.font = '28px system-ui'; x.textAlign = 'center'; x.fillText('🚧', 0, -16); x.restore(); }
     }
   },
   rr(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); },
@@ -162,7 +199,7 @@ const R = {
     for (const f of G.fx) {
       const k = f.t / f.d;
       if (f.k === 'ring') { x.strokeStyle = f.c; x.globalAlpha = 1 - k; x.lineWidth = 4; x.beginPath(); x.arc(f.x, f.y, 20 + k * 70, 0, 7); x.stroke(); x.globalAlpha = 1; }
-      if (f.k === 'pop') { x.globalAlpha = 1 - k; x.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.x; x.beginPath(); x.arc(f.x + Math.cos(a) * (14 + k * 34), f.y + Math.sin(a) * (14 + k * 34), 3.5 * (1 - k), 0, 7); x.fill(); } x.font = '800 20px system-ui'; x.textAlign = 'center'; x.fillStyle = '#ffffff'; x.fillText('+1', f.x, f.y - 30 - k * 30); x.globalAlpha = 1; }
+      if (f.k === 'pop') { x.globalAlpha = 1 - k; x.fillStyle = f.c; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.x; x.beginPath(); x.arc(f.x + Math.cos(a) * (14 + k * 34), f.y + Math.sin(a) * (14 + k * 34), 3.5 * (1 - k), 0, 7); x.fill(); } x.font = '800 ' + Math.round(20 * R.k) + 'px system-ui'; x.textAlign = 'center'; x.fillStyle = f.txt ? '#fde68a' : '#ffffff'; x.fillText(f.txt || '+1', f.x, f.y - 30 - k * 30); x.globalAlpha = 1; }
     }
   },
   cursor(x, ui) {

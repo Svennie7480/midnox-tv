@@ -4,6 +4,24 @@ const W = 1920, H = 1080, TOP = 96, BOT = 130;
 const SHAPES = ['kreis', 'dreieck', 'quadrat', 'stern', 'raute', 'kreuz', 'tropfen', 'fuenfeck'];
 const LINE_COLORS = ['#f43f5e', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#f97316', '#06b6d4'];
 const LINE_NAMES = ['Rot', 'Blau', 'Gelb', 'Grün', 'Lila', 'Orange', 'Türkis'];
+// Fahrzeuge im Betriebshof
+const VEH = {
+  mini:   { n: 'Kleinbus',     cap: 4,  sp: 1.25, len: 32, price: 60,  ic: '🚐', d: 'Wendig und schnell, wenig Platz' },
+  solo:   { n: 'Linienbus',    cap: 6,  sp: 1.0,  len: 40, price: 90,  ic: '🚌', d: 'Der Klassiker' },
+  ebus:   { n: 'E-Bus',        cap: 8,  sp: 1.12, len: 42, price: 160, ic: '⚡', d: 'Leise, zügig, etwas mehr Platz' },
+  gelenk: { n: 'Gelenkbus',    cap: 10, sp: 0.92, len: 56, price: 180, ic: '🚍', d: 'Viel Platz, etwas träger' },
+  doppel: { n: 'Doppeldecker', cap: 14, sp: 0.85, len: 46, price: 240, ic: '🚎', d: 'Zwei Etagen, gemütliches Tempo' },
+  tram:   { n: 'Stadtbahn',    cap: 20, sp: 1.08, len: 74, price: 380, ic: '🚊', d: 'Die große Lösung für volle Linien' },
+};
+const VEH_ORDER = ['mini', 'solo', 'ebus', 'gelenk', 'doppel', 'tram'];
+const WEATHER = {
+  klar:   { n: 'Klar',   ic: '☀️', sp: 1.0,  pax: 1.0 },
+  wolken: { n: 'Wolkig', ic: '⛅', sp: 1.0,  pax: 1.0 },
+  regen:  { n: 'Regen',  ic: '🌧', sp: 0.9,  pax: 1.15 },
+  schnee: { n: 'Schnee', ic: '❄️', sp: 0.75, pax: 1.1 },
+  nebel:  { n: 'Nebel',  ic: '🌫', sp: 0.85, pax: 1.0 },
+  sturm:  { n: 'Sturm',  ic: '⛈', sp: 0.8,  pax: 1.2 },
+};
 const DAY = 22, DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const MAPS = {
@@ -71,6 +89,8 @@ const G = {
     scaleMap(m, MAP_SCALE[mapId] || 1.3);
     Object.assign(G, {
       mapId: mapId in MAPS ? mapId : 'luebeck', map: m, t: 0, speed: 1, paused: false, over: false,
+      depot: [], money: m.money || (m.level === 'Sehr leicht' ? 160 : m.level === 'Leicht' ? 130 : 100), earned: 0,
+      wx: { k: 'klar', t: DAY * (1 + Math.random()) }, events: [], nextEvT: DAY * (0.8 + Math.random() * 0.6), jam: {},
       stops: [], lines: [], score: 0, week: 0, nextStopT: 2, uid: 1,
       freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
       W: m.W, H: m.H, S: m.S, cam: null, hold: false,
@@ -185,7 +205,7 @@ const G = {
     // seltene Formen seltener als Ziel
     const w = ts.map(t => t < 3 ? 1 : 0.35), sum = w.reduce((a, b) => a + b, 0); let r = Math.random() * sum, d = ts[0];
     for (let i = 0; i < ts.length; i++) { r -= w[i]; if (r <= 0) { d = ts[i]; break; } }
-    s.pax.push({ to: d, t: G.t });
+    s.pax.push({ to: d, t: G.t, ox: s.x, oy: s.y });
   },
   // ---------- Linien
   stopById(id) { return G.stops.find(s => s.id === id); },
@@ -229,17 +249,18 @@ const G = {
   },
   deleteLine(l, quiet) {
     const before = G.bridgesUsed();
-    for (const b of l.buses) { const s = G.stopById(l.stops[Math.min(b.k, l.stops.length - 1)]) || G.stops[0]; if (s) s.pax.push(...b.pax); G.freeBuses++; if (b.big) G.bigBuses++; }
+    for (const b of l.buses) { const s = G.stopById(l.stops[Math.min(b.k, l.stops.length - 1)]) || G.stops[0]; if (s) s.pax.push(...b.pax); G.depot.push(b.v || 'solo'); void G.freeBuses++; if (b.big) G.bigBuses++; }
     l.buses = [];
     G.lines.splice(G.lines.indexOf(l), 1); G.freeLines++;
     G.freeBridges += Math.max(0, before - G.bridgesUsed());
     G.rebuild();
   },
-  addBus(l) {
-    if (G.freeBuses <= 0 || l.stops.length < 2) return false;
-    G.freeBuses--;
+  addBus(l, type) {
+    if (!G.depot.length || l.stops.length < 2) return false;
+    let i = type ? G.depot.indexOf(type) : -1; if (i < 0) i = 0;
+    const v = G.depot.splice(i, 1)[0] || 'solo';
     const k = l.buses.length % 2 === 0 ? 0 : l.stops.length - 1;
-    l.buses.push({ k, dir: k === 0 ? 1 : -1, s: 0, state: 'dwell', wait: 0.5, pax: [], cap: 6, big: false, ang: 0, x: 0, y: 0 });
+    l.buses.push({ k, dir: k === 0 ? 1 : -1, s: 0, state: 'dwell', wait: 0.5, pax: [], cap: VEH[v].cap, v, big: VEH[v].cap >= 10, ang: 0, x: 0, y: 0 });
     G.rebuild();
     const b = l.buses[l.buses.length - 1]; b.s = l.stopS[k] || 0;
     return true;
@@ -317,12 +338,13 @@ const G = {
     G.t += dt;
     const day = Math.floor(G.t / DAY), wk = Math.floor(day / 7);
     if (wk > G.week) { G.week = wk; G.upgradePending = true; if (G.onWeek) G.onWeek(); return; }
+    G.weatherStep(dt); G.eventStep(dt);
     // neue Haltestellen
     if (G.map.landmarks) { const lm = G.landmarksDue(); if (lm && G.onLandmark) G.onLandmark(lm); }
     G.nextStopT -= dt;
     if (G.nextStopT <= 0) { if (G.addStop() && G.onStop) G.onStop(); G.nextStopT = Math.max(9, 24 - G.week * 1.6) * (0.7 + Math.random() * 0.6); G.route(); }
     // Fahrgäste
-    const rate = (1 + G.week * 0.18 + G.t / DAY * 0.012) * (G.map.spawnMul || 1);
+    const rate = (1 + G.week * 0.18 + G.t / DAY * 0.012) * (G.map.spawnMul || 1) * WEATHER[G.wx.k].pax * (G.rush() ? 1.5 : 1);
     for (const s of G.stops) {
       s.spawnT -= dt * rate;
       if (s.spawnT <= 0) { G.spawnPax(s); s.spawnT = (G.t - s.born < 8 ? 6 : 9) + Math.random() * 9; }
@@ -337,7 +359,7 @@ const G = {
     G.fx = G.fx.filter(f => (f.t += dt) < f.d);
   },
   moveBus(l, b, dt) {
-    const spd = 105;
+    const spd = 105 * (VEH[b.v] || VEH.solo).sp * WEATHER[G.wx.k].sp * (G.jam[l.c] > G.t ? 0.5 : 1) * (G.S || 1) ** 0.3;
     if (b.state === 'dwell') { b.wait -= dt; if (b.wait > 0) { const p = G.at(l, b.s); b.x = p.x; b.y = p.y; return; } b.state = 'move'; }
     const n = l.stops.length;
     let tk = b.k + b.dir;
@@ -361,7 +383,12 @@ const G = {
     // aussteigen
     const nx = G.nextStop(l, b);
     b.pax = b.pax.filter(p => {
-      if (p.to === s.type) { G.score++; G.delivered[p.to]++; moved++; G.fx.push({ k: 'pop', x: s.x, y: s.y, t: 0, d: 0.9, c: LINE_COLORS[l.c] }); return false; }
+      if (p.to === s.type) {
+        const km = p.ox != null ? Math.hypot(p.ox - s.x, p.oy - s.y) / (G.S || 1) / 100 : 3;
+        const fare = Math.max(1, Math.round(0.6 + km * 0.5));
+        G.score++; G.delivered[p.to]++; G.money += fare; G.earned += fare; moved++;
+        G.fx.push({ k: 'pop', x: s.x, y: s.y, t: 0, d: 1.1, c: LINE_COLORS[l.c], txt: '+' + fare + ' €' }); return false;
+      }
       if (G.dd(nx, p.to) >= G.dd(s.id, p.to)) { s.pax.push({ to: p.to, t: G.t }); moved++; return false; }
       return true;
     });
@@ -375,15 +402,54 @@ const G = {
     if (G.onArrive) G.onArrive(l, b, s);
     b.state = 'dwell'; b.wait = 0.35 + moved * 0.12;
   },
+  // ---------- Berufsverkehr: morgens und am Nachmittag
+  rush() { const d = (G.t % DAY) / DAY; return (d > 0.27 && d < 0.36) || (d > 0.66 && d < 0.75); },
+  // ---------- Wetter (Dezember: öfter Schnee)
+  weatherStep(dt) {
+    if ((G.wx.t -= dt) > 0) return;
+    const pool = ['klar', 'klar', 'wolken', 'wolken', 'regen', 'regen', 'schnee', 'schnee', 'nebel', 'sturm'];
+    let k = pool[Math.floor(Math.random() * pool.length)]; if (k === G.wx.k) k = 'wolken';
+    G.wx = { k, t: DAY * (0.7 + Math.random() * 1.1) };
+    if (G.onWeather) G.onWeather(k);
+  },
+  // ---------- Ereignisse
+  eventStep(dt) {
+    for (const e of G.events) {
+      e.t -= dt;
+      if (e.k === 'surge' && e.left > 0 && (e.acc = (e.acc || 0) + dt) > e.every) { e.acc = 0; e.left--; const s = G.stopById(e.stop); if (s) G.spawnPax(s); }
+    }
+    G.events = G.events.filter(e => e.t > 0);
+    if ((G.nextEvT -= dt) > 0 || G.stops.length < 4) return;
+    G.nextEvT = DAY * (0.9 + Math.random() * 1.0);
+    const r = Math.random(), named = G.stops.filter(s => s.name), pick = a => a[Math.floor(Math.random() * a.length)];
+    const find = re => named.find(s => re.test(s.name));
+    let ev = null;
+    if (r < 0.22) { const s = find(/stadion|arena/i) || pick(G.stops); ev = { k: 'surge', ic: '⚽', n: 'Fußballspiel', txt: 'Fußballspiel an ' + (s.name || 'einer Haltestelle') + ' – gleich wird es voll!', stop: s.id, left: 12, every: 0.9, t: 20 }; }
+    else if (r < 0.40) { const s = find(/kurpark|musik|kalkberg|platz|markt/i) || pick(G.stops); ev = { k: 'surge', ic: '🎵', n: 'Konzert', txt: 'Konzert ' + (s.name ? 'am ' + s.name : 'in der Stadt') + ' – viele wollen danach heim', stop: s.id, left: 10, every: 1.0, t: 18 }; }
+    else if (r < 0.55) { const s = find(/rathaus|markt|platz|sande/i) || pick(G.stops); ev = { k: 'surge', ic: '🎄', n: 'Weihnachtsmarkt', txt: 'Weihnachtsmarkt ' + (s.name ? 'am ' + s.name : '') + ' – Glühwein-Ansturm!', stop: s.id, left: 9, every: 1.3, t: 20 }; }
+    else if (r < 0.68) { const s = find(/schule|uni|schloss/i) || pick(G.stops); ev = { k: 'surge', ic: '🎒', n: 'Schulschluss', txt: 'Schulschluss ' + (s.name ? 'an ' + s.name : '') + ' – alle wollen los', stop: s.id, left: 8, every: 0.7, t: 12 }; }
+    else if (r < 0.84 && G.lines.length) { const l = pick(G.lines); G.jam[l.c] = G.t + DAY * 0.8; ev = { k: 'jam', ic: '🚧', n: 'Stau', txt: 'Baustelle & Stau – Linie ' + LINE_NAMES[l.c] + ' fährt eine Weile langsamer', line: l.c, t: DAY * 0.8 }; }
+    else { const g = 50 + G.week * 15; G.money += g; ev = { k: 'money', ic: '💶', n: 'Fördergeld', txt: 'Fördergeld vom Land: +' + g + ' €', t: 4 }; }
+    G.events.push(ev);
+    if (G.onEvent) G.onEvent(ev);
+  },
+  buy(id) {
+    const v = VEH[id]; if (!v || G.money < v.price) return false;
+    G.money -= v.price; G.depot.push(id); return true;
+  },
   // ---------- Wochen-Belohnungen
   upgrades() {
     const o = [];
     if (G.lines.length + G.freeLines < 7) o.push({ id: 'line', t: 'Neue Linie', d: 'Eine weitere Buslinie mit eigener Farbe', ic: '〰' });
     o.push({ id: 'bridge', t: '2 Brücken', d: 'Strecken über die Trave, Elbe & Co.', ic: '🌉' });
-    o.push({ id: 'big', t: 'Gelenkbus', d: 'Ein Bus fasst 10 statt 6 Fahrgäste', ic: '🚌' });
+    o.push({ id: 'big', t: 'Gelenkbus', d: 'Ein Gelenkbus (10 Plätze) für den Betriebshof', ic: '🚍' });
+    o.push({ id: 'geld', t: '150 € Zuschuss', d: 'Geld für den Betriebshof', ic: '💶' });
     o.push({ id: 'hub', t: 'Umsteigeknoten', d: 'Eine Haltestelle fasst 12 statt 6 Wartende', ic: '◉' });
     o.push({ id: 'bus', t: 'Extra-Bus', d: 'Noch ein Bus für eine Linie', ic: '+' });
     o.sort(() => Math.random() - 0.5);
-    return o.slice(0, 2);
+    return o.slice(0, 3);
   },
 };
+
+// Busse im Betriebshof: freeBuses bleibt als Zähler erhalten (++ legt einen Linienbus dazu)
+Object.defineProperty(G, 'freeBuses', { get() { return (G.depot || []).length; }, set(v) { G.depot = G.depot || []; while (G.depot.length < v) G.depot.push('solo'); while (G.depot.length > v) G.depot.pop(); }, configurable: true });

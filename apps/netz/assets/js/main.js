@@ -25,7 +25,7 @@ function menu(o) {
   o.items.forEach((it, i) => {
     const e = document.createElement('div');
     if (o.cards) { e.className = 'card'; e.innerHTML = '<div class="big">' + it.ic + '</div><b>' + esc(it.t) + '</b><small>' + esc(it.s || '') + '</small>'; }
-    else { e.className = 'it' + (it.off ? ' off' : ''); e.innerHTML = (it.ic != null ? '<span class="ic" style="background:' + (it.col || '#ffffff14') + '">' + it.ic + '</span>' : '') + '<div>' + esc(it.t) + (it.s ? '<small>' + esc(it.s) + '</small>' : '') + '</div>'; }
+    else { e.className = 'it' + (it.off ? ' off' : ''); e.innerHTML = (it.ic != null ? '<span class="ic" style="background:' + (it.col || '#ffffff14') + '">' + it.ic + '</span>' : '') + '<div>' + esc(it.t) + (it.s ? '<small>' + esc(it.s) + '</small>' : '') + '</div>' + (it.price != null ? '<span class="price">' + it.price + ' €</span>' : ''); }
     e.onclick = ev => { ev.stopPropagation(); UI.menu.sel = i; menuKey('ok'); };
     wrap.appendChild(e);
   });
@@ -38,7 +38,7 @@ function menu(o) {
   if (o.start != null) UI.menu.sel = o.start;
   paintMenu();
 }
-function paintMenu() { const m = UI.menu; if (!m) return; [...m.el.querySelectorAll('.it,.card')].forEach((e, i) => e.classList.toggle('sel', i === m.sel)); }
+function paintMenu() { const m = UI.menu; if (!m) return; [...m.el.querySelectorAll('.it,.card')].forEach((e, i) => { e.classList.toggle('sel', i === m.sel); if (i === m.sel && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }); }
 function closeMenu() { if (UI.menu) { UI.menu.el.remove(); UI.menu = null; } }
 function menuKey(k) {
   const m = UI.menu, n = m.items.length;
@@ -62,10 +62,12 @@ function startGame(mapId) {
 }
 function hookEvents() {
   let lastDel = 0, lastWarn = 0;
-  G.onDeliver = () => { const t = performance.now(); if (t - lastDel > 90) { lastDel = t; if (!UI.bot) SND.deliver(); } };
+  G.onDeliver = () => { const t = performance.now(); if (t - lastDel > 90) { lastDel = t; if (!UI.bot) { if (Math.random() < 0.35) SND.coin(); else SND.deliver(); } } };
   G.onArrive = (l, b) => { if (!UI.bot || Math.random() < 0.3) SND.stopTone(l.c, b.k); };
   G.onStop = () => { if (!UI.bot) SND.newStop(); };
   G.onWeek = () => { if (UI.bot) { botUpgrade(); return; } weekMenu(); };
+  G.onEvent = e => { if (UI.bot) return; toast(e.ic + ' ' + e.txt); if (e.n === 'Fußballspiel') SND.whistle(); else if (e.k === 'money') SND.coin(); else SND.newStop(); };
+  G.onWeather = k => { if (UI.bot) return; const t = { klar: 'Die Sonne kommt raus', wolken: 'Es zieht sich zu', regen: 'Regen – mehr Leute nehmen den Bus, alle fahren etwas langsamer', schnee: 'Schneefall – die Busse kommen nur langsam voran', nebel: 'Dichter Nebel – vorsichtig fahren', sturm: 'Sturm! Volle Busse und langsamer Verkehr' }[k]; toast(WEATHER[k].ic + ' ' + t); };
   G.onLandmark = l => { if (UI.bot) return; SND.fanfare(); toast('Neue Haltestelle: ' + l.name); };
   G.onOver = () => { if (UI.bot) { setTimeout(attract, 1500); return; } gameOver(); };
   G._warn = () => { const t = performance.now(); if (t - lastWarn > 2200) { lastWarn = t; SND.warn(); } };
@@ -92,10 +94,10 @@ function stopMenu(s) {
   const items = [];
   const ends = G.lines.filter(l => !l.loop && (l.stops[0] === s.id || l.stops[l.stops.length - 1] === s.id));
   ends.forEach(l => items.push({ t: 'Linie ' + LINE_NAMES[l.c] + ' verlängern', ic: '➜', col: LINE_COLORS[l.c], fn: () => startDraw(l, l.stops[0] === s.id && l.stops.length > 1 ? 0 : 1) }));
-  if (G.freeLines > 0) items.push({ t: 'Neue Linie ab hier', s: G.freeBuses > 0 ? '' : 'Kein Bus frei – erst einen Bus von einer Linie nehmen', ic: '+', col: LINE_COLORS[[0, 1, 2, 3, 4, 5, 6].find(i => !G.lines.some(l => l.c === i))], off: G.freeBuses <= 0, fn: () => { const l = G.newLine(s.id); startDraw(l, 1); } });
+  if (G.freeLines > 0) items.push({ t: 'Neue Linie ab hier', s: G.freeBuses > 0 ? '' : 'Kein Fahrzeug im Betriebshof – erst eins kaufen (▼ unten: Betriebshof)', ic: '+', col: LINE_COLORS[[0, 1, 2, 3, 4, 5, 6].find(i => !G.lines.some(l => l.c === i))], off: G.freeBuses <= 0, fn: () => { const l = G.newLine(s.id); startDraw(l, 1); } });
   const thru = G.lines.filter(l => l.stops.indexOf(s.id) >= 0);
-  thru.forEach(l => { if (G.freeBuses > 0 && l.buses.length < 4) items.push({ t: 'Bus auf Linie ' + LINE_NAMES[l.c] + ' einsetzen', s: l.buses.length + ' Bus' + (l.buses.length === 1 ? '' : 'se') + ' · ' + G.freeBuses + ' frei', ic: '🚌', col: LINE_COLORS[l.c], fn: () => { G.addBus(l); SND.connect(l.c); toast('Neuer Bus auf Linie ' + LINE_NAMES[l.c]); } }); });
-  thru.forEach(l => { if (l.buses.length > 1) items.push({ t: 'Bus von Linie ' + LINE_NAMES[l.c] + ' abziehen', ic: '−', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.pop(); const st = G.stopById(l.stops[b.k]); st.pax.push(...b.pax); G.freeBuses++; if (b.big) G.bigBuses++; toast('Bus ist frei'); } }); });
+  thru.forEach(l => { if (l.buses.length < 5) items.push({ t: 'Fahrzeug auf Linie ' + LINE_NAMES[l.c] + ' einsetzen', s: l.buses.map(b => VEH[b.v || 'solo'].ic).join(' ') + (G.depot.length ? ' · ' + G.depot.length + ' im Betriebshof' : ' · Betriebshof leer – kaufen'), ic: '🚌', col: LINE_COLORS[l.c], fn: () => deployMenu(l) }); });
+  thru.forEach(l => { if (l.buses.length > 1) items.push({ t: 'Bus von Linie ' + LINE_NAMES[l.c] + ' abziehen', ic: '−', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.pop(); const st = G.stopById(l.stops[b.k]); st.pax.push(...b.pax); G.depot.push(b.v || 'solo'); toast(VEH[b.v || 'solo'].n + ' steht jetzt im Betriebshof'); } }); });
   thru.forEach(l => items.push({ t: 'Haltestelle aus Linie ' + LINE_NAMES[l.c] + ' nehmen', ic: '✂', col: LINE_COLORS[l.c], fn: () => { G.removeStop(l, s.id); SND.click(); } }));
   thru.forEach(l => items.push({ t: 'Linie ' + LINE_NAMES[l.c] + ' löschen', ic: '✕', col: LINE_COLORS[l.c], fn: () => { G.deleteLine(l); SND.click(); toast('Linie ' + LINE_NAMES[l.c] + ' entfernt'); } }));
   if (!items.length) { toast('Keine Linie frei – lösche eine oder warte auf die nächste Woche', true); SND.error(); return; }
@@ -121,6 +123,34 @@ function finishDraw() {
   else if (l && !l.buses.length && G.lines.indexOf(l) >= 0) { if (!G.addBus(l)) toast('Linie hat noch keinen Bus – Bus von anderer Linie abziehen', true); }
 }
 
+// ---------------------------------------------------------------- Betriebshof
+function shopMenu(forLine) {
+  const was = G.hold; G.hold = true;
+  const cnt = id => G.depot.filter(v => v === id).length;
+  const depot = VEH_ORDER.filter(id => cnt(id)).map(id => cnt(id) + '× ' + VEH[id].n).join(', ') || 'leer';
+  const items = VEH_ORDER.map(id => { const v = VEH[id]; return { t: v.n + (cnt(id) ? ' (' + cnt(id) + ' im Hof)' : ''), s: v.cap + ' Plätze · ' + (v.sp > 1 ? 'schnell' : v.sp < 0.95 ? 'gemütlich' : 'normal') + ' · ' + v.d, ic: v.ic, price: v.price, off: G.money < v.price,
+    fn: () => { G.buy(id); SND.buy(); toast(v.ic + ' ' + v.n + ' gekauft'); afterBuy(id, forLine, was); } }; });
+  if (G.lines.length + G.freeLines < 7) items.push({ t: 'Neue Linie', s: 'Eine weitere Linienfarbe', ic: '〰', price: 220, off: G.money < 220, fn: () => { G.money -= 220; G.freeLines++; SND.buy(); toast('Neue Linie verfügbar'); G.hold = was; } });
+  items.push({ t: 'Brücke', s: 'Über Wasser oder Gleise', ic: '🌉', price: 120, off: G.money < 120, fn: () => { G.money -= 120; G.freeBridges++; SND.buy(); toast('Brücke gekauft'); G.hold = was; } });
+  const hubStop = UI.cur && !UI.cur.hub ? UI.cur : null;
+  items.push({ t: 'Umsteigeknoten', s: hubStop ? 'Für die gewählte Haltestelle – 12 statt 6 Wartende' : 'Erst eine Haltestelle wählen', ic: '◉', price: 160, off: !hubStop || G.money < 160, fn: () => { G.money -= 160; hubStop.hub = true; hubStop.cap = 12; SND.buy(); toast('Umsteigeknoten gebaut'); G.hold = was; } });
+  items.push({ t: 'Zurück', ic: '←', fn: () => { G.hold = was; } });
+  menu({ title: '🛒 Betriebshof · ' + G.money + ' €', sub: 'Im Hof: ' + depot + '. Jeder Fahrgast bringt Geld – je weiter die Fahrt, desto mehr.', items, back: () => { G.hold = was; } });
+}
+function afterBuy(id, forLine, was) {
+  const ls = forLine ? [forLine] : G.lines.filter(l => l.stops.length > 1 && l.buses.length < 5);
+  if (!ls.length) { G.hold = was; return; }
+  menu({ title: 'Wohin mit dem ' + VEH[id].n + '?', items: ls.map(l => ({ t: 'Linie ' + LINE_NAMES[l.c], s: l.stops.length + ' Haltestellen · ' + l.buses.map(b => VEH[b.v || 'solo'].ic).join(' '), ic: VEH[id].ic, col: LINE_COLORS[l.c], fn: () => { G.addBus(l, id); SND.connect(l.c); toast(VEH[id].n + ' fährt jetzt auf Linie ' + LINE_NAMES[l.c]); G.hold = was; } }))
+    .concat([{ t: 'Im Betriebshof lassen', ic: '🅿', fn: () => { G.hold = was; } }]), back: () => { G.hold = was; } });
+}
+function deployMenu(l) {
+  const types = VEH_ORDER.filter(id => G.depot.indexOf(id) >= 0);
+  if (!types.length) { shopMenu(l); return; }
+  if (types.length === 1) { G.addBus(l, types[0]); SND.connect(l.c); toast(VEH[types[0]].n + ' fährt jetzt auf Linie ' + LINE_NAMES[l.c]); return; }
+  menu({ title: 'Welches Fahrzeug auf Linie ' + LINE_NAMES[l.c] + '?', items: types.map(id => ({ t: VEH[id].n + ' (' + G.depot.filter(v => v === id).length + ')', s: VEH[id].cap + ' Plätze', ic: VEH[id].ic, col: LINE_COLORS[l.c], fn: () => { G.addBus(l, id); SND.connect(l.c); toast(VEH[id].n + ' fährt jetzt auf Linie ' + LINE_NAMES[l.c]); } }))
+    .concat([{ t: 'Neues Fahrzeug kaufen …', ic: '🛒', fn: () => shopMenu(l) }]), back: () => {} });
+}
+
 // ---------------------------------------------------------------- Pause, Woche, Ende
 function pauseMenu() {
   G.paused = true;
@@ -128,6 +158,7 @@ function pauseMenu() {
     title: 'Pause', sub: G.map.name + ' · Woche ' + (G.week + 1) + ' · ' + G.score + ' Fahrgäste',
     items: [
       { t: 'Weiterspielen', ic: '▶', fn: () => G.paused = false },
+      { t: 'Betriebshof', s: G.money + ' € · Fahrzeuge, Linien und Brücken kaufen', ic: '🛒', fn: () => { G.paused = false; shopMenu(); } },
       { t: 'Tempo: ' + (G.hold ? 'Pause' : G.speed + '×'), s: 'Auch unten in der Leiste: ▼ an der untersten Haltestelle', ic: '⏩', fn: () => { cycleSpeed(); pauseMenu(); } },
       { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); pauseMenu(); } },
       { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); pauseMenu(); } },
@@ -143,8 +174,8 @@ function setSpeed(v) { if (v === 0) { G.hold = true; toast('Pause'); } else { G.
 // Tempo-Leiste unten: ◀▶ wählen, OK setzen, ▲/ZURÜCK zurück zur Karte
 function barKey(k) {
   if (k === 'left') { UI.bar = Math.max(0, UI.bar - 1); SND.click(); }
-  else if (k === 'right') { UI.bar = Math.min(3, UI.bar + 1); SND.click(); }
-  else if (k === 'ok') { setSpeed(UI.bar); }
+  else if (k === 'right') { UI.bar = Math.min(4, UI.bar + 1); SND.click(); }
+  else if (k === 'ok') { if (UI.bar === 4) shopMenu(); else setSpeed(UI.bar); }
   else if (k === 'up' || k === 'back') { UI.bar = null; SND.click(); }
   else if (k === 'menu' || k === 'playpause') { UI.bar = null; pauseMenu(); }
 }
@@ -162,14 +193,15 @@ function applyUp(id) {
   const done = () => { G.upgradePending = false; };
   if (id === 'line') { G.freeLines++; toast('Neue Linie verfügbar'); }
   if (id === 'bridge') { G.freeBridges += 2; toast('2 Brücken dazu'); }
-  if (id === 'bus') { G.freeBuses++; toast('2 Busse frei – über eine Haltestelle einsetzen'); }
+  if (id === 'bus') { G.freeBuses++; toast('2 Linienbusse im Betriebshof – über eine Haltestelle einsetzen'); }
+  if (id === 'geld') { G.money += 150; SND.coin(); toast('+150 € Zuschuss'); }
   if (id === 'hub') {
     const s = G.stops.slice().sort((a, b) => (b.pax.length + b.over) - (a.pax.length + a.over)).find(x => !x.hub);
     if (s) { s.hub = true; s.cap = 12; UI.cur = s; toast('Größte Haltestelle ist jetzt Umsteigeknoten (12 Plätze)'); }
   }
   if (id === 'big') {
-    const ls = G.lines.filter(l => l.buses.some(b => !b.big));
-    if (!ls.length) { G.freeBuses++; toast('Noch keine Linie mit Bus – dafür ein Extra-Bus'); done(); return; }
+    G.depot.push('gelenk'); toast('Gelenkbus steht im Betriebshof'); done(); return;
+    const ls = [];
     menu({ title: 'Wer bekommt den Gelenkbus?', items: ls.map(l => ({ t: 'Linie ' + LINE_NAMES[l.c], s: l.stops.length + ' Haltestellen · ' + l.buses.reduce((a, b) => a + b.pax.length, 0) + ' Fahrgäste an Bord', ic: '🚌', col: LINE_COLORS[l.c], fn: () => { const b = l.buses.find(x => !x.big); b.big = true; b.cap = 10; toast('Gelenkbus auf Linie ' + LINE_NAMES[l.c]); done(); } })), back: false });
     return;
   }
@@ -181,7 +213,7 @@ function gameOver() {
   const s = G.overStop; if (s) UI.cur = s;
   setTimeout(() => menu({
     title: 'Haltestelle überfüllt', sub: 'In ' + G.map.name + ' warten zu viele Fahrgäste – das Netz ist zusammengebrochen.',
-    html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + '<div class="stats"><div><b>' + G.score + '</b><small>Fahrgäste</small></div><div><b>' + (G.week + 1) + '</b><small>Wochen</small></div><div><b>' + G.stops.length + '</b><small>Haltestellen</small></div><div><b>' + Math.max(old, G.score) + '</b><small>Rekord</small></div></div>',
+    html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + '<div class="stats"><div><b>' + G.score + '</b><small>Fahrgäste</small></div><div><b>' + G.earned + ' €</b><small>Einnahmen</small></div><div><b>' + (G.week + 1) + '</b><small>Wochen</small></div><div><b>' + G.stops.length + '</b><small>Haltestellen</small></div><div><b>' + Math.max(old, G.score) + '</b><small>Rekord</small></div></div>',
     items: [{ t: 'Nochmal ' + G.map.name, ic: '↺', fn: () => startGame(G.mapId) }, { t: 'Titelbild', ic: '⌂', fn: toTitle }], back: false,
   }), 1400);
 }
@@ -194,6 +226,8 @@ function help(after) {
       '<li>Über Wasser und Bahngleise brauchst du <b>Brücken</b>. Fahrgäste steigen selbst um.</li>' +
       '<li>In Parks und Gärten entstehen keine Haltestellen – <b>Wahrzeichen</b> kommen nach und nach als eigene Haltestellen dazu.</li>' +
       '<li>Warten zu viele an einer Haltestelle, läuft ein <b>roter Ring</b> – ist er voll, ist das Spiel vorbei.</li>' +
+      '<li>Jeder Fahrgast zahlt – je weiter er fährt, desto mehr. Mit dem Geld kaufst du im <b>Betriebshof</b> Fahrzeuge, Linien und Brücken.</li>' +
+      '<li>Achte auf <b>Ereignisse</b> (Fußball, Konzert, Weihnachtsmarkt, Stau), den <b>Berufsverkehr</b> und das <b>Wetter</b> – bei Schnee fahren alle langsamer.</li>' +
       '<li>Die Stadt wächst: Mit jeder Woche zoomt die Karte weiter heraus.</li>' +
       '<li>Jede Woche gibt es Verstärkung.</li>' +
       '<li>Tempo: unten in der Leiste (▼ an der untersten Haltestelle) oder <b>⏩</b>. <b>⏯</b> pausiert – bauen geht trotzdem. <b>MENU</b> öffnet das Menü.</li></ul>',
@@ -233,7 +267,7 @@ function attract() { if (UI.mode !== 'title') return; G.reset(MAPIDS[UI.mapSel])
 // einfacher Bot: verbindet neue Haltestellen mit dem nächsten Linienende
 let botT = 0;
 function botStep(dt) {
-  if ((botT -= dt) > 0) return; botT = 0.8;
+  if ((botT -= dt) > 0) return; botT = 0.8; botBuy();
   const onLine = new Set(); G.lines.forEach(l => l.stops.forEach(id => onLine.add(id)));
   const loose = G.stops.filter(s => !onLine.has(s.id)); if (!loose.length) return;
   const s = loose[0];
@@ -245,7 +279,8 @@ function botStep(dt) {
   for (const l of G.lines) { if (l.loop) continue; [0, 1].forEach(e => { const a = G.stopById(e ? l.stops[l.stops.length - 1] : l.stops[0]); const pts = G.bend(a, s); const d = G.dist(a, s) * (G.wet(pts) ? (G.freeBridges > 0 ? 1.6 : 99) : 1) * (1 + l.stops.length * 0.06); if (d < bd) { bd = d; best = [l, e]; } }); }
   if (best && bd < 5000) { G.extend(best[0], best[1], s.id); if (best[0].buses.length < 1 + Math.floor(best[0].stops.length / 4)) G.addBus(best[0]); }
 }
-function botUpgrade() { G.freeBuses++; const u = G.upgrades()[0]; if (u.id === 'line') G.freeLines++; else if (u.id === 'bridge') G.freeBridges += 2; else if (u.id === 'bus') G.freeBuses++; else if (u.id === 'hub') { const s = G.stops.find(x => !x.hub); if (s) { s.hub = true; s.cap = 12; } } else { const l = G.lines.find(l => l.buses.some(b => !b.big)); if (l) { const b = l.buses.find(b => !b.big); b.big = true; b.cap = 10; } } G.upgradePending = false; }
+function botBuy() { if (G.money >= 180 && G.lines.length) { const l = G.lines.slice().sort((a, b) => b.stops.length / (b.buses.length + 1) - a.stops.length / (a.buses.length + 1))[0]; const id = G.money > 400 ? 'doppel' : G.money > 300 ? 'gelenk' : 'solo'; if (l.buses.length < 4 && G.buy(id)) G.addBus(l, id); } }
+function botUpgrade() { G.freeBuses++; const u = G.upgrades()[0]; if (u.id === 'line') G.freeLines++; else if (u.id === 'bridge') G.freeBridges += 2; else if (u.id === 'bus') G.freeBuses++; else if (u.id === 'hub') { const s = G.stops.find(x => !x.hub); if (s) { s.hub = true; s.cap = 12; } } else if (u.id === 'geld') G.money += 150; else G.depot.push('gelenk'); G.upgradePending = false; }
 
 // ---------------------------------------------------------------- Tasten
 function key(k) {
@@ -263,7 +298,7 @@ function key(k) {
   if (k === 'rew') { setSpeed(1); }
 }
 window.TV = { key };
-document.getElementById('speeds').addEventListener('click', e => { const t = e.target.closest('.sp'); if (t && UI.mode === 'game') { SND.init(); setSpeed(+t.dataset.v); } });
+document.getElementById('speeds').addEventListener('click', e => { const t = e.target.closest('.sp'); if (t && UI.mode === 'game') { SND.init(); if (+t.dataset.v === 4) shopMenu(); else setSpeed(+t.dataset.v); } });
 window.APP_PAUSE = () => { if (UI.mode === 'game' && !UI.menu && !G.over) pauseMenu(); };
 const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', f: 'ff', p: 'playpause', MediaPlayPause: 'playpause', MediaFastForward: 'ff', MediaRewind: 'rew' };
 document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
@@ -282,13 +317,15 @@ function hud() {
   const day = Math.floor(G.t / DAY);
   setT('#day', DAYS[day % 7]); setT('#week', 'Woche ' + (G.week + 1)); setT('#score', String(G.score));
   $('#dayring').style.strokeDashoffset = (113.1 * (1 - (G.t % DAY) / DAY)).toFixed(1);
+  setT('#money', String(G.money)); setT('#wxic', WEATHER[G.wx.k].ic); setT('#wxn', WEATHER[G.wx.k].n);
+  $('#rushtag').classList.toggle('on', G.rush() && !UI.menu && G.stops.length > 4);
   setT('#nbus', String(G.freeBuses)); setT('#nbr', String(G.freeBridges));
   const sk = (G.hold ? 0 : G.speed) + '|' + UI.bar; if (hudC.spd !== sk) { hudC.spd = sk; [...document.querySelectorAll('.sp')].forEach(e => { const v = +e.dataset.v; e.classList.toggle('on', v === (G.hold ? 0 : G.speed)); e.classList.toggle('cur', UI.bar === v); }); $('#speeds').classList.toggle('foc', UI.bar != null); }
   $('#pausetag').classList.toggle('on', !!G.hold && !UI.menu);
   const sl = [0, 1, 2, 3, 4, 5, 6].map(i => { const l = G.lines.find(x => x.c === i); if (l) return 'u' + i + l.buses.length; return 'f'; });
   const total = G.lines.length + G.freeLines, key2 = sl.join() + total;
   if (hudC.slots !== key2) { hudC.slots = key2; let h = '', n = 0; G.lines.slice().sort((a, b) => a.c - b.c).forEach(l => { h += '<div class="slot used" style="background:' + LINE_COLORS[l.c] + ';color:' + LINE_COLORS[l.c] + '"><span style="color:#0009">' + l.buses.length + '</span></div>'; n++; }); for (let i = 0; i < G.freeLines; i++, n++) h += '<div class="slot free"></div>'; for (; n < 7; n++) h += '<div class="slot lock"></div>'; $('#slots').innerHTML = h; }
-  const hint = UI.bar != null ? '<b>◀▶</b> Tempo wählen · <b>OK</b> übernehmen · <b>▲</b> zurück zur Karte' : UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>◀▲▼▶</b> Haltestelle · <b>OK</b> bauen · <b>▼</b> ganz unten: Tempo · <b>MENU</b> Menü';
+  const hint = UI.bar != null ? '<b>◀▶</b> Tempo oder Betriebshof · <b>OK</b> wählen · <b>▲</b> zurück zur Karte' : UI.draw ? 'Ziel wählen · <b>OK</b> verbinden · <b>ZURÜCK</b> fertig' : '<b>OK</b> bauen · <b>▼</b> ganz unten: Tempo & Betriebshof · <b>MENU</b> Menü';
   if (hudC.hint !== hint) { hudC.hint = hint; $('#hint').innerHTML = hint; }
 }
 
@@ -302,6 +339,7 @@ function loop(ts) {
     while (rest > 0) { const d = Math.min(1 / 30, rest); G.step(d); rest -= d; if (UI.bot) botStep(d); }
   }
   if (UI.mode === 'game' && G.stops.some(s => s.over > 4)) G._warn && G._warn();
+  if (SND.ctx) SND.rain(UI.mode === 'game' && G.wx ? (G.wx.k === 'regen' ? 0.6 : G.wx.k === 'sturm' ? 1 : 0) : 0);
   SND.busy = Math.min(1, G.lines.length * 0.14 + G.stops.length * 0.012 + G.week * 0.05);
   SND.mood = 0.5 - 0.5 * Math.cos((G.t % DAY) / DAY * Math.PI * 2);
   R.frame(UI); hud();

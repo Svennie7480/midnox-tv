@@ -86,9 +86,9 @@ const R = {
       if (!l.path || l.path.length < 2) continue;
       const col = LINE_COLORS[l.c];
       const tracePath = () => { x.beginPath(); x.moveTo(l.path[0].x, l.path[0].y); for (let i = 1; i < l.path.length; i++) x.lineTo(l.path[i].x, l.path[i].y); if (l.loop) x.closePath(); };
-      const k = R.k; x.globalAlpha = 0.22; x.strokeStyle = col; x.lineWidth = 26 * k; tracePath(); x.stroke();
+      const k = R.k; if (l.ferry) x.setLineDash([22 * k, 12 * k]); x.globalAlpha = 0.22; x.strokeStyle = col; x.lineWidth = 26 * k; tracePath(); x.stroke();
       x.globalAlpha = 1; x.lineWidth = 11 * k; tracePath(); x.stroke();
-      x.globalAlpha = 0.45; x.strokeStyle = '#ffffff'; x.lineWidth = 2 * k; tracePath(); x.stroke(); x.globalAlpha = 1;
+      x.globalAlpha = 0.45; x.strokeStyle = '#ffffff'; x.lineWidth = 2 * k; tracePath(); x.stroke(); x.globalAlpha = 1; x.setLineDash([]);
       // Brücken: Geländer
       G.lineSegs(l).forEach(([a, b], i) => { if (!l.wet[i]) return; const A = G.stopById(a), B = G.stopById(b), m = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; void m; });
       // Endstationen: T-Balken
@@ -101,7 +101,7 @@ const R = {
     }
     // Brückensymbole über dem Wasser
     for (const l of G.lines) G.lineSegs(l).forEach(([a, b], i) => {
-      if (!l.wet[i]) return; const pts = G.bend(G.stopById(a), G.stopById(b));
+      if (!l.wet[i] || l.ferry) return; const pts = G.bend(G.stopById(a), G.stopById(b));
       for (let k = 1; k < pts.length; k++) for (let s = 0; s <= 30; s++) { const p = { x: pts[k - 1].x + (pts[k].x - pts[k - 1].x) * s / 30, y: pts[k - 1].y + (pts[k].y - pts[k - 1].y) * s / 30 }; if (G.inWater(p, -6)) { x.fillStyle = 'rgba(255,255,255,0.85)'; x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill(); } }
     });
   },
@@ -149,7 +149,8 @@ const R = {
       const lg = x.createRadialGradient(fwd * len / 2, 0, 0, fwd * len / 2, 0, 46); lg.addColorStop(0, 'rgba(255,248,220,0.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)');
       x.fillStyle = lg; x.beginPath(); x.moveTo(fwd * len / 2, 0); x.arc(fwd * len / 2, 0, 46, fwd > 0 ? -0.45 : Math.PI - 0.45, fwd > 0 ? 0.45 : Math.PI + 0.45); x.closePath(); x.fill();
       x.fillStyle = col; x.shadowColor = b.v === 'ebus' ? '#2dd4bf' : col; x.shadowBlur = 14;
-      if (b.v === 'tram') { R.rr(x, -len / 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); R.rr(x, 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(-2, -wd / 2 + 3, 4, wd - 6); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-12, 0); x.lineTo(-4, -wd / 2 - 7); x.lineTo(6, -wd / 2 - 7); x.stroke(); }
+      if (b.v === 'faehre') { x.shadowBlur = 0; x.fillStyle = '#f8fafc'; x.beginPath(); x.moveTo(-len / 2, -wd / 2); x.lineTo(len / 2 - 8, -wd / 2); x.lineTo(len / 2, 0); x.lineTo(len / 2 - 8, wd / 2); x.lineTo(-len / 2, wd / 2); x.closePath(); x.fill(); x.fillStyle = col; x.fillRect(-len / 2, -3, len - 6, 6); x.strokeStyle = 'rgba(224,242,254,0.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-len / 2 - 4, -wd / 2); x.lineTo(-len / 2 - 22, -wd / 2 - 6); x.moveTo(-len / 2 - 4, wd / 2); x.lineTo(-len / 2 - 22, wd / 2 + 6); x.stroke(); }
+      else if (b.v === 'tram') { R.rr(x, -len / 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); R.rr(x, 2, -wd / 2, len / 2 - 2, wd, 7); x.fill(); x.shadowBlur = 0; x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(-2, -wd / 2 + 3, 4, wd - 6); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-12, 0); x.lineTo(-4, -wd / 2 - 7); x.lineTo(6, -wd / 2 - 7); x.stroke(); }
       else { R.rr(x, -len / 2, -wd / 2, len, wd, b.v === 'mini' ? 5 : 6); x.fill(); x.shadowBlur = 0; }
       if (b.v === 'gelenk') { x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 3; x.beginPath(); x.moveTo(2, -wd / 2); x.lineTo(2, wd / 2); x.stroke(); }
       if (b.v === 'doppel') { x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(-len / 2 + 3, -wd / 2 + 3, len - 6, 5); x.fillRect(-len / 2 + 3, wd / 2 - 8, len - 6, 5); }

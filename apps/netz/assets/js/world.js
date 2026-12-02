@@ -12,6 +12,7 @@ const VEH = {
   gelenk: { n: 'Gelenkbus',    cap: 10, sp: 0.92, len: 56, price: 180, ic: '🚍', d: 'Viel Platz, etwas träger' },
   doppel: { n: 'Doppeldecker', cap: 14, sp: 0.85, len: 46, price: 240, ic: '🚎', d: 'Zwei Etagen, gemütliches Tempo' },
   tram:   { n: 'Stadtbahn',    cap: 20, sp: 1.08, len: 74, price: 380, ic: '🚊', d: 'Die große Lösung für volle Linien' },
+  faehre: { n: 'Fähre',        cap: 12, sp: 0.8,  len: 52, price: 150, ic: '⛴', d: 'Fährt nur auf Fährlinien – übers Wasser ohne Brücke', ferry: true },
 };
 const VEH_ORDER = ['mini', 'solo', 'ebus', 'gelenk', 'doppel', 'tram'];
 const WEATHER = {
@@ -21,6 +22,22 @@ const WEATHER = {
   schnee: { n: 'Schnee', ic: '❄️', sp: 0.75, pax: 1.1 },
   nebel:  { n: 'Nebel',  ic: '🌫', sp: 0.85, pax: 1.0 },
   sturm:  { n: 'Sturm',  ic: '⛈', sp: 0.8,  pax: 1.2 },
+};
+const STREETS = {
+  luebeck: ['Breite Straße', 'Königstraße', 'Mühlenstraße', 'Kohlmarkt', 'Sandstraße', 'Beckergrube', 'Fackenburger Allee', 'Moislinger Allee', 'Kronsforder Allee', 'Ratzeburger Allee', 'Travemünder Allee', 'Schwartauer Allee', 'Lindenplatz', 'Klingenberg', 'Possehlstraße'],
+  hamburg: ['Jungfernstieg', 'Mönckebergstraße', 'Rathausmarkt', 'Landungsbrücken', 'Reeperbahn', 'Dammtor', 'Sternschanze', 'Altona', 'Barmbek', 'Eppendorfer Baum', 'Hoheluft', 'St. Pauli', 'Hafencity', 'Berliner Tor', 'Gänsemarkt'],
+  kiel: ['Holstenstraße', 'Dreiecksplatz', 'Kiellinie', 'Wilhelmplatz', 'Exerzierplatz', 'Westring', 'Gaarden', 'Vinetaplatz', 'Knooper Weg', 'Olshausenstraße', 'Sophienblatt', 'Alte Feuerwache', 'Hasseldieksdammer Weg', 'Schrevenpark'],
+  hannover: ['Kopernikusstraße', 'Weidendamm', 'Schneiderberg', 'Callinstraße', 'Fenskestraße', 'Kniestraße', 'Lodystraße', 'Nordfeldstraße', 'Strangriede', 'Bodestraße', 'Asternstraße', 'Oberstraße', 'Warstraße', 'Heisenstraße', 'Appelstraße'],
+  herrenhausen: ['Herrenhäuser Markt', 'Nienburger Straße', 'Haltenhoffstraße', 'Herrenhäuser Kirchweg', 'Alte Herrenhäuser Straße', 'Am Großen Garten', 'Burgstraße', 'Wilhelm-Busch-Straße', 'Appelstraße', 'Königsworther Platz', 'Schneiderberg'],
+  koeln: ['Neumarkt', 'Rudolfplatz', 'Friesenplatz', 'Ebertplatz', 'Heumarkt', 'Appellhofplatz', 'Barbarossaplatz', 'Zülpicher Platz', 'Deutzer Freiheit', 'Severinstraße', 'Ehrenstraße', 'Chlodwigplatz', 'Breslauer Platz', 'Hansaring'],
+  muenchen: ['Stachus', 'Odeonsplatz', 'Sendlinger Tor', 'Isartor', 'Giselastraße', 'Münchner Freiheit', 'Universität', 'Max-Weber-Platz', 'Goetheplatz', 'Theresienwiese', 'Lenbachplatz', 'Leopoldstraße', 'Nordbad', 'Hohenzollernplatz'],
+  berlin: ['Unter den Linden', 'Friedrichstraße', 'Ernst-Reuter-Platz', 'Hansaplatz', 'Kulturforum', 'Lützowplatz', 'Nollendorfplatz', 'Turmstraße', 'Wittenbergplatz', 'Kurfürstendamm', 'Pariser Platz', 'Alt-Moabit', 'Bundesratufer', 'Lehrter Straße'],
+  timmendorf: ['Strandallee', 'Poststraße', 'Kurpromenade', 'Timmendorfer Platz', 'Niendorfer Weg', 'Hemmelsdorf', 'Wohldstraße', 'Bergstraße', 'Am Kurpark'],
+  segeberg: ['Kurhausstraße', 'Hamburger Straße', 'Oldesloer Straße', 'Lübecker Straße', 'Kirchstraße', 'Marktplatz', 'Am Kalkberg', 'Seestraße', 'Ihlsee', 'Burgfeldstraße'],
+  schwartau: ['Lübecker Straße', 'Eutiner Ring', 'Auguststraße', 'Am Kurpark', 'Rensefelder Weg', 'Cleverbrück', 'Am Riesebusch', 'Elisabethstraße', 'Schwartauer Landstraße', 'Ludwig-Jahn-Straße'],
+  travemuende: ['Vorderreihe', 'Kaiserallee', 'Kurgartenstraße', 'Bertlingstraße', 'Am Fahrenberg', 'Priwall', 'Rose', 'Ivendorf', 'Mecklenburger Landstraße', 'Torstraße'],
+  lueneburg: ['Am Sande', 'Bardowicker Straße', 'Grapengießerstraße', 'Stintmarkt', 'Lünertorstraße', 'Rote Straße', 'Am Markt', 'Neue Sülze', 'Bahnhofstraße', 'Altenbrückertor', 'Uelzener Straße'],
+  bremen: ['Domshof', 'Obernstraße', 'Sögestraße', 'Schlachte', 'Am Brill', 'Ostertor', 'Steintor', 'Neustadt', 'Hohentor', 'Faulenstraße', 'Böttcherstraße', 'Doventor'],
 };
 const DAY = 22, DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
@@ -89,7 +106,7 @@ const G = {
     scaleMap(m, MAP_SCALE[mapId] || 1.3);
     Object.assign(G, {
       mapId: mapId in MAPS ? mapId : 'luebeck', map: m, t: 0, speed: 1, paused: false, over: false,
-      depot: [], money: m.money || (m.level === 'Sehr leicht' ? 160 : m.level === 'Leicht' ? 130 : 100), earned: 0,
+      depot: [], freeFerry: 0, creative: false, rule: null, challenge: null, ach: { storm: 0 }, money: m.money || (m.level === 'Sehr leicht' ? 160 : m.level === 'Leicht' ? 130 : 100), earned: 0,
       wx: { k: 'klar', t: DAY * (1 + Math.random()) }, events: [], nextEvT: DAY * (0.8 + Math.random() * 0.6), jam: {},
       stops: [], lines: [], score: 0, week: 0, nextStopT: 2, uid: 1,
       freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
@@ -192,7 +209,8 @@ const G = {
         if (r2 < 0.05 + Math.min(0.06, wk * 0.01) && G.stops.length > 6) { const rare = [3, 4, 5, 6, 7].filter(x => !have.has(x)); type = rare.length ? rare[Math.floor(Math.random() * rare.length)] : [3, 4, 5, 6, 7][Math.floor(Math.random() * 5)]; }
         else type = r2 < 0.55 ? 0 : r2 < 0.8 ? 1 : 2;
       }
-      const s = { id: G.uid++, x: p.x, y: p.y, type, pax: [], over: 0, cap: 6, born: G.t, spawnT: 3 + Math.random() * 6, hub: false };
+      const used = new Set(G.stops.map(q => q.sname)), pool = (STREETS[G.mapId] || []).filter(n => !used.has(n));
+      const s = { id: G.uid++, x: p.x, y: p.y, type, pax: [], over: 0, cap: 6, born: G.t, spawnT: 3 + Math.random() * 6, hub: false, sname: pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'Haltestelle ' + G.uid };
       G.stops.push(s);
       G.fx.push({ k: 'ring', x: s.x, y: s.y, t: 0, d: 1.2, c: '#ffffff' });
       return s;
@@ -209,16 +227,17 @@ const G = {
   },
   // ---------- Linien
   stopById(id) { return G.stops.find(s => s.id === id); },
-  newLine(stopId) {
-    if (G.freeLines <= 0) return null;
+  newLine(stopId, ferry) {
+    if (ferry ? G.freeFerry <= 0 : G.freeLines <= 0) return null;
     const used = G.lines.map(l => l.c);
     const c = [0, 1, 2, 3, 4, 5, 6].find(i => used.indexOf(i) < 0);
-    const l = { c, stops: [stopId], loop: false, buses: [], path: null };
-    G.lines.push(l); G.freeLines--;
+    if (c == null) return null;
+    const l = { c, stops: [stopId], loop: false, buses: [], path: null, ferry: !!ferry, carried: 0, earned: 0, occ: 0 };
+    G.lines.push(l); if (ferry) G.freeFerry--; else G.freeLines--;
     return l;
   },
   lineSegs(l) { const out = []; for (let i = 1; i < l.stops.length; i++) out.push([l.stops[i - 1], l.stops[i]]); if (l.loop) out.push([l.stops[l.stops.length - 1], l.stops[0]]); return out; },
-  bridgesUsed() { let n = 0; for (const l of G.lines) for (const [a, b] of G.lineSegs(l)) if (G.wet(G.bend(G.stopById(a), G.stopById(b)))) n++; return n; },
+  bridgesUsed() { let n = 0; for (const l of G.lines) if (!l.ferry) for (const [a, b] of G.lineSegs(l)) if (G.wet(G.bend(G.stopById(a), G.stopById(b)))) n++; return n; },
   // Haltestelle an ein Ende anhängen. @return Fehlertext oder ''
   extend(l, end, stopId) {
     const endId = end === 0 ? l.stops[0] : l.stops[l.stops.length - 1];
@@ -227,10 +246,10 @@ const G = {
     const other = end === 0 ? l.stops[l.stops.length - 1] : l.stops[0];
     const a = G.stopById(endId), b = G.stopById(stopId);
     if (l.stops.indexOf(stopId) >= 0) {
-      if (stopId === other && l.stops.length >= 3) { if (G.wet(G.bend(a, b)) && G.freeBridges <= 0) return 'Keine Brücke mehr frei'; if (G.wet(G.bend(a, b))) G.freeBridges--; l.loop = true; G.rebuild(); return ''; }
+      if (stopId === other && l.stops.length >= 3) { const w = !l.ferry && G.wet(G.bend(a, b)); if (w && G.freeBridges <= 0) return 'Keine Brücke mehr frei'; if (w) G.freeBridges--; l.loop = true; G.rebuild(); return ''; }
       return 'Haltestelle liegt schon auf dieser Linie';
     }
-    if (G.wet(G.bend(a, b))) { if (G.freeBridges <= 0) return 'Keine Brücke mehr frei – Wasser im Weg'; G.freeBridges--; }
+    if (!l.ferry && G.wet(G.bend(a, b))) { if (G.freeBridges <= 0) return 'Keine Brücke mehr frei – Wasser im Weg'; G.freeBridges--; }
     if (end === 0) l.stops.unshift(stopId); else l.stops.push(stopId);
     if (l.stops.length === 2 && !l.buses.length) G.addBus(l);
     G.rebuild();
@@ -256,8 +275,9 @@ const G = {
     G.rebuild();
   },
   addBus(l, type) {
-    if (!G.depot.length || l.stops.length < 2) return false;
-    let i = type ? G.depot.indexOf(type) : -1; if (i < 0) i = 0;
+    if (l.stops.length < 2) return false;
+    const ok = id => l.ferry ? id === 'faehre' : id !== 'faehre';
+    let i = type && ok(type) ? G.depot.indexOf(type) : -1; if (i < 0) i = G.depot.findIndex(ok); if (i < 0) return false;
     const v = G.depot.splice(i, 1)[0] || 'solo';
     const k = l.buses.length % 2 === 0 ? 0 : l.stops.length - 1;
     l.buses.push({ k, dir: k === 0 ? 1 : -1, s: 0, state: 'dwell', wait: 0.5, pax: [], cap: VEH[v].cap, v, big: VEH[v].cap >= 10, ang: 0, x: 0, y: 0 });
@@ -344,11 +364,11 @@ const G = {
     G.nextStopT -= dt;
     if (G.nextStopT <= 0) { if (G.addStop() && G.onStop) G.onStop(); G.nextStopT = Math.max(9, 24 - G.week * 1.6) * (0.7 + Math.random() * 0.6); G.route(); }
     // Fahrgäste
-    const rate = (1 + G.week * 0.18 + G.t / DAY * 0.012) * (G.map.spawnMul || 1) * WEATHER[G.wx.k].pax * (G.rush() ? 1.5 : 1);
+    const rate = (1 + G.week * 0.18 + G.t / DAY * 0.012) * (G.map.spawnMul || 1) * (G.rule === 'ansturm' ? 1.3 : 1) * WEATHER[G.wx.k].pax * (G.rush() ? 1.5 : 1);
     for (const s of G.stops) {
       s.spawnT -= dt * rate;
       if (s.spawnT <= 0) { G.spawnPax(s); s.spawnT = (G.t - s.born < 8 ? 6 : 9) + Math.random() * 9; }
-      if (s.pax.length > s.cap) { s.over += dt; if (s.over >= G.overT) { G.over = true; G.overStop = s; if (G.onOver) G.onOver(); return; } }
+      if (s.pax.length > s.cap) { s.over += dt; if (G.creative && s.over > G.overT - 1) s.over = G.overT - 1; if (s.over >= G.overT) { G.over = true; G.overStop = s; if (G.onOver) G.onOver(); return; } }
       else s.over = Math.max(0, s.over - dt * 0.6);
     }
     // Busse
@@ -386,7 +406,7 @@ const G = {
       if (p.to === s.type) {
         const km = p.ox != null ? Math.hypot(p.ox - s.x, p.oy - s.y) / (G.S || 1) / 100 : 3;
         const fare = Math.max(1, Math.round(0.6 + km * 0.5));
-        G.score++; G.delivered[p.to]++; G.money += fare; G.earned += fare; moved++;
+        const f2 = G.rule === 'doppelt' ? fare * 2 : fare; G.score++; G.delivered[p.to]++; G.money += f2; G.earned += f2; l.carried = (l.carried || 0) + 1; l.earned = (l.earned || 0) + f2; moved++; if (G.wx.k === 'sturm') G.ach.storm++;
         G.fx.push({ k: 'pop', x: s.x, y: s.y, t: 0, d: 1.1, c: LINE_COLORS[l.c], txt: '+' + fare + ' €' }); return false;
       }
       if (G.dd(nx, p.to) >= G.dd(s.id, p.to)) { s.pax.push({ to: p.to, t: G.t }); moved++; return false; }
@@ -400,6 +420,7 @@ const G = {
     });
     if (moved && G.onDeliver) G.onDeliver(l, s, moved);
     if (G.onArrive) G.onArrive(l, b, s);
+    const cap = l.buses.reduce((a, q) => a + q.cap, 0) || 1; l.occ = (l.occ || 0) * 0.9 + 0.1 * (l.buses.reduce((a, q) => a + q.pax.length, 0) / cap);
     b.state = 'dwell'; b.wait = 0.35 + moved * 0.12;
   },
   // ---------- Berufsverkehr: morgens und am Nachmittag
@@ -408,7 +429,7 @@ const G = {
   weatherStep(dt) {
     if ((G.wx.t -= dt) > 0) return;
     const pool = ['klar', 'klar', 'wolken', 'wolken', 'regen', 'regen', 'schnee', 'schnee', 'nebel', 'sturm'];
-    let k = pool[Math.floor(Math.random() * pool.length)]; if (k === G.wx.k) k = 'wolken';
+    let k = pool[Math.floor(Math.random() * pool.length)]; if (k === G.wx.k) k = 'wolken'; if (G.rule === 'schnee') k = 'schnee';
     G.wx = { k, t: DAY * (0.7 + Math.random() * 1.1) };
     if (G.onWeather) G.onWeather(k);
   },
@@ -434,8 +455,25 @@ const G = {
     if (G.onEvent) G.onEvent(ev);
   },
   buy(id) {
-    const v = VEH[id]; if (!v || G.money < v.price) return false;
-    G.money -= v.price; G.depot.push(id); return true;
+    const v = VEH[id]; if (!v || (!G.creative && G.money < v.price)) return false;
+    if (!G.creative) G.money -= v.price; G.depot.push(id); return true;
+  },
+  // ---------- Spielstand
+  KEYS: ['mapId', 't', 'speed', 'score', 'week', 'nextStopT', 'uid', 'freeLines', 'freeBridges', 'freeFerry', 'depot', 'money', 'earned', 'wx', 'events', 'nextEvT', 'jam', 'lmDone', 'delivered', 'creative', 'rule', 'ach', 'challenge'],
+  save() {
+    const o = {}; for (const k of G.KEYS) o[k] = G[k];
+    o.stops = G.stops.map(s => ({ id: s.id, x: s.x, y: s.y, type: s.type, pax: s.pax, over: s.over, cap: s.cap, born: s.born, spawnT: s.spawnT, hub: s.hub, name: s.name, sname: s.sname }));
+    o.lines = G.lines.map(l => ({ c: l.c, stops: l.stops, loop: l.loop, ferry: l.ferry, carried: l.carried, earned: l.earned, occ: l.occ, buses: l.buses.map(b => ({ k: b.k, dir: b.dir, s: b.s, state: b.state, wait: b.wait, pax: b.pax, cap: b.cap, v: b.v })) }));
+    o.v = 1; o.at = Date.now();
+    return o;
+  },
+  load(o) {
+    G.reset(o.mapId);
+    for (const k of G.KEYS) if (o[k] !== undefined) G[k] = o[k];
+    G.overT = G.map.overT || 40;
+    G.stops = o.stops; G.lines = o.lines.map(l => Object.assign(l, { path: null, buses: l.buses.map(b => Object.assign(b, { big: b.cap >= 10, ang: 0, x: 0, y: 0 })) }));
+    G.over = false; G.paused = false; G.hold = false; G.upgradePending = false; G.fx = [];
+    G.rebuild();
   },
   // ---------- Wochen-Belohnungen
   upgrades() {

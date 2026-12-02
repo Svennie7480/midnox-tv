@@ -28,6 +28,7 @@ public class GameActivity extends Activity {
         web.setFocusableInTouchMode(true);
         setContentView(web);
         hideBars();
+        Web.start(this);
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -67,7 +68,20 @@ public class GameActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
+    // Sprachausgabe für Stationsansagen
+    android.speech.tts.TextToSpeech tts; boolean ttsOk;
+    void say(final String text) {
+        runOnUiThread(new Runnable() { public void run() {
+            if (tts == null) { tts = new android.speech.tts.TextToSpeech(GameActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() { public void onInit(int st) { ttsOk = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsOk) { tts.setLanguage(java.util.Locale.GERMANY); tts.setSpeechRate(0.95f); tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ann"); } } }); return; }
+            if (ttsOk) tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ann");
+        } });
+    }
+    @Override protected void onDestroy() { if (tts != null) try { tts.shutdown(); } catch (Exception ignored) {} Web.stop(); super.onDestroy(); }
+
     final class Bridge {
         @JavascriptInterface public void exit() { runOnUiThread(new Runnable() { public void run() { finish(); } }); }
+        @JavascriptInterface public void say(String t) { GameActivity.this.say(t); }
+        @JavascriptInterface public String ip() { return U.ownIp(); }
+        @JavascriptInterface public int port() { return Web.port; }
     }
 }

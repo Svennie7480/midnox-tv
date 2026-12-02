@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0b1f">
+<title>midnox Netz · Mitspielen</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0c0b1f;color:#f5f3ff;font-family:system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(#0c0b1ff2,#0c0b1f00);z-index:5;font-size:14px}
+#top .logo{font-weight:800}#top .logo span{background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+#top .v{margin-left:auto;display:flex;gap:12px;align-items:baseline}#top b{font-size:17px}#top .m{color:#fde68a}
+#cv{position:fixed;inset:0;display:block}
+#bot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(#0c0b1f00,#0c0b1ff2 40%);z-index:5;align-items:center}
+.btn{padding:9px 13px;border-radius:20px;background:#ffffff14;font-weight:700;font-size:15px;border:none;color:#f5f3ff}
+.btn.on{background:#7c3aed}.btn.shop{margin-left:auto;background:#fde68a22;color:#fde68a}
+#note{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;border-radius:18px;background:#1e1b4bee;font-size:14px;opacity:0;transition:opacity .3s;z-index:6;max-width:92vw;text-align:center}
+#note.on{opacity:1}#note.bad{background:#7f1d1dee}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:#17143a;border-radius:20px 20px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:10;box-shadow:0 -10px 40px #000a}
+#sheet.on{transform:none}#sheet h3{font-size:18px;margin-bottom:10px}
+.it{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#ffffff0b;margin:6px 0;font-size:15px}
+.it small{display:block;color:#a5a3c9;font-size:12px}.it .p{margin-left:auto;color:#fde68a;font-weight:800}.it.off{opacity:.4}
+.it .ic{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+#wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px;z-index:20;background:#0c0b1f}
+#wait h1{font-size:30px}#wait h1 span{background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}#wait p{color:#a5a3c9}
+#hint{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));text-align:center;color:#a5a3c9;font-size:12px;z-index:4;pointer-events:none}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="top"><div class="logo">midnox <span>Netz</span></div><div class="v"><span id="wk"></span><span>👥 <b id="sc">0</b></span><span class="m">💰 <b id="mo">0</b></span></div></div>
+<div id="hint">Antippen: Menü · von Haltestelle zu Haltestelle ziehen: Linie bauen</div>
+<div id="bot"><button class="btn" data-s="0">❚❚</button><button class="btn" data-s="1">1×</button><button class="btn" data-s="2">2×</button><button class="btn" data-s="3">3×</button><button class="btn shop" id="shop">🛒 Betriebshof</button></div>
+<div id="note"></div>
+<div id="sheet"></div>
+<div id="wait"><h1>midnox <span>Netz</span></h1><p id="wt">Verbinde mit dem Fernseher …</p></div>
+<script>
+'use strict';
+const COL=['#f43f5e','#3b82f6','#facc15','#22c55e','#a855f7','#f97316','#06b6d4'], LN=['Rot','Blau','Gelb','Grün','Lila','Orange','Türkis'];
+const VEH={mini:['Kleinbus','🚐',4,60],solo:['Linienbus','🚌',6,90],ebus:['E-Bus','⚡',8,160],gelenk:['Gelenkbus','🚍',10,180],doppel:['Doppeldecker','🚎',14,240],tram:['Stadtbahn','🚊',20,380],faehre:['Fähre','⛴',12,150]};
+const $=s=>document.querySelector(s), cv=$('#cv'), x=cv.getContext('2d');
+let pid=+(localStorage.netzPid||0), key=localStorage.netzKey||'', ver=0, S=null, sc=1, ox=0, oy=0, drag=null, sheetOpen=false;
+function fit(){ const d=Math.min(2,devicePixelRatio||1); cv.width=innerWidth*d; cv.height=innerHeight*d; cv.style.width=innerWidth+'px'; cv.style.height=innerHeight+'px'; draw(); }
+addEventListener('resize',fit);
+async function join(){
+  let name=localStorage.netzName; if(!name){ name=(prompt('Wie heißt du?','')||'').trim().slice(0,16)||'Mitspieler'; localStorage.netzName=name; }
+  try{ const r=await fetch('/join?pid='+pid+'&key='+encodeURIComponent(key),{method:'POST',body:JSON.stringify({name})}); const j=await r.json(); pid=j.pid; key=j.key; localStorage.netzPid=pid; localStorage.netzKey=key; poll(); }
+  catch(e){ $('#wt').textContent='Fernseher nicht erreichbar – gleiches WLAN?'; setTimeout(join,3000); }
+}
+async function poll(){
+  for(;;){
+    try{ const r=await fetch('/ppoll?pid='+pid+'&key='+encodeURIComponent(key)+'&since='+ver); if(r.status===403){ pid=0; key=''; return join(); } const j=await r.json(); ver=j.ver; if(j.view) { S=j.view; show(); } }
+    catch(e){ await new Promise(r=>setTimeout(r,1500)); }
+  }
+}
+function send(d){ fetch('/ev?pid='+pid+'&key='+encodeURIComponent(key),{method:'POST',body:JSON.stringify(d)}).catch(()=>{}); }
+let noteT=0, lastNote=0;
+function note(t,bad){ const e=$('#note'); e.textContent=t; e.className='on'+(bad?' bad':''); clearTimeout(noteT); noteT=setTimeout(()=>e.className='',2600); }
+function show(){
+  if(!S||S.mode!=='game'){ $('#wait').style.display='flex'; $('#wt').textContent='Verbunden ✓ – warte, bis am Fernseher ein Spiel läuft'; return; }
+  $('#wait').style.display='none';
+  $('#sc').textContent=S.score; $('#mo').textContent=S.money<0?'∞':S.money+' €'; $('#wk').textContent=S.wx+' '+S.day+' · Woche '+S.week;
+  document.querySelectorAll('#bot [data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===S.speed));
+  const n=S.notes&&S.notes[pid]; if(n&&n.at!==lastNote){ lastNote=n.at; note(n.t,n.bad); }
+  draw(); if(sheetOpen&&sheetOpen.refresh) sheetOpen.refresh();
+}
+function view(){ const m=S.map, pad=60; sc=Math.min((cv.width-pad*0)/m.W,(cv.height)/m.H); ox=(cv.width-m.W*sc)/2; oy=(cv.height-m.H*sc)/2; }
+const P=(X,Y)=>[ox+X*sc,oy+Y*sc];
+function shape(t,cx,cy,r){ x.beginPath(); switch(t){
+  case 0:x.arc(cx,cy,r,0,7);break;
+  case 1:for(let i=0;i<3;i++){const a=-Math.PI/2+i*Math.PI*2/3;x[i?'lineTo':'moveTo'](cx+Math.cos(a)*r*1.2,cy+Math.sin(a)*r*1.2+r*.15);}x.closePath();break;
+  case 2:x.rect(cx-r*.88,cy-r*.88,r*1.76,r*1.76);break;
+  case 3:for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.5:r*1.2;x[i?'lineTo':'moveTo'](cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}x.closePath();break;
+  case 4:x.moveTo(cx,cy-r*1.2);x.lineTo(cx+r,cy);x.lineTo(cx,cy+r*1.2);x.lineTo(cx-r,cy);x.closePath();break;
+  case 5:{const a=r*.38,b=r;x.moveTo(cx-a,cy-b);x.lineTo(cx+a,cy-b);x.lineTo(cx+a,cy-a);x.lineTo(cx+b,cy-a);x.lineTo(cx+b,cy+a);x.lineTo(cx+a,cy+a);x.lineTo(cx+a,cy+b);x.lineTo(cx-a,cy+b);x.lineTo(cx-a,cy+a);x.lineTo(cx-b,cy+a);x.lineTo(cx-b,cy-a);x.lineTo(cx-a,cy-a);x.closePath();break;}
+  case 6:x.moveTo(cx,cy-r*1.25);x.bezierCurveTo(cx+r*1.1,cy-r*.1,cx+r*.9,cy+r,cx,cy+r);x.bezierCurveTo(cx-r*.9,cy+r,cx-r*1.1,cy-r*.1,cx,cy-r*1.25);break;
+  default:for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;x[i?'lineTo':'moveTo'](cx+Math.cos(a)*r*1.1,cy+Math.sin(a)*r*1.1);}x.closePath();}
+}
+function poly(pts){ x.beginPath(); pts.forEach((p,i)=>{const q=P(p[0],p[1]); x[i?'lineTo':'moveTo'](q[0],q[1]);}); }
+function stopPos(id){ const s=S.stops.find(q=>q[0]===id); return s?P(s[1],s[2]):null; }
+function bend(a,b){ const dx=b[0]-a[0],dy=b[1]-a[1],ax=Math.abs(dx),ay=Math.abs(dy); if(ax<2||ay<2||Math.abs(ax-ay)<2) return [a,b]; return [a, ax>ay?[a[0]+Math.sign(dx)*(ax-ay),a[1]]:[a[0],a[1]+Math.sign(dy)*(ay-ax)], b]; }
+function draw(){
+  x.setTransform(1,0,0,1,0,0); x.fillStyle='#0c0b1f'; x.fillRect(0,0,cv.width,cv.height);
+  if(!S||S.mode!=='game') return; view(); const m=S.map, u=Math.max(1,sc*1.6);
+  x.lineCap='round'; x.lineJoin='round';
+  m.parks.forEach(p=>{ poly(p); x.closePath(); x.fillStyle='#0f3b2a'; x.fill(); });
+  m.water.forEach(w=>{ poly(w.pts); x.strokeStyle='#164a72'; x.lineWidth=w.w*sc; x.stroke(); });
+  m.lakes.forEach(l=>{ const q=P(l[0],l[1]); x.fillStyle='#164a72'; x.beginPath(); x.ellipse(q[0],q[1],l[2]*sc,l[3]*sc,0,0,7); x.fill(); });
+  m.rails.forEach(w=>{ poly(w.pts); x.strokeStyle='#3a3456'; x.lineWidth=w.w*sc; x.stroke(); x.setLineDash([3*u,5*u]); x.strokeStyle='#94a3b8'; x.lineWidth=w.w*sc*.5; x.stroke(); x.setLineDash([]); });
+  S.lines.forEach(l=>{ if(l[1].length<2) return; const pts=[]; for(let i=1;i<l[1].length+(l[2]?1:0);i++){ const a=stopPos(l[1][i-1]), b=stopPos(l[1][i%l[1].length]); if(!a||!b) continue; bend(a,b).forEach(p=>pts.push(p)); }
+    x.beginPath(); pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0],p[1])); if(l[3]) x.setLineDash([10*u,6*u]); x.strokeStyle=COL[l[0]]; x.lineWidth=7*u; x.stroke(); x.setLineDash([]); });
+  if(drag&&drag.pts.length){ const a=drag.pts[drag.pts.length-1], q=stopPos(a); if(q){ x.setLineDash([8*u,6*u]); x.strokeStyle='#ffffffaa'; x.lineWidth=5*u; x.beginPath(); x.moveTo(q[0],q[1]); x.lineTo(drag.x,drag.y); x.stroke(); x.setLineDash([]); } }
+  (S.buses||[]).forEach(b=>{ const q=P(b[1],b[2]); x.fillStyle=COL[b[0]]; x.strokeStyle='#fff'; x.lineWidth=1.5*u; x.beginPath(); x.arc(q[0],q[1],6*u,0,7); x.fill(); x.stroke(); });
+  S.stops.forEach(s=>{ const q=P(s[1],s[2]), r=10*u;
+    if(s[7]>0){ x.strokeStyle='#ef4444'; x.lineWidth=4*u; x.beginPath(); x.arc(q[0],q[1],r+8*u,-Math.PI/2,-Math.PI/2+s[7]/100*Math.PI*2); x.stroke(); }
+    x.fillStyle='#100e26'; x.strokeStyle=s[8]?'#fde68a':'#f5f3ff'; x.lineWidth=3*u; shape(s[3],q[0],q[1],r); x.fill(); x.stroke();
+    if(s[4]){ x.fillStyle=s[4]>s[6]?'#ef4444':'#a78bfa'; x.beginPath(); x.arc(q[0]+r+4*u,q[1]-r,7*u,0,7); x.fill(); x.fillStyle='#fff'; x.font='800 '+(9*u)+'px system-ui'; x.textAlign='center'; x.fillText(s[4],q[0]+r+4*u,q[1]-r+3.2*u); }
+    if(s[8]){ x.font='700 '+(9*u)+'px system-ui'; x.textAlign='center'; x.fillStyle='#fde68acc'; x.fillText(s[5],q[0],q[1]+r+12*u); }
+  });
+}
+// ---- Finger: ziehen = verbinden, tippen = Menü
+function hit(px,py){ if(!S) return null; let best=null, bd=28*Math.max(1,sc*1.6)+18; S.stops.forEach(s=>{ const q=P(s[1],s[2]), d=Math.hypot(q[0]-px,q[1]-py); if(d<bd){bd=d;best=s;} }); return best; }
+const pos=e=>{ const d=cv.width/innerWidth; return [e.clientX*d,e.clientY*d]; };
+cv.addEventListener('pointerdown',e=>{ if(sheetOpen){ closeSheet(); return; } const [px,py]=pos(e), s=hit(px,py); if(!s) return; drag={pts:[s[0]],x:px,y:py,moved:false,x0:px,y0:py}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; const [px,py]=pos(e); drag.x=px; drag.y=py; if(Math.hypot(px-drag.x0,py-drag.y0)>20) drag.moved=true; const s=hit(px,py); const last=drag.pts[drag.pts.length-1]; if(s&&drag.moved&&s[0]!==last){ send({c:'link',a:last,b:s[0]}); drag.pts.push(s[0]); if(navigator.vibrate) navigator.vibrate(15); } draw(); });
+cv.addEventListener('pointerup',e=>{ const d=drag; drag=null; draw(); if(d&&!d.moved) stopSheet(d.pts[0]); });
+// ---- Menüs unten
+function closeSheet(){ sheetOpen=false; $('#sheet').className=''; }
+function openSheet(render){ sheetOpen={refresh:render}; render(); $('#sheet').className='on'; }
+function item(ic,t,s,fn,opt){ opt=opt||{}; const d=document.createElement('div'); d.className='it'+(opt.off?' off':''); d.innerHTML='<span class="ic" style="background:'+(opt.col||'#ffffff14')+'">'+ic+'</span><div>'+t+(s?'<small>'+s+'</small>':'')+'</div>'+(opt.p!=null?'<span class="p">'+opt.p+'</span>':''); d.onclick=()=>{ if(opt.off) return; fn(); }; return d; }
+function stopSheet(id){
+  openSheet(()=>{ const s=S.stops.find(q=>q[0]===id); if(!s) return closeSheet(); const sh=$('#sheet'); sh.innerHTML='<h3>'+(s[5]||'Haltestelle')+'</h3>';
+    const ls=S.lines.filter(l=>l[1].indexOf(id)>=0);
+    if(!ls.length) sh.appendChild(item('＋','Neue Linie ab hier','Einfach von hier zur nächsten Haltestelle ziehen',closeSheet));
+    ls.forEach(l=>{ const c=COL[l[0]];
+      sh.appendChild(item(l[3]?'⛴':'🚌','Fahrzeug auf Linie '+LN[l[0]]+' einsetzen',l[4].map(v=>VEH[v][1]).join(' '),()=>vehSheet(l),{col:c}));
+      if(l[4].length>1) sh.appendChild(item('−','Fahrzeug von Linie '+LN[l[0]]+' abziehen','Kommt zurück in den Betriebshof',()=>{ send({c:'pull',line:l[0]}); closeSheet(); },{col:c}));
+      sh.appendChild(item('✂','Aus Linie '+LN[l[0]]+' nehmen','',()=>{ send({c:'rm',line:l[0],s:id}); closeSheet(); },{col:c}));
+      sh.appendChild(item('✕','Linie '+LN[l[0]]+' löschen','',()=>{ if(confirm('Linie '+LN[l[0]]+' löschen?')){ send({c:'del',line:l[0]}); closeSheet(); } },{col:c}));
+    });
+    sh.appendChild(item('←','Schließen','',closeSheet));
+  });
+}
+function vehSheet(l){
+  openSheet(()=>{ const sh=$('#sheet'); sh.innerHTML='<h3>Welches Fahrzeug auf Linie '+LN[l[0]]+'?</h3>'; let any=false;
+    Object.keys(S.depot||{}).forEach(v=>{ if(!!l[3]!==(v==='faehre')) return; any=true; sh.appendChild(item(VEH[v][1],VEH[v][0]+' ('+S.depot[v]+')',VEH[v][2]+' Plätze',()=>{ send({c:'veh',line:l[0],v}); closeSheet(); },{col:COL[l[0]]})); });
+    if(!any) sh.appendChild(item('🛒','Erst im Betriebshof kaufen','Im Hof steht kein passendes Fahrzeug',shopSheet));
+    sh.appendChild(item('←','Zurück','',closeSheet)); });
+}
+function shopSheet(){
+  openSheet(()=>{ const sh=$('#sheet'); sh.innerHTML='<h3>🛒 Betriebshof · '+(S.money<0?'∞':S.money+' €')+'</h3>';
+    Object.keys(VEH).forEach(v=>{ if(S.rule==='kleinbus'&&v!=='mini'&&v!=='faehre') return; if(v==='faehre'&&!S.lines.some(l=>l[3])&&!(S.depot.faehre)) return; const p=S.money<0?0:VEH[v][3];
+      sh.appendChild(item(VEH[v][1],VEH[v][0]+(S.depot[v]?' ('+S.depot[v]+' im Hof)':''),VEH[v][2]+' Plätze',()=>send({c:'buy',v}),{p:p+' €',off:S.money>=0&&S.money<p})); });
+    sh.appendChild(item('←','Schließen','Gekaufte Fahrzeuge setzt du über eine Haltestelle ein',closeSheet)); });
+}
+$('#shop').onclick=shopSheet;
+document.querySelectorAll('#bot [data-s]').forEach(b=>b.onclick=()=>send({c:'speed',v:+b.dataset.s}));
+fit(); join();
+</script></body></html>

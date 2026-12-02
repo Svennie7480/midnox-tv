@@ -14,6 +14,7 @@ final class Web {
     static ServerSocket server;
     static volatile int port;
     static GameActivity act;
+    static volatile byte[] plan;
 
     // Handy -> TV: fortlaufende Ereignisliste (join, ev)
     static final Object lock = new Object();
@@ -62,6 +63,7 @@ final class Web {
 
             if (path.equals("/")) { asset(s, "phone.html"); return; }
             if (path.equals("/p") || path.startsWith("/p?") || path.startsWith("/p/")) { asset(s, "phone.html"); return; }
+            if (path.startsWith("/plan")) { byte[] pl = plan; if (pl == null) send(s, 404, "text/plain", "Noch kein Plan gespeichert".getBytes("UTF-8")); else send(s, 200, "image/png", pl); return; }
             if (path.startsWith("/lib/")) { asset(s, "lib/" + path.substring(5).replaceAll("[?#].*$", "")); return; }
 
             boolean local = s.getInetAddress() != null && s.getInetAddress().isLoopbackAddress();

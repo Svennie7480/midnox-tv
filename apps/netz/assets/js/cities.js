@@ -302,6 +302,7 @@ Object.assign(MAPS, {
     x.save(); x.translate(px, py); x.rotate(ang);
     if (kind === 'faehre') { x.fillStyle = '#f8fafc'; R.rr(x, -34, -9, 68, 18, 8); x.fill(); x.fillStyle = '#1d4ed8'; x.fillRect(-30, 2, 60, 3); x.fillStyle = '#fde68a'; for (let i = 0; i < 8; i++) x.fillRect(-26 + i * 7, -5, 4, 3); x.fillStyle = '#ef4444'; x.fillRect(8, -13, 7, 6); }
     else if (kind === 'segel') { x.rotate(-ang); x.fillStyle = '#e2e8f0'; x.beginPath(); x.ellipse(0, 4, 12, 4, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 2); x.lineTo(0, -26); x.lineTo(12, 0); x.closePath(); x.fill(); x.fillStyle = '#38bdf8'; x.beginPath(); x.moveTo(-2, 0); x.lineTo(-2, -18); x.lineTo(-10, 0); x.closePath(); x.fill(); }
+    else if (kind === 'gondel') { x.fillStyle = '#0f172a'; x.beginPath(); x.ellipse(0, 0, 26, 4.5, 0, 0, 7); x.fill(); x.fillStyle = '#facc15'; x.fillRect(-4, -2, 8, 4); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(18, -6); x.lineTo(24, 6); x.stroke(); }
     else { x.fillStyle = '#334155'; R.rr(x, -40, -7, 80, 14, 4); x.fill(); x.fillStyle = '#b45309'; x.fillRect(-30, -5, 40, 10); x.fillStyle = '#e2e8f0'; x.fillRect(22, -6, 10, 12); }
     x.restore();
   }
@@ -336,5 +337,5 @@ Object.assign(MAPS, {
     // nachts leuchten die Wahrzeichen leicht
     if (night > 0.3) for (const l of G.map.landmarks || []) { const g = x.createRadialGradient(l.x, l.y - 70, 0, l.x, l.y - 70, 80); g.addColorStop(0, `rgba(253,230,138,${(night - 0.3) * 0.16})`); g.addColorStop(1, 'rgba(253,230,138,0)'); x.fillStyle = g; x.fillRect(l.x - 80, l.y - 150, 160, 160); }
   }
-  for (const id of ['kiel', 'hannover', 'herrenhausen', 'koeln', 'muenchen', 'timmendorf', 'segeberg', 'schwartau', 'travemuende', 'lueneburg', 'bremen']) R.extra[id] = { under, over, dyn };
+  for (const id in MAPS) if (MAPS[id].landmarks && !R.extra[id] && id !== 'berlin') R.extra[id] = { under, over, dyn };
 })();

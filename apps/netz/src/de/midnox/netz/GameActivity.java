@@ -83,5 +83,26 @@ public class GameActivity extends Activity {
         @JavascriptInterface public void say(String t) { GameActivity.this.say(t); }
         @JavascriptInterface public String ip() { return U.ownIp(); }
         @JavascriptInterface public int port() { return Web.port; }
+        // Liniennetzplan: im Speicher für /plan.png (Handy per QR) und als Bild unter Bilder/midnox Netz
+        @JavascriptInterface public String savePlan(String b64) {
+            try {
+                byte[] png = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                Web.plan = png;
+                String name = "midnox-netz-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.GERMANY).format(new java.util.Date()) + ".png";
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    v.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/midnox Netz");
+                    android.net.Uri u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (u != null) { java.io.OutputStream o = getContentResolver().openOutputStream(u); o.write(png); o.close(); return "Bilder/midnox Netz/" + name; }
+                }
+                java.io.File d = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES);
+                if (d == null) d = getFilesDir();
+                d.mkdirs(); java.io.File f = new java.io.File(d, name);
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(png); o.close();
+                return f.getAbsolutePath();
+            } catch (Exception e) { return ""; }
+        }
     }
 }

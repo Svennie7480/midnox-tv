@@ -2,7 +2,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const UI = { touch: ('ontouchstart' in window) && navigator.maxTouchPoints > 0, cur: null, draw: null, menu: null, mode: 'title', mapSel: Math.max(0, +(localStorage.getItem('netz_map') || 0)), tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
-const MAPIDS = ['timmendorf', 'segeberg', 'schwartau', 'travemuende', 'lueneburg', 'bremen', 'luebeck', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'herrenhausen', 'berlin'];
+const MAPIDS = ['timmendorf', 'segeberg', 'eutin', 'schwartau', 'travemuende', 'lueneburg', 'wismar', 'bremen', 'luebeck', 'rostock', 'ratzeburg', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'dresden', 'herrenhausen', 'frankfurt', 'berlin', 'amsterdam', 'venedig'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -51,11 +51,14 @@ function menuKey(k) {
 function toScreen(p) { return R.toScreen(p); }
 
 // ---------------------------------------------------------------- Spiel starten
-// opt: { creative, challenge, load }
+// opt: { creative, challenge, load, mission }
 function startGame(mapId, opt) {
   opt = opt || {};
   SND.init(); try { localStorage.setItem('netz_map', String(Math.max(0, MAPIDS.indexOf(mapId)))); } catch (e) {}
   if (opt.load) G.load(opt.load); else { G.reset(mapId); SAVE.clear(); }
+  G.misDone = false;
+  const mis = !opt.load && opt.mission ? MIS.get(opt.mission) : null;
+  if (mis) { opt.creative = false; opt.challenge = false; MIS.apply(mis); }
   if (!opt.load && opt.creative) { G.creative = true; G.freeLines = 7; G.freeBridges = 99; G.depot = ['solo', 'solo', 'solo', 'solo', 'solo', 'solo']; }
   if (!opt.load && opt.challenge) {
     const c = CH.today(); G.challenge = c.day; G.rule = c.rule.id;
@@ -69,7 +72,8 @@ function startGame(mapId, opt) {
   UI.cur = G.stops[0];
   $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide'); $('#side').classList.remove('hide');
   hookEvents();
-  if (opt.load) toast('Weiter geht’s in ' + G.map.name + ' – Woche ' + (G.week + 1));
+  if (mis) { MIS.brief(mis, () => { if (!localStorage.getItem('netz_help')) { localStorage.setItem('netz_help', '1'); help(); } }); return; }
+  if (opt.load) toast('Weiter geht’s in ' + G.map.name + ' – Woche ' + (G.week + 1) + (G.mission && MIS.cur() ? ' · Auftrag „' + MIS.cur().t + '“' : ''));
   else if (G.challenge) { const r = RULES.find(x => x.id === G.rule); toast('📅 Tageschallenge: ' + G.map.name + ' · ' + r.ic + ' ' + r.n); }
   else if (G.creative) toast('🎨 Kreativmodus – kein Game Over, alles gratis');
   else toast(UI.touch ? 'Zieh mit dem Finger von Haltestelle zu Haltestelle, um eine Linie zu bauen' : 'Wähle eine Haltestelle und drücke OK, um deine erste Linie zu bauen');
@@ -185,7 +189,7 @@ function statsMenu() {
 function pauseMenu() {
   G.paused = true;
   menu({
-    title: 'Pause', sub: G.map.name + ' · Woche ' + (G.week + 1) + ' · ' + G.score + ' Fahrgäste',
+    title: 'Pause', sub: G.map.name + ' · Woche ' + (G.week + 1) + ' · ' + G.score + ' Fahrgäste' + (MIS.cur() ? ' · Auftrag „' + esc(MIS.cur().t) + '“' : ''),
     items: [
       { t: 'Weiterspielen', ic: '▶', fn: () => G.paused = false },
       { t: 'Betriebshof', s: G.money + ' € · Fahrzeuge, Linien und Brücken kaufen', ic: '🛒', fn: () => { G.paused = false; shopMenu(); } },
@@ -193,6 +197,8 @@ function pauseMenu() {
       { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '♫', fn: () => { SND.setMusic(!SND.musicOn); pauseMenu(); } },
       { t: 'Klänge: ' + (SND.on ? 'an' : 'aus'), ic: '♪', fn: () => { SND.setOn(!SND.on); pauseMenu(); } },
       { t: 'Linien-Statistik', s: 'Fahrgäste, Einnahmen und Auslastung je Linie', ic: '📊', fn: statsMenu },
+      { t: 'Zeitraffer bis jetzt', s: 'Sieh dein Netz wachsen', ic: '🎞', fn: () => REPLAY.start(pauseMenu) },
+      { t: 'Liniennetzplan als Bild', s: 'Speichern und aufs Handy holen', ic: '🗺', fn: () => REPLAY.share(pauseMenu) },
       { t: 'Ansagen: ' + (ANN.on ? 'an' : 'aus'), s: '„Nächster Halt …“ mit Gong', ic: '🔔', fn: () => { ANN.set(!ANN.on); pauseMenu(); } },
       { t: '📱 Mitspieler per Handy', s: 'QR-Code scannen, gleiches WLAN', ic: '📱', fn: () => { if (window.COOP) COOP.show(pauseMenu); } },
       { t: 'So geht’s', ic: '?', fn: () => help(pauseMenu) },
@@ -241,19 +247,21 @@ function applyUp(id) {
   done();
 }
 function gameOver() {
+  if (G.mission && !G.misDone && MIS.cur()) { MIS.fail(MIS.cur(), 'over'); return; }
   SND.over(); UI.draw = null; SAVE.clear();
   const ch = !!G.challenge, old = ch ? CH.best() : hs(G.mapId), rec = G.score > old;
   if (rec) { if (ch) META.set('netz_ch_' + CH.day(), G.score); else localStorage.setItem('netz_hs_' + G.mapId, G.score); }
   const s = G.overStop; if (s) UI.cur = s;
   const stats = '<div class="stats"><div><b>' + G.score + '</b><small>Fahrgäste</small></div><div><b>' + G.earned + ' €</b><small>Einnahmen</small></div><div><b>' + (G.week + 1) + '</b><small>Wochen</small></div><div><b>' + G.stops.length + '</b><small>Haltestellen</small></div><div><b>' + Math.max(old, G.score) + '</b><small>' + (ch ? 'Heute bestes' : 'Rekord') + '</small></div></div>';
-  setTimeout(() => {
+  function again() {
     menu({
       title: (s && (s.name || s.sname) ? (s.name || s.sname) + ' ist' : 'Haltestelle') + ' überfüllt', sub: 'In ' + G.map.name + ' warten zu viele Fahrgäste – das Netz ist zusammengebrochen.',
       html: (rec ? '<div class="rec">★ Neuer Rekord!</div>' : '') + stats + (ch ? '<div id="lbx"><div class="lb off">Bestenliste wird geladen …</div></div>' : ''),
-      items: [{ t: 'Nochmal ' + G.map.name, ic: '↺', fn: () => startGame(G.mapId, { challenge: ch }) }, { t: 'Titelbild', ic: '⌂', fn: toTitle }], back: false,
+      items: [{ t: 'Nochmal ' + G.map.name, ic: '↺', fn: () => startGame(G.mapId, { challenge: ch }) }, { t: 'Zeitraffer ansehen', s: 'Dein Netz wächst noch einmal von Tag 1 an', ic: '🎞', fn: () => REPLAY.start(again) }, { t: 'Liniennetzplan als Bild', s: 'Speichern und aufs Handy holen', ic: '🗺', fn: () => REPLAY.share(again) }, { t: 'Titelbild', ic: '⌂', fn: toTitle }], back: false,
     });
-    if (ch) { const name = LB.name(); LB.submit({ day: G.challenge, name, score: G.score, map: G.mapId, rule: G.rule }).then(r => { const e = document.getElementById('lbx'); if (e) e.innerHTML = (r && r.rank ? '<div class="rec">Platz ' + r.rank + ' heute</div>' : '') + LB.html(r ? r.top : null, name); }); }
-  }, 1400);
+    if (ch) { if (!again.lb) { const name = LB.name(); again.lb = LB.submit({ day: G.challenge, name, score: G.score, map: G.mapId, rule: G.rule }); } again.lb.then(r => { const name = META.get('netz_name', ''); const e = document.getElementById('lbx'); if (e) e.innerHTML = (r && r.rank ? '<div class="rec">Platz ' + r.rank + ' heute</div>' : '') + LB.html(r ? r.top : null, name); }); }
+  }
+  setTimeout(again, 1400);
 }
 function help(after) {
   menu({
@@ -267,6 +275,7 @@ function help(after) {
       '<li>Jeder Fahrgast zahlt – je weiter er fährt, desto mehr. Mit dem Geld kaufst du im <b>Betriebshof</b> Fahrzeuge, Linien und Brücken.</li>' +
       '<li>Achte auf <b>Ereignisse</b> (Fußball, Konzert, Weihnachtsmarkt, Stau), den <b>Berufsverkehr</b> und das <b>Wetter</b> – bei Schnee fahren alle langsamer.</li>' +
       '<li><b>Fährlinien</b> (im Betriebshof) fahren übers Wasser – ganz ohne Brücke.</li>' +
+      '<li>In der <b>Kampagne</b> (Titelbild) warten Aufträge mit Zeitlimit – je schneller, desto mehr Sterne. Nach jedem Spiel gibt es einen <b>Zeitraffer</b> und den <b>Liniennetzplan</b> als Bild.</li>' +
       '<li>Dein Spiel wird automatisch gespeichert – im Titelbild geht es mit <b>Weiterspielen</b> weiter.</li>' +
       '<li>Die Stadt wächst: Mit jeder Woche zoomt die Karte weiter heraus.</li>' +
       '<li>Jede Woche gibt es Verstärkung.</li>' +
@@ -282,13 +291,13 @@ function toTitle() {
   $('#title').classList.remove('gone'); $('#hud').classList.add('hide'); $('#bar').classList.add('hide'); $('#side').classList.add('hide');
   paintTitle(); attract();
 }
-const REQ = { 'Sehr leicht': 80, 'Leicht': 120, 'Mittel': 150, 'Schwer': 150, 'Sehr schwer': 150 };
+const REQ = { 'Sehr leicht': 80, 'Leicht': 120, 'Mittel': 150, 'Schwer': 150, 'Sehr schwer': 150, 'Extrem': 150 };
 function unlocked(i) { if (META.get('netz_all', false) || i <= 0) return true; const id = MAPIDS[i]; if (hs(id) > 0) return true; const p = MAPIDS[i - 1]; return hs(p) >= (REQ[MAPS[p].level] || 120); }
 UI.mode2 = META.get('netz_mode', 'spiel');
 function titleButtons() {
   const sv = SAVE.get(), b = [];
   if (sv) b.push(['cont', '▶ Weiterspielen']);
-  b.push(['chal', '📅 Tageschallenge'], ['mode', UI.mode2 === 'kreativ' ? '🎨 Modus: Kreativ' : '🎮 Modus: Spiel'], ['ach', '🏆 Erfolge'], ['more', '⚙ Optionen'], ['quit', 'Beenden']);
+  b.push(['camp', '🎖 Kampagne ' + MIS.total() + '★'], ['chal', '📅 Tageschallenge'], ['mode', UI.mode2 === 'kreativ' ? '🎨 Modus: Kreativ' : '🎮 Modus: Spiel'], ['ach', '🏆 Erfolge'], ['more', '⚙ Optionen'], ['quit', 'Beenden']);
   return b;
 }
 function paintTitle() {
@@ -315,6 +324,7 @@ function titleKey(k) {
     const b = tb[UI.tbSel][0];
     if (b === 'cont') { const sv = SAVE.get(); if (sv) { startGame(sv.mapId, { load: sv }); return; } }
     if (b === 'chal') { challengeMenu(); return; }
+    if (b === 'camp') { campMenu(); return; }
     if (b === 'mode') { UI.mode2 = UI.mode2 === 'kreativ' ? 'spiel' : 'kreativ'; META.set('netz_mode', UI.mode2); toast(UI.mode2 === 'kreativ' ? '🎨 Kreativmodus: kein Game Over, alles gratis, alle Städte offen' : '🎮 Normales Spiel'); }
     if (b === 'ach') { achMenu(); return; }
     if (b === 'more') { optionsMenu(); return; }
@@ -368,6 +378,7 @@ function botUpgrade() { G.freeBuses++; const u = G.upgrades()[0]; if (u.id === '
 // ---------------------------------------------------------------- Tasten
 function key(k) {
   SND.init();
+  if (REPLAY.on) { if (k === 'ok' || k === 'back' || k === 'menu') REPLAY.stop(); return; }
   if (UI.menu) { menuKey(k); return; }
   if (UI.mode === 'title') { titleKey(k); return; }
   if (G.over) return;
@@ -390,6 +401,7 @@ function stopAt(cx, cy, r) { const p = R.toWorld(cx, cy); let best = null, bd = 
 const cvEl = document.getElementById('cv');
 cvEl.addEventListener('pointerdown', e => {
   SND.init(); if (e.pointerType !== 'mouse') UI.touch = true;
+  if (REPLAY.on) { REPLAY.stop(); return; }
   if (UI.mode !== 'game' || UI.menu || G.over) return;
   const s = stopAt(e.clientX, e.clientY, 70);
   if (!s) { if (UI.draw) { finishDraw(); SND.click(); } return; }
@@ -425,6 +437,7 @@ cvEl.addEventListener('pointercancel', pointerEnd);
 const hudC = {};
 function setT(id, v) { if (hudC[id] !== v) { hudC[id] = v; $(id).textContent = v; } }
 function hud() {
+  MIS.hud();
   if (UI.mode !== 'game') return;
   const day = Math.floor(G.t / DAY);
   setT('#day', DAYS[day % 7]); setT('#week', 'Woche ' + (G.week + 1)); setT('#score', String(G.score));
@@ -450,7 +463,9 @@ function loop(ts) {
     let rest = dt * sp;
     while (rest > 0) { const d = Math.min(1 / 30, rest); G.step(d); rest -= d; if (UI.bot) botStep(d); }
   }
-  if (UI.mode === 'game' && G.stops.some(s => s.over > 4)) G._warn && G._warn();
+  REPLAY.step(dt);
+  if (UI.mode === 'game' && !REPLAY.on && G.stops.some(s => s.over > 4)) G._warn && G._warn();
+  if (UI.mode === 'game' && !UI.bot && G.mission) { UI.misT = (UI.misT || 0) + dt; if (UI.misT > 0.5) { UI.misT = 0; MIS.check(); } }
   if (UI.mode === 'game' && !UI.bot) { UI.saveT = (UI.saveT || 0) + dt; if (UI.saveT > 15) { UI.saveT = 0; SAVE.put(); } UI.achT = (UI.achT || 0) + dt; if (UI.achT > 2) { UI.achT = 0; ACH.check(); } }
   if (SND.ctx) SND.rain(UI.mode === 'game' && G.wx ? (G.wx.k === 'regen' ? 0.6 : G.wx.k === 'sturm' ? 1 : 0) : 0);
   SND.busy = Math.min(1, G.lines.length * 0.14 + G.stops.length * 0.012 + G.week * 0.05);

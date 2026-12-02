@@ -112,7 +112,9 @@ const G = {
       freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
       W: m.W, H: m.H, S: m.S, cam: null, hold: false,
       fx: [], msg: null, upgradePending: false, overStop: null, delivered: [0, 0, 0, 0, 0, 0, 0, 0],
+      hist: [], histT: 0, mission: null, noLines: false,
     });
+    if (m.ferry) { G.freeFerry = m.ferry; G.depot.push('faehre'); }
     const c = m.center;
     G.overT = m.overT || 40; G.lmDone = {};
     if (m.landmarks) G.landmarksDue();
@@ -359,6 +361,7 @@ const G = {
     const day = Math.floor(G.t / DAY), wk = Math.floor(day / 7);
     if (wk > G.week) { G.week = wk; G.upgradePending = true; if (G.onWeek) G.onWeek(); return; }
     G.weatherStep(dt); G.eventStep(dt);
+    if ((G.histT -= dt) <= 0) { G.histT = DAY / 2; G.snap(); }
     // neue Haltestellen
     if (G.map.landmarks) { const lm = G.landmarksDue(); if (lm && G.onLandmark) G.onLandmark(lm); }
     G.nextStopT -= dt;
@@ -406,7 +409,7 @@ const G = {
       if (p.to === s.type) {
         const km = p.ox != null ? Math.hypot(p.ox - s.x, p.oy - s.y) / (G.S || 1) / 100 : 3;
         const fare = Math.max(1, Math.round(0.6 + km * 0.5));
-        const f2 = G.rule === 'doppelt' ? fare * 2 : fare; G.score++; G.delivered[p.to]++; G.money += f2; G.earned += f2; l.carried = (l.carried || 0) + 1; l.earned = (l.earned || 0) + f2; moved++; if (G.wx.k === 'sturm') G.ach.storm++;
+        const f2 = G.rule === 'doppelt' ? fare * 2 : fare; G.score++; G.delivered[p.to]++; s.got = (s.got || 0) + 1; G.money += f2; G.earned += f2; l.carried = (l.carried || 0) + 1; l.earned = (l.earned || 0) + f2; moved++; if (G.wx.k === 'sturm') G.ach.storm++;
         G.fx.push({ k: 'pop', x: s.x, y: s.y, t: 0, d: 1.1, c: LINE_COLORS[l.c], txt: '+' + fare + ' €' }); return false;
       }
       if (G.dd(nx, p.to) >= G.dd(s.id, p.to)) { s.pax.push({ to: p.to, t: G.t }); moved++; return false; }
@@ -422,6 +425,13 @@ const G = {
     if (G.onArrive) G.onArrive(l, b, s);
     const cap = l.buses.reduce((a, q) => a + q.cap, 0) || 1; l.occ = (l.occ || 0) * 0.9 + 0.1 * (l.buses.reduce((a, q) => a + q.pax.length, 0) / cap);
     b.state = 'dwell'; b.wait = 0.35 + moved * 0.12;
+  },
+  // ---------- Zeitraffer: Netzzustand alle halben Tage festhalten
+  snap() {
+    const L = G.lines.filter(l => l.stops.length > 1).map(l => [l.c, l.loop ? 1 : 0, l.ferry ? 1 : 0].concat(l.stops));
+    const h = G.hist || (G.hist = []), last = h[h.length - 1];
+    if (last && Math.abs(last.t - G.t) < 1) h.pop();
+    h.push({ t: Math.round(G.t * 10) / 10, n: G.stops.length, L, s: G.score, w: G.wx.k });
   },
   // ---------- Berufsverkehr: morgens und am Nachmittag
   rush() { const d = (G.t % DAY) / DAY; return (d > 0.27 && d < 0.36) || (d > 0.66 && d < 0.75); },
@@ -459,10 +469,10 @@ const G = {
     if (!G.creative) G.money -= v.price; G.depot.push(id); return true;
   },
   // ---------- Spielstand
-  KEYS: ['mapId', 't', 'speed', 'score', 'week', 'nextStopT', 'uid', 'freeLines', 'freeBridges', 'freeFerry', 'depot', 'money', 'earned', 'wx', 'events', 'nextEvT', 'jam', 'lmDone', 'delivered', 'creative', 'rule', 'ach', 'challenge'],
+  KEYS: ['mapId', 't', 'speed', 'score', 'week', 'nextStopT', 'uid', 'freeLines', 'freeBridges', 'freeFerry', 'depot', 'money', 'earned', 'wx', 'events', 'nextEvT', 'jam', 'lmDone', 'delivered', 'creative', 'rule', 'ach', 'challenge', 'hist', 'mission', 'noLines'],
   save() {
     const o = {}; for (const k of G.KEYS) o[k] = G[k];
-    o.stops = G.stops.map(s => ({ id: s.id, x: s.x, y: s.y, type: s.type, pax: s.pax, over: s.over, cap: s.cap, born: s.born, spawnT: s.spawnT, hub: s.hub, name: s.name, sname: s.sname }));
+    o.stops = G.stops.map(s => ({ id: s.id, x: s.x, y: s.y, type: s.type, pax: s.pax, over: s.over, cap: s.cap, born: s.born, spawnT: s.spawnT, hub: s.hub, name: s.name, sname: s.sname, got: s.got || 0 }));
     o.lines = G.lines.map(l => ({ c: l.c, stops: l.stops, loop: l.loop, ferry: l.ferry, carried: l.carried, earned: l.earned, occ: l.occ, buses: l.buses.map(b => ({ k: b.k, dir: b.dir, s: b.s, state: b.state, wait: b.wait, pax: b.pax, cap: b.cap, v: b.v })) }));
     o.v = 1; o.at = Date.now();
     return o;
@@ -478,7 +488,7 @@ const G = {
   // ---------- Wochen-Belohnungen
   upgrades() {
     const o = [];
-    if (G.lines.length + G.freeLines < 7) o.push({ id: 'line', t: 'Neue Linie', d: 'Eine weitere Buslinie mit eigener Farbe', ic: '〰' });
+    if (!G.noLines && G.lines.length + G.freeLines < 7) o.push({ id: 'line', t: 'Neue Linie', d: 'Eine weitere Buslinie mit eigener Farbe', ic: '〰' });
     o.push({ id: 'bridge', t: '2 Brücken', d: 'Strecken über die Trave, Elbe & Co.', ic: '🌉' });
     o.push({ id: 'big', t: 'Gelenkbus', d: 'Ein Gelenkbus (10 Plätze) für den Betriebshof', ic: '🚍' });
     o.push({ id: 'geld', t: '150 € Zuschuss', d: 'Geld für den Betriebshof', ic: '💶' });

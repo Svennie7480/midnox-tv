@@ -10,7 +10,7 @@ const SAVE = {
   get() { return META.get('netz_save', null); },
   put() { if (UI.mode !== 'game' || UI.bot || G.over) return; META.set('netz_save', G.save()); },
   clear() { try { localStorage.removeItem('netz_save'); } catch (e) {} },
-  label(s) { return (MAPS[s.mapId] ? MAPS[s.mapId].name : s.mapId) + ' · Woche ' + (s.week + 1) + ' · ' + s.score + ' Fahrgäste' + (s.creative ? ' · Kreativ' : s.challenge ? ' · Challenge' : ''); },
+  label(s) { return (MAPS[s.mapId] ? MAPS[s.mapId].name : s.mapId) + ' · Woche ' + (s.week + 1) + ' · ' + s.score + ' Fahrgäste' + (s.creative ? ' · Kreativ' : s.challenge ? ' · Challenge' : s.mission && typeof MIS !== 'undefined' && MIS.get(s.mission) ? ' · Auftrag „' + MIS.get(s.mission).t + '“' : ''); },
 };
 
 // ---------------------------------------------------------------- Erfolge
@@ -34,6 +34,11 @@ const ACHS = [
   ['challenge', '🏁', 'Tagesform', 'Eine Tageschallenge gespielt'],
   ['koop', '📱', 'Teamwork', 'Mit einem Handy-Mitspieler gespielt'],
   ['kreativ', '🎨', 'Stadtplaner', 'Im Kreativmodus 7 Linien gebaut'],
+  ['mission', '🎯', 'Auftrag erledigt', 'Einen Kampagnen-Auftrag geschafft'],
+  ['stars3', '⭐', 'Glanzleistung', 'Einen Auftrag mit drei Sternen geschafft'],
+  ['campaign', '🎖', 'Verkehrsdirektor', 'Alle Aufträge der Kampagne geschafft'],
+  ['replay', '🎞', 'Rückblick', 'Einen Zeitraffer angesehen'],
+  ['extrem', '🌊', 'Wasserstadt', '100 Fahrgäste in einer Extrem-Stadt'],
 ];
 const ACH = {
   got() { return META.get('netz_ach', {}); },
@@ -52,6 +57,7 @@ const ACH = {
     if (G.creative) { if (real.length >= 7) ACH.give('kreativ'); return; }
     if (G.score > ACH.last) { const s = ACH.stats(); s.total += G.score - ACH.last; META.set('netz_stats', s); if (s.total >= 5000) ACH.give('t5000'); }
     ACH.last = G.score;
+    if (G.score >= 100 && G.map.level === 'Extrem') ACH.give('extrem');
     if (G.score >= 100) ACH.give('p100'); if (G.score >= 500) ACH.give('p500'); if (G.score >= 1000) ACH.give('p1000');
     if (G.week >= 4) ACH.give('w5'); if (G.week >= 9) ACH.give('w10');
     if (G.week >= 4 && G.mapId === 'berlin') ACH.give('berlin5'); if (G.week >= 4 && G.mapId === 'herrenhausen') ACH.give('herr5');

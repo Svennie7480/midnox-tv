@@ -388,7 +388,7 @@ const G = {
     let tk = b.k + b.dir;
     if (l.loop) tk = (tk + n) % n;
     let target = l.stopS[tk];
-    if (l.loop) { if (b.dir > 0 && tk === 0) target = l.len; if (b.dir < 0 && b.k === 0) { b.s = l.len; target = l.stopS[tk]; } }
+    if (l.loop) { if (b.dir > 0 && tk === 0) target = l.len; if (b.dir < 0 && b.k === 0) { if (b.s < 1) b.s = l.len; target = l.stopS[tk]; } }
     // weich anfahren und abbremsen
     const rem = Math.abs(target - b.s), v = spd * Math.min(1, 0.35 + rem / 70);
     const mv = v * dt;

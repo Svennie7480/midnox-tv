@@ -119,6 +119,15 @@
       "desc": "Der Kartenabend für den Fernseher: Der TV ist der Spieltisch, deine Karten siehst nur du – verdeckt auf dem eigenen Handy. Einfach im WLAN den QR-Code scannen, Name wählen, Platz nehmen (ohne App-Installation bei den Gästen). Drei Spiele: Texas Hold’em (Poker mit Chips, steigenden Blinds, All-ins und Nebenpötten, 2–8 Spieler), Mau-Mau (7 zieht zwei, 8 setzt aus, Bube wünscht, 2–8 Spieler) und Blackjack gegen die Bank (1–7 Spieler). Mit Bedenkzeit-Anzeige, Soundeffekten und Vibration am Handy, wenn du dran bist. Ohne Werbung."
     },
     {
+      "id": "midnox-netz",
+      "name": "midnox Netz",
+      "cat": "midnox",
+      "pkg": "de.midnox.netz",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-netz.apk",
+      "version": "1.0",
+      "desc": "Bau das Busnetz deiner Stadt – bevor sie überläuft. Haltestellen tauchen auf, Fahrgäste wollen zu ihrer Form (●, ▲, ■ …), und du verbindest alles mit farbigen Buslinien. Über Trave, Wakenitz, Elbe und Alster brauchst du Brücken, jede Woche gibt es Verstärkung (neue Linie, Gelenkbus, Umsteigeknoten, Brücken). Zwei Städte: Lübeck und Hamburg. Komplett mit der Fernbedienung spielbar, Neon-Optik mit Tag-und-Nacht-Wechsel, Musik, die mit deinem Netz wächst, und Haltestellen-Töne. Ohne Werbung."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

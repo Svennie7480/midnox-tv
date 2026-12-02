@@ -79,6 +79,7 @@ const SND = {
   // ---- Effekte
   noiseBuf() { const c = SND.ctx; if (!SND._nz2) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND._nz2 = b; } return SND._nz2; },
   gong() { if (!SND.ctx || !SND.on) return; const t = SND.ctx.currentTime; [[76, 0], [72, 0.38], [67, 0.76]].forEach(([m, d]) => { SND.pluck(m, t + d, 0.14, SND.sfx, 1.8); SND.pluck(m + 12, t + d, 0.03, SND.sfx, 1.2); }); },
+  jingle() { if (!SND.ctx) return; const t = SND.ctx.currentTime; [100, 103, 100, 107].forEach((n, i) => SND.pluck(n, t + i * 0.045, 0.02, SND.sfx, 0.12)); },
   coin() { if (!SND.ctx) return; const t = SND.ctx.currentTime; SND.pluck(88, t, 0.03, SND.sfx, 0.25); SND.pluck(93, t + 0.06, 0.03, SND.sfx, 0.35); },
   buy() { if (!SND.ctx) return; const t = SND.ctx.currentTime; [74, 78, 81, 86].forEach((m, i) => SND.pluck(m, t + i * 0.06, 0.07, SND.sfx, 0.6)); },
   whistle() { if (!SND.ctx) return; const c = SND.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = 2400; l.frequency.value = 28; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.05, t + 0.35); g.gain.linearRampToValueAtTime(0, t + 0.45); o.connect(g); g.connect(SND.sfx); o.start(t); l.start(t); o.stop(t + 0.5); l.stop(t + 0.5); },

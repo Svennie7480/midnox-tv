@@ -72,16 +72,18 @@ Object.assign(R, {
   },
   // ---------- Wolkenschatten, Vögel, Flugzeug, Glitzern (pro Bild)
   ambient(x, night) {
+    const t = R.time, Wm = G.W, Hm = G.H, TH = G.map.theme;
+    if (TH && R.themeAmb[TH.amb]) { R.themeAmb[TH.amb](x, night, t); if (!R.hq) return; }
     if (!R.hq) return;
-    const t = R.time, Wm = G.W, Hm = G.H;
     // Glitzerpunkte auf dem Wasser
     if (!R.glint || R.glintMap !== G.mapId) {
       R.glintMap = G.mapId; R.glint = [];
       for (let i = 0; i < 900 && R.glint.length < 110; i++) { const p = { x: Math.random() * Wm, y: Math.random() * Hm }; if (G.inWater(p, -14) && !(G.map.rails || []).some(r => r.pts.some((q, k) => k && G.segDist(p, r.pts[k - 1], q) < r.w))) R.glint.push({ x: p.x, y: p.y, ph: Math.random() * 7, s: 0.6 + Math.random() }); }
     }
-    x.fillStyle = night > 0.5 ? '#fde68a' : '#e0f2fe';
+    x.fillStyle = TH ? TH.shim : night > 0.5 ? '#fde68a' : '#e0f2fe';
     for (const g of R.glint) { const a = Math.max(0, Math.sin(t * 1.3 * g.s + g.ph)); if (a < 0.55) continue; x.globalAlpha = (a - 0.55) * 1.6 * (0.5 + 0.5 * (1 - night * 0.5)); x.fillRect(g.x - 5 * g.s, g.y - 0.8, 10 * g.s, 1.6); x.fillRect(g.x - 0.8, g.y - 3 * g.s, 1.6, 6 * g.s); }
     x.globalAlpha = 1;
+    if (TH) return;
     // Wolkenschatten tagsüber
     const day = 1 - night, cloudy = (R.wxA && (R.wxA.wolken + R.wxA.regen + R.wxA.sturm)) || 0;
     if (day > 0.15) {

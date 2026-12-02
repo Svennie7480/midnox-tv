@@ -45,6 +45,7 @@ const ACH = {
   give(id) {
     const g = ACH.got(); if (g[id]) return; g[id] = Date.now(); META.set('netz_ach', g);
     const a = ACHS.find(x => x[0] === id); if (a && ACH.onGet) ACH.onGet(a);
+    const sp = Object.keys(MAPS).find(k => MAPS[k].unlock === id); if (sp && !META.get('netz_all', false)) setTimeout(() => { toast('🎁 Spezialkarte freigeschaltet: ' + MAPS[sp].name + ' – im Titelbild ganz rechts'); if (window.SND && SND.fanfare) SND.fanfare(); }, 3500);
   },
   stats() { return META.get('netz_stats', { total: 0, cities: [] }); },
   city(id) { const s = ACH.stats(); if (s.cities.indexOf(id) < 0) { s.cities.push(id); META.set('netz_stats', s); } if (s.cities.length >= 8) ACH.give('staedte'); },
@@ -100,7 +101,7 @@ const RULES = [
 const CH = {
   day() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
   hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; },
-  today() { const day = CH.day(), h = CH.hash('netz' + day), ids = MAPIDS.filter(id => MAPS[id].level !== 'Sehr leicht'); return { day, map: ids[h % ids.length], rule: RULES[(h >>> 8) % RULES.length] }; },
+  today() { const day = CH.day(), h = CH.hash('netz' + day), ids = MAPIDS.filter(id => MAPS[id].level !== 'Sehr leicht' && !MAPS[id].unlock); return { day, map: ids[h % ids.length], rule: RULES[(h >>> 8) % RULES.length] }; },
   best() { return META.get('netz_ch_' + CH.day(), 0); },
 };
 

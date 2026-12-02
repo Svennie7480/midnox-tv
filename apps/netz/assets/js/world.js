@@ -437,8 +437,9 @@ const G = {
   rush() { const d = (G.t % DAY) / DAY; return (d > 0.27 && d < 0.36) || (d > 0.66 && d < 0.75); },
   // ---------- Wetter (Dezember: öfter Schnee)
   weatherStep(dt) {
+    const th = G.map.theme; if (th && th.wx) { if (G.wx.k !== th.wx) G.wx = { k: th.wx, t: 1e9 }; return; }
     if ((G.wx.t -= dt) > 0) return;
-    const pool = ['klar', 'klar', 'wolken', 'wolken', 'regen', 'regen', 'schnee', 'schnee', 'nebel', 'sturm'];
+    const pool = (th && th.wxPool) || ['klar', 'klar', 'wolken', 'wolken', 'regen', 'regen', 'schnee', 'schnee', 'nebel', 'sturm'];
     let k = pool[Math.floor(Math.random() * pool.length)]; if (k === G.wx.k) k = 'wolken'; if (G.rule === 'schnee') k = 'schnee';
     G.wx = { k, t: DAY * (0.7 + Math.random() * 1.1) };
     if (G.onWeather) G.onWeather(k);

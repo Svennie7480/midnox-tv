@@ -2,7 +2,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const UI = { touch: ('ontouchstart' in window) && navigator.maxTouchPoints > 0, cur: null, draw: null, menu: null, mode: 'title', mapSel: Math.max(0, +(localStorage.getItem('netz_map') || 0)), tSel: 0, last: 0, acc: 0, bot: false, hideCursor: false };
-const MAPIDS = ['timmendorf', 'segeberg', 'eutin', 'schwartau', 'travemuende', 'lueneburg', 'wismar', 'bremen', 'luebeck', 'rostock', 'ratzeburg', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'dresden', 'herrenhausen', 'frankfurt', 'berlin', 'amsterdam', 'venedig'];
+const MAPIDS = ['timmendorf', 'segeberg', 'eutin', 'schwartau', 'travemuende', 'lueneburg', 'wismar', 'bremen', 'luebeck', 'rostock', 'ratzeburg', 'kiel', 'hamburg', 'hannover', 'koeln', 'muenchen', 'dresden', 'herrenhausen', 'frankfurt', 'berlin', 'amsterdam', 'venedig', 'nordpol', 'westen', 'spuk', 'atlantis', 'dino', 'mond'];
 const hs = id => +(localStorage.getItem('netz_hs_' + id) || 0);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -81,7 +81,7 @@ function startGame(mapId, opt) {
 }
 function hookEvents() {
   let lastDel = 0, lastWarn = 0;
-  G.onDeliver = () => { const t = performance.now(); if (t - lastDel > 90) { lastDel = t; if (!UI.bot) { if (Math.random() < 0.35) SND.coin(); else SND.deliver(); } } };
+  G.onDeliver = () => { const t = performance.now(); if (t - lastDel > 90) { lastDel = t; if (!UI.bot) { if (G.map.theme && G.map.theme.bells && Math.random() < 0.5) SND.jingle(); else if (Math.random() < 0.35) SND.coin(); else SND.deliver(); } } };
   G.onArrive = (l, b, st) => { if (!UI.bot || Math.random() < 0.3) SND.stopTone(l.c, b.k); ANN.arrive(l, b, st); };
   G.onStop = () => { if (!UI.bot) SND.newStop(); };
   G.onWeek = () => { if (UI.bot) { botUpgrade(); return; } weekMenu(); };
@@ -154,7 +154,7 @@ function shopMenu(forLine) {
   const allowed = G.rule === 'kleinbus' ? ['mini'] : VEH_ORDER;
   const items = allowed.map(id => { const v = VEH[id]; return { t: v.n + (cnt(id) ? ' (' + cnt(id) + ' im Hof)' : ''), s: v.cap + ' Plätze · ' + (v.sp > 1 ? 'schnell' : v.sp < 0.95 ? 'gemütlich' : 'normal') + ' · ' + v.d, ic: v.ic, price: price(v.price), off: !G.creative && G.money < v.price,
     fn: () => { G.buy(id); SND.buy(); toast(v.ic + ' ' + v.n + ' gekauft'); afterBuy(id, forLine, was); } }; });
-  if ((G.map.water || []).length) {
+  if ((G.map.water || []).length && !(G.map.theme && G.map.theme.noFerry)) {
     items.push({ t: 'Fährlinie', s: 'Eine Linie übers Wasser – ohne Brücke. Mit einer Fähre (12 Plätze)', ic: '⛴', price: price(260), off: !G.creative && G.money < 260, fn: () => { if (pay(260)) { G.freeFerry++; G.depot.push('faehre'); SND.buy(); toast('⛴ Fährlinie gekauft – an einer Haltestelle OK → „Neue Fährlinie“'); } G.hold = was; } });
     if (G.lines.some(l => l.ferry) || G.freeFerry) items.push({ t: 'Fähre' + (cnt('faehre') ? ' (' + cnt('faehre') + ' im Hof)' : ''), s: 'Zusätzliche Fähre für eine Fährlinie', ic: '⛴', price: price(150), off: !G.creative && G.money < 150, fn: () => { G.buy('faehre'); SND.buy(); afterBuy('faehre', forLine, was); } });
   }
@@ -301,7 +301,8 @@ function toTitle() {
   paintTitle(); attract();
 }
 const REQ = { 'Sehr leicht': 80, 'Leicht': 120, 'Mittel': 150, 'Schwer': 150, 'Sehr schwer': 150, 'Extrem': 150 };
-function unlocked(i) { if (META.get('netz_all', false) || i <= 0) return true; const id = MAPIDS[i]; if (hs(id) > 0) return true; const p = MAPIDS[i - 1]; return hs(p) >= (REQ[MAPS[p].level] || 120); }
+function lockText(i) { const id = MAPIDS[i], u = MAPS[id].unlock; if (u) { const a = ACHS.find(x => x[0] === u); return 'Freischalten: Erfolg „' + a[2] + '“ – ' + a[3]; } const p = MAPIDS[i - 1]; return 'Freischalten: ' + (REQ[MAPS[p].level] || 120) + ' Fahrgäste in ' + MAPS[p].name; }
+function unlocked(i) { if (META.get('netz_all', false) || i <= 0) return true; const id = MAPIDS[i]; if (hs(id) > 0) return true; if (MAPS[id].unlock) return !!ACH.got()[MAPS[id].unlock]; const p = MAPIDS[i - 1]; return hs(p) >= (REQ[MAPS[p].level] || 120); }
 UI.mode2 = META.get('netz_mode', 'spiel');
 function titleButtons() {
   const sv = SAVE.get(), b = [];
@@ -310,7 +311,7 @@ function titleButtons() {
   return b;
 }
 function paintTitle() {
-  $('#maps').innerHTML = MAPIDS.map((id, i) => { const ok = unlocked(i) || UI.mode2 === 'kreativ'; return '<div class="map' + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + (ok ? '' : ' lock') + '" data-i="' + i + '"><span class="lv lv' + (MAPS[id].level || '').replace(/ /g, '') + '">' + (MAPS[id].level || '') + '</span><b>' + (ok ? '' : '🔒 ') + MAPS[id].name + '</b><p>' + MAPS[id].sub + '</p><div class="hs">' + (ok ? (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') : 'Freischalten: ' + (REQ[MAPS[MAPIDS[i - 1]].level] || 120) + ' Fahrgäste in ' + MAPS[MAPIDS[i - 1]].name) + '</div></div>'; }).join('');
+  $('#maps').innerHTML = MAPIDS.map((id, i) => { const ok = unlocked(i) || UI.mode2 === 'kreativ'; return '<div class="map' + (MAPS[id].unlock ? ' special' : '') + (UI.tSel === 0 && UI.mapSel === i ? ' sel' : '') + (ok ? '' : ' lock') + '" data-i="' + i + '"><span class="lv lv' + (MAPS[id].level || '').replace(/ /g, '') + '">' + (MAPS[id].level || '') + '</span><b>' + (ok ? '' : '🔒 ') + MAPS[id].name + '</b><p>' + MAPS[id].sub + '</p><div class="hs">' + (ok ? (hs(id) ? '★ Rekord: ' + hs(id) + ' Fahrgäste' : 'Noch kein Rekord') : lockText(i)) + '</div></div>'; }).join('');
   const tb = titleButtons(); UI.tbSel = Math.min(UI.tbSel, tb.length - 1);
   $('#tbtns').innerHTML = tb.map((b, i) => '<div class="tb' + (UI.tSel === 1 && UI.tbSel === i ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</div>').join('');
   const sv = SAVE.get(); $('#savehint').textContent = sv ? 'Gespeichert: ' + SAVE.label(sv) : '';
@@ -327,7 +328,7 @@ function titleKey(k) {
   else if (k === 'left' || k === 'right') { const d = k === 'left' ? -1 : 1; if (UI.tSel === 0) UI.mapSel = (UI.mapSel + d + MAPIDS.length) % MAPIDS.length; else UI.tbSel = (UI.tbSel + d + tb.length) % tb.length; SND.click(); if (UI.tSel === 0) attract(); }
   else if (k === 'ok') {
     if (UI.tSel === 0) {
-      if (!unlocked(UI.mapSel) && UI.mode2 !== 'kreativ') { SND.error(); const p = MAPIDS[UI.mapSel - 1]; toast('🔒 Erst ' + (REQ[MAPS[p].level] || 120) + ' Fahrgäste in ' + MAPS[p].name + ' schaffen – oder unter Optionen alle freischalten', true); return; }
+      if (!unlocked(UI.mapSel) && UI.mode2 !== 'kreativ') { SND.error(); const p = MAPIDS[UI.mapSel - 1]; toast('🔒 ' + lockText(UI.mapSel) + ' – oder unter Optionen alle freischalten', true); void p; return; }
       startGame(MAPIDS[UI.mapSel], { creative: UI.mode2 === 'kreativ' }); return;
     }
     const b = tb[UI.tbSel][0];

@@ -131,3 +131,7 @@ i.bar{display:inline-block;width:calc(8 * var(--u));height:calc(1 * var(--u));bo
 .logo .city:empty{display:none}
 .lb.big li{font-size:calc(2 * var(--u))}
 .lbh{display:flex;justify-content:space-between;align-items:baseline;margin:calc(1 * var(--u)) 0 calc(.4 * var(--u));color:#c4b5fd;font-weight:800;font-size:calc(1.8 * var(--u))}
+
+.map .lvSpezial{color:#1c1917;background:linear-gradient(90deg,#fde047,#f472b6,#22d3ee)}
+.map.special{border-color:#fde04755;background:linear-gradient(160deg,#2a1f4af7,#120f2ef7)}
+.map.special.sel{border-color:#fde047;box-shadow:0 0 calc(3 * var(--u)) #fde04755;transform:scale(1.04)}

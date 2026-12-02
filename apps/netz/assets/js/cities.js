@@ -28,7 +28,7 @@ Object.assign(MAPS, {
     ],
   },
   hannover: {
-    name: 'Hannover-Nordstadt', sub: 'Leine, Mittellandkanal und die Bahn mitten durchs Viertel', level: 'Schwer', bridges: 3, lines: 3, buses: 3, spawnMul: 1.15, overT: 34,
+    name: 'Hannover-Nordstadt', sub: 'Engelbosteler Damm, Klagesmarkt, Leine, Kanal und die Bahn mitten durchs Viertel', level: 'Schwer', bridges: 3, lines: 3, buses: 3, spawnMul: 1.15, overT: 34,
     center: { x: 930, y: 580 },
     water: [
       { name: 'Leine', w: 48, pts: [[330, 1080], [350, 920], [300, 780], [350, 640], [310, 500], [360, 360], [320, 220], [370, 96]] },
@@ -40,7 +40,7 @@ Object.assign(MAPS, {
       { name: 'Welfengarten', style: 'wald', pts: [[430, 760], [650, 730], [760, 800], [760, 930], [600, 960], [440, 940]] },
       { name: 'Georgengarten', style: 'wald', pts: [[392, 330], [560, 320], [600, 520], [560, 650], [410, 660]] },
     ],
-    roads: [{ pts: [[900, 960], [900, 600], [880, 230]], w: 10, a: 0.12, name: 'Engelbosteler Damm' }, { pts: [[620, 500], [1250, 470]], w: 6, a: 0.08 }, { pts: [[770, 700], [1300, 690]], w: 6, a: 0.08 }],
+    roads: [{ pts: [[900, 960], [900, 600], [880, 230]], w: 10, a: 0.12, name: 'Engelbosteler Damm' }, { pts: [[620, 500], [1250, 470]], w: 6, a: 0.08, name: 'Haltenhoffstraße' }, { pts: [[770, 700], [1300, 690]], w: 6, a: 0.08 }, { pts: [[1090, 870], [1480, 900]], w: 7, a: 0.09, name: 'Kurt-Schumacher-Straße' }],
     landmarks: [
       { n: 'Welfenschloss', x: 600, y: 860, type: 2, day: 0, icon: 'welfenschloss' },
       { n: 'Christuskirche', x: 1000, y: 560, type: 0, day: 0, icon: 'christuskirche' },
@@ -49,6 +49,9 @@ Object.assign(MAPS, {
       { n: 'Nordhafen', x: 1110, y: 305, type: 3, day: 5, icon: 'hafen' },
       { n: 'Conti-Campus', x: 465, y: 895, type: 4, day: 7, icon: 'hochhaus' },
       { n: 'Bahnhof Nordstadt', x: 1215, y: 590, type: 0, day: 9, icon: 'sbahn' },
+      { n: 'Klagesmarkt', x: 1090, y: 870, type: 2, day: 1, icon: 'klagesmarkt' },
+      { n: 'Engelbosteler Damm', x: 905, y: 725, type: 4, day: 2, icon: 'engelbosteler' },
+      { n: 'Schule auf dem Loh', x: 690, y: 600, type: 1, day: 6, icon: 'schule' },
     ],
     anim: [{ k: 'boat', kind: 'kahn', pts: [[60, 202], [1150, 196]], sp: 12 }],
   },

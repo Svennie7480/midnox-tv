@@ -180,5 +180,27 @@ const IC = (() => {
     Rc(x, cx - 70, by - 30, 140, 30, '#94a3b8'); x.fillStyle = glassG(x, cx, by, 30); x.fillRect(cx - 66, by - 26, 132, 20);
     Rc(x, cx - 70, by - 36, 140, 6, '#475569'); x.fillStyle = '#fff'; x.font = '800 10px system-ui'; x.textAlign = 'center'; x.fillText('HAUPTBAHNHOF', cx, by - 40);
   };
+  I.klagesmarkt = (x, cx, by) => {      // Marktstände mit gestreiften Markisen, Bäume am Platz
+    for (const o of [-62, 62]) { arc(x, cx + o, by - 30, 14, 'rgba(34,197,94,0.75)'); Rc(x, cx + o - 2, by - 18, 4, 18, '#78350f'); }
+    const cols = [['#ef4444', '#fef2f2'], ['#16a34a', '#f0fdf4'], ['#2563eb', '#eff6ff']];
+    cols.forEach(([a, b], i) => { const X = cx - 44 + i * 30; Rc(x, X, by - 16, 26, 16, '#a16207');
+      for (let k = 0; k < 4; k++) { x.fillStyle = k % 2 ? b : a; x.beginPath(); x.moveTo(X - 3 + k * 8, by - 18); x.lineTo(X + 5 + k * 8, by - 18); x.lineTo(X + 4 + k * 7, by - 28); x.lineTo(X - 1 + k * 7, by - 28); x.closePath(); x.fill(); }
+      for (let k = 0; k < 3; k++) arc(x, X + 6 + k * 7, by - 11, 2.6, ['#f97316', '#facc15', '#84cc16'][(i + k) % 3]); });
+  };
+  I.engelbosteler = (x, cx, by) => {    // Ladenzeile + Stadtbahn
+    const fac = ['#f59e0b', '#ef4444', '#a855f7', '#22c55e', '#38bdf8'];
+    fac.forEach((f, i) => { const X = cx - 70 + i * 28, h = 44 + (i % 2) * 10; Rc(x, X, by - h, 26, h, f); x.globalAlpha = 0.25; Rc(x, X, by - h, 26, h, '#000'); x.globalAlpha = 1; win(x, X + 4, by - h + 6, 3, Math.floor((h - 20) / 10), 7, 10, 4, 5, 'rgba(253,230,138,0.85)'); Rc(x, X + 2, by - 12, 22, 12, 'rgba(224,242,254,0.8)'); });
+    // Stadtbahnwagen
+    const ty = by + 2; Rc(x, cx - 58, ty - 14, 116, 14, '#a3e635'); Rc(x, cx - 58, ty - 6, 116, 3, '#3f6212'); win(x, cx - 52, ty - 12, 10, 1, 11, 0, 7, 5, '#1e293b');
+    x.strokeStyle = '#94a3b8'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx - 10, ty - 14); x.lineTo(cx, ty - 22); x.lineTo(cx + 10, ty - 14); x.stroke();
+  };
+  I.schule = (x, cx, by) => {           // Schulgebäude mit Uhr, Fahne und Schulhof
+    Rc(x, cx - 62, by - 52, 96, 52, '#c2410c'); Rc(x, cx - 64, by - 56, 100, 5, '#57534e');
+    win(x, cx - 56, by - 46, 8, 3, 11, 14, 6, 8, 'rgba(253,230,138,0.85)');
+    Rc(x, cx - 22, by - 16, 16, 16, '#3b2f20'); arc(x, cx - 14, by - 64, 8, '#f8fafc'); x.strokeStyle = '#111'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - 14, by - 64); x.lineTo(cx - 14, by - 69); x.moveTo(cx - 14, by - 64); x.lineTo(cx - 10, by - 64); x.stroke();
+    Rc(x, cx + 50, by - 70, 2, 70, '#cbd5e1'); Rc(x, cx + 52, by - 70, 14, 4, '#111'); Rc(x, cx + 52, by - 66, 14, 4, '#dc2626'); Rc(x, cx + 52, by - 62, 14, 4, '#facc15');
+    x.strokeStyle = 'rgba(203,213,225,0.7)'; x.lineWidth = 1; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(cx + 36 + i * 4, by); x.lineTo(cx + 36 + i * 4, by - 8); x.stroke(); }
+    arc(x, cx + 40, by - 3, 3, '#f97316');
+  };
   return I;
 })();

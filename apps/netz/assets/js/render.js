@@ -10,16 +10,24 @@ const R = {
     R.sc = Math.min(pw / W, ph / H); R.ox = (pw - W * R.sc) / 2; R.oy = (ph - H * R.sc) / 2;
     R.bg = null;
   },
-  toWorld(cx, cy) { const dpr = R.cv.width / R.cv.clientWidth; return { x: (cx * dpr - R.ox) / R.sc, y: (cy * dpr - R.oy) / R.sc }; },
+  toWorld(cx, cy) { const dpr = R.cv.width / R.cv.clientWidth, c = R.cam || { x: W / 2, y: H / 2, z: 1 }; const vx = (cx * dpr - R.ox) / R.sc, vy = (cy * dpr - R.oy) / R.sc; return { x: (vx - W / 2) / c.z + c.x, y: (vy - H / 2) / c.z + c.y }; },
+  toScreen(p) { const dpr = R.cv.width / R.cv.clientWidth, c = R.cam || { x: W / 2, y: H / 2, z: 1 }; return { x: (((p.x - c.x) * c.z + W / 2) * R.sc + R.ox) / dpr, y: (((p.y - c.y) * c.z + H / 2) * R.sc + R.oy) / dpr }; },
+  // Kamera gleitet weich zum Ziel; k gleicht die Größe von Haltestellen & Bussen beim Herauszoomen etwas aus
+  camStep() {
+    const t = G.camTarget();
+    if (!R.cam || R.camMap !== G.mapId || R.camReset) { R.cam = { x: t.x, y: t.y, z: t.z }; R.camMap = G.mapId; R.camReset = false; }
+    else { R.cam.x += (t.x - R.cam.x) * 0.04; R.cam.y += (t.y - R.cam.y) * 0.04; R.cam.z += (t.z - R.cam.z) * 0.04; }
+    R.k = R.cam.z < 1 ? Math.pow(1 / R.cam.z, 0.6) : 1;
+  },
   // ---------- statischer Hintergrund (einmal zeichnen)
   drawBg() {
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const W = G.W, H = G.H, TOP = 0, BOT = 0; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c0b1f'); g.addColorStop(1, '#151233'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     // Straßenraster, leicht verdreht und unregelmäßig – wie ein Stadtplan
     let seed = G.mapId === 'hamburg' ? 7 : 3; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     x.strokeStyle = 'rgba(160,150,255,0.045)'; x.lineWidth = 2;
-    for (let i = 0; i < 46; i++) { const y = rnd() * H, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + Math.tan(a) * W); x.stroke(); }
-    for (let i = 0; i < 70; i++) { const X = rnd() * W, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(X, 0); x.lineTo(X + Math.tan(a) * H, H); x.stroke(); }
+    for (let i = 0; i < 46 * G.S; i++) { const y = rnd() * H, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + Math.tan(a) * W); x.stroke(); }
+    for (let i = 0; i < 70 * G.S; i++) { const X = rnd() * W, a = (rnd() - 0.5) * 0.25; x.beginPath(); x.moveTo(X, 0); x.lineTo(X + Math.tan(a) * H, H); x.stroke(); }
     // Parks
     for (let i = 0; i < (G.map.parks ? 0 : 9); i++) { const px = 120 + rnd() * (W - 240), py = TOP + 40 + rnd() * (H - TOP - BOT - 80); if (G.inWater({ x: px, y: py }, 80)) continue; const rg = x.createRadialGradient(px, py, 0, px, py, 70 + rnd() * 60); rg.addColorStop(0, 'rgba(34,197,94,0.10)'); rg.addColorStop(1, 'rgba(34,197,94,0)'); x.fillStyle = rg; x.beginPath(); x.arc(px, py, 130, 0, 7); x.fill(); }
     const ex = R.extra && R.extra[G.mapId];
@@ -59,11 +67,12 @@ const R = {
     const x = R.x; R.time += 1 / 60;
     if (!R.bg) R.drawBg();
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#07061a'; x.fillRect(0, 0, R.cv.width, R.cv.height);
-    x.setTransform(R.sc, 0, 0, R.sc, R.ox, R.oy);
+    R.camStep(); const c = R.cam;
+    x.setTransform(R.sc * c.z, 0, 0, R.sc * c.z, R.ox + R.sc * (W / 2 - c.x * c.z), R.oy + R.sc * (H / 2 - c.y * c.z));
     x.drawImage(R.bg, 0, 0);
     // Tageszeit: abends wärmer, nachts dunkler
     const dp = (G.t % DAY) / DAY, night = 0.5 - 0.5 * Math.cos(dp * Math.PI * 2);
-    x.fillStyle = `rgba(${Math.round(40 + 60 * (1 - night))},${Math.round(20 + 10 * night)},${Math.round(80 + 40 * night)},${0.05 + 0.12 * night})`; x.fillRect(0, 0, W, H);
+    x.fillStyle = `rgba(${Math.round(40 + 60 * (1 - night))},${Math.round(20 + 10 * night)},${Math.round(80 + 40 * night)},${0.05 + 0.12 * night})`; x.fillRect(0, 0, G.W, G.H);
     { const ex = R.extra && R.extra[G.mapId]; if (ex && ex.dyn) ex.dyn(x, night); }
     // Wasser glitzert
     x.save(); x.globalAlpha = 0.25; x.strokeStyle = '#7dd3fc'; x.lineWidth = 2; x.setLineDash([6, 38]); x.lineDashOffset = -R.time * 14;
@@ -77,17 +86,17 @@ const R = {
       if (!l.path || l.path.length < 2) continue;
       const col = LINE_COLORS[l.c];
       const tracePath = () => { x.beginPath(); x.moveTo(l.path[0].x, l.path[0].y); for (let i = 1; i < l.path.length; i++) x.lineTo(l.path[i].x, l.path[i].y); if (l.loop) x.closePath(); };
-      x.globalAlpha = 0.22; x.strokeStyle = col; x.lineWidth = 26; tracePath(); x.stroke();
-      x.globalAlpha = 1; x.lineWidth = 11; tracePath(); x.stroke();
-      x.globalAlpha = 0.45; x.strokeStyle = '#ffffff'; x.lineWidth = 2; tracePath(); x.stroke(); x.globalAlpha = 1;
+      const k = R.k; x.globalAlpha = 0.22; x.strokeStyle = col; x.lineWidth = 26 * k; tracePath(); x.stroke();
+      x.globalAlpha = 1; x.lineWidth = 11 * k; tracePath(); x.stroke();
+      x.globalAlpha = 0.45; x.strokeStyle = '#ffffff'; x.lineWidth = 2 * k; tracePath(); x.stroke(); x.globalAlpha = 1;
       // Brücken: Geländer
       G.lineSegs(l).forEach(([a, b], i) => { if (!l.wet[i]) return; const A = G.stopById(a), B = G.stopById(b), m = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; void m; });
       // Endstationen: T-Balken
       if (!l.loop) [0, 1].forEach(e => {
         const p = e ? l.path[l.path.length - 1] : l.path[0], q = e ? l.path[l.path.length - 2] : l.path[1];
-        const a = Math.atan2(p.y - q.y, p.x - q.x), ex = p.x + Math.cos(a) * 34, ey = p.y + Math.sin(a) * 34;
-        x.strokeStyle = col; x.lineWidth = 11; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(ex, ey); x.stroke();
-        x.lineWidth = 10; x.beginPath(); x.moveTo(ex - Math.sin(a) * 15, ey + Math.cos(a) * 15); x.lineTo(ex + Math.sin(a) * 15, ey - Math.cos(a) * 15); x.stroke();
+        const a = Math.atan2(p.y - q.y, p.x - q.x), ex = p.x + Math.cos(a) * 34 * k, ey = p.y + Math.sin(a) * 34 * k;
+        x.strokeStyle = col; x.lineWidth = 11 * k; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(ex, ey); x.stroke();
+        x.lineWidth = 10 * k; x.beginPath(); x.moveTo(ex - Math.sin(a) * 15 * k, ey + Math.cos(a) * 15 * k); x.lineTo(ex + Math.sin(a) * 15 * k, ey - Math.cos(a) * 15 * k); x.stroke();
       });
     }
     // Brückensymbole über dem Wasser
@@ -102,37 +111,39 @@ const R = {
     if (!A || !B || A === B) return;
     const pts = G.bend(A, B), wet = G.wet(pts), bad = wet && G.freeBridges <= 0;
     x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash([18, 14]); x.lineDashOffset = -R.time * 40;
-    x.strokeStyle = bad ? '#ef4444' : LINE_COLORS[l.c]; x.globalAlpha = 0.85; x.lineWidth = 10;
+    x.strokeStyle = bad ? '#ef4444' : LINE_COLORS[l.c]; x.globalAlpha = 0.85; x.lineWidth = 10 * R.k;
     x.beginPath(); x.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i].x, pts[i].y); x.stroke();
     x.restore();
     if (wet) { const m = pts[1] || pts[0]; x.font = '700 22px system-ui'; x.textAlign = 'center'; x.fillStyle = bad ? '#fca5a5' : '#e0f2fe'; x.fillText(bad ? 'Keine Brücke frei' : '🌉 Brücke (' + G.freeBridges + ' frei)', (pts[0].x + pts[pts.length - 1].x) / 2, (pts[0].y + pts[pts.length - 1].y) / 2 - 22); }
   },
   stops(x, ui) {
     for (const s of G.stops) {
+      x.save(); x.translate(s.x, s.y); x.scale(R.k, R.k);
       const age = G.t - s.born, pop = Math.min(1, age / 0.5), r = 17 * (pop < 1 ? 0.6 + 0.6 * Math.sin(pop * Math.PI / 2) : 1);
       // Überfüllung: roter Ring
       if (s.over > 0) {
         const f = s.over / (G.overT || 40), pulse = 0.6 + 0.4 * Math.sin(R.time * (6 + f * 10));
-        x.save(); x.globalAlpha = 0.25 * pulse; x.fillStyle = '#ef4444'; x.beginPath(); x.arc(s.x, s.y, 40 + f * 30, 0, 7); x.fill(); x.restore();
-        x.strokeStyle = '#ef4444'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(s.x, s.y, 32, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); x.stroke();
+        x.save(); x.globalAlpha = 0.25 * pulse; x.fillStyle = '#ef4444'; x.beginPath(); x.arc(0, 0, 40 + f * 30, 0, 7); x.fill(); x.restore();
+        x.strokeStyle = '#ef4444'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.arc(0, 0, 32, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); x.stroke();
       }
-      if (s.hub) { x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 3; x.beginPath(); x.arc(s.x, s.y, 28, 0, 7); x.stroke(); }
+      if (s.hub) { x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 28, 0, 7); x.stroke(); }
       x.fillStyle = '#100e26'; x.strokeStyle = s.name ? '#fde68a' : '#f5f3ff'; x.lineWidth = 5;
-      R.shape(x, s.type, s.x, s.y, r); x.fill(); x.stroke();
-      if (s.name) { x.font = '700 17px system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(7,6,26,0.85)'; x.strokeText(s.name, s.x, s.y + 40); x.fillStyle = '#fde68a'; x.fillText(s.name, s.x, s.y + 40); }
+      R.shape(x, s.type, 0, 0, r); x.fill(); x.stroke();
+      if (s.name) { x.font = '700 17px system-ui, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(7,6,26,0.85)'; x.strokeText(s.name, 0, 0 + 40); x.fillStyle = '#fde68a'; x.fillText(s.name, 0, 0 + 40); }
       // Wartende als kleine Formen
       const n = s.pax.length, per = 6;
       for (let i = 0; i < n; i++) {
-        const row = Math.floor(i / per), col = i % per, px = s.x + 30 + col * 15, py = s.y - 16 + row * 15;
+        const row = Math.floor(i / per), col = i % per, px = 0 + 30 + col * 15, py = 0 - 16 + row * 15;
         x.fillStyle = i >= s.cap ? '#fca5a5' : '#e9e7ff'; R.shape(x, s.pax[i].to, px, py, 5); x.fill();
       }
+      x.restore();
     }
   },
   buses(x) {
     for (const l of G.lines) for (const b of l.buses) {
       if (!l.path) continue;
       const col = LINE_COLORS[l.c], len = b.big ? 54 : 40, wd = 22;
-      x.save(); x.translate(b.x, b.y); x.rotate(b.ang);
+      x.save(); x.translate(b.x, b.y); x.rotate(b.ang); x.scale(R.k, R.k);
       // Scheinwerfer
       const fwd = b.dir >= 0 || l.loop ? 1 : -1;
       const lg = x.createRadialGradient(fwd * len / 2, 0, 0, fwd * len / 2, 0, 46); lg.addColorStop(0, 'rgba(255,248,220,0.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)');
@@ -159,6 +170,6 @@ const R = {
     const p = 0.5 + 0.5 * Math.sin(R.time * 5);
     x.save(); x.strokeStyle = ui.draw ? LINE_COLORS[ui.draw.line.c] : '#c4b5fd'; x.lineWidth = 4; x.globalAlpha = 0.6 + 0.4 * p;
     x.setLineDash([10, 8]); x.lineDashOffset = -R.time * 20;
-    x.beginPath(); x.arc(s.x, s.y, 34 + p * 4, 0, 7); x.stroke(); x.restore();
+    x.beginPath(); x.arc(s.x, s.y, (34 + p * 4) * R.k, 0, 7); x.stroke(); x.restore();
   },
 };

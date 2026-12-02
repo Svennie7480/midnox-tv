@@ -48,14 +48,32 @@ const MAPS = {
   },
 };
 
+// Karten werden vergrößert: mehr Platz, die Kamera zoomt im Lauf des Spiels heraus
+const MAP_SCALE = { luebeck: 1.35, hamburg: 1.35, kiel: 1.3, hannover: 1.35, herrenhausen: 1.25, koeln: 1.3, muenchen: 1.3, berlin: 1 };
+function scaleMap(m, S) {
+  if (m._scaled) return; m._scaled = true; m.S = S; m.W = Math.round(W * S); m.H = Math.round(H * S);
+  if (S === 1) return;
+  const sp = a => a.map(p => [p[0] * S, p[1] * S]);
+  m.center = { x: m.center.x * S, y: m.center.y * S };
+  (m.water || []).forEach(w => { w.pts = sp(w.pts); w.w *= S; });
+  (m.rails || []).forEach(w => { w.pts = sp(w.pts); w.w *= S; });
+  (m.lakes || []).forEach(l => { l.x *= S; l.y *= S; l.rx *= S; l.ry *= S; });
+  (m.parks || []).forEach(k => { k.pts = sp(k.pts); });
+  (m.roads || []).forEach(r => { r.pts = sp(r.pts); r.w *= S; });
+  (m.landmarks || []).forEach(l => { l.x *= S; l.y *= S; });
+  (m.anim || []).forEach(a => { if (a.pts) a.pts = sp(a.pts); if (a.x != null) { a.x *= S; a.y *= S; } if (a.r) a.r *= S; if (a.sp) a.sp *= S; });
+}
+
 const G = {
   // ---------- Zustand
   reset(mapId) {
     const m = MAPS[mapId] || MAPS.luebeck;
+    scaleMap(m, MAP_SCALE[mapId] || 1.3);
     Object.assign(G, {
       mapId: mapId in MAPS ? mapId : 'luebeck', map: m, t: 0, speed: 1, paused: false, over: false,
       stops: [], lines: [], score: 0, week: 0, nextStopT: 2, uid: 1,
       freeLines: m.lines, freeBuses: m.buses, freeBridges: m.bridges, bigBuses: 0, hubs: 0,
+      W: m.W, H: m.H, S: m.S, cam: null,
       fx: [], msg: null, upgradePending: false, overStop: null, delivered: [0, 0, 0, 0, 0, 0, 0, 0],
     });
     const c = m.center;
@@ -63,6 +81,35 @@ const G = {
     if (m.landmarks) G.landmarksDue();
     else { const types = [0, 1, 2]; types.sort(() => Math.random() - 0.5); for (let i = 0; i < 3; i++) G.addStop(types[i], 200, c); }
     G.route();
+  },
+  // ---------- Kamera: startet nah an der Innenstadt, zoomt bis Woche 6 auf die ganze Karte
+  camTarget() {
+    const zEnd = Math.max(W / G.W, H / G.H), z0 = Math.max(zEnd, 1.55);
+    const p = Math.min(1, G.t / (DAY * 7 * 6)), e = 1 - Math.pow(1 - p, 2);
+    let z = z0 + (zEnd - z0) * e;
+    const c = G.map.center, wc = { x: G.W / 2, y: G.H / 2 };
+    let cx = c.x + (wc.x - c.x) * e, cy = c.y + (wc.y - c.y) * e;
+    // alle Haltestellen müssen sichtbar bleiben
+    if (G.stops.length) {
+      let a = 1e9, b = 1e9, cc = -1e9, d = -1e9; for (const s of G.stops) { a = Math.min(a, s.x); b = Math.min(b, s.y); cc = Math.max(cc, s.x); d = Math.max(d, s.y); }
+      a -= 110; cc += 170; b -= 80; d += 70;
+      const sw = W - 120, sh = H - TOP - BOT - 40;
+      z = Math.max(zEnd, Math.min(z, sw / (cc - a), sh / (d - b)));
+      const hw = W / 2 / z, hh = H / 2 / z;
+      if (a < cx - hw + 60 / z) cx = a + hw - 60 / z; if (cc > cx + hw - 60 / z) cx = cc - hw + 60 / z;
+      if (b < cy - hh + (TOP + 20) / z) cy = b + hh - (TOP + 20) / z; if (d > cy + hh - (BOT + 20) / z) cy = d - hh + (BOT + 20) / z;
+    }
+    const hw = W / 2 / z, hh = H / 2 / z;
+    cx = G.W <= hw * 2 ? G.W / 2 : Math.max(hw, Math.min(G.W - hw, cx));
+    cy = G.H <= hh * 2 ? G.H / 2 : Math.max(hh, Math.min(G.H - hh, cy));
+    return { x: cx, y: cy, z };
+  },
+  // sichtbarer, freier Bereich (ohne Kopf- und Fußleiste) in Weltkoordinaten
+  viewRect(c) {
+    c = c || G.camTarget();
+    const r = { x0: c.x - (W / 2 - 70) / c.z, x1: c.x + (W / 2 - 200) / c.z, y0: c.y - (H / 2 - TOP - 50) / c.z, y1: c.y + (H / 2 - BOT - 40) / c.z };
+    r.x0 = Math.max(r.x0, 70); r.y0 = Math.max(r.y0, 70); r.x1 = Math.min(r.x1, G.W - 90); r.y1 = Math.min(r.y1, G.H - 70);
+    return r;
   },
   // ---------- Geometrie
   dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); },
@@ -112,11 +159,12 @@ const G = {
   // ---------- Haltestellen
   addStop(type, radius, near) {
     const c = near || G.map.center;
-    const R = radius || Math.min(820, 250 + G.t / DAY * 34);
+    const R = radius || Math.min(820 * G.S, 250 + G.t / DAY * 34 * G.S);
+    const vr = G.viewRect();
     for (let tries = 0; tries < 400; tries++) {
       const ang = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R;
       const p = { x: Math.round(c.x + Math.cos(ang) * r * 1.45), y: Math.round(c.y + Math.sin(ang) * r * 0.85) };
-      if (p.x < 90 || p.x > W - 90 || p.y < TOP + 60 || p.y > H - BOT - 40) continue;
+      if (p.x < vr.x0 || p.x > vr.x1 || p.y < vr.y0 || p.y > vr.y1) continue;
       if (G.inWater(p, 34) || G.blocked(p)) continue;
       if (G.stops.some(s => G.dist(s, p) < 125)) continue;
       if (type == null) {

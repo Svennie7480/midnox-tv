@@ -48,12 +48,12 @@ function menuKey(k) {
   else if (k === 'ok') { const it = m.items[m.sel]; if (!it || it.off) { SND.error(); return; } closeMenu(); it.fn && it.fn(); }
   else if (k === 'back' || k === 'menu') { if (m.back === false) return; closeMenu(); if (typeof m.back === 'function') m.back(); }
 }
-function toScreen(p) { const dpr = R.cv.width / R.cv.clientWidth; return { x: (p.x * R.sc + R.ox) / dpr, y: (p.y * R.sc + R.oy) / dpr }; }
+function toScreen(p) { return R.toScreen(p); }
 
 // ---------------------------------------------------------------- Spiel starten
 function startGame(mapId) {
   SND.init();
-  G.reset(mapId); UI.bot = false; UI.mode = 'game'; UI.draw = null; R.bg = null;
+  G.reset(mapId); UI.bot = false; UI.mode = 'game'; UI.draw = null; R.bg = null; R.camReset = true;
   UI.cur = G.stops[0];
   $('#title').classList.add('gone'); $('#hud').classList.remove('hide'); $('#bar').classList.remove('hide');
   hookEvents();
@@ -183,6 +183,7 @@ function help(after) {
       '<li>Über Wasser und Bahngleise brauchst du <b>Brücken</b>. Fahrgäste steigen selbst um.</li>' +
       '<li>In Parks und Gärten entstehen keine Haltestellen – <b>Wahrzeichen</b> kommen nach und nach als eigene Haltestellen dazu.</li>' +
       '<li>Warten zu viele an einer Haltestelle, läuft ein <b>roter Ring</b> – ist er voll, ist das Spiel vorbei.</li>' +
+      '<li>Die Stadt wächst: Mit jeder Woche zoomt die Karte weiter heraus.</li>' +
       '<li>Jede Woche gibt es Verstärkung. <b>⏩</b> = schneller, <b>MENU</b> oder <b>⏯</b> = Pause.</li></ul>',
     items: [{ t: 'Los geht’s', ic: '▶', fn: () => after && after() }], back: () => after && after(),
   });
@@ -216,7 +217,7 @@ function titleKey(k) {
   } else if (k === 'back') { quit(); return; }
   paintTitle();
 }
-function attract() { if (UI.mode !== 'title') return; G.reset(MAPIDS[UI.mapSel]); R.bg = null; UI.bot = true; UI.cur = null; G.speed = 2; hookEvents(); }
+function attract() { if (UI.mode !== 'title') return; G.reset(MAPIDS[UI.mapSel]); R.bg = null; R.camReset = true; UI.bot = true; UI.cur = null; G.speed = 2; hookEvents(); }
 // einfacher Bot: verbindet neue Haltestellen mit dem nächsten Linienende
 let botT = 0;
 function botStep(dt) {
@@ -253,7 +254,7 @@ const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight
 document.addEventListener('keydown', e => { const k = KEYMAP[e.key]; if (k) { e.preventDefault(); key(k); } });
 document.getElementById('cv').addEventListener('click', e => {
   SND.init(); if (UI.mode !== 'game' || UI.menu || G.over) return;
-  const p = R.toWorld(e.clientX, e.clientY); let best = null, bd = 70;
+  const p = R.toWorld(e.clientX, e.clientY); let best = null, bd = 70 * R.k;
   for (const s of G.stops) { const d = G.dist(s, p); if (d < bd) { bd = d; best = s; } }
   if (best) { UI.cur = best; key('ok'); } else if (UI.draw) finishDraw();
 });

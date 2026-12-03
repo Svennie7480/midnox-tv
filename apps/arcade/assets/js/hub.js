@@ -24,6 +24,23 @@ const GAMES = [
   { id: 'mond', n: 'MONDLANDUNG', sub: 'Mit wenig Treibstoff sanft auf den Landeplätzen aufsetzen. Kleine Plätze zählen fünffach.', col: C.lime, sc: () => ML, modes: [{ id: 'mond', n: 'Mond' }] },
   { id: 'flug', n: 'NEONFLUG', sub: 'Ein Knopf, ein Jet, endlose Tore über der Neonstadt.', col: C.cyan, sc: () => NF, modes: [{ id: 'flug', n: 'Flug' }] },
   { id: 'ton', n: 'TONFOLGE', sub: 'Hör die Melodie und spiel sie mit den Pfeiltasten nach – jede Runde ein Ton mehr.', col: '#f472b6', sc: () => TF, modes: [{ id: 'ton', n: 'Melodie' }] },
+  { id: 'rennen', n: 'NEON-RENNEN', sub: 'Ab in den Sonnenuntergang: Kurven, Hügel, Verkehr – erreich den nächsten Checkpoint.', col: '#fb7185', sc: () => RN, modes: [{ id: 'rennen', n: 'Strecke' }] },
+  { id: 'licht', n: 'LICHTRENNER', sub: 'Leuchtspuren-Duell: Schneide den Gegnern den Weg ab, ohne selbst aufzuprallen.', col: C.cyan, sc: () => LR, modes: [{ id: 'licht', n: 'Arena' }] },
+  { id: 'bomben', n: 'BOMBENLEGER', sub: 'Bomben legen, Kisten sprengen, drei Gegner ausschalten.', col: C.orange, sc: () => BL, modes: [{ id: 'bomben', n: 'Arena' }] },
+  { id: 'flipper', n: 'FLIPPER', sub: 'Neon-Flippertisch: Triff M-I-D-N-O-X für Multiball.', col: C.pink, sc: () => FL, modes: [{ id: 'flipper', n: 'Tisch' }] },
+  { id: 'blasen', n: 'BLASEN', sub: 'Zielen, schießen, drei gleiche Blasen platzen lassen.', col: '#38bdf8', sc: () => BS, modes: [{ id: 'blasen', n: 'Blasen' }] },
+  { id: 'juwelen', n: 'JUWELEN', sub: 'Zwei Steine tauschen, drei in einer Reihe – zwei Minuten Zeitjagd.', col: '#c084fc', sc: () => JW, modes: [{ id: 'juwelen', n: 'Zeitjagd' }] },
+  { id: 'kisten', n: 'KISTENSCHIEBER', sub: 'Zwölf Knobel-Level: Schieb alle Kisten auf die Zielfelder.', col: C.orange, sc: () => KS, modes: [{ id: 'kisten', n: 'Level' }] },
+  { id: 'sudoku', n: 'SUDOKU', sub: 'Der Zahlenklassiker in drei Schwierigkeiten – jedes Rätsel neu erzeugt.', col: '#818cf8', sc: () => SD, modes: [
+    { id: 'sudokuleicht', n: 'Leicht', d: '40 vorgegebene Zahlen' }, { id: 'sudokumittel', n: 'Mittel', d: '32 vorgegebene Zahlen' }, { id: 'sudokuschwer', n: 'Schwer', d: '26 vorgegebene Zahlen' },
+  ] },
+  { id: 'patience', n: 'PATIENCE', sub: 'Das Kartenspiel Solitär: Alle Karten nach Farbe auf die Ablagestapel.', col: '#4ade80', sc: () => PT, modes: [{ id: 'patience', n: 'Klassisch' }] },
+  { id: 'wort', n: 'WORTRATEN', sub: 'Finde das Wort mit fünf Buchstaben in sechs Versuchen.', col: C.lime, sc: () => WR, modes: [{ id: 'wort', n: 'Wörter' }] },
+  { id: 'farbcode', n: 'FARBCODE', sub: 'Knack die geheime Farbkombination in zehn Versuchen.', col: C.pink, sc: () => FC, modes: [{ id: 'farbcode', n: 'Code' }] },
+  { id: 'vier', n: 'VIER GEWINNT', sub: 'Vier in einer Reihe – gegen den Computer in drei Stufen oder zu zweit.', col: C.gold, sc: () => VG, modes: [
+    { id: 'vierleicht', n: 'Leicht', d: 'Der Computer denkt kurz nach' }, { id: 'viermittel', n: 'Mittel', d: 'Der Computer plant vier Züge voraus' }, { id: 'vierschwer', n: 'Schwer', d: 'Der Computer plant sechs Züge voraus' }, { id: 'vierduo', n: 'Zu zweit', d: 'Abwechselnd an einer Fernbedienung', nolb: true },
+  ] },
+  { id: 'dame', n: 'DAME', sub: 'Der Brettspiel-Klassiker gegen den Computer – mit jedem Sieg wird er stärker.', col: C.cyan, sc: () => DM, modes: [{ id: 'dame', n: 'Partie' }] },
 ];
 const SKY = (() => {
   const c = document.createElement('canvas'); c.width = W; c.height = 660; const g = c.getContext('2d');
@@ -155,6 +172,38 @@ const HUB = {
       const py = y0 + h / 2 + Math.sin(t * 4) * 30; glow(C.cyan, x0 + 120, py, 30, 0.8); X.fillStyle = '#e0f2fe'; X.beginPath(); X.moveTo(x0 + 140, py); X.lineTo(x0 + 105, py - 12); X.lineTo(x0 + 112, py); X.lineTo(x0 + 105, py + 12); X.fill();
     } else if (g.id === 'ton') {
       TF.PADS.forEach((p, i) => { const on = Math.floor(t * 2.5) % 4 === i, px = x0 + w / 2 + p.x * 60, py = y0 + h / 2 + p.y * 55; X.save(); X.translate(px, py); X.rotate(Math.PI / 4); if (on) glow(p.c, 0, 0, 70, 0.6); rr(X, -24, -24, 48, 48, 10); X.fillStyle = on ? p.c : mixHex(p.c, '#0b0520', 0.7); X.fill(); X.restore(); });
+    } else if (g.id === 'rennen') {
+      const hz = y0 + 70; X.fillStyle = '#5b1366'; X.fillRect(x0, y0, w, 70); X.fillStyle = '#facc15'; X.beginPath(); X.arc(x0 + w / 2, hz, 40, Math.PI, 0); X.fill(); X.fillStyle = '#12062a'; X.fillRect(x0, hz, w, h - 70);
+      for (let i = 0; i < 10; i++) { const z = ((i + t * 3) % 10) / 10, y = hz + z * z * (h - 70), ww = 20 + z * z * 200; X.fillStyle = i % 2 ? '#f472b6' : '#1e1b3a'; X.fillRect(x0 + w / 2 - ww, y, ww * 2, 3 + z * 8); }
+      X.strokeStyle = '#22d3ee'; X.lineWidth = 2; X.beginPath(); X.moveTo(x0 + w / 2 - 20, hz); X.lineTo(x0 + w / 2 - 200, y0 + h); X.moveTo(x0 + w / 2 + 20, hz); X.lineTo(x0 + w / 2 + 200, y0 + h); X.stroke(); RN.car(x0 + w / 2 + Math.sin(t * 2) * 30, y0 + h - 8, 120, '#ec4899');
+    } else if (g.id === 'licht') {
+      const cols = ['#22d3ee', '#ec4899', '#a3e635']; cols.forEach((col, i) => { X.strokeStyle = col; X.lineWidth = 5; X.shadowColor = col; X.shadowBlur = 10; X.beginPath(); const len = ((t * 120 + i * 90) % 520); X.moveTo(x0 + 30, y0 + 30 + i * 50); X.lineTo(x0 + 30 + Math.min(len, 300), y0 + 30 + i * 50); if (len > 300) X.lineTo(x0 + 330, y0 + 30 + i * 50 + Math.min(80, len - 300)); X.stroke(); X.shadowBlur = 0; });
+    } else if (g.id === 'bomben') {
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const x = x0 + 18 + c * 50, y = y0 + 12 + r * 40; if (r % 2 && c % 2) { X.fillStyle = '#312e81'; X.fillRect(x, y, 46, 36); } else if ((r * 3 + c) % 4 === 0) { X.fillStyle = '#7c2d12'; X.fillRect(x + 3, y + 3, 40, 30); } }
+      X.fillStyle = C.cyan; X.beginPath(); X.arc(x0 + 68, y0 + 112, 16, 0, 7); X.fill(); X.fillStyle = '#0b0520'; X.beginPath(); X.arc(x0 + 168, y0 + 112, 15, 0, 7); X.fill(); glow('#fde047', x0 + 178, y0 + 98, 12, Math.random()); if (Math.sin(t * 3) > 0.5) { glow('#fb923c', x0 + 168, y0 + 112, 60, 0.8); }
+    } else if (g.id === 'flipper') {
+      X.strokeStyle = C.cyan; X.lineWidth = 3; X.beginPath(); X.ellipse(x0 + w / 2, y0 + 60, 180, 60, 0, Math.PI, 0); X.stroke(); [[180, 60], [280, 60], [230, 100]].forEach(([bx, by]) => { glow(C.pink, x0 + bx, y0 + by, 30, 0.6); X.strokeStyle = C.pink; X.beginPath(); X.arc(x0 + bx, y0 + by, 16, 0, 7); X.stroke(); });
+      const a = Math.sin(t * 4) > 0 ? -0.4 : 0.4; X.strokeStyle = '#fff'; X.lineWidth = 10; X.beginPath(); X.moveTo(x0 + 150, y0 + 150); X.lineTo(x0 + 150 + Math.cos(a) * 70, y0 + 150 + Math.sin(a) * 70); X.moveTo(x0 + 310, y0 + 150); X.lineTo(x0 + 310 - Math.cos(a) * 70, y0 + 150 + Math.sin(a) * 70); X.stroke(); glow('#fff', x0 + w / 2 + Math.sin(t * 2) * 80, y0 + 90 + Math.cos(t * 3) * 40, 16, 1);
+    } else if (g.id === 'blasen') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) BS.bubble(x0 + 40 + c * 48 + (r % 2) * 24, y0 + 26 + r * 40, (c * 3 + r * 5) % 5, 22);
+      BS.bubble(x0 + w / 2, y0 + h - 30, Math.floor(t) % 5, 22);
+    } else if (g.id === 'juwelen') {
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) JW.gem(x0 + 50 + c * 76, y0 + 50 + r * 76 + (r === 0 && c === 2 ? Math.sin(t * 4) * 6 : 0), (c + r * 2) % 6, 0.8);
+    } else if (g.id === 'kisten') {
+      for (let c = 0; c < 6; c++) { X.fillStyle = '#312e81'; X.fillRect(x0 + 40 + c * 70, y0 + 20, 64, 30); X.fillRect(x0 + 40 + c * 70, y0 + h - 50, 64, 30); }
+      const bx = x0 + 120 + ((t * 40) % 160); X.fillStyle = '#fb923c'; X.fillRect(bx, y0 + 70, 60, 60); X.fillStyle = C.cyan; X.beginPath(); X.arc(bx - 34, y0 + 100, 22, 0, 7); X.fill(); X.strokeStyle = C.pink; X.lineWidth = 3; X.beginPath(); X.arc(x0 + 340, y0 + 100, 14, 0, 7); X.stroke();
+    } else if (g.id === 'sudoku') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) { const v = (r * 3 + c + Math.floor(t)) % 9 + 1; if ((r * 7 + c * 3) % 4 === 0) continue; txt(String(v), x0 + 38 + c * 48, y0 + 50 + r * 46, { s: 30, w: (r + c) % 3 ? 600 : 900, a: 'center', c: (r + c) % 3 ? C.cyan : '#fff' }); }
+    } else if (g.id === 'patience') {
+      for (let i = 0; i < 4; i++) { X.save(); X.translate(x0 + 70 + i * 100, y0 + 30 + Math.sin(t * 2 + i) * 6); X.scale(0.5, 0.5); PT.card({ s: i, r: (i * 4 + 12) % 13, up: true }, 0, 0); X.restore(); }
+    } else if (g.id === 'wort') {
+      const word = 'MIDNOX'.slice(0, 5), col = ['#16a34a', '#ca8a04', '#334155', '#16a34a', '#16a34a']; for (let i = 0; i < 5; i++) { rr(X, x0 + 40 + i * 86, y0 + 50, 76, 76, 10); X.fillStyle = Math.floor(t * 2) % 6 > i ? col[i] : 'rgba(20,16,50,.9)'; X.fill(); txt('NEONS'[i], x0 + 78 + i * 86, y0 + 104, { s: 44, w: 900, a: 'center', c: '#fff' }); }
+    } else if (g.id === 'farbcode') {
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) FC.peg(x0 + 80 + i * 70, y0 + 40 + r * 52, (i * 2 + r + Math.floor(t)) % 6, 18);
+    } else if (g.id === 'vier') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const v = (r === 2 && c < 4) || (r === 1 && c % 3 === 1); X.fillStyle = v ? (c % 2 ? C.pink : C.gold) : '#05060f'; X.beginPath(); X.arc(x0 + 50 + c * 60, y0 + 40 + r * 52, 22, 0, 7); X.fill(); }
+    } else if (g.id === 'dame') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { X.fillStyle = (r + c) % 2 ? '#2a1d5c' : '#d8d2f5'; X.fillRect(x0 + 40 + c * 52, y0 + 20 + r * 50, 52, 50); if ((r + c) % 2 && r !== 1) { X.fillStyle = r ? C.cyan : C.pink; X.beginPath(); X.arc(x0 + 66 + c * 52, y0 + 45 + r * 50, 18, 0, 7); X.fill(); } }
     } else if (g.id === 'memory') {
       for (let i = 0; i < 6; i++) { const cx2 = x0 + 50 + i * 72, cy2 = y0 + h / 2, open = Math.sin(t * 2 + i * 1.3) > 0.4; rr(X, cx2 - 30, cy2 - 40, 60, 80, 10); X.fillStyle = open ? '#f5f3ff' : '#7c3aed'; X.fill(); if (open) txt(MM.MOT[i], cx2, cy2 + 14, { s: 34, a: 'center' }); }
     }

@@ -31,7 +31,8 @@ function RNG(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 // vorgerenderter Leuchtpunkt (schneller als shadowBlur)
 const GLOW = {};
 function glowSprite(col, r) {
-  const k = col + r; if (GLOW[k]) return GLOW[k];
+  if (col.length === 4) col = '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3];
+  r = Math.max(1, Math.round(r)); const k = col + r; if (GLOW[k]) return GLOW[k];
   const c = document.createElement('canvas'); c.width = c.height = r * 2; const g = c.getContext('2d');
   const gr = g.createRadialGradient(r, r, 0, r, r, r); gr.addColorStop(0, col); gr.addColorStop(0.25, col + 'aa'); gr.addColorStop(1, col + '00');
   g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); return GLOW[k] = c;
@@ -97,9 +98,12 @@ window.APP_RESUME = () => { AU.resume(); };
 
 let last = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { frameInner(now); } catch (e) { X.restore && X.restore(); if (!frame.err) { frame.err = 1; console.error(e); } }
+}
+function frameInner(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; APP.t += dt;
   if (APP.scene) { if (APP.scene.update) APP.scene.update(dt); FX.step(dt); X.save(); if (FX.shake > 0) X.translate((Math.random() - 0.5) * FX.shake, (Math.random() - 0.5) * FX.shake); APP.scene.draw(); X.restore(); if (FX.flash > 0) { X.globalAlpha = FX.flash * 0.5; X.fillStyle = FX.flashC; X.fillRect(0, 0, W, H); X.globalAlpha = 1; } }
-  requestAnimationFrame(frame);
 }
 
 // gemeinsamer Hintergrund: dunkles Raster mit leichtem Schimmer

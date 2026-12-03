@@ -146,6 +146,15 @@
       "desc": "27 Retro-Spiele im Synthwave-Look: Action (Neon Snake, Irrlicht, Sternenfeuer, Asteroidenfeld, Neon-Rennen, Lichtrenner, Bombenleger, Flipper, Mauerbrecher, Neonflug, Entenweg, Mondlandung, Paddle-Duell), Knobeln (Blockfall, Blasen, Juwelen, Kistenschieber, Sudoku, Minenfeld, Zahlenfusion, Wortraten, Farbcode, Tonfolge, Memory, Patience) und Brettspiele (Vier gewinnt, Dame). Online-Bestenlisten und Retro-Musik."
     },
     {
+      "id": "midnox-pfote",
+      "name": "midnox Pfote",
+      "cat": "midnox",
+      "pkg": "de.midnox.pfote",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-pfote.apk",
+      "version": "1.0",
+      "desc": "Dein Haustier auf dem Fernseher: Hund, Katze, Ente, Fuchs oder Hase. Füttern, streicheln, waschen, Tricks üben, Minispiele und Zubehör kaufen. Es lebt in Echtzeit weiter."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

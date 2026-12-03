@@ -86,7 +86,7 @@ const TV = {
 };
 // Tastatur (zum Testen am PC)
 addEventListener('keydown', e => {
-  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', p: 'playpause', m: 'menu', w: 'up', s: 'down', a: 'left', d: 'right' }[e.key];
+  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', p: 'playpause', m: 'menu', f: 'ff', r: 'rew', w: 'up', s: 'down', a: 'left', d: 'right' }[e.key];
   if (m) { e.preventDefault(); TV.key(m, e.repeat); }
 });
 addEventListener('keyup', e => {

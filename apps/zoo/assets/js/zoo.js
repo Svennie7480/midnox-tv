@@ -561,6 +561,26 @@ const ZOO = {
   update(dt) { for (const t of UI.toast) t.t += dt; UI.toast = UI.toast.filter(t => t.t < 6); for (const f of UI.keeperFx) f.t += dt; UI.keeperFx = UI.keeperFx.filter(f => f.t < 2); update(dt); },
   draw() { draw(); },
 };
+
+// ---------------------------------------------------------------- Maus und Finger (Browser, Tablet)
+function menuHit(n, sub, sx, sy) { const h = 150 + n * 86 + (sub ? 40 : 0), y0 = (H - h) / 2, x0 = (W - 760) / 2; if (sx < x0 || sx > x0 + 760 || sy < y0 || sy > y0 + h) return -2; for (let i = 0; i < n; i++) { const yy = y0 + 120 + (sub ? 40 : 0) + i * 86; if (sy >= yy && sy <= yy + 70) return i; } return -1; }
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H; AU.init();
+  if (UI.panel) return ZOO.key('ok');
+  if (UI.menu) { const m = UI.menu, sub = typeof m.sub === 'function' ? m.sub() : m.sub, i = menuHit(m.items.length, sub, sx, sy); if (i === -2) return menuKey('back'); if (i < 0) return; m.sel = i; const it = m.items[i]; if (it.lr && !it.ok) return menuKey(sx < W / 2 ? 'left' : 'right'); return menuKey('ok'); }
+  if (UI.build && UI.build.open) { const B = UI.build, items = CATS[B.cat][1], n = Math.min(13, items.length), pw = 1160, ph = 150 + n * 56 + 40, x0 = (W - pw) / 2, y0 = Math.max(30, (H - ph) / 2), tw = (pw - 40) / CATS.length;
+    if (sx < x0 || sx > x0 + pw || sy < y0 || sy > y0 + ph) return buildKey('back');
+    if (sy < y0 + 90) { const c = Math.floor((sx - x0 - 20) / tw); if (c >= 0 && c < CATS.length) { B.cat = c; B.sel = 0; B.off = 0; AU.fx('move'); } return; }
+    const row = Math.floor((sy - y0 - 110) / 56); if (row >= 0 && row < n) { B.sel = row + (B.off || 0); buildKey('ok'); } else if (sy > y0 + ph - 50) { B.sel = Math.min(items.length - 1, (B.off || 0) + n); AU.fx('move'); } return; }
+  if (sy < OY || sy > OY + VIEWH) return;
+  const z = UI.zoom, tx = clamp(Math.floor((UI.cam.x + sx / z) / TS), 0, GW - 1), ty = clamp(Math.floor((UI.cam.y + (sy - OY) / z) / TS), 0, GH - 1), I = toolInfo(UI.tool);
+  const cx = clamp(tx, 0, GW - I.w), cy = clamp(ty, 0, GH - I.h);
+  if (cx === UI.cx && cy === UI.cy) place(); else { UI.cx = cx; UI.cy = cy; AU.fx('move'); if (UI.tool === 'look' && cell(cx, cy) !== 0) place(); else if (UI.tool === 'weg') place(true); }
+  UI.drag = UI.tool === 'weg' || UI.tool === 'abriss';
+});
+cv.addEventListener('pointermove', e => { if (!UI.drag || !e.buttons) return; const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H; if (sy < OY || sy > OY + VIEWH) return; const tx = Math.floor((UI.cam.x + sx / UI.zoom) / TS), ty = Math.floor((UI.cam.y + (sy - OY) / UI.zoom) / TS); if (tx !== UI.cx || ty !== UI.cy) { UI.cx = clamp(tx, 0, GW - 1); UI.cy = clamp(ty, 0, GH - 1); if (UI.tool === 'weg' || cell(UI.cx, UI.cy) === 1) place(true); } });
+addEventListener('pointerup', () => { UI.drag = false; });
+cv.style.touchAction = 'none';
 window.APP_PAUSE = () => { if (Z) save(); AU.suspend(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && Z) save(); });
 APP.go(ZOO);

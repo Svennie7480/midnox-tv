@@ -331,6 +331,29 @@ const TRAIN = {
 };
 
 // Start
+
+// ---------------------------------------------------------------- Maus und Finger (Browser, Tablet)
+function menuHit(n, sub, sx, sy) { const h = 150 + n * 86 + (sub ? 40 : 0), y0 = (H - h) / 2, x0 = (W - 760) / 2; if (sx < x0 || sx > x0 + 760 || sy < y0 || sy > y0 + h) return -2; for (let i = 0; i < n; i++) { const yy = y0 + 120 + (sub ? 40 : 0) + i * 86; if (sy >= yy && sy <= yy + 70) return i; } return -1; }
+cv.style.touchAction = 'none';
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H, S = APP.scene; AU.init();
+  if (S === HOME) {
+    const G = HOME;
+    if (G.menu) { const m = G.menu, i = menuHit(m.items.length, m.sub, sx, sy); if (i === -2) return G.menuKey('back'); if (i >= 0) { m.sel = i; G.menuKey('ok'); } return; }
+    if (G.act && G.act.lock) return;
+    const bw = 190, gap = 18, x0 = (W - (ACTIONS.length * bw + (ACTIONS.length - 1) * gap)) / 2;
+    if (sy >= 960) { const i = Math.floor((sx - x0) / (bw + gap)); if (i >= 0 && i < ACTIONS.length && sx - x0 - i * (bw + gap) <= bw) { G.sel = i; AU.fx('ok'); G.doAct(ACTIONS[i][0]); } return; }
+    if (Math.abs(sx - G.x) < 160 && sy > 600 && sy < 950) { AU.fx('ok'); G.doAct('streicheln'); }
+  } else if (S === ADOPT) { const i = Math.round((sx - W / 2) / 340) + 2; if (i >= 0 && i < 5 && sy > 450 && sy < 900) { if (i === ADOPT.sel) ADOPT.key('ok'); else { ADOPT.sel = i; AU.fx('move'); voice(Object.keys(SPECIES)[i]); } } }
+  else if (S === PNAME) {
+    if (sy > 530 && sy < 614 && Math.abs(sx - W / 2) < 170) { PNAME.pos = 10; PNAME.key('ok'); return; }
+    if (sy > 280 && sy < 460) { const cur = PNAME.buf.map(i => PCH[i]).join('').trim(); let n = null; try { n = prompt('Wie soll dein Tier heißen?', cur.charAt(0) + cur.slice(1).toLowerCase()); } catch (er) {} if (n) { n = n.toUpperCase().split('').filter(c => PCH.includes(c)).slice(0, 10).join(''); if (n.trim()) { PNAME.buf = n.padEnd(10, ' ').split('').map(c => PCH.indexOf(c)); PNAME.pos = 10; } } }
+  }
+  else if (S === CATCH) { CATCH.ptr = true; HELD.left = sx < W / 2; HELD.right = sx >= W / 2; }
+  else if (S === FETCH) FETCH.key('ok');
+});
+cv.addEventListener('pointermove', e => { if (APP.scene === CATCH && CATCH.ptr && e.buttons) { const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W; HELD.left = sx < CATCH.x - 40; HELD.right = sx > CATCH.x + 40; } });
+addEventListener('pointerup', () => { if (APP.scene === CATCH && CATCH.ptr) { CATCH.ptr = false; HELD.left = HELD.right = false; } });
 window.APP_PAUSE = () => { P.save(); AU.suspend(); };
 P.load();
 document.addEventListener('visibilitychange', () => { if (document.hidden) P.save(); });

@@ -48,6 +48,15 @@ public class GameActivity extends Activity {
         int kc = e.getKeyCode();
         if (e.getAction() != KeyEvent.ACTION_DOWN) {
             if (kc == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) { push("TV.key('back')"); return true; }
+            if (e.getAction() == KeyEvent.ACTION_UP) {   // Loslassen melden (für gehaltene Tasten in Actionspielen)
+                String u = null;
+                switch (kc) {
+                    case KeyEvent.KEYCODE_DPAD_UP: u = "up"; break; case KeyEvent.KEYCODE_DPAD_DOWN: u = "down"; break;
+                    case KeyEvent.KEYCODE_DPAD_LEFT: u = "left"; break; case KeyEvent.KEYCODE_DPAD_RIGHT: u = "right"; break;
+                    case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_NUMPAD_ENTER: case KeyEvent.KEYCODE_BUTTON_A: u = "ok"; break;
+                }
+                if (u != null) { push("TV.up('" + u + "')"); return true; }
+            }
             return super.dispatchKeyEvent(e);
         }
         String k = null;
@@ -64,7 +73,7 @@ public class GameActivity extends Activity {
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: case KeyEvent.KEYCODE_BUTTON_R1: k = "ff"; break;
             case KeyEvent.KEYCODE_MEDIA_REWIND: case KeyEvent.KEYCODE_BUTTON_L1: k = "rew"; break;
         }
-        if (k != null) { push("TV.key('" + k + "')"); return true; }
+        if (k != null) { push("TV.key('" + k + "'," + (e.getRepeatCount() > 0) + ")"); return true; }
         return super.dispatchKeyEvent(e);
     }
 

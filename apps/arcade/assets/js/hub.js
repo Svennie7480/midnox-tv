@@ -1,13 +1,21 @@
 // midnox Arcade – Hauptmenü im Synthwave-Look, Bestenliste, Optionen, Namenseingabe, Spielende
 'use strict';
 const GAMES = [
-  { id: 'snake', n: 'NEON SNAKE', sub: 'Fressen, wachsen, nicht in den Schwanz beißen.', col: C.cyan, col2: C.pink, modes: [
+  { id: 'snake', n: 'NEON SNAKE', sub: 'Fressen, wachsen, nicht in den Schwanz beißen.', col: C.cyan, sc: () => SNAKE, modes: [
     { id: 'snake', n: 'Klassik', d: 'Wände sind tödlich, jedes Level neue Hindernisse' },
     { id: 'snakeendlos', n: 'Endlos', d: 'Keine Wände – raus am Rand, rein auf der anderen Seite' },
     { id: 'snaketurbo', n: 'Turbo', d: 'Doppelte Geschwindigkeit von Anfang an' },
   ] },
-  { id: 'irrlicht', n: 'IRRLICHT', sub: 'Sammle das Licht im Labyrinth – die Schatten jagen dich.', col: C.lime, col2: C.violet, modes: [{ id: 'irrlicht', n: 'Labyrinth', d: '' }] },
-  { id: 'soon', n: 'BALD MEHR', sub: 'Weitere Spiele kommen mit dem nächsten Update.', col: '#64748b', col2: '#334155', soon: true },
+  { id: 'irrlicht', n: 'IRRLICHT', sub: 'Sammle das Licht im Labyrinth – die Schatten jagen dich.', col: C.lime, sc: () => MAZE, modes: [{ id: 'irrlicht', n: 'Labyrinth' }] },
+  { id: 'blockfall', n: 'BLOCKFALL', sub: 'Fallende Steine zu vollen Reihen fügen – vier auf einmal geben am meisten.', col: '#60a5fa', sc: () => BF, modes: [{ id: 'blockfall', n: 'Marathon' }] },
+  { id: 'mauerbrecher', n: 'MAUERBRECHER', sub: 'Mit Schläger und Kugel die Neonmauer zerlegen. Jedes fünfte Level ein Endgegner.', col: C.pink, sc: () => BR, modes: [{ id: 'mauerbrecher', n: 'Mauer' }] },
+  { id: 'sternenfeuer', n: 'STERNENFEUER', sub: 'Gegnerwellen im All, Waffen aufrüsten, Mutterschiffe besiegen.', col: C.orange, sc: () => SF, modes: [{ id: 'sternenfeuer', n: 'Weltraum' }] },
+  { id: 'entenweg', n: 'ENTENWEG', sub: 'Bring die Enten über Straße, Schienen und die Trave in ihre Nester.', col: C.gold, sc: () => EW, modes: [{ id: 'entenweg', n: 'Ententeich' }] },
+  { id: 'asteroiden', n: 'ASTEROIDENFELD', sub: 'Drehen, Schub geben, Felsbrocken in immer kleinere Teile schießen.', col: C.violet, sc: () => AF, modes: [{ id: 'asteroiden', n: 'Feld' }] },
+  { id: 'memory', n: 'MEMORY-DUELL', sub: 'Paare finden – allein in drei Runden oder zu zweit gegeneinander.', col: '#f472b6', sc: () => MM, modes: [
+    { id: 'memory', n: 'Allein', d: 'Drei Runden, immer größer – Punkte für wenige Züge und Tempo' },
+    { id: 'memoryduo', n: 'Zu zweit', d: 'Abwechselnd aufdecken – wer ein Paar findet, ist nochmal dran', nolb: true },
+  ] },
 ];
 const SKY = (() => {
   const c = document.createElement('canvas'); c.width = W; c.height = 660; const g = c.getContext('2d');
@@ -40,7 +48,7 @@ function drawLogo(y, size) {
 
 // ---------------------------------------------------------------- Hauptmenü
 const HUB = {
-  sel: 0, row: 0, btn: 0, modeSel: -1, ms: 0, tops: {},
+  sel: 0, row: 0, btn: 0, modeSel: -1, ms: 0, tops: {}, cam: 0,
   enter() { AU.play('hub'); HUB.modeSel = -1; for (const g of GAMES) if (!g.soon) LB.top(g.modes[0].id).then(r => { HUB.tops[g.id] = r; }); },
   key(k) {
     if (HUB.modeSel >= 0) { // Modusauswahl
@@ -58,18 +66,19 @@ const HUB = {
     } else {
       if (k === 'left') { HUB.btn = Math.max(0, HUB.btn - 1); AU.fx('move'); } else if (k === 'right') { HUB.btn = Math.min(2, HUB.btn + 1); AU.fx('move'); }
       else if (k === 'up' || k === 'back') { HUB.row = 0; AU.fx('move'); }
-      else if (k === 'ok') { AU.fx('ok'); [() => APP.go(BOARD, { gi: HUB.sel === 2 ? 0 : HUB.sel }), () => APP.go(OPTS), () => HUB.quit()][HUB.btn](); }
+      else if (k === 'ok') { AU.fx('ok'); [() => APP.go(BOARD, { gi: HUB.sel }), () => APP.go(OPTS), () => HUB.quit()][HUB.btn](); }
     }
   },
   quit() { try { Android.exit(); } catch (e) {} },
-  start(g, m) { HUB.modeSel = -1; if (g.id === 'snake') APP.go(SNAKE, m.id); else APP.go(MAZE, m.id); },
-  update() {},
+  start(g, m) { HUB.modeSel = -1; APP.go(g.sc(), m.id); },
+  update(dt) { HUB.cam = lerp(HUB.cam, HUB.sel, Math.min(1, dt * 9)); },
   draw() {
     drawSynth(0.5); drawLogo(205, 116);
     txt('Retro-Spiele für den Fernseher', W / 2, 268, { s: 30, w: 500, a: 'center', c: '#e9d5ff' });
-    const cw = 500, ch = 330, gap = 50, x0 = (W - (cw * 3 + gap * 2)) / 2, y0 = 610;
+    const cw = 500, ch = 330, gap = 50, y0 = 610;
     GAMES.forEach((g, i) => {
-      const on = HUB.row === 0 && i === HUB.sel, s = on ? 1.06 : 1, cx = x0 + i * (cw + gap) + cw / 2, cy = y0 + ch / 2;
+      const on = HUB.row === 0 && i === HUB.sel, s = on ? 1.06 : 1, cx = W / 2 + (i - HUB.cam) * (cw + gap), cy = y0 + ch / 2;
+      if (cx < -cw || cx > W + cw) return;
       X.save(); X.translate(cx, cy); X.scale(s, s); X.translate(-cw / 2, -ch / 2);
       rr(X, 0, 0, cw, ch, 28); X.fillStyle = 'rgba(14,10,36,0.92)'; X.fill();
       X.lineWidth = on ? 5 : 2; X.strokeStyle = on ? g.col : 'rgba(168,85,247,0.35)'; if (on) { X.shadowColor = g.col; X.shadowBlur = 35; } X.stroke(); X.shadowBlur = 0;
@@ -86,6 +95,7 @@ const HUB = {
     // Knöpfe
     const bt = ['🏅 Bestenliste', '⚙ Optionen', 'Beenden'], bw = 300;
     bt.forEach((b, i) => { const on = HUB.row === 1 && i === HUB.btn, bx = W / 2 - (bw * 3 + 40) / 2 + i * (bw + 20); rr(X, bx, 985, bw, 62, 31); X.fillStyle = on ? '#db2777' : 'rgba(30,20,70,0.85)'; X.fill(); X.lineWidth = 2; X.strokeStyle = on ? '#fbcfe8' : 'rgba(168,85,247,.5)'; X.stroke(); txt(b, bx + bw / 2, 1026, { s: 26, w: on ? 800 : 600, a: 'center', c: '#fff' }); });
+    for (let i = 0; i < GAMES.length; i++) { X.fillStyle = i === HUB.sel ? '#fff' : 'rgba(255,255,255,.3)'; X.beginPath(); X.arc(W / 2 + (i - (GAMES.length - 1) / 2) * 22, 962, i === HUB.sel ? 6 : 4, 0, 7); X.fill(); }
     txt('◀ ▶ Spiel wählen  ·  OK spielen  ·  ▼ Bestenliste & Optionen', W / 2, 1072, { s: 20, w: 500, a: 'center', c: 'rgba(233,213,255,.55)' });
     if (HUB.modeSel >= 0) { const gm = GAMES[HUB.sel]; drawMenuBox(gm.n, gm.modes.map(m => m.n), HUB.ms, gm.modes[HUB.ms].d); }
     drawScan();
@@ -102,7 +112,29 @@ const HUB = {
       for (let i = 0; i < 12; i++) { const dx = x0 + 70 + i * ((w - 140) / 11); if (dx > px + 10) glow('#fef08a', dx, y0 + 52, 10, 0.9); }
       glow(C.cyan, px, py, 40, 0.9); X.fillStyle = '#fff'; X.beginPath(); X.arc(px, py, 9, 0, 7); X.fill();
       const ex = px - 80 - Math.sin(t * 4) * 6; X.fillStyle = '#0b0520'; X.beginPath(); X.arc(ex, py, 16, 0, 7); X.fill(); X.strokeStyle = C.pink; X.lineWidth = 3; X.stroke(); X.fillStyle = C.pink; X.fillRect(ex - 8, py - 4, 6, 3); X.fillRect(ex + 3, py - 4, 6, 3);
-    } else { txt('?', x0 + w / 2, y0 + h / 2 + 30, { s: 90, w: 900, a: 'center', c: '#334155' }); }
+    } else if (g.id === 'blockfall') {
+      const cols = ['#22d3ee', '#facc15', '#a855f7', '#a3e635', '#f43f5e', '#60a5fa', '#fb923c'], s2 = 26;
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 10; c++) if ((c * 7 + r * 3) % 5 !== 0) BF.block(x0 + w / 2 - 130 + c * s2, y0 + h - 20 - (r + 1) * s2, s2, cols[(c + r) % 7]);
+      const fy = y0 + 10 + ((t * 60) % (h - 110)); BF.mini('T', x0 + w / 2, fy, s2);
+    } else if (g.id === 'mauerbrecher') {
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { rr(X, x0 + 30 + c * 52, y0 + 20 + r * 22, 48, 18, 5); X.fillStyle = BR.ROWC[r]; X.fill(); }
+      const bx = x0 + w / 2 + Math.sin(t * 2.3) * 160, by = y0 + 110 + Math.abs(Math.sin(t * 3)) * -40; glow('#ffffff', bx, by, 22, 0.8); X.fillStyle = '#fff'; X.beginPath(); X.arc(bx, by, 7, 0, 7); X.fill();
+      rr(X, x0 + w / 2 + Math.sin(t * 2.3) * 160 - 50, y0 + h - 22, 100, 12, 6); X.fillStyle = C.pink; X.fill();
+    } else if (g.id === 'sternenfeuer') {
+      for (let i = 0; i < 30; i++) { X.fillStyle = 'rgba(255,255,255,.6)'; X.fillRect(x0 + (i * 53) % w, y0 + ((i * 37 + t * 120) % h), 2, 6); }
+      X.save(); X.scale(0.7, 0.7); SF.drawShip((x0 + w / 2 + Math.sin(t * 1.5) * 120) / 0.7, (y0 + h - 40) / 0.7, 1); X.restore();
+      for (let i = 0; i < 4; i++) { const ex = x0 + 80 + i * 100 + Math.sin(t * 2 + i) * 20, ey = y0 + 45; glow(C.lime, ex, ey, 26, 0.5); X.strokeStyle = C.lime; X.lineWidth = 2; X.strokeRect(ex - 10, ey - 10, 20, 20); }
+    } else if (g.id === 'entenweg') {
+      X.fillStyle = '#0c4a6e'; X.fillRect(x0, y0, w, 60); X.fillStyle = '#1e1b2e'; X.fillRect(x0, y0 + 60, w, 80); X.fillStyle = '#365314'; X.fillRect(x0, y0 + 140, w, 30);
+      rr(X, x0 + ((t * 80) % (w + 120)) - 120, y0 + 14, 120, 32, 14); X.fillStyle = '#a16207'; X.fill();
+      rr(X, x0 + w - ((t * 140) % (w + 160)), y0 + 72, 150, 50, 10); X.fillStyle = '#fbbf24'; X.fill();
+      EW.drawDuck(x0 + w / 2, y0 + 150 - Math.abs(Math.sin(t * 4)) * 10, 'up', 0.55);
+    } else if (g.id === 'asteroiden') {
+      for (let i = 0; i < 4; i++) { const rx = x0 + 60 + i * 120, ry = y0 + 50 + (i % 2) * 70; X.save(); X.translate(rx, ry); X.rotate(t * (0.5 + i * 0.2)); X.strokeStyle = ['#22d3ee', '#e879f9', '#a3e635', '#fb923c'][i]; X.lineWidth = 2.5; X.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 26 * (0.75 + ((k * 7) % 4) * 0.08); X.lineTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); X.stroke(); X.restore(); }
+      AF.drawShip(x0 + w / 2, y0 + h / 2 + 20, t * 1.2, 0.9, true);
+    } else if (g.id === 'memory') {
+      for (let i = 0; i < 6; i++) { const cx2 = x0 + 50 + i * 72, cy2 = y0 + h / 2, open = Math.sin(t * 2 + i * 1.3) > 0.4; rr(X, cx2 - 30, cy2 - 40, 60, 80, 10); X.fillStyle = open ? '#f5f3ff' : '#7c3aed'; X.fill(); if (open) txt(MM.MOT[i], cx2, cy2 + 14, { s: 34, a: 'center' }); }
+    }
   },
 };
 function wrap(s, x0, y0, mw, lh) { const words = s.split(' '); let line = '', y = y0; for (const w of words) { const t = line ? line + ' ' + w : w; if (X.measureText(t).width > mw && line) { X.fillText(line, x0, y); line = w; y += lh; } else line = t; } if (line) X.fillText(line, x0, y); }
@@ -110,7 +142,7 @@ function wrap(s, x0, y0, mw, lh) { const words = s.split(' '); let line = '', y 
 // ---------------------------------------------------------------- Bestenliste
 const BOARD = {
   gi: 0, mi: 0, list: null, loading: false,
-  ids() { const r = []; GAMES.filter(g => !g.soon).forEach(g => g.modes.forEach(m => r.push({ g, m }))); return r; },
+  ids() { const r = []; GAMES.forEach(g => g.modes.forEach(m => { if (!m.nolb) r.push({ g, m }); })); return r; },
   enter(a) { const ids = BOARD.ids(); BOARD.mi = Math.max(0, ids.findIndex(x => x.g === GAMES[a && a.gi || 0])); BOARD.load(); },
   load() { const it = BOARD.ids()[BOARD.mi]; BOARD.list = undefined; LB.top(it.m.id).then(r => { if (BOARD.ids()[BOARD.mi] === it) BOARD.list = r; }); },
   key(k) { const n = BOARD.ids().length; if (k === 'left') { BOARD.mi = (BOARD.mi + n - 1) % n; BOARD.load(); AU.fx('move'); } else if (k === 'right') { BOARD.mi = (BOARD.mi + 1) % n; BOARD.load(); AU.fx('move'); } else if (k === 'back' || k === 'ok') { AU.fx('back'); APP.go(HUB); } },
@@ -178,7 +210,7 @@ const OVER = {
     if (a.rec == null) { a.rec = BEST.set(a.id, a.score); AU.play(null); AU.fx('over'); }
     OVER.rec = a.rec;
     if (a.sent) return;
-    a.sent = true;
+    a.sent = true; if (a.nolb) { OVER.list = []; return; }
     if (a.score > 0) {
       const name = META.get('arc_name', '');
       if (!name) setTimeout(() => { if (APP.scene === OVER) APP.go(NAME, { then: n => { APP.go(OVER, a); OVER.submit(n); } }); }, 1600);
@@ -192,24 +224,24 @@ const OVER = {
   key(k) {
     if (OVER.t < 0.8) return;
     if (k === 'up' || k === 'down') { OVER.sel = 1 - OVER.sel; AU.fx('move'); }
-    else if (k === 'ok') { AU.fx('ok'); if (OVER.sel === 0) { if (OVER.a.game === 'snake') APP.go(SNAKE, OVER.a.id); else APP.go(MAZE, OVER.a.id); } else APP.go(HUB); }
+    else if (k === 'ok') { AU.fx('ok'); if (OVER.sel === 0) APP.go(GAMES.find(g => g.id === OVER.a.game).sc(), OVER.a.id); else APP.go(HUB); }
     else if (k === 'back') { AU.fx('back'); APP.go(HUB); }
   },
   update(dt) { OVER.t += dt; },
   draw() {
     drawSynth(0.15); X.fillStyle = 'rgba(5,6,15,.62)'; X.fillRect(0, 0, W, H);
     const a = OVER.a, g = GAMES.find(x => x.id === a.game);
-    txt('GAME OVER', W / 2, 170, { s: 110, w: 900, a: 'center', c: '#fff', glow: C.pink, gb: 40 });
+    txt(a.title || 'GAME OVER', W / 2, 170, { s: 110, w: 900, a: 'center', c: '#fff', glow: C.pink, gb: 40 });
     txt(g.n + (a.mode ? ' · ' + a.mode : ''), W / 2, 230, { s: 32, w: 700, a: 'center', c: g.col });
-    txt(fmt(a.score * Math.min(1, OVER.t * 1.5)), W / 2, 350, { s: 120, w: 900, a: 'center', c: C.gold, glow: '#f59e0b', gb: 30 });
-    txt(OVER.rec ? '🏆 Neuer Rekord auf diesem Gerät!' : 'Rekord: ' + fmt(BEST.get(a.id)), W / 2, 410, { s: 32, w: 700, a: 'center', c: OVER.rec ? C.gold : C.mute });
-    if (a.info) txt(a.info, W / 2, 455, { s: 26, w: 500, a: 'center', c: '#e9d5ff' });
-    const x0 = W / 2 - 430, y0 = 490; rr(X, x0, y0, 860, 400, 26); X.fillStyle = 'rgba(14,10,36,.9)'; X.fill(); X.strokeStyle = 'rgba(168,85,247,.5)'; X.lineWidth = 2; X.stroke();
+    if (!a.nolb) txt(fmt(a.score * Math.min(1, OVER.t * 1.5)), W / 2, 350, { s: 120, w: 900, a: 'center', c: C.gold, glow: '#f59e0b', gb: 30 });
+    if (!a.nolb) txt(OVER.rec ? '🏆 Neuer Rekord auf diesem Gerät!' : 'Rekord: ' + fmt(BEST.get(a.id)), W / 2, 410, { s: 32, w: 700, a: 'center', c: OVER.rec ? C.gold : C.mute });
+    if (a.info && !a.nolb) txt(a.info, W / 2, 455, { s: 26, w: 500, a: 'center', c: '#e9d5ff' });
+    if (a.nolb) { txt(a.info || '', W / 2, 600, { s: 56, w: 900, a: 'center', c: '#fff' }); } else { const x0 = W / 2 - 430, y0 = 490; rr(X, x0, y0, 860, 400, 26); X.fillStyle = 'rgba(14,10,36,.9)'; X.fill(); X.strokeStyle = 'rgba(168,85,247,.5)'; X.lineWidth = 2; X.stroke();
     txt('🌐 Online-Bestenliste' + (OVER.rank ? ' · du bist Platz ' + OVER.rank + '!' : ''), x0 + 40, y0 + 55, { s: 30, w: 800, c: '#f5d0fe' });
     const me = META.get('arc_name', '');
     if (OVER.list === undefined) txt('wird gesendet …', W / 2, y0 + 220, { s: 30, a: 'center', c: C.mute });
     else if (!OVER.list || !OVER.list.length) txt(OVER.list ? 'Noch keine Einträge' : 'gerade nicht erreichbar', W / 2, y0 + 220, { s: 30, a: 'center', c: C.mute });
-    else OVER.list.slice(0, 6).forEach((e, i) => { const y = y0 + 110 + i * 48; txt((i + 1) + '. ' + e.name, x0 + 60, y, { s: 30, w: e.name === me ? 900 : 600, c: e.name === me ? C.pink : '#fff' }); txt(fmt(e.score), x0 + 800, y, { s: 30, w: 800, a: 'right', c: g.col }); });
+    else OVER.list.slice(0, 6).forEach((e, i) => { const y = y0 + 110 + i * 48; txt((i + 1) + '. ' + e.name, x0 + 60, y, { s: 30, w: e.name === me ? 900 : 600, c: e.name === me ? C.pink : '#fff' }); txt(fmt(e.score), x0 + 800, y, { s: 30, w: 800, a: 'right', c: g.col }); }); }
     ['↻ Nochmal spielen', '⌂ Zum Menü'].forEach((b, i) => { const on = OVER.sel === i, bx = W / 2 - 330 + i * 340; rr(X, bx, 930, 320, 74, 37); X.fillStyle = on ? '#db2777' : 'rgba(30,20,70,.9)'; X.fill(); X.strokeStyle = '#fbcfe8'; X.lineWidth = 2; X.stroke(); txt(b, bx + 160, 979, { s: 30, w: on ? 900 : 600, a: 'center', c: '#fff' }); });
     drawScan();
   },

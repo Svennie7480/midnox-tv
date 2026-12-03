@@ -65,6 +65,43 @@ const AU = {
       if (b % 3 === 0) AU.osc('square', ch[(b / 3) % 3 | 0] + 24, t, e * 1.5, 0.018, AU.mus, { lp: 2500, rev: 1 });
       if (b === 0) AU.osc('sine', ch[2] + 12, t, e * 14, 0.04, AU.mus, { a: 0.4, rev: 1 });
     } },
+    // Blockfall: treibender Arpeggio-Puls, C-Moll
+    block: { bpm: 124, ch: [[48, 51, 55], [44, 48, 51], [46, 50, 53], [43, 47, 50]], f(st, t, ch, e) {
+      const b = st % 16, arp = [0, 1, 2, 1, 2, 0, 1, 2];
+      AU.osc('square', ch[arp[b % 8]] + 24, t, e * 0.8, 0.026, AU.mus, { lp: 2600 + AU.mood * 2000 });
+      if (b % 2 === 0) AU.osc('sawtooth', ch[0] - 12, t, e * 1.7, 0.08, AU.mus, { lp: 600, lpEnd: 180, q: 3 });
+      if (b % 4 === 0) AU.kick(t, 0.4); if (b === 4 || b === 12) AU.noise(t, 0.15, 0.07, 2000, AU.mus, 'bandpass'); if (b % 2) AU.noise(t, 0.03, 0.025, 9000, AU.mus);
+      if (b === 0) ch.forEach(m => AU.osc('triangle', m + 12, t, e * 14, 0.02, AU.mus, { a: 0.2, rev: 1 }));
+    } },
+    // Mauerbrecher: funkiger Bass, F-Dur/D-Moll
+    brick: { bpm: 112, ch: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], f(st, t, ch, e) {
+      const b = st % 16, bp = [0, 0, 12, 0, 7, 0, 12, 10];
+      AU.osc('square', ch[0] - 24 + bp[b % 8], t, e * 0.7, 0.1, AU.mus, { lp: 900, lpEnd: 250, q: 5 });
+      if (b === 2 || b === 6 || b === 10 || b === 14) ch.forEach(m => AU.osc('square', m + 12, t, e * 0.4, 0.014, AU.mus, { lp: 2500, rev: 1 }));
+      if (b % 4 === 0) AU.kick(t, 0.4); if (b === 4 || b === 12) AU.noise(t, 0.2, 0.09, 1600, AU.mus, 'bandpass'); AU.noise(t, 0.025, b % 2 ? 0.03 : 0.012, 9000, AU.mus);
+    } },
+    // Sternenfeuer und Asteroiden: schneller Space-Synth
+    space: { bpm: 140, ch: [[45, 48, 52], [41, 45, 48], [43, 47, 50], [40, 44, 47]], f(st, t, ch, e) {
+      const b = st % 16;
+      AU.osc('sawtooth', ch[0] - 24 + (b % 2 ? 12 : 0), t, e * 0.8, 0.08, AU.mus, { lp: 1000, lpEnd: 220, q: 4 });
+      if (b % 2 === 0) AU.osc('square', ch[(b / 2) % 3 | 0] + 24, t, e * 0.6, 0.02, AU.mus, { lp: 3500, rev: 1 });
+      if (b % 4 === 0) AU.kick(t, 0.45); if (b === 4 || b === 12) AU.noise(t, 0.18, 0.1, 1800, AU.mus, 'bandpass'); AU.noise(t, 0.02, 0.03, 9500, AU.mus);
+      if (b === 0) AU.osc('sawtooth', ch[2] + 12, t, e * 15, 0.02, AU.mus, { lp: 1800, a: 0.5, rev: 1 });
+    } },
+    // Entenweg: fröhlich, G-Dur
+    frog: { bpm: 118, ch: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]], f(st, t, ch, e) {
+      const b = st % 16, mel = [2, -1, 1, -1, 0, 1, 2, -1, 3, -1, 2, 1, 0, -1, 1, -1];
+      AU.osc('triangle', ch[0] - 12 + (b % 4 === 2 ? 7 : 0), t, e * 0.9, b % 4 === 0 || b % 4 === 2 ? 0.14 : 0, AU.mus);
+      if (mel[b] >= 0) AU.osc('square', (mel[b] === 3 ? ch[0] + 12 : ch[mel[b]]) + 12, t, e * 0.8, 0.03, AU.mus, { lp: 3000 });
+      if (b % 4 === 0) AU.kick(t, 0.3); if (b % 4 === 2) AU.noise(t, 0.05, 0.04, 7000, AU.mus);
+    } },
+    // Memory: ruhig, Es-Dur
+    calm: { bpm: 84, ch: [[51, 55, 58], [48, 51, 55], [44, 48, 51], [46, 50, 53]], f(st, t, ch, e) {
+      const b = st % 16;
+      if (b === 0) ch.forEach(m => AU.osc('sine', m + 12, t, e * 15, 0.035, AU.mus, { a: 0.4, rev: 1 }));
+      if (b % 4 === 0) AU.osc('triangle', ch[0] - 12, t, e * 3.5, 0.1, AU.mus);
+      if (b % 2 === 0 && Math.random() < 0.6) AU.osc('triangle', ch[(Math.random() * 3) | 0] + 24, t, e * 2, 0.03, AU.mus, { rev: 1 });
+    } },
     // Irrlicht mit Kraftkugel: hektisch
     fright: { bpm: 150, ch: [[62, 65, 69], [62, 65, 69], [60, 64, 67], [60, 64, 67]], f(st, t, ch, e) {
       const b = st % 8; AU.osc('square', ch[b % 3] + (b >= 4 ? 12 : 0), t, e * 0.7, 0.04, AU.mus, { lp: 4000 });
@@ -101,6 +138,21 @@ const AU = {
       case 'over': [67, 63, 60, 55].forEach((m, i) => AU.osc('square', m, t + i * 0.22, 0.4, 0.07, AU.sfx, { lp: 2000, rev: 1 })); break;
       case 'item': AU.osc('triangle', 79, t, 0.1, 0.1); AU.osc('triangle', 86, t + 0.08, 0.2, 0.1, AU.sfx, { rev: 1 }); break;
       case 'start': [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => AU.osc('square', m, t + i * 0.06, 0.12, 0.05, AU.sfx, { rev: 1 })); break;
+      case 'rot': AU.osc('square', 79, t, 0.04, 0.04); break;
+      case 'drop': AU.noise(t, 0.12, 0.12, 600, AU.sfx, 'lowpass'); AU.osc('square', 55, t, 0.08, 0.06); break;
+      case 'line': [72, 79, 84, 91].slice(0, 1 + p).forEach((m, i) => AU.osc('square', m, t + i * 0.05, 0.18, 0.07, AU.sfx, { rev: 1 })); AU.noise(t, 0.3, 0.06 + p * 0.03, 3000); break;
+      case 'bounce': AU.osc('square', 60 + (p || 0), t, 0.06, 0.06, AU.sfx, { lp: 3000 }); break;
+      case 'brick': AU.osc('square', 76 + (p || 0) % 12, t, 0.07, 0.06, AU.sfx, { rev: 1 }); break;
+      case 'metal': AU.osc('triangle', 96, t, 0.15, 0.06, AU.sfx, { rev: 1 }); AU.osc('square', 89, t, 0.05, 0.03); break;
+      case 'shot': AU.osc('square', 1400, t, 0.06, 0.025, AU.sfx, { slide: 500, lp: 4000 }); break;
+      case 'boom': AU.noise(t, 0.35 + (p || 0) * 0.3, 0.14 + (p || 0) * 0.08, 700, AU.sfx, 'lowpass'); AU.osc('sawtooth', 210, t, 0.3, 0.06, AU.sfx, { slide: 40 }); break;
+      case 'hop': AU.osc('square', 330, t, 0.07, 0.05, AU.sfx, { slide: 520 }); break;
+      case 'splash': AU.noise(t, 0.4, 0.15, 1200, AU.sfx, 'bandpass'); break;
+      case 'quack': [0, 0.18].forEach(d => AU.osc('sawtooth', 620, t + d, 0.12, 0.06, AU.sfx, { slide: 380, lp: 1600, q: 4 })); break;
+      case 'thrust': AU.noise(t, 0.12, 0.04, 400, AU.sfx, 'lowpass'); break;
+      case 'flip': AU.osc('triangle', 84, t, 0.06, 0.06); break;
+      case 'match': [79, 84, 88].forEach((m, i) => AU.osc('triangle', m, t + i * 0.07, 0.25, 0.08, AU.sfx, { rev: 1 })); break;
+      case 'miss': AU.osc('triangle', 64, t, 0.2, 0.06); AU.osc('triangle', 61, t + 0.12, 0.25, 0.06); break;
       case 'tick': AU.osc('square', 96, t, 0.03, 0.03); break;
     }
   },

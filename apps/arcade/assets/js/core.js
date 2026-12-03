@@ -76,15 +76,21 @@ const BEST = { get(id) { return META.get('arc_best', {})[id] || 0; }, set(id, v)
 // Szenen
 const APP = {
   scene: null, t: 0,
-  go(s, arg) { if (APP.scene && APP.scene.leave) APP.scene.leave(); APP.scene = s; FX.clear(); if (s.enter) s.enter(arg); },
+  go(s, arg) { if (APP.scene && APP.scene.leave) APP.scene.leave(); for (const k in HELD) HELD[k] = false; APP.scene = s; FX.clear(); if (s.enter) s.enter(arg); },
 };
+const HELD = {};
 const TV = {
-  key(k) { AU.init(); if (APP.scene && APP.scene.key) APP.scene.key(k); },
+  key(k, rep) { AU.init(); if (!rep) HELD[k] = true; if (APP.scene && APP.scene.key) APP.scene.key(k, !!rep); },
+  up(k) { HELD[k] = false; if (APP.scene && APP.scene.keyUp) APP.scene.keyUp(k); },
 };
 // Tastatur (zum Testen am PC)
 addEventListener('keydown', e => {
   const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', p: 'playpause', m: 'menu', w: 'up', s: 'down', a: 'left', d: 'right' }[e.key];
-  if (m) { e.preventDefault(); TV.key(m); }
+  if (m) { e.preventDefault(); TV.key(m, e.repeat); }
+});
+addEventListener('keyup', e => {
+  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', w: 'up', s: 'down', a: 'left', d: 'right' }[e.key];
+  if (m) TV.up(m);
 });
 window.APP_PAUSE = () => { if (APP.scene && APP.scene.pause) APP.scene.pause(true); AU.suspend(); };
 window.APP_RESUME = () => { AU.resume(); };
@@ -120,3 +126,19 @@ function drawMenuBox(title, items, sel, sub) {
     txt(it, W / 2, yy + 47, { s: 32, w: on ? 800 : 600, a: 'center', c: on ? '#fff' : '#c9c6f5' });
   });
 }
+
+// gemeinsame Pause für alle Spiele: true, wenn die Taste verbraucht wurde
+function pauseKey(G, k, restartArg) {
+  if (G.paused) {
+    if (k === 'up' || k === 'down') { G.psel = (G.psel + (k === 'up' ? 2 : 1)) % 3; AU.fx('move'); }
+    else if (k === 'ok') { AU.fx('ok'); if (G.psel === 0) G.paused = false; else if (G.psel === 1) APP.go(G, restartArg); else APP.go(HUB); }
+    else if (k === 'back' || k === 'playpause' || k === 'menu') G.paused = false;
+    return true;
+  }
+  if (k === 'back' || k === 'playpause' || k === 'menu') { G.paused = true; G.psel = 0; for (const h in HELD) HELD[h] = false; AU.fx('back'); return true; }
+  return false;
+}
+function pauseDraw(G) { if (G.paused) drawMenuBox('PAUSE', ['▶ Weiter', '↻ Neu starten', '⌂ Zum Menü'], G.psel); }
+// Seitenleiste mit Werten
+function statBlock(x0, y0, label, val, col, size) { txt(label, x0, y0, { s: 22, w: 700, c: C.mute }); txt(val, x0, y0 + (size || 48) + 2, { s: size || 48, w: 900, c: col || '#fff' }); }
+function gameTitle(name, col, x0, y0, align) { txt(name, x0, y0, { s: 44, w: 900, c: '#fff', glow: col, a: align || 'left' }); }

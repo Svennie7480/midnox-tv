@@ -16,6 +16,14 @@ const GAMES = [
     { id: 'memory', n: 'Allein', d: 'Drei Runden, immer größer – Punkte für wenige Züge und Tempo' },
     { id: 'memoryduo', n: 'Zu zweit', d: 'Abwechselnd aufdecken – wer ein Paar findet, ist nochmal dran', nolb: true },
   ] },
+  { id: 'paddle', n: 'PADDLE-DUELL', sub: 'Tischtennis gegen den Computer – bis sieben Punkte, jedes Match wird er besser.', col: '#818cf8', sc: () => PD, modes: [{ id: 'paddle', n: 'Duell' }] },
+  { id: 'minen', n: 'MINENFELD', sub: 'Felder aufdecken, Minen mit Fahnen markieren – die Zahlen verraten alles.', col: C.orange, sc: () => MF, modes: [
+    { id: 'minenleicht', n: 'Leicht', d: '9 × 9 Felder, 10 Minen' }, { id: 'minenmittel', n: 'Mittel', d: '16 × 10 Felder, 28 Minen' }, { id: 'minenschwer', n: 'Schwer', d: '22 × 12 Felder, 55 Minen' },
+  ] },
+  { id: 'fusion', n: 'ZAHLENFUSION', sub: 'Schieben, verschmelzen, verdoppeln – schaffst du die 2048?', col: '#c084fc', sc: () => ZF, modes: [{ id: 'fusion', n: '4 × 4' }] },
+  { id: 'mond', n: 'MONDLANDUNG', sub: 'Mit wenig Treibstoff sanft auf den Landeplätzen aufsetzen. Kleine Plätze zählen fünffach.', col: C.lime, sc: () => ML, modes: [{ id: 'mond', n: 'Mond' }] },
+  { id: 'flug', n: 'NEONFLUG', sub: 'Ein Knopf, ein Jet, endlose Tore über der Neonstadt.', col: C.cyan, sc: () => NF, modes: [{ id: 'flug', n: 'Flug' }] },
+  { id: 'ton', n: 'TONFOLGE', sub: 'Hör die Melodie und spiel sie mit den Pfeiltasten nach – jede Runde ein Ton mehr.', col: '#f472b6', sc: () => TF, modes: [{ id: 'ton', n: 'Melodie' }] },
 ];
 const SKY = (() => {
   const c = document.createElement('canvas'); c.width = W; c.height = 660; const g = c.getContext('2d');
@@ -132,6 +140,21 @@ const HUB = {
     } else if (g.id === 'asteroiden') {
       for (let i = 0; i < 4; i++) { const rx = x0 + 60 + i * 120, ry = y0 + 50 + (i % 2) * 70; X.save(); X.translate(rx, ry); X.rotate(t * (0.5 + i * 0.2)); X.strokeStyle = ['#22d3ee', '#e879f9', '#a3e635', '#fb923c'][i]; X.lineWidth = 2.5; X.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, r = 26 * (0.75 + ((k * 7) % 4) * 0.08); X.lineTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); X.stroke(); X.restore(); }
       AF.drawShip(x0 + w / 2, y0 + h / 2 + 20, t * 1.2, 0.9, true);
+    } else if (g.id === 'paddle') {
+      X.setLineDash([10, 10]); X.strokeStyle = 'rgba(168,85,247,.6)'; X.lineWidth = 3; X.beginPath(); X.moveTo(x0 + w / 2, y0 + 10); X.lineTo(x0 + w / 2, y0 + h - 10); X.stroke(); X.setLineDash([]);
+      const bx = x0 + w / 2 + Math.sin(t * 2.2) * (w / 2 - 50), by = y0 + h / 2 + Math.sin(t * 3.1) * 55; rr(X, x0 + 20, by - 30, 12, 60, 6); X.fillStyle = C.cyan; X.fill(); rr(X, x0 + w - 32, y0 + h / 2 + Math.sin(t * 3.1 - 0.4) * 55 - 30, 12, 60, 6); X.fillStyle = C.pink; X.fill(); glow('#ffffff', bx, by, 24, 0.8); X.fillStyle = '#fff'; X.beginPath(); X.arc(bx, by, 7, 0, 7); X.fill();
+    } else if (g.id === 'minen') {
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const open = ((c * 3 + r * 5 + Math.floor(t)) % 7) < 3; rr(X, x0 + 20 + c * 50, y0 + 14 + r * 38, 44, 32, 6); X.fillStyle = open ? 'rgba(30,27,75,.9)' : '#5b21b6'; X.fill(); if (open && (c + r) % 3 === 0) txt(String(1 + (c + r) % 3), x0 + 42 + c * 50, y0 + 38 + r * 38, { s: 20, w: 900, a: 'center', c: ['#22d3ee', '#a3e635', '#f43f5e'][(c + r) % 3] }); if (!open && (c * r) % 5 === 1) txt('🚩', x0 + 42 + c * 50, y0 + 38 + r * 38, { s: 18, a: 'center' }); }
+    } else if (g.id === 'fusion') {
+      const vals = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]; for (let i = 0; i < 4; i++) { const v = vals[(Math.floor(t * 1.5) + i * 2) % vals.length], x = x0 + 40 + i * 110; rr(X, x, y0 + 40, 96, 96, 14); X.fillStyle = ZF.COLS[v]; X.fill(); txt(String(v), x + 48, y0 + 100, { s: v > 999 ? 26 : 36, w: 900, a: 'center', c: '#fff' }); }
+    } else if (g.id === 'mond') {
+      X.strokeStyle = C.violet; X.lineWidth = 3; X.beginPath(); for (let i = 0; i <= 12; i++) { const yy = y0 + h - 30 - ((i * 37) % 5) * 10 * (i === 6 || i === 7 ? 0 : 1); i ? X.lineTo(x0 + i * w / 12, yy) : X.moveTo(x0, yy); } X.stroke(); X.strokeStyle = C.lime; X.lineWidth = 5; X.beginPath(); X.moveTo(x0 + w / 2, y0 + h - 30); X.lineTo(x0 + 7 * w / 12, y0 + h - 30); X.stroke();
+      const ly = y0 + 30 + ((t * 30) % (h - 80)); glow('#fb923c', x0 + w / 2 + 20, ly + 26, 18, 0.9); X.fillStyle = '#e2e8f0'; X.beginPath(); X.arc(x0 + w / 2 + 20, ly, 12, 0, 7); X.fill(); X.fillStyle = '#facc15'; X.fillRect(x0 + w / 2 + 6, ly + 6, 28, 12);
+    } else if (g.id === 'flug') {
+      for (let i = 0; i < 3; i++) { const gx = x0 + ((i * 170 - t * 120) % (w + 100) + w + 100) % (w + 100) - 50, gy = y0 + 60 + ((i * 47) % 60); X.strokeStyle = [C.pink, C.cyan, C.violet][i]; X.lineWidth = 3; X.strokeRect(gx - 18, y0, 36, gy - y0 - 30); X.strokeRect(gx - 18, gy + 50, 36, y0 + h - gy - 50); }
+      const py = y0 + h / 2 + Math.sin(t * 4) * 30; glow(C.cyan, x0 + 120, py, 30, 0.8); X.fillStyle = '#e0f2fe'; X.beginPath(); X.moveTo(x0 + 140, py); X.lineTo(x0 + 105, py - 12); X.lineTo(x0 + 112, py); X.lineTo(x0 + 105, py + 12); X.fill();
+    } else if (g.id === 'ton') {
+      TF.PADS.forEach((p, i) => { const on = Math.floor(t * 2.5) % 4 === i, px = x0 + w / 2 + p.x * 60, py = y0 + h / 2 + p.y * 55; X.save(); X.translate(px, py); X.rotate(Math.PI / 4); if (on) glow(p.c, 0, 0, 70, 0.6); rr(X, -24, -24, 48, 48, 10); X.fillStyle = on ? p.c : mixHex(p.c, '#0b0520', 0.7); X.fill(); X.restore(); });
     } else if (g.id === 'memory') {
       for (let i = 0; i < 6; i++) { const cx2 = x0 + 50 + i * 72, cy2 = y0 + h / 2, open = Math.sin(t * 2 + i * 1.3) > 0.4; rr(X, cx2 - 30, cy2 - 40, 60, 80, 10); X.fillStyle = open ? '#f5f3ff' : '#7c3aed'; X.fill(); if (open) txt(MM.MOT[i], cx2, cy2 + 14, { s: 34, a: 'center' }); }
     }

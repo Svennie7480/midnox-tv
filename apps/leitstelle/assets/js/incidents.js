@@ -12,7 +12,7 @@ const INC = {
   freeze(b) { b.resume = b.st === 'run' ? 'run' : null; b.st = 'hold'; b.holdT = 1e6; },
   release(b, mins) { b.holdT = mins; if (b.holdT <= 0) { b.holdT = 0.01; } },
   min(x) { return Math.max(1, Math.round(x)) + ' min'; },
-  travel(stopKey) { const s = ST[stopKey]; return Math.hypot(s.x - DEPOT.x, s.y - DEPOT.y) / 55 + 2; },
+  travel(stopKey, id) { if (id != null && LINES[id] && LINES[id].st.includes(stopKey)) return SIM.plen([{ x: DEPOT.x, y: DEPOT.y }].concat(SIM.along2(id, SIM.entry(id), LINES[id].st.indexOf(stopKey)))) / 55 + 1.5; const s = ST[stopKey]; return Math.hypot(s.x - DEPOT.x, s.y - DEPOT.y) / 55 + 2; },
   funk(who, txt, speak) { S.log.unshift({ t: S.t, who, txt }); if (S.log.length > 40) S.log.pop(); if (S.onFunk) S.onFunk(who, txt, speak); },
 
   // ---------------------------------------------------------------- Arten
@@ -23,7 +23,7 @@ const INC = {
         const b = again || SIM.pick(INC.candidates()); if (!b) return null;
         const what = SIM.pick(['Motorwarnleuchte, Leistung weg', 'Bremsdruck fällt ab', 'Kühlwasser kocht über', 'Getriebe schaltet nicht mehr', 'Plattfuß hinten links', 'Batterie leer, nichts geht mehr']);
         if (!again) INC.freeze(b); b.st = 'defect';
-        const next = INC.hereStop(b), t = INC.travel(next);
+        const next = INC.hereStop(b), t = INC.travel(next, b.L);
         return {
           bus: b, title: (again ? 'Reparatur gescheitert – ' : '') + 'Wagen ' + b.no + ' liegt fest', sub: 'Linie ' + b.L + ' ' + INC.where(b),
           funk: 'Wagen ' + b.no + ', Linie ' + b.L + ': ' + what + '. Ich steh ' + INC.where(b) + ', ' + b.load + ' Fahrgäste an Bord.',
@@ -93,7 +93,7 @@ const INC = {
         const rail = SIM.pick(Object.keys(ST).filter(s => ST[s].rail && S.served[s])); if (!rail) return null;
         const b = INC.candidates(x => LINES[x.L].st.includes(rail) && x.st === 'run' && LINES[x.L].st[x.k + x.dir] === rail)[0] || INC.candidates(x => LINES[x.L].st.includes(rail))[0]; if (!b) return null;
         const late = 4 + Math.round(SIM.rnd() * 6), pax = 25 + Math.round(SIM.rnd() * 30), train = SIM.pick(CITY.TRAINS);
-        const t = INC.travel(rail);
+        const t = INC.travel(rail, b.L);
         return {
           bus: b, title: 'Anschluss: ' + train + ' +' + late, sub: INC.stopName(rail) + ' · ' + pax + ' Umsteiger zur Linie ' + b.L,
           funk: 'Fahrdienstleitung Bahn: ' + train + ' kommt ' + late + ' Minuten später an ' + INC.stopName(rail) + '. Etwa ' + pax + ' Umsteiger zur Linie ' + b.L + ', Wagen ' + b.no + '.',
@@ -113,7 +113,7 @@ const INC = {
         S.wait[st] = (S.wait[st] || 0) + n;
         const why = (opt && opt.why) || SIM.pick(CITY.CROWD);
         const lines = S.active.filter(id => LINES[id].st.includes(st)); const id = lines.sort((a, b) => LINES[a].takt - LINES[b].takt)[0];
-        const t = INC.travel(st);
+        const t = INC.travel(st, id);
         return {
           stop: st, title: 'Großer Andrang: ' + INC.stopName(st), sub: why + ' · ' + Math.round(S.wait[st]) + ' Wartende',
           funk: 'Wagen-Meldung von der Haltestelle ' + INC.stopName(st) + ': Die Haltestelle ist voll, ' + Math.round(S.wait[st]) + ' Leute warten. ' + why + '.',
@@ -169,8 +169,9 @@ const INC = {
           funk: 'Wagen ' + b.no + ': Tür zwei schließt nicht mehr richtig, ich habe sie abgesperrt. Fahrgäste nur noch vorne rein.',
           tip: 'Mit nur einer Tür dauert jeder Halt länger – über die ganze Schicht summiert sich das.',
           dl: 6, opts: [
+            INC.adOpt(b, 4, 'Türsteuerung neu eingestellt', () => { b.door = 1; }),
             { t: 'Mit einer Tür weiterfahren', info: '⏱ Halte dauern länger', q: 'ok', run() { b.door = 0.55; return 'Wagen ' + b.no + ' fährt mit einer Tür weiter.'; } },
-            { t: 'Wagen an der Endstelle tauschen', info: '🚌 −1 Reserve · 💶 200 €', need: () => S.reserve > 0, q: 'good', run() { S.reserve--; SIM.pay(200, 'Fahrzeugtausch'); b.door = 0.55; const end = b.dir > 0 ? LINES[b.L].st[LINES[b.L].st.length - 1] : LINES[b.L].st[0]; b.holdAt = end; b.holdMin = 3; S.jobs.push({ at: S.t + 2, fn: () => { b.door = 1; b.no = SIM.wagen(); } }); return 'Tauschwagen fährt zur Endstelle ' + INC.stopName(end) + '.'; } },
+            { t: 'Wagen an der Endstelle tauschen', info: '🚌 −1 Reserve · 💶 200 €', need: () => S.reserve > 0, q: 'ok', run() { S.reserve--; SIM.pay(200, 'Fahrzeugtausch'); b.door = 0.55; const end = b.dir > 0 ? LINES[b.L].st[LINES[b.L].st.length - 1] : LINES[b.L].st[0]; b.holdAt = end; b.holdMin = 3; S.jobs.push({ at: S.t + 2, fn: () => { b.door = 1; b.no = SIM.wagen(); } }); return 'Tauschwagen fährt zur Endstelle ' + INC.stopName(end) + '.'; } },
             { t: 'Werkstatt an der Endstelle', info: '💶 60 € · ⏱ 10 min Halt an der Endstelle', q: 'ok', run() { SIM.pay(60, 'Werkstatt'); const end = b.dir > 0 ? LINES[b.L].st[LINES[b.L].st.length - 1] : LINES[b.L].st[0]; b.holdAt = end; b.holdMin = 10; S.jobs.push({ at: S.t + 15, fn: () => { b.door = 1; } }); b.door = 0.55; return 'Die Werkstatt wartet an der Endstelle.'; } },
             { t: 'Ignorieren', hidden: true, q: 'bad', def: true, run() { b.door = 0.5; SIM.pers(-2); return 'Wagen ' + b.no + ' fährt mit einer Tür weiter.'; } },
           ],
@@ -228,7 +229,7 @@ const INC = {
       gen() {
         const b = SIM.pick(INC.candidates()); if (!b) return null; const wh = INC.where(b); INC.freeze(b);
         const what = SIM.pick(['Ein Pkw hat beim Abbiegen den Spiegel abgefahren', 'Ein Transporter ist beim Ausparken in die Seite gefahren', 'Ein Radfahrer ist gegen die Tür geprallt, ihm geht es gut', 'Ein Lkw hat das Heck gestreift']);
-        const next = INC.hereStop(b), t = INC.travel(next);
+        const next = INC.hereStop(b), t = INC.travel(next, b.L);
         return {
           bus: b, title: 'Blechschaden: Wagen ' + b.no, sub: 'Linie ' + b.L + ' ' + wh,
           funk: 'Wagen ' + b.no + ': ' + what + '. Ich steh ' + wh + ', ' + b.load + ' Fahrgäste an Bord. Verletzt ist keiner.',
@@ -292,6 +293,7 @@ const INC = {
           tip: 'Ein Bus ohne ' + (cold ? 'Heizung' : 'Klimaanlage') + ' verärgert jeden Fahrgast, der einsteigt. Ein Tausch an der Endstelle löst es sauber.',
           dl: 5, opts: [
             { t: 'Wagen an der Endstelle tauschen', info: '🚌 −1 Reserve (kommt zurück) · 💶 180 €', need: () => S.reserve > 0, q: 'good', run() { S.reserve--; SIM.pay(180, 'Fahrzeugtausch'); b.holdAt = end; b.holdMin = 3; S.jobs.push({ at: S.t + 2, fn: () => { b.no = SIM.wagen(); } }); INC.repaired(b); return 'Tauschwagen fährt zur Endstelle ' + INC.stopName(end) + '.'; } },
+            INC.adOpt(b, 5, 'Sicherung getauscht, läuft wieder', null, 0.75),
             { t: 'Werkstatt an der Endstelle', info: '💶 70 € · ⏱ 10 min Halt an der Endstelle', q: 'ok', run() { SIM.pay(70, 'Werkstatt'); b.holdAt = end; b.holdMin = 10; SIM.zuf(-1); return 'Die Werkstatt wartet an der Endstelle ' + INC.stopName(end) + '.'; } },
             { t: cold ? 'Weiterfahren, Fahrgäste informieren' : 'Weiterfahren, Fenster auf', info: '🙁 Zufriedenheit −4 · 😐 Personal −2', q: 'bad', def: true, run() { SIM.zuf(-4, cold ? 'Kalter Bus' : 'Hitze im Bus'); SIM.pers(-2); return 'Wagen ' + b.no + ' fährt weiter – ungemütlich.'; } },
           ],
@@ -379,6 +381,30 @@ const INC = {
         };
       },
     },
+    kleinrep: {
+      w: 0.8, ic: '🛠️', urg: 1,
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null;
+        const K = SIM.pick([
+          { t: 'Fahrscheindrucker spinnt', f: 'Der Fahrscheindrucker druckt nur noch Hieroglyphen, ich kann keine Tickets verkaufen.', fix: 3, ok: 'Drucker neu gestartet und Papierrolle getauscht', bad: () => { b.noFare = true; }, good: () => { b.noFare = false; }, eff: '💶 keine Fahrgeldeinnahmen in diesem Bus' },
+          { t: 'Zielanzeige falsch', f: 'Meine Zielanzeige zeigt „Betriebsfahrt“, die Leute steigen nicht ein.', fix: 3, ok: 'Zielanzeige neu programmiert', bad: () => { b.cap = Math.round(b.cap * 0.6); }, good: () => { b.cap = VEHCAP[b.veh]; }, eff: '🙁 viele Fahrgäste lassen den Bus fahren' },
+          { t: 'Entwerter defekt', f: 'Beide Entwerter sind tot, die Fahrgäste kommen alle nach vorne.', fix: 3, ok: 'Entwerter wieder in Betrieb', bad: () => { b.door = Math.min(b.door, 0.7); }, good: () => { b.door = 1; }, eff: '⏱ Halte dauern länger' },
+          { t: 'Funkgerät rauscht', f: '… Leitstelle … hören Sie … Funk … nur Rauschen …', fix: 3, ok: 'Antennenkabel wieder fest', bad: () => { SIM.pers(-3, 'Fahrer ohne Funk'); }, good: () => {}, eff: '😟 Fahrer ist nicht erreichbar' },
+          { t: 'Außenspiegel locker', f: 'Mein rechter Außenspiegel klappt bei jeder Kurve weg.', fix: 4, ok: 'Spiegel festgezogen', bad: () => { b.late += 2; SIM.pers(-2, 'Unsicher unterwegs'); }, good: () => {}, eff: '⚠️ langsam und unsicher' },
+          { t: 'Kinderwagenplatz-Klappe klemmt', f: 'Die Klappsitze am Kinderwagenplatz lassen sich nicht hochklappen, die Eltern kommen nicht rein.', fix: 3, ok: 'Klappsitze gelöst', bad: () => { SIM.zuf(-3, 'Kein Platz für Kinderwagen'); }, good: () => {}, eff: '🙁 Eltern mit Kinderwagen bleiben stehen' },
+        ]);
+        return {
+          bus: b, title: K.t, sub: 'Wagen ' + b.no + ' · Linie ' + b.L,
+          funk: 'Wagen ' + b.no + ': ' + K.f,
+          tip: 'Kleine Reparaturen erledigt der Verkehrsmeister im Außendienst direkt an der Haltestelle – schneller und billiger als die Werkstatt.',
+          dl: 5, opts: [
+            INC.adOpt(b, K.fix, K.ok, K.good),
+            { t: 'Fahrer soll es selbst versuchen', info: '🎲 klappt manchmal · ⏱ Wagen +2 min', q: 'ok', run() { b.holdAt = INC.hereStop(b); b.holdMin = 2; if (SIM.rnd() < 0.45) { K.good(); return 'Aus- und wieder eingeschaltet – läuft!'; } K.bad(); return 'Hat nicht geklappt. ' + K.eff + '.'; } },
+            { t: 'So weiterfahren bis Schichtende', info: K.eff, q: 'bad', def: true, run() { K.bad(); return 'Wagen ' + b.no + ' fährt so weiter.'; } },
+          ],
+        };
+      },
+    },
     charter: {
       w: 0.35, ic: '🚌', urg: 0, snd: 'phone',
       gen() {
@@ -416,6 +442,14 @@ const INC = {
     },
   },
 
+  // Option: Verkehrsmeister im Außendienst repariert an der nächsten Haltestelle
+  adOpt(b, fix, ok, fn, chance) {
+    const at = INC.hereStop(b), eta = SIM.adEta(at);
+    return { t: 'Verkehrsmeister im Außendienst schicken', info: '🚗 ca. ' + INC.min(eta) + ' Anfahrt · ⏱ Wagen hält ca. ' + fix + ' min · 💶 20 €' + (chance ? ' · klappt meistens' : ''), need: () => !!SIM.adFree(), q: 'good', run() {
+      SIM.pay(20, 'Außendienst'); const u = SIM.adFree(); const who = u ? u.name : 'Außendienst';
+      SIM.adSend(b, at, fix, () => { if (!S.buses.includes(b)) return; if (chance && SIM.rnd() > chance) { INC.funk('Außendienst ' + who, 'Wagen ' + b.no + ': Das krieg ich hier nicht hin, der muss in die Werkstatt.'); return; } if (fn) fn(); INC.funk('Außendienst ' + who, 'Wagen ' + b.no + ': ' + ok + '. Er kann weiter.'); });
+      return 'Verkehrsmeister ' + who + ' fährt zur Haltestelle ' + INC.stopName(at) + '.'; } };
+  },
   ausfall(b, why) { S.stats.ausfall++; S.ausfallLog.push({ t: S.t, L: b.L, why }); if (S.onAusfall) S.onAusfall(b.L, why); },
   // abgeschleppter Wagen kommt repariert in den Betriebshof zurück
   repaired(b) { S.jobs.push({ at: S.t + (S.werkstatt ? 20 + SIM.rnd() * 10 : 40 + SIM.rnd() * 20), fn: () => { S.reserve++; INC.funk('Werkstatt', 'Wagen ' + b.no + ' ist repariert und steht wieder als Reserve im Betriebshof.'); } }); },

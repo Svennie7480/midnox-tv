@@ -91,7 +91,7 @@ const R = {
     R.rr(x, 0, 0, MW, MH, 22); x.save(); x.clip();
     x.drawImage(R.base, 0, 0, MW, MH);
     R.daylight(x);
-    R.blocks(x); R.waiting(x); R.markers(x, ui); R.buses(x, ui); R.fx(x); R.weather(x); R.scan(x);
+    R.blocks(x); R.waiting(x); R.markers(x, ui); R.buses(x, ui); R.adCars(x); R.fx(x); R.weather(x); R.scan(x);
     x.restore();
     // Rahmen
     x.strokeStyle = 'rgba(124,58,237,0.55)'; x.lineWidth = 2.5; R.rr(x, 0, 0, MW, MH, 22); x.stroke();
@@ -160,6 +160,20 @@ const R = {
     // Wagennummern, wenn wenig los ist: nur bei Auswahl/Verspätung
     x.font = '800 11px system-ui'; x.textAlign = 'center';
     for (const b of S.buses) if (b.late > 4 || b.st === 'defect' || (ui && ui.selBus === b)) { const t = (b.late > 0.5 ? '+' + Math.round(b.late) : '') ; if (!t) continue; x.fillStyle = 'rgba(6,7,18,0.85)'; R.rr(x, b.x + 12, b.y - 26, 30, 16, 5); x.fill(); x.fillStyle = R.busCol(b); x.fillText(t, b.x + 27, b.y - 14); }
+  },
+  // Verkehrsmeister im Außendienst: gelbes Auto mit Rundumleuchte
+  adCars(x) {
+    for (const u of S.ad) {
+      const mv = u.ph === 'drive' || u.ph === 'back', ang = mv ? Math.atan2(u.ty - u.fy, u.tx - u.fx) : 0, on = u.ph === 'drive' || u.ph === 'fix';
+      x.save(); x.translate(u.x, u.y);
+      if (on) { const a = 0.35 + 0.35 * Math.sin(R.time * 10); const g = x.createRadialGradient(0, 0, 0, 0, 0, 26); g.addColorStop(0, 'rgba(251,146,60,' + a.toFixed(2) + ')'); g.addColorStop(1, 'rgba(251,146,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 26, 0, 7); x.fill(); }
+      x.rotate(ang); x.fillStyle = 'rgba(0,0,0,0.5)'; R.rr(x, -8, -4, 18, 11, 3); x.fill();
+      x.fillStyle = '#facc15'; R.rr(x, -9, -5.5, 18, 11, 3); x.fill(); x.strokeStyle = '#111'; x.lineWidth = 1; x.stroke();
+      x.fillStyle = 'rgba(15,23,42,0.8)'; x.fillRect(3, -4, 3, 8);
+      x.fillStyle = on && Math.sin(R.time * 14) > 0 ? '#fb923c' : '#7c2d12'; x.fillRect(-2, -2, 4, 4);
+      x.restore();
+      if (u.ph === 'fix') { x.font = '16px system-ui'; x.textAlign = 'center'; x.fillText('🔧', u.x, u.y - 14); }
+    }
   },
   markers(x, ui) {
     for (const i of S.inc.concat(INFO.on() ? S.tasks.filter(t => t.stop || t.seg) : [])) {

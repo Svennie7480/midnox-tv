@@ -133,8 +133,8 @@
       "cat": "midnox",
       "pkg": "de.midnox.leitstelle",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-leitstelle.apk",
-      "version": "2.1",
-      "desc": "Du bist Verkehrsmeister oder Informationsdisponent in der Leitstelle: Live-Netz, Funkmeldungen, Entscheidungen mit Folgen. Fünf Städte (Lübeck, Hannover, Hamburg, München, Berlin) mit eigenen Netzen, Schichten und Musik. Neu in 2.1: Rolle Informationsdisponent – Störungen, Verspätungen und Ausfälle korrekt auf Homepage, App und Social Media veröffentlichen und Beschwerden beantworten. Dazu Fahrgeldeinnahmen, Sonderfahrten und Werbepartner."
+      "version": "2.2",
+      "desc": "Du bist Verkehrsmeister oder Informationsdisponent in der Leitstelle: Live-Netz, Funkmeldungen, Entscheidungen mit Folgen. Fünf Städte (Lübeck, Hannover, Hamburg, München, Berlin) mit eigenen Netzen, Schichten und Musik. Neu in 2.1: Rolle Informationsdisponent – Störungen, Verspätungen und Ausfälle korrekt auf Homepage, App und Social Media veröffentlichen und Beschwerden beantworten. Dazu Fahrgeldeinnahmen, Sonderfahrten und Werbepartner. Neu in 2.2: Verkehrsmeister im Außendienst für kleine Reparaturen, Reservebusse fahren über die Linien statt quer durch die Stadt."
     },
     {
       "id": "emby",

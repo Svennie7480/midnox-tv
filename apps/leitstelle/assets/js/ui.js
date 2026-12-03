@@ -204,7 +204,7 @@ UI.update = () => {
   const ring = (id, v, col) => { const e = document.getElementById(id); if (!e) return; const r = Math.round(v); if (H[id] === r) return; H[id] = r; e.querySelector('b').textContent = r + '%'; e.querySelector('.fg').style.strokeDashoffset = (113 - 113 * Math.max(0, Math.min(1, v / 100))).toFixed(1); e.classList.toggle('low', v < 50); };
   ring('k-punct', k.punct * 100); ring('k-zuf', k.zuf); ring('k-pers', k.pers); ring('k-info', S.info);
   set('budget', eur(S.budget)); $('#k-eur').classList.toggle('low', S.budget < 300);
-  set('nres', String(S.reserve)); set('nspr', String(S.springer));
+  set('nres', String(S.reserve)); set('nspr', String(S.springer)); set('nad', S.ad.filter(u => u.ph === 'idle' || u.ph === 'back').length + '/' + S.ad.length);
   set('speedv', ['❚❚', '1×', '2×', '3×'][UI.speed]);
   if (S.shift.endless) set('endinfo', 'offen'); else { const left = Math.max(0, S.end - S.t); set('endinfo', 'Dienstende ' + hhmm(S.end) + ' · noch ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0') + ' h'); }
   // Meldungen
@@ -314,7 +314,7 @@ function help(back) {
     '<li><b>Ziel:</b> Halte den Betrieb bis Dienstende am Laufen – pünktlich, mit zufriedenen Fahrgästen, einem motivierten Team und ohne das Budget zu sprengen.</li>' +
     '<li><b>Karte:</b> Jeder Bus hat einen farbigen Schein: <span style="color:#22c55e">grün</span> pünktlich, <span style="color:#fde047">gelb</span> leicht, <span style="color:#f59e0b">orange</span> deutlich, <span style="color:#f43f5e">rot</span> stark verspätet. Die Balken an den Haltestellen zeigen, wie viele Leute warten.</li>' +
     '<li><b>Meldungen:</b> Defekte, fehlende Ablösungen, Sperrungen, verspätete Züge, Andrang, Notfälle. Jede Meldung hat eine Frist – entscheidest du nicht, passiert das Schlechteste.</li>' +
-    '<li><b>Mittel:</b> 🚌 Reservebusse im Betriebshof (für Ersatz und Verstärker), 👤 Springer (Fahrer in Bereitschaft), 💶 Budget. Verstärker kommen nach ihrer Zeit zurück.</li>' +
+    '<li><b>Mittel:</b> 🚌 Reservebusse im Betriebshof (für Ersatz und Verstärker), 👤 Springer (Fahrer in Bereitschaft), 🚗 Verkehrsmeister im Außendienst (kleine Reparaturen direkt an der Haltestelle: Türen, Drucker, Anzeigen, Entwerter), 💶 Budget. Verstärker kommen nach ihrer Zeit zurück.</li>' +
     '<li><b>Budget:</b> Mit ▶ (oder im Menü) kaufst du Fremdbusse, holst Fahrer aus dem Frei, spendierst Kaffee, schickst Taxis zu vollen Haltestellen, schaltest Ampelvorrang oder holst die Werkstatt in Bereitschaft. Der Prüfdienst bringt Geld rein. Übriges Geld zählt als Punkte.</li>' +
     '<li><b>Rollen:</b> Auf dem Startbildschirm wählst du <b>Verkehrsmeister</b> (Betrieb steuern), <b>Informationsdisponent</b> (Homepage, App und Social Media aktuell halten – ein Kollege steuert) oder <b>Beides</b>. Jede Rolle hat eigene Sterne und eine eigene Bestenliste.</li>' +
     '<li><b>Geld:</b> Jede Schicht startet mit einem Budget von der Verwaltung – du musst haushalten. Einnahmen kommen aus dem Fahrgeld (jeder Fahrgast bringt etwas), aus Kontrollen, Sonderfahrten und Werbepartnern.</li>' +

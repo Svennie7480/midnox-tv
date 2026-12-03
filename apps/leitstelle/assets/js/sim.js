@@ -39,9 +39,11 @@ const SIM = {
       shift, t: shift.from * 60, end: shift.to * 60, buses: [], wait: {}, lastBus: {}, inc: [], jobs: [], blocks: [], log: [], fx: [],
       kpi: { punct: 0.93, zuf: 76, pers: 80 }, budget: shift.budget, reserve: shift.reserve, springer: shift.springer,
       stats: { pax: 0, dep: 0, ontime: 0, ausfall: 0, solved: 0, missed: 0, good: 0, bad: 0, maxLate: 0, fare: 0, inc: 0, exp: 0 }, ausfallLog: [], role: opt.role || 'vm', info: 70, tasks: [], feed: [], istat: { posts: 0, good: 0, bad: 0, missed: 0 }, iseq: 0,
-      weather: shift.weather || 'klar', slow: 1, slowUntil: 0, iceGrip: shift.ice ? 1.35 : 1, nextInc: shift.from * 60 + (shift.tut ? 12 : 6), nextSpr: shift.from * 60 + 90, seq: 0, buy: {}, prioUntil: 0, werkstatt: false, over: false, ended: false, tut: !!shift.tut && !opt.bot, bot: !!opt.bot,
+      weather: shift.weather || 'klar', slow: 1, slowUntil: 0, iceGrip: shift.ice ? 1.35 : 1, nextInc: shift.from * 60 + (shift.tut ? 12 : 6), nextSpr: shift.from * 60 + 90, seq: 0, buy: {}, prioUntil: 0, ad: [], werkstatt: false, over: false, ended: false, tut: !!shift.tut && !opt.bot, bot: !!opt.bot,
       active: shift.lines.map(String), served: {}, events: (shift.events || []).map(e => Object.assign({ done: false }, e)),
     };
+    const nAd = shift.ad || (CITYI >= 2 ? 2 : 1);
+    for (let i = 0; i < nAd; i++) S.ad.push({ id: i + 1, x: DEPOT.x + 40 + i * 22, y: DEPOT.y - 30, ph: 'idle', name: SIM.pick(FIRST) });
     for (const id of S.active) for (const s of LINES[id].st) { S.served[s] = true; S.wait[s] = Math.round(2 + SIM.rnd() * 6); S.lastBus[s] = S.t; }
     // Busse gleichmäßig über den Umlauf verteilen
     for (const id of S.active) {
@@ -95,7 +97,7 @@ const SIM = {
     let on = 0;
     if (!end || true) { const w = S.wait[stop] || 0; on = Math.floor(Math.min(w, b.cap - b.load)); b.load += on; S.wait[stop] = w - on; if (S.wait[stop] > 0 && b.load >= b.cap) { SIM.zuf(-Math.min(3, S.wait[stop] * 0.03), null); b.full = true; } else b.full = false; }
     S.lastBus[stop] = S.t;
-    if (on) { const f = on * 0.14; S.budget += f; S.stats.fare += f; }
+    if (on && !b.noFare) { const f = on * 0.14; S.budget += f; S.stats.fare += f; }
     if (b.holdAt === stop) { b.holdT = b.holdMin; b.holdAt = null; }
     if (b.turnHereNext) { b.turnHereNext = false; b.turnHere = true; }
     b.dwellT = 0.2 + (on + off) * 0.0065 / b.door;
@@ -110,15 +112,29 @@ const SIM = {
     opt = opt || {};
     const L = LINES[id], k = L.st.indexOf(stopKey); if (k < 0) return null;
     const b = SIM.newBus(id, opt.kind || 'reserve'); b.dir = dir; b.k = k; b.load = opt.load || 0; b.late = opt.late || 0;
-    const to = ST[stopKey]; b.st = 'out'; b.from = { x: DEPOT.x, y: DEPOT.y }; b.to = { x: to.x, y: to.y };
-    b.outT = 0; b.outDur = Math.hypot(to.x - DEPOT.x, to.y - DEPOT.y) / 55 + 2; b.x = DEPOT.x; b.y = DEPOT.y;
+    // Betriebsfahrt: vom Betriebshof zur nächstgelegenen Haltestelle der Linie, dann entlang der Linie
+    const e = SIM.entry(id); b.st = 'out'; b.path = [{ x: DEPOT.x, y: DEPOT.y }].concat(SIM.along2(id, e, k));
+    b.outT = 0; b.outDur = SIM.plen(b.path) / 55 + 1.5; b.x = DEPOT.x; b.y = DEPOT.y;
     if (opt.until) b.until = opt.until;
     if (opt.onArrive) b.onJoin = opt.onArrive;
     return b;
   },
   // Bus fährt ein (zum Betriebshof), wird danach entfernt
   pullIn(b, give) {
-    b.st = 'in'; b.from = { x: b.x, y: b.y }; b.to = { x: DEPOT.x, y: DEPOT.y }; b.outT = 0; b.outDur = Math.hypot(b.x - DEPOT.x, b.y - DEPOT.y) / 55 + 1; b.give = give;
+    const st = LINES[b.L].st, k = Math.max(0, Math.min(st.length - 1, b.st === 'run' ? b.k + b.dir : b.k));
+    b.st = 'in'; b.path = [{ x: b.x, y: b.y }].concat(SIM.along2(b.L, k, SIM.entry(b.L)), [{ x: DEPOT.x, y: DEPOT.y }]); b.outT = 0; b.outDur = SIM.plen(b.path) / 55 + 1; b.give = give;
+  },
+  entry(id) { const st = LINES[id].st; let best = 0, bd = 1e9; st.forEach((k, i) => { const d = Math.hypot(ST[k].x - DEPOT.x, ST[k].y - DEPOT.y); if (d < bd) { bd = d; best = i; } }); return best; },
+  along2(id, a, b) { const st = LINES[id].st, out = [], d = b >= a ? 1 : -1; for (let i = a; ; i += d) { out.push({ x: ST[st[i]].x, y: ST[st[i]].y }); if (i === b) break; } return out; },
+  plen(p) { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y); return l; },
+  adFree() { return S.ad.find(u => u.ph === 'idle') || S.ad.find(u => u.ph === 'back'); },
+  adEta(stopKey) { const u = SIM.adFree(); if (!u) return 99; const p = ST[stopKey]; return Math.hypot(p.x - u.x, p.y - u.y) / 70 + 1; },
+  // Außendienst zur Haltestelle schicken; der Bus wartet dort, bis repariert ist
+  adSend(b, stopKey, fix, done) {
+    const u = SIM.adFree(); if (!u) return false; const p = ST[stopKey];
+    u.ph = 'drive'; u.t = 0; u.fx = u.x; u.fy = u.y; u.tx = p.x + 14; u.ty = p.y + 14; u.dur = Math.hypot(u.tx - u.fx, u.ty - u.fy) / 70 + 0.8; u.fix = fix; u.done = done; u.bus = b;
+    if (b) { const eta = b.st === 'run' ? (1 - b.u) * b.segDur : 0; b.holdAt = stopKey; b.holdMin = fix + Math.max(0, u.dur - eta); if (b.st !== 'run' && LINES[b.L].st[b.k] === stopKey) { b.holdT = b.holdMin; b.holdAt = null; } }
+    return true;
   },
   removeBus(b) { S.buses = S.buses.filter(x => x !== b); },
   followBus(b) {   // der nächste Bus derselben Linie hinter b (gleiche Richtung)
@@ -131,7 +147,11 @@ const SIM = {
   },
   along(b) { const g = GEO.lines[b.L], n = LINES[b.L].st.length; const pos = b.k + (b.st === 'run' ? b.u * b.dir : 0); return b.dir > 0 ? pos : 2 * (n - 1) - pos; },
   posOf(b) {
-    if (b.st === 'out' || b.st === 'in') { const f = Math.min(1, b.outT / b.outDur); return { x: b.from.x + (b.to.x - b.from.x) * f, y: b.from.y + (b.to.y - b.from.y) * f, ang: Math.atan2(b.to.y - b.from.y, b.to.x - b.from.x) }; }
+    if (b.st === 'out' || b.st === 'in') {
+      const P = b.path, L = SIM.plen(P); let d = Math.min(1, b.outT / b.outDur) * L;
+      for (let i = 1; i < P.length; i++) { const sl = Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); if (d <= sl || i === P.length - 1) { const f = sl ? Math.min(1, d / sl) : 1; return { x: P[i - 1].x + (P[i].x - P[i - 1].x) * f, y: P[i - 1].y + (P[i].y - P[i - 1].y) * f, ang: Math.atan2(P[i].y - P[i - 1].y, P[i].x - P[i - 1].x) }; } d -= sl; }
+      return { x: P[P.length - 1].x, y: P[P.length - 1].y, ang: 0 };
+    }
     const g = GEO.lines[b.L];
     if (b.st === 'run') { const s = SIM.seg(b), u = b.dir > 0 ? b.u : 1 - b.u; return { x: s.p0.x + (s.p1.x - s.p0.x) * u, y: s.p0.y + (s.p1.y - s.p0.y) * u, ang: Math.atan2((s.p1.y - s.p0.y) * b.dir, (s.p1.x - s.p0.x) * b.dir) }; }
     // an einer Haltestelle: Position am Ende/Anfang des passenden Segments
@@ -167,6 +187,11 @@ const SIM = {
         case 'in': b.outT += dt; if (b.outT >= b.outDur) { SIM.removeBus(b); if (b.give) S.reserve++; } break;
       }
       const p = SIM.posOf(b); b.x = p.x; b.y = p.y; b.ang = p.ang;
+    }
+    // Verkehrsmeister im Außendienst
+    for (const u of S.ad) {
+      if (u.ph === 'drive' || u.ph === 'back') { u.t += dt; const f = Math.min(1, u.t / u.dur); u.x = u.fx + (u.tx - u.fx) * f; u.y = u.fy + (u.ty - u.fy) * f; if (f >= 1) { if (u.ph === 'drive') { u.ph = 'fix'; u.t = 0; } else u.ph = 'idle'; } }
+      else if (u.ph === 'fix') { u.t += dt; if (u.t >= u.fix) { const fn = u.done; u.done = null; if (fn) fn(); u.ph = 'back'; u.t = 0; u.fx = u.x; u.fy = u.y; u.tx = DEPOT.x + 40 + (u.id - 1) * 22; u.ty = DEPOT.y - 30; u.dur = Math.hypot(u.tx - u.fx, u.ty - u.fy) / 70 + 0.5; } }
     }
     // Verspätungen bremsen leicht die Zufriedenheit, Pünktlichkeit hebt sie wieder
     if (S.kpi.punct > 0.88) SIM.zuf(0.035 * dt, null); else if (S.kpi.punct < 0.7) SIM.zuf(-0.03 * dt, null);

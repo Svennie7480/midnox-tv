@@ -155,6 +155,15 @@
       "desc": "Dein Haustier auf dem Fernseher: Hund, Katze, Ente, Fuchs oder Hase. Füttern, streicheln, waschen, Tricks üben, Minispiele und Zubehör kaufen. Es lebt in Echtzeit weiter."
     },
     {
+      "id": "midnox-zoo",
+      "name": "midnox Zoo",
+      "cat": "midnox",
+      "pkg": "de.midnox.zoo",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-zoo.apk",
+      "version": "1.0",
+      "desc": "Bau deinen eigenen Zoo: Wege, Gehege für 12 Tierarten, Imbiss, Toiletten und Deko. Tierpfleger einstellen, Eintritt festlegen, Besucher glücklich machen und 5 Sterne erreichen."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

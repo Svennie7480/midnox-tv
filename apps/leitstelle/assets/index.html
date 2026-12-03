@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>midnox Leitstelle</title>
+<link rel="stylesheet" href="css/lst.css">
+</head><body>
+<canvas id="cv"></canvas>
+<div id="stage">
+  <div id="top">
+    <div class="logo"><b>midnox</b> <span>Leitstelle</span><em id="shiftn"></em></div>
+    <div class="clockbox"><b id="clock">05:00</b><div><span id="wx"></span><small id="endinfo"></small></div></div>
+    <div class="kpis">
+      <div class="kpi" id="k-punct"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="bg"/><circle cx="22" cy="22" r="18" class="fg"/></svg><b>0%</b><small>Pünktlich</small></div>
+      <div class="kpi" id="k-zuf"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="bg"/><circle cx="22" cy="22" r="18" class="fg"/></svg><b>0%</b><small>Fahrgäste</small></div>
+      <div class="kpi" id="k-pers"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="bg"/><circle cx="22" cy="22" r="18" class="fg"/></svg><b>0%</b><small>Personal</small></div>
+      <div class="money" id="k-eur"><b id="budget">0 €</b><small>Budget</small></div>
+      <div class="res"><span>🚌 <b id="nres">0</b><small>Reserve</small></span><span>👤 <b id="nspr">0</b><small>Springer</small></span></div>
+      <div class="speed" id="speed"><b id="speedv">1×</b><small>Tempo</small></div>
+      <div class="speed" id="pausebtn"><b>☰</b><small>Menü</small></div>
+    </div>
+  </div>
+  <div id="side">
+    <h3>Meldungen <span id="incn">0</span></h3>
+    <div id="list"></div>
+    <h3 class="fh">Lagebild</h3>
+    <div id="lage"></div>
+    <h3>Funk</h3>
+    <ul id="log"></ul>
+  </div>
+  <div id="ticker"><span class="dot"></span><div class="msg"></div><div id="hint"></div></div>
+  <div id="businfo"></div>
+  <div id="dlg"></div>
+  <div id="title"></div>
+  <div id="menu"></div>
+  <div id="toast"></div>
+</div>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/incidents.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body></html>

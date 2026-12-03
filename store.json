@@ -137,6 +137,15 @@
       "desc": "Du bist Verkehrsmeister oder Informationsdisponent in der Leitstelle: Live-Netz, Funkmeldungen, Entscheidungen mit Folgen. Fünf Städte (Lübeck, Hannover, Hamburg, München, Berlin) mit eigenen Netzen, Schichten und Musik. Neu in 2.1: Rolle Informationsdisponent – Störungen, Verspätungen und Ausfälle korrekt auf Homepage, App und Social Media veröffentlichen und Beschwerden beantworten. Dazu Fahrgeldeinnahmen, Sonderfahrten und Werbepartner. Neu in 2.2: Verkehrsmeister im Außendienst für kleine Reparaturen, Reservebusse fahren über die Linien statt quer durch die Stadt."
     },
     {
+      "id": "midnox-arcade",
+      "name": "midnox Arcade",
+      "cat": "midnox",
+      "pkg": "de.midnox.arcade",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-arcade.apk",
+      "version": "1.0",
+      "desc": "Retro-Spiele im Synthwave-Look: NEON SNAKE (Klassik mit Hindernis-Leveln, Endlos ohne Wände, Turbo) mit Power-ups und Combos, und IRRLICHT – sammle das Licht im Labyrinth, während dich vier Schatten mit eigenem Jagdverhalten verfolgen. Jedes Level ein neues Labyrinth, Online-Bestenlisten, Retro-Musik und Namenseingabe wie am Automaten."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

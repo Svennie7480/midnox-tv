@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>midnox Arcade</title>
+<style>html,body{margin:0;height:100%;background:#05060f;overflow:hidden;display:flex;align-items:center;justify-content:center}canvas{display:block}</style>
+</head><body><canvas id="cv"></canvas>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hub.js"></script>
+<script src="js/snake.js"></script>
+<script src="js/maze.js"></script>
+<script>APP.go(HUB); try { AU.init(); } catch (e) {} requestAnimationFrame(frame);</script>
+</body></html>

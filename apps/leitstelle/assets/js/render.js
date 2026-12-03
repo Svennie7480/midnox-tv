@@ -162,7 +162,7 @@ const R = {
     for (const b of S.buses) if (b.late > 4 || b.st === 'defect' || (ui && ui.selBus === b)) { const t = (b.late > 0.5 ? '+' + Math.round(b.late) : '') ; if (!t) continue; x.fillStyle = 'rgba(6,7,18,0.85)'; R.rr(x, b.x + 12, b.y - 26, 30, 16, 5); x.fill(); x.fillStyle = R.busCol(b); x.fillText(t, b.x + 27, b.y - 14); }
   },
   markers(x, ui) {
-    for (const i of S.inc) {
+    for (const i of S.inc.concat(INFO.on() ? S.tasks.filter(t => t.stop || t.seg) : [])) {
       const p = INC.pos(i), sel = ui && ui.selInc === i, col = i.urg >= 3 ? '#f43f5e' : i.urg === 2 ? '#f59e0b' : '#38bdf8';
       const ph = (R.time * 1.2 + i.id * 0.3) % 1;
       x.strokeStyle = col; x.globalAlpha = 1 - ph; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y, 16 + ph * (sel ? 70 : 44), 0, 7); x.stroke(); x.globalAlpha = 1;

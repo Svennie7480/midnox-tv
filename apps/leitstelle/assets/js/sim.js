@@ -38,7 +38,7 @@ const SIM = {
     S = {
       shift, t: shift.from * 60, end: shift.to * 60, buses: [], wait: {}, lastBus: {}, inc: [], jobs: [], blocks: [], log: [], fx: [],
       kpi: { punct: 0.93, zuf: 76, pers: 80 }, budget: shift.budget, reserve: shift.reserve, springer: shift.springer,
-      stats: { pax: 0, dep: 0, ontime: 0, ausfall: 0, solved: 0, missed: 0, good: 0, bad: 0, maxLate: 0 },
+      stats: { pax: 0, dep: 0, ontime: 0, ausfall: 0, solved: 0, missed: 0, good: 0, bad: 0, maxLate: 0, fare: 0, inc: 0, exp: 0 }, ausfallLog: [], role: opt.role || 'vm', info: 70, tasks: [], feed: [], istat: { posts: 0, good: 0, bad: 0, missed: 0 }, iseq: 0,
       weather: shift.weather || 'klar', slow: 1, slowUntil: 0, iceGrip: shift.ice ? 1.35 : 1, nextInc: shift.from * 60 + (shift.tut ? 12 : 6), nextSpr: shift.from * 60 + 90, seq: 0, buy: {}, prioUntil: 0, werkstatt: false, over: false, ended: false, tut: !!shift.tut && !opt.bot, bot: !!opt.bot,
       active: shift.lines.map(String), served: {}, events: (shift.events || []).map(e => Object.assign({ done: false }, e)),
     };
@@ -95,6 +95,7 @@ const SIM = {
     let on = 0;
     if (!end || true) { const w = S.wait[stop] || 0; on = Math.floor(Math.min(w, b.cap - b.load)); b.load += on; S.wait[stop] = w - on; if (S.wait[stop] > 0 && b.load >= b.cap) { SIM.zuf(-Math.min(3, S.wait[stop] * 0.03), null); b.full = true; } else b.full = false; }
     S.lastBus[stop] = S.t;
+    if (on) { const f = on * 0.14; S.budget += f; S.stats.fare += f; }
     if (b.holdAt === stop) { b.holdT = b.holdMin; b.holdAt = null; }
     if (b.turnHereNext) { b.turnHereNext = false; b.turnHere = true; }
     b.dwellT = 0.2 + (on + off) * 0.0065 / b.door;
@@ -103,7 +104,7 @@ const SIM = {
   },
   zuf(d, why) { S.kpi.zuf = Math.max(0, Math.min(100, S.kpi.zuf + d)); if (why && S.onKpi) S.onKpi('zuf', d, why); },
   pers(d, why) { S.kpi.pers = Math.max(0, Math.min(100, S.kpi.pers + d)); if (why && S.onKpi) S.onKpi('pers', d, why); },
-  pay(eur, why) { S.budget -= eur; if (S.onKpi && eur) S.onKpi('eur', -eur, why); },
+  pay(eur, why) { S.budget -= eur; if (eur > 0) S.stats.exp += eur; else S.stats.inc -= eur; if (S.onKpi && eur) S.onKpi('eur', -eur, why); },
   // Reserve- oder Verstärkerbus vom Betriebshof zu einer Haltestelle einer Linie schicken
   dispatch(id, stopKey, dir, opt) {
     opt = opt || {};
@@ -181,6 +182,10 @@ const SIM = {
   },
   score() {
     const k = S.kpi, dur = (Math.min(S.t, S.end) - S.shift.from * 60) / 60;
-    return Math.max(0, Math.round(k.punct * 100 * 25 + k.zuf * 22 + k.pers * 12 + (S.budget > 0 ? S.budget / 4 : S.budget / 2) + S.stats.good * 40 - S.stats.bad * 30 - S.stats.ausfall * 60 + (S.shift.endless ? dur * 300 : 0)));
+    const I = S.istat, end = S.shift.endless ? dur * 300 : 0;
+    if (S.role === 'info') return Math.max(0, Math.round(S.info * 45 + k.zuf * 25 + k.punct * 800 + I.good * 45 - I.bad * 45 - I.missed * 30 + end));
+    const vm = k.punct * 100 * 25 + k.zuf * 22 + k.pers * 12 + (S.budget > 0 ? S.budget / 4 : S.budget / 2) + S.stats.good * 40 - S.stats.bad * 30 - S.stats.ausfall * 60 + end;
+    if (S.role === 'both') return Math.max(0, Math.round(vm + S.info * 25 + I.good * 30 - I.bad * 30 - I.missed * 20));
+    return Math.max(0, Math.round(vm));
   },
 };

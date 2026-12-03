@@ -41,10 +41,10 @@ const INC = {
             { t: 'Fahrgäste in den Folgebus, abschleppen', info: '💶 150 € · Umlauf fällt aus', q: 'ok', run() {
               SIM.pay(150, 'Abschleppen'); const f = SIM.followBus(b); INC.repaired(b);
               S.jobs.push({ at: S.t + 4, fn: () => { if (f && S.buses.includes(f)) { f.load = Math.min(f.cap + 20, f.load + b.load); } SIM.removeBus(b); } });
-              S.stats.ausfall++; SIM.zuf(-3, 'Ausfall');
+              INC.ausfall(b, 'einer Fahrzeugstörung'); SIM.zuf(-3, 'Ausfall');
               return 'Abschleppdienst ist bestellt, der Folgebus nimmt die Fahrgäste mit.'; } },
             { t: 'Abwarten', info: 'Fahrgäste sitzen fest', q: 'bad', def: true, run() {
-              S.jobs.push({ at: S.t + 25, fn: () => { if (S.buses.includes(b)) { SIM.removeBus(b); S.stats.ausfall++; SIM.zuf(-6, 'Fahrgäste saßen fest'); } } });
+              S.jobs.push({ at: S.t + 25, fn: () => { if (S.buses.includes(b)) { SIM.removeBus(b); INC.ausfall(b, 'einer Fahrzeugstörung'); SIM.zuf(-6, 'Fahrgäste saßen fest'); } } });
               SIM.zuf(-4, 'Keine Hilfe geschickt'); return 'Die Fahrgäste warten im liegengebliebenen Bus …'; } },
           ].filter(Boolean),
         };
@@ -62,8 +62,8 @@ const INC = {
           tip: 'Springer sind Fahrer in Bereitschaft. Sie kosten wenig, sind aber begrenzt. Überstunden gehen auf die Stimmung im Team.',
           dl: 7, opts: [
             { t: 'Springer schicken', info: '👤 −1 Springer · 💶 90 € · kurzer Halt', need: () => S.springer > 0, q: 'good', run() { S.springer--; SIM.pay(90, 'Springer'); b.holdAt = at; b.holdMin = 2; return 'Springer fährt zur Haltestelle ' + INC.stopName(at) + '.'; } },
-            { t: 'Fahrer um eine Überstunde bitten', info: '😐 Personal −7 · 💶 60 €', q: 'ok', run() { SIM.pay(60, 'Überstunde'); SIM.pers(-7, 'Überstunde'); if (SIM.rnd() < 0.2) { S.jobs.push({ at: S.t + 3, fn: () => { INC.funk('Wagen ' + b.no, 'Sorry, ich kann heute echt nicht länger. Ich rücke ein.'); if (S.buses.includes(b)) { SIM.pullIn(b); S.stats.ausfall++; SIM.zuf(-4, 'Ausfall'); } } }); } else INC.funk('Wagen ' + b.no, 'Na gut, ich mach noch eine Runde.'); return 'Gefragt – mal sehen, ob er mitmacht.'; } },
-            { t: 'Umlauf ausfallen lassen', info: '🙁 Zufriedenheit −5 · Lücke im Takt', q: 'bad', def: true, run() { b.holdAt = null; S.jobs.push({ at: S.t + 2, fn: () => { if (S.buses.includes(b)) SIM.pullIn(b); } }); S.stats.ausfall++; SIM.zuf(-5, 'Ausfall'); return 'Wagen ' + b.no + ' rückt ein, der Umlauf fällt aus.'; } },
+            { t: 'Fahrer um eine Überstunde bitten', info: '😐 Personal −7 · 💶 60 €', q: 'ok', run() { SIM.pay(60, 'Überstunde'); SIM.pers(-7, 'Überstunde'); if (SIM.rnd() < 0.2) { S.jobs.push({ at: S.t + 3, fn: () => { INC.funk('Wagen ' + b.no, 'Sorry, ich kann heute echt nicht länger. Ich rücke ein.'); if (S.buses.includes(b)) { SIM.pullIn(b); INC.ausfall(b, 'Personalmangel'); SIM.zuf(-4, 'Ausfall'); } } }); } else INC.funk('Wagen ' + b.no, 'Na gut, ich mach noch eine Runde.'); return 'Gefragt – mal sehen, ob er mitmacht.'; } },
+            { t: 'Umlauf ausfallen lassen', info: '🙁 Zufriedenheit −5 · Lücke im Takt', q: 'bad', def: true, run() { b.holdAt = null; S.jobs.push({ at: S.t + 2, fn: () => { if (S.buses.includes(b)) SIM.pullIn(b); } }); INC.ausfall(b, 'Personalmangel'); SIM.zuf(-5, 'Ausfall'); return 'Wagen ' + b.no + ' rückt ein, der Umlauf fällt aus.'; } },
           ],
         };
       },
@@ -80,9 +80,9 @@ const INC = {
           funk: 'Polizei an Leitstelle: ' + why + ' zwischen ' + INC.stopName(g.a) + ' und ' + INC.stopName(g.b) + '. Vollsperrung für etwa ' + dur + ' Minuten. Betroffen: Linie ' + lines.join(', ') + '.',
           tip: 'Bei einer Sperrung stauen sich die Busse vor der Stelle. Eine Umleitung kostet ein paar Minuten je Fahrt, hält den Betrieb aber am Laufen.',
           dl: 4, opts: [
-            { t: 'Umleitung einrichten', info: '⏱ +5 min je Fahrt · 💶 40 €', q: 'good', run() { SIM.pay(40, 'Umleitung'); S.blocks.push({ a: g.a, b: g.b, until: S.t + dur, mode: 'detour', extra: 5 }); return 'Umleitung ist eingerichtet, die Fahrer sind informiert.'; } },
-            { t: 'Umleitung mit Ersatzhaltestelle und Durchsage', info: '⏱ +6 min je Fahrt · 💶 120 € · 🙂 Fahrgäste informiert', q: 'good', run() { SIM.pay(120, 'Ersatzhaltestelle'); SIM.zuf(2, 'Gut informiert'); S.blocks.push({ a: g.a, b: g.b, until: S.t + dur, mode: 'detour', extra: 6 }); return 'Ersatzhaltestelle ist eingerichtet, Durchsagen laufen.'; } },
-            { t: 'Busse vor der Sperrung warten lassen', info: 'kostet nichts · Busse stehen bis zur Freigabe', q: 'bad', def: true, run() { S.blocks.push({ a: g.a, b: g.b, until: S.t + dur, mode: 'wait', extra: 0 }); return 'Die Busse warten vor der Sperrung.'; } },
+            { t: 'Umleitung einrichten', info: '⏱ +5 min je Fahrt · 💶 40 €', q: 'good', run() { SIM.pay(40, 'Umleitung'); S.blocks.push({ why, a: g.a, b: g.b, until: S.t + dur, mode: 'detour', extra: 5 }); return 'Umleitung ist eingerichtet, die Fahrer sind informiert.'; } },
+            { t: 'Umleitung mit Ersatzhaltestelle und Durchsage', info: '⏱ +6 min je Fahrt · 💶 120 € · 🙂 Fahrgäste informiert', q: 'good', run() { SIM.pay(120, 'Ersatzhaltestelle'); SIM.zuf(2, 'Gut informiert'); S.blocks.push({ why, a: g.a, b: g.b, until: S.t + dur, mode: 'detour', extra: 6 }); return 'Ersatzhaltestelle ist eingerichtet, Durchsagen laufen.'; } },
+            { t: 'Busse vor der Sperrung warten lassen', info: 'kostet nichts · Busse stehen bis zur Freigabe', q: 'bad', def: true, run() { S.blocks.push({ why, a: g.a, b: g.b, until: S.t + dur, mode: 'wait', extra: 0 }); return 'Die Busse warten vor der Sperrung.'; } },
           ],
         };
       },
@@ -254,7 +254,7 @@ const INC = {
           tip: 'Ein Fahrer, der sich nicht gut fühlt, ist ein Sicherheitsrisiko. Springer sind genau für solche Fälle da.',
           dl: 4, opts: [
             { t: 'Springer löst an der nächsten Haltestelle ab', info: '👤 −1 Springer · 💶 90 € · ⏱ 4 min Halt', need: () => S.springer > 0, q: 'good', run() { S.springer--; SIM.pay(90, 'Springer'); b.holdAt = at; b.holdMin = 4; SIM.pers(2); S.jobs.push({ at: S.t + 6, fn: () => { if (S.buses.includes(b)) b.drv = SIM.name(); } }); return 'Springer fährt zur Haltestelle ' + INC.stopName(at) + ', der Kollege geht nach Hause.'; } },
-            { t: 'Wagen einrücken lassen', info: '🙁 Umlauf fällt aus · 🙂 Personal +2', q: 'ok', run() { SIM.pullIn(b, true); S.stats.ausfall++; SIM.zuf(-4, 'Ausfall'); SIM.pers(2); return 'Wagen ' + b.no + ' rückt ein, der Fahrer geht zum Arzt.'; } },
+            { t: 'Wagen einrücken lassen', info: '🙁 Umlauf fällt aus · 🙂 Personal +2', q: 'ok', run() { SIM.pullIn(b, true); INC.ausfall(b, 'Erkrankung des Fahrpersonals'); SIM.zuf(-4, 'Ausfall'); SIM.pers(2); return 'Wagen ' + b.no + ' rückt ein, der Fahrer geht zum Arzt.'; } },
             { t: '„Halt bitte bis zur Endstelle durch“', info: '⚠️ riskant · 😟 Personal −6', q: 'bad', def: true, run() { SIM.pers(-6, 'Fahrer krank weitergeschickt'); if (SIM.rnd() < 0.35) S.jobs.push({ at: S.t + 6, fn: () => { if (!S.buses.includes(b) || b.inc) return; INC.funk('Wagen ' + b.no, 'Es geht nicht mehr, ich muss anhalten.'); INC.freeze(b); INC.release(b, 15); SIM.zuf(-5, 'Fahrt abgebrochen'); SIM.pers(-4); } }); return 'Der Fahrer quält sich weiter.'; } },
           ],
         };
@@ -265,7 +265,7 @@ const INC = {
       gen() {
         const segs = []; for (const id of S.active) for (const g of GEO.lines[id].segs) if (!SIM.blocked(g.a, g.b)) segs.push(g);
         const g = SIM.pick(segs); if (!g) return null;
-        const blk = { a: g.a, b: g.b, until: S.t + 22, mode: 'wait', extra: 0 }; S.blocks.push(blk);
+        const blk = { why: 'Falschparker', a: g.a, b: g.b, until: S.t + 22, mode: 'wait', extra: 0 }; S.blocks.push(blk);
         const what = SIM.pick(['Ein Lieferwagen steht in zweiter Reihe', 'Ein SUV parkt mitten in der Kurve', 'Ein Umzugswagen blockiert die Busspur', 'Ein Falschparker steht in der Haltestellenbucht']);
         return {
           seg: g, title: 'Falschparker: kein Durchkommen', sub: INC.stopName(g.a) + ' – ' + INC.stopName(g.b),
@@ -343,9 +343,9 @@ const INC = {
           funk: 'Wagen-Meldung von der Haltestelle ' + INC.stopName(st) + ': Da steht ein Koffer, keiner weiß, wem er gehört. Fahrgäste sind beunruhigt.',
           tip: 'Bei verdächtigen Gegenständen entscheidet die Polizei. Die Haltestelle wird gesperrt und umfahren – sicher ist sicher.',
           dl: 2.5, opts: [
-            { t: 'Polizei rufen, Haltestelle sperren', info: '⏱ +3 min je Fahrt für ca. 25 min · 🙂 sicher', q: 'good', run() { SND.siren(); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 25, mode: 'detour', extra: 3 }); SIM.pers(2); S.jobs.push({ at: S.t + 24, fn: () => INC.funk('Polizei', 'Entwarnung an der Haltestelle ' + INC.stopName(st) + ': Im Koffer war nur Wäsche.') }); return 'Polizei ist alarmiert, die Busse fahren um die Haltestelle herum.'; } },
-            { t: 'Fahrer soll nachsehen', info: '⚠️ gefährlich', q: 'bad', run() { if (SIM.rnd() < 0.8) { SIM.pers(-6, 'Fahrer in Gefahr gebracht'); return 'Nur ein vergessener Koffer – aber das hätte schiefgehen können.'; } SIM.pers(-10, 'Fahrer in Gefahr gebracht'); SIM.zuf(-6, 'Panik an der Haltestelle'); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 30, mode: 'wait', extra: 0 }); return 'Panik an der Haltestelle – jetzt sperrt die Polizei alles.'; } },
-            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { SIM.zuf(-4, 'Haltestelle evakuiert'); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 20, mode: 'wait', extra: 0 }); return 'Die Polizei hat die Haltestelle ohne uns gesperrt – die Busse stehen.'; } },
+            { t: 'Polizei rufen, Haltestelle sperren', info: '⏱ +3 min je Fahrt für ca. 25 min · 🙂 sicher', q: 'good', run() { SND.siren(); for (const g of segs) S.blocks.push({ why: 'Polizeieinsatz', a: g.a, b: g.b, until: S.t + 25, mode: 'detour', extra: 3 }); SIM.pers(2); S.jobs.push({ at: S.t + 24, fn: () => INC.funk('Polizei', 'Entwarnung an der Haltestelle ' + INC.stopName(st) + ': Im Koffer war nur Wäsche.') }); return 'Polizei ist alarmiert, die Busse fahren um die Haltestelle herum.'; } },
+            { t: 'Fahrer soll nachsehen', info: '⚠️ gefährlich', q: 'bad', run() { if (SIM.rnd() < 0.8) { SIM.pers(-6, 'Fahrer in Gefahr gebracht'); return 'Nur ein vergessener Koffer – aber das hätte schiefgehen können.'; } SIM.pers(-10, 'Fahrer in Gefahr gebracht'); SIM.zuf(-6, 'Panik an der Haltestelle'); for (const g of segs) S.blocks.push({ why: 'Polizeieinsatz', a: g.a, b: g.b, until: S.t + 30, mode: 'wait', extra: 0 }); return 'Panik an der Haltestelle – jetzt sperrt die Polizei alles.'; } },
+            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { SIM.zuf(-4, 'Haltestelle evakuiert'); for (const g of segs) S.blocks.push({ why: 'Polizeieinsatz', a: g.a, b: g.b, until: S.t + 20, mode: 'wait', extra: 0 }); return 'Die Polizei hat die Haltestelle ohne uns gesperrt – die Busse stehen.'; } },
           ],
         };
       },
@@ -379,8 +379,44 @@ const INC = {
         };
       },
     },
+    charter: {
+      w: 0.35, ic: '🚌', urg: 0, snd: 'phone',
+      gen() {
+        if (S.reserve < 1) return null;
+        const who = SIM.pick(['Eine Schulklasse', 'Eine Hochzeitsgesellschaft', 'Der Seniorenverein', 'Ein Fußballverein', 'Ein Firmenkunde', 'Ein Chor']);
+        const mins = SIM.pick([60, 90, 120]), price = Math.round((260 + mins * 2.6 + SIM.rnd() * 120) / 10) * 10;
+        return {
+          title: 'Anfrage: Sonderfahrt', sub: who + ' · ' + mins + ' min · ' + price + ' €',
+          funk: 'Vertrieb an Leitstelle: ' + who + ' möchte kurzfristig einen Bus mit Fahrer für ' + mins + ' Minuten mieten und zahlt ' + price + ' Euro. Haben wir einen frei?',
+          tip: 'Sonderfahrten bringen Geld – aber der Bus fehlt dir so lange als Reserve. Mit nur einem Reservebus ist das riskant.',
+          dl: 6, opts: [
+            { t: 'Reservebus vermieten', info: '💶 +' + price + ' € · 🚌 −1 Reserve für ' + mins + ' min', need: () => S.reserve > 0, q: S.reserve >= 2 ? 'good' : 'ok', run() { S.reserve--; SIM.pay(-price, 'Sonderfahrt'); SND.cash(); S.jobs.push({ at: S.t + mins, fn: () => { S.reserve++; INC.funk('Disposition', 'Der Sonderbus ist zurück im Betriebshof.'); } }); return 'Der Sonderbus fährt raus – ' + price + ' Euro für die Kasse.'; } },
+            { t: 'Ablehnen – wir brauchen die Reserve', info: 'sicher', q: 'ok', def: true, run() { return 'Die Anfrage ist abgelehnt.'; } },
+          ],
+        };
+      },
+    },
+    werbung: {
+      w: 0.2, ic: '🎨', urg: 0, snd: 'phone',
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null;
+        const who = SIM.pick(['Ein Möbelhaus', 'Die Stadtwerbung', 'Ein Radiosender', 'Ein Fitnessstudio', 'Ein Zoo']), price = Math.round((300 + SIM.rnd() * 200) / 10) * 10;
+        const end = b.dir > 0 ? LINES[b.L].st[LINES[b.L].st.length - 1] : LINES[b.L].st[0];
+        return {
+          bus: b, title: 'Werbepartner zahlt ' + price + ' €', sub: 'Wagen ' + b.no + ' soll heute noch beklebt werden',
+          funk: 'Marketing an Leitstelle: ' + who + ' zahlt ' + price + ' Euro, wenn Wagen ' + b.no + ' heute noch eine Werbefolie bekommt. Dafür muss er 20 Minuten in die Werkstatt.',
+          tip: 'Geld verdienen kostet hier Takt oder Reserve. Ein Tausch mit einem Reservebus hält die Linie stabil.',
+          dl: 6, opts: [
+            { t: 'Ja – ein Reservebus übernimmt so lange', info: '💶 +' + price + ' € · 🚌 −1 Reserve für 25 min', need: () => S.reserve > 0, q: 'good', run() { S.reserve--; SIM.pay(-price, 'Werbung'); SND.cash(); S.jobs.push({ at: S.t + 25, fn: () => { S.reserve++; } }); return 'Wagen ' + b.no + ' wird beklebt, ein Reservebus übernimmt.'; } },
+            { t: 'Ja – Wagen pausiert 20 min an der Endstelle', info: '💶 +' + price + ' € · ⏱ Wagen +20 min', q: 'ok', run() { SIM.pay(-price, 'Werbung'); SND.cash(); b.holdAt = end; b.holdMin = 20; return 'Wagen ' + b.no + ' fährt nach ' + INC.stopName(end) + ' zum Bekleben.'; } },
+            { t: 'Heute nicht', info: 'kein Geld, kein Risiko', q: 'ok', def: true, run() { return 'Marketing fragt nächste Woche wieder.'; } },
+          ],
+        };
+      },
+    },
   },
 
+  ausfall(b, why) { S.stats.ausfall++; S.ausfallLog.push({ t: S.t, L: b.L, why }); if (S.onAusfall) S.onAusfall(b.L, why); },
   // abgeschleppter Wagen kommt repariert in den Betriebshof zurück
   repaired(b) { S.jobs.push({ at: S.t + (S.werkstatt ? 20 + SIM.rnd() * 10 : 40 + SIM.rnd() * 20), fn: () => { S.reserve++; INC.funk('Werkstatt', 'Wagen ' + b.no + ' ist repariert und steht wieder als Reserve im Betriebshof.'); } }); },
   // ---------------------------------------------------------------- Verwaltung
@@ -421,7 +457,7 @@ const INC = {
   step() {
     for (const i of S.inc.slice()) if (S.t >= i.deadline) INC.expire(i);
     // geplante Ereignisse der Schicht
-    for (const e of S.events) if (!e.done && S.t >= e.at * 60) { e.done = true; INC.add('andrang', e); }
+    for (const e of S.events) if (!e.done && S.t >= e.at * 60) { e.done = true; const i = INC.add('andrang', e); if (i && S.onEvent) S.onEvent(i); }
     if (S.t < S.nextInc) return;
     const open = S.inc.length, h = (S.t - S.shift.from * 60) / 60;
     let rate = S.shift.rate; if (S.shift.endless) rate = Math.max(2.2, rate - h * 0.55);

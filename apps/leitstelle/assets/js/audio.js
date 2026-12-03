@@ -137,6 +137,7 @@ const SND = {
   note(m, v, d) { if (!SND.ctx || !SND.on) return; if (SND.q.length > 6) return; SND.q.push({ m, v: v || 0.08, d: d || 0.9 }); },
   // ---- Effekte
   noiseBuf() { const c = SND.ctx; if (!SND._nz2) { const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; SND._nz2 = b; } return SND._nz2; },
+  notify(u) { if (!SND.ctx || !SND.on) return; const t = SND.ctx.currentTime; SND.pluck(u >= 2 ? 88 : 84, t, 0.06, SND.sfx, 0.35); SND.pluck(u >= 2 ? 93 : 91, t + 0.09, 0.06, SND.sfx, 0.5); },
   gong() { if (!SND.ctx || !SND.on) return; const t = SND.ctx.currentTime; [[76, 0], [72, 0.38], [67, 0.76]].forEach(([m, d]) => { SND.pluck(m, t + d, 0.14, SND.sfx, 1.8); SND.pluck(m + 12, t + d, 0.03, SND.sfx, 1.2); }); },
   jingle() { if (!SND.ctx) return; const t = SND.ctx.currentTime; [100, 103, 100, 107].forEach((n, i) => SND.pluck(n, t + i * 0.045, 0.02, SND.sfx, 0.12)); },
   coin() { if (!SND.ctx) return; const t = SND.ctx.currentTime; SND.pluck(88, t, 0.03, SND.sfx, 0.25); SND.pluck(93, t + 0.06, 0.03, SND.sfx, 0.35); },

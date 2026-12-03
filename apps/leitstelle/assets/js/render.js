@@ -22,13 +22,12 @@ const R = {
     for (let i = 0; i < 260; i++) { const px = rnd() * MW, py = rnd() * MH, l = 20 + rnd() * 70, a = Math.floor(rnd() * 4) * Math.PI / 4; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
     // Häuserblöcke als feine Punkte
     for (let i = 0; i < 1600; i++) { const px = rnd() * MW, py = rnd() * MH; x.fillStyle = 'rgba(150,160,255,' + (0.03 + rnd() * 0.05).toFixed(3) + ')'; x.fillRect(px, py, 3 + rnd() * 6, 3 + rnd() * 5); }
-    // Ostsee
-    x.fillStyle = '#0b2744'; x.beginPath(); SEA.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill();
-    x.strokeStyle = 'rgba(125,211,252,0.25)'; x.lineWidth = 2; x.stroke();
+    // Seen, Meer, breite Flüsse
+    for (const lk of LAKES) { x.fillStyle = '#0b2744'; x.beginPath(); lk.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.strokeStyle = 'rgba(125,211,252,0.25)'; x.lineWidth = 2; x.stroke(); }
     // Parks
-    for (const p of PARKS) { x.fillStyle = 'rgba(34,197,94,0.07)'; x.beginPath(); p.pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); x.strokeStyle = 'rgba(74,222,128,0.12)'; x.lineWidth = 1; x.stroke(); }
+    for (const p of PARKS) { x.fillStyle = 'rgba(34,197,94,0.07)'; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); x.strokeStyle = 'rgba(74,222,128,0.12)'; x.lineWidth = 1; x.stroke(); }
     // Altstadtinsel
-    x.fillStyle = 'rgba(167,139,250,0.06)'; x.beginPath(); ALTSTADT.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(167,139,250,0.06)'; x.beginPath(); CORE.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill();
     x.setLineDash([4, 6]); x.strokeStyle = 'rgba(196,181,253,0.25)'; x.lineWidth = 1.5; x.stroke(); x.setLineDash([]);
     // Wasser
     x.lineCap = 'round'; x.lineJoin = 'round';
@@ -40,12 +39,12 @@ const R = {
     }
     // Bahn
     x.strokeStyle = 'rgba(226,232,240,0.22)'; x.lineWidth = 3; x.setLineDash([10, 6]);
-    for (const r of [[[0, 470], [400, 480], [360, 180], [300, 0]], [[400, 480], [600, 620], [900, 760], [1300, 800]], [[360, 180], [800, 160], [1010, 150], [1210, 70]]]) { x.beginPath(); r.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
+    for (const r of RAIL) { x.beginPath(); r.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
     x.setLineDash([]);
     // Ortsteile
     x.font = '600 15px system-ui, sans-serif'; x.textAlign = 'center';
     for (const d of DISTRICTS) { x.fillStyle = 'rgba(165,170,230,0.22)'; x.fillText(d[0].toUpperCase().split('').join(' '), d[1], d[2]); }
-    x.font = 'italic 600 15px system-ui'; x.fillStyle = 'rgba(125,211,252,0.4)'; x.fillText('O S T S E E', 1230, 30); x.fillText('Trave', 470, 650); x.fillText('Wakenitz', 800, 800);
+    x.font = 'italic 600 15px system-ui'; for (const l of LABELS) { x.fillStyle = /park|garten|feld|riede|wiese/i.test(l[0]) ? 'rgba(134,239,172,0.4)' : 'rgba(125,211,252,0.45)'; x.fillText(l[0], l[1], l[2]); }
     // Betriebshof
     x.fillStyle = '#1e2240'; R.rr(x, DEPOT.x - 34, DEPOT.y - 20, 68, 40, 8); x.fill(); x.strokeStyle = 'rgba(253,224,71,0.6)'; x.lineWidth = 2; x.stroke();
     x.fillStyle = '#fde047'; x.font = '800 12px system-ui'; x.fillText('BETRIEBSHOF', DEPOT.x, DEPOT.y + 36); x.font = '20px system-ui'; x.fillText('🏭', DEPOT.x, DEPOT.y + 7);
@@ -75,9 +74,9 @@ const R = {
     }
     return c;
   },
-  labelOff: { bsm: [0, -22], bsb: [18, 6, 'left'], stock: [0, -22], lohm: [0, -24], lorenz: [-18, 5, 'right'], hbf: [-20, -14, 'right'], zob: [-20, 6, 'right'], linden: [-6, 32], holst: [0, -22], kohl: [16, 34, 'left'], koberg: [18, 5, 'left'], burg: [0, -24], markt: [18, -14, 'left'], marli: [0, -24], eich: [0, 32], kueck: [0, -22], trave: [-18, 5, 'right'], juerg: [18, 5, 'left'], uksh: [18, 5, 'left'], hochs: [0, 32], bunte: [0, 32], mois: [0, 32] },
+  labelOff: {},
   badgeOff(st, id) { const L = LINES[id], first = L.st[0] === st, nb = ST[first ? L.st[1] : L.st[L.st.length - 2]], p = ST[st], dx = p.x - nb.x, dy = p.y - nb.y, l = Math.hypot(dx, dy) || 1; const ends = Object.keys(LINES).filter(o => LINES[o].st[0] === st || LINES[o].st[LINES[o].st.length - 1] === st); const i = ends.indexOf(String(id)); return { x: dx / l * 34 + (i - (ends.length - 1) / 2) * 30 * Math.abs(dy / l), y: dy / l * 34 + (i - (ends.length - 1) / 2) * 30 * Math.abs(dx / l) }; },
-  badge(x, id, X, Y, a) { const L = LINES[id], w = String(id).length > 1 ? 34 : 26; x.globalAlpha = a; x.fillStyle = L.c; R.rr(x, X - w / 2, Y - 11, w, 22, 6); x.fill(); x.fillStyle = '#fff'; x.font = '900 14px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(String(id), X, Y + 5); x.globalAlpha = 1; },
+  badge(x, id, X, Y, a) { const L = LINES[id], w = String(id).length > 2 ? 40 : String(id).length > 1 ? 34 : 26; x.globalAlpha = a; x.fillStyle = L.c; R.rr(x, X - w / 2, Y - 11, w, 22, 6); x.fill(); x.fillStyle = '#fff'; x.font = '900 14px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(String(id), X, Y + 5); x.globalAlpha = 1; },
 
   // ---------------------------------------------------------------- jedes Bild
   frame(ui) {

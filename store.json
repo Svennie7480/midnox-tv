@@ -133,8 +133,8 @@
       "cat": "midnox",
       "pkg": "de.midnox.leitstelle",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-leitstelle.apk",
-      "version": "1.0",
-      "desc": "Du bist Verkehrsmeister in der Leitstelle: Busse von fünf Linien zwischen Bad Schwartau, Lübeck und Travemünde fahren live über den Netzbildschirm. Defekte, fehlende Ablösungen, Sperrungen, verspätete Züge, Andrang, Notfälle und Randale laufen per Funk ein – du entscheidest mit Reservebussen, Springern, Umleitungen und Kurzwenden. Sieben Schichten von der Einarbeitung über Heimspiel, Glatteis und Weihnachtsmarkt bis zum Dauerdienst, mit Schichtbericht, Sternen und Online-Bestenliste. Funksprüche werden vorgelesen."
+      "version": "2.0",
+      "desc": "Du bist Verkehrsmeister in der Leitstelle: Live-Netz, Funkmeldungen und Entscheidungen mit Folgen. Neu in 2.0: fünf Städte (Lübeck, Hannover, Hamburg, München, Berlin) mit eigenen Netzen, Schichten und eigener Musik, Budget-Menü zum Einkaufen von Fremdbussen, Springern, Taxis und Ampelvorrang, neun neue Vorfälle und eine lebendige Leitstand-Geräuschkulisse."
     },
     {
       "id": "emby",

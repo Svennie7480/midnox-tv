@@ -5,7 +5,8 @@ const LAYOVER = 5;         // Wendezeit an der Endstelle (Minuten)
 const DWELL = 0.5;         // geplante Haltezeit
 let S = null;              // Zustand der laufenden Schicht
 
-const GEO = (() => {
+let GEO = null;
+function buildGeo() { GEO = (() => {
   // Segmente, die sich Linien teilen, werden nebeneinander gezeichnet (wie auf echten Liniennetzplänen)
   const pairs = {};
   for (const id in LINES) { const st = LINES[id].st; for (let i = 1; i < st.length; i++) { const k = [st[i - 1], st[i]].sort().join('|'); (pairs[k] = pairs[k] || []).push(+id); } }
@@ -22,7 +23,7 @@ const GEO = (() => {
     lines[id] = { segs, total, oneway: total / SPEED + (st.length - 2) * DWELL };
   }
   return { lines, pairs };
-})();
+})(); }
 
 const SIM = {
   rnd: Math.random,
@@ -38,7 +39,7 @@ const SIM = {
       shift, t: shift.from * 60, end: shift.to * 60, buses: [], wait: {}, lastBus: {}, inc: [], jobs: [], blocks: [], log: [], fx: [],
       kpi: { punct: 0.93, zuf: 76, pers: 80 }, budget: shift.budget, reserve: shift.reserve, springer: shift.springer,
       stats: { pax: 0, dep: 0, ontime: 0, ausfall: 0, solved: 0, missed: 0, good: 0, bad: 0, maxLate: 0 },
-      weather: shift.weather || 'klar', slow: 1, slowUntil: 0, iceGrip: shift.ice ? 1.35 : 1, nextInc: shift.from * 60 + (shift.tut ? 12 : 6), nextSpr: shift.from * 60 + 90, seq: 0, over: false, ended: false, tut: !!shift.tut && !opt.bot, bot: !!opt.bot,
+      weather: shift.weather || 'klar', slow: 1, slowUntil: 0, iceGrip: shift.ice ? 1.35 : 1, nextInc: shift.from * 60 + (shift.tut ? 12 : 6), nextSpr: shift.from * 60 + 90, seq: 0, buy: {}, prioUntil: 0, werkstatt: false, over: false, ended: false, tut: !!shift.tut && !opt.bot, bot: !!opt.bot,
       active: shift.lines.map(String), served: {}, events: (shift.events || []).map(e => Object.assign({ done: false }, e)),
     };
     for (const id of S.active) for (const s of LINES[id].st) { S.served[s] = true; S.wait[s] = Math.round(2 + SIM.rnd() * 6); S.lastBus[s] = S.t; }
@@ -72,6 +73,8 @@ const SIM = {
     if ((h >= 7 && h < 8.75) || (h >= 16 && h < 18)) f *= 1.12;
     if (S.weather === 'schnee') f *= 1.07; if (S.weather === 'regen') f *= 1.05;
     if (S.t < S.slowUntil) f *= S.slow;
+    if (S.t < S.prioUntil) f *= 0.92;       // gekaufter Ampelvorrang
+    if (S.shift.storm) f *= 1.05;
     return f;
   },
   depart(b, quiet) {

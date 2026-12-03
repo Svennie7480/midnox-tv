@@ -9,7 +9,7 @@ const META = {
 const SPEEDS = [0, 0.75, 1.5, 3];
 const UI = {
   mode: 'title', focus: 'list', sel: 0, selInc: null, selBus: null, dlg: null, dlgSel: 0, menu: null, speed: 1, tts: META.get('lst_tts', true), tips: META.get('lst_tips', true),
-  tSel: 0, tRow: 0, tBtn: 0, lastT: 0, cardY: 0, hud: {},
+  tSel: 0, tRow: 1, tBtn: 0, lastT: 0, cardY: 0, hud: {}, city: META.get('lst_city', 0),
 };
 
 // ---------------------------------------------------------------- Hilfen
@@ -19,7 +19,9 @@ const eur = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('
 function toast(txt, kind) { const e = $('#toast'); e.innerHTML = txt; e.className = 'on ' + (kind || ''); clearTimeout(toast.t); toast.t = setTimeout(() => { e.className = ''; }, 3200); }
 function stars(id) { return META.get('lst_stars', {})[id] || 0; }
 function best(id) { return META.get('lst_best', {})[id] || 0; }
-function unlocked(i) { return i === 0 || META.get('lst_all', false) || stars(SHIFTS[i - 1].id) > 0; }
+function allStars() { const a = META.get('lst_stars', {}); return Object.values(a).reduce((s, v) => s + v, 0); }
+function cityOpen(ci) { return ci === 0 || META.get('lst_all', false) || allStars() >= CITIES[ci].need; }
+function unlocked(i) { return cityOpen(CITYI) && (i === 0 || META.get('lst_all', false) || stars(SHIFTS[i - 1].id) > 0); }
 function say(txt) {
   if (!UI.tts || UI.mode !== 'game' || S.bot) return;
   try { if (window.Android && Android.say) Android.say(txt); else if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(txt); u.lang = 'de-DE'; u.rate = 1.1; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch (e) {}
@@ -30,9 +32,9 @@ function startShift(i, opt) {
   opt = opt || {};
   const sh = SHIFTS[i];
   SIM.start(sh, opt);
-  R.base = null; R.flakes = null;
+  R.base = null; R.flakes = null; SND.setStyle(CITY.music);
   S.onFunk = (who, txt, speak) => { UI.hud.log = null; if (!S.bot) { if (speak) { SND.squelch(0.3); } UI.ticker(who, txt); if (speak) say(txt); } };
-  S.onIncident = i => { if (S.bot) return; SND.alert(i.urg); UI.hud.list = null; if (S.tut && !UI.dlg && UI.mode === 'game' && !UI.menu) { UI.selInc = i; UI.openDlg(i); } };
+  S.onIncident = i => { if (S.bot) return; SND.alert(i.urg); if (i.snd && SND[i.snd]) setTimeout(() => SND[i.snd](), 700); UI.hud.list = null; if (S.tut && !UI.dlg && UI.mode === 'game' && !UI.menu) { UI.selInc = i; UI.openDlg(i); } };
   S.onSolved = (i, o, txt, late) => { UI.hud.list = null; if (S.bot) return; if (UI.dlg === i) UI.closeDlg(); if (late) { SND.bad(); toast('⏰ Keine Entscheidung: ' + esc(txt), 'bad'); } else if (o.q === 'good') SND.good(); else if (o.q === 'bad') SND.bad(); else SND.click(); };
   S.onKpi = (k, d, why) => { if (S.bot || !why) return; const p = MAPR; void p; UI.kpiFlash(k, d, why); };
   S.onArrive = null;
@@ -42,34 +44,39 @@ function startShift(i, opt) {
     closeMenu(); $('#title').className = ''; document.body.classList.add('ingame');
     SND.room(true);
     UI.ticker('Leitstelle', 'Schicht „' + sh.n + '“ beginnt um ' + hhmm() + '. ' + (sh.tut ? 'Willkommen in der Leitstelle!' : 'Gute Schicht!'));
-    if (sh.tut && UI.tips) setTimeout(() => menu({ title: '🎓 Willkommen in der Leitstelle', sub: 'Du bist heute Verkehrsmeister. Auf dem großen Bildschirm siehst du das Netz mit allen Bussen – grün ist pünktlich, gelb und rot sind verspätet.', html: '<ul class="help"><li>Rechts laufen die <b>Meldungen</b> ein: Defekte, Sperrungen, Anschlüsse, Notfälle. Jede hat eine Frist.</li><li><b>OK</b> öffnet eine Meldung, dann wählst du, was passiert. Jede Entscheidung kostet etwas: Geld, Reservebusse, Springer oder Pünktlichkeit.</li><li>Mit <b>◀</b> wechselst du auf die Karte und kannst Busse direkt steuern – zum Beispiel eine <b>Kurzwende</b>, wenn einer stark verspätet ist.</li><li>Oben siehst du deine Werte: Pünktlichkeit, Zufriedenheit der Fahrgäste, Stimmung im Personal und das Budget.</li></ul>', items: [{ t: 'Los geht’s', ic: '▶', fn: closeMenu }] }), 300);
+    if (sh.tut && UI.tips) setTimeout(() => menu({ title: '🎓 Willkommen in der Leitstelle', sub: 'Du bist heute Verkehrsmeister. Auf dem großen Bildschirm siehst du das Netz mit allen Bussen – grün ist pünktlich, gelb und rot sind verspätet.', html: '<ul class="help"><li>Rechts laufen die <b>Meldungen</b> ein: Defekte, Sperrungen, Anschlüsse, Notfälle. Jede hat eine Frist.</li><li><b>OK</b> öffnet eine Meldung, dann wählst du, was passiert. Jede Entscheidung kostet etwas: Geld, Reservebusse, Springer oder Pünktlichkeit.</li><li>Mit <b>◀</b> wechselst du auf die Karte und kannst Busse direkt steuern – zum Beispiel eine <b>Kurzwende</b>, wenn einer stark verspätet ist.</li><li>Oben siehst du deine Werte: Pünktlichkeit, Zufriedenheit der Fahrgäste, Stimmung im Personal und das Budget.</li><li>Mit <b>▶</b> (rechts) öffnest du das <b>Budget</b>: Dort kaufst du Fremdbusse, holst Fahrer aus dem Frei, bestellst Kaffee fürs Team und mehr. Übriges Geld zählt am Ende als Punkte.</li></ul>', items: [{ t: 'Los geht’s', ic: '▶', fn: closeMenu }] }), 300);
   }
 }
 function endShift(why) {
   if (UI.mode !== 'game') return;
   UI.closeDlg(); SND.room(false);
   const sh = S.shift, sc = SIM.score(), st = why === 'zuf' && !sh.endless ? 0 : sc >= sh.stars[2] ? 3 : sc >= sh.stars[1] ? 2 : sc >= sh.stars[0] ? 1 : 0;
+  const openBefore = CITIES.map((c, n) => cityOpen(n));
   const all = META.get('lst_stars', {}), bs = META.get('lst_best', {}), rec = sc > (bs[sh.id] || 0);
   if (st > (all[sh.id] || 0)) { all[sh.id] = st; META.set('lst_stars', all); }
   if (rec) { bs[sh.id] = sc; META.set('lst_best', bs); }
   if (st) SND.fanfare(); else SND.over();
+  const newCity = CITIES.find((c, n) => !openBefore[n] && cityOpen(n));
+  if (newCity) setTimeout(() => toast('🔓 Neue Stadt freigeschaltet: <b>' + esc(newCity.n) + '</b>', 'good'), 1500);
   const k = S.kpi, s = S.stats, i = SHIFTS.indexOf(sh), nx = SHIFTS[i + 1];
   const bar = (n, v, max, col, fmt) => '<div class="kb"><span>' + n + '</span><i><em style="width:' + Math.max(2, Math.min(100, v / max * 100)) + '%;background:' + col + '"></em></i><b>' + fmt + '</b></div>';
   const items = [];
   if (st && nx) items.push({ t: 'Nächste Schicht: ' + nx.n, ic: '▶', fn: () => startShift(i + 1) });
+  if (newCity) items.push({ t: 'Ab nach ' + newCity.n, ic: newCity.ic, fn: () => { closeMenu(); UI.city = CITIES.indexOf(newCity); META.set('lst_city', UI.city); UI.tSel = 0; toTitle(); } });
   items.push({ t: 'Schicht wiederholen', ic: '↺', fn: () => startShift(i) }, { t: 'Titelbild', ic: '⌂', fn: toTitle });
   const title = why === 'zuf' ? (sh.endless ? '♾️ Dauerdienst beendet' : '📉 Die Fahrgäste haben genug') : why === 'abbruch' ? 'Schicht abgebrochen' : '📋 Schichtbericht · ' + sh.n;
   menu({ title, sub: hhmm(Math.min(S.t, S.end)) + ' Uhr · ' + (sh.endless ? 'durchgehalten bis ' + hhmm() : 'Dienstende') + (rec ? ' · <b class="rec">Neuer Rekord!</b>' : ''), wide: true,
     html: '<div class="stars big">' + [1, 2, 3].map(n => '<span class="' + (n <= st ? 'on' : '') + '" style="animation-delay:' + n * 0.25 + 's">★</span>').join('') + '</div>' +
       '<div class="score"><b>' + sc.toLocaleString('de-DE') + '</b><small>Punkte</small></div>' +
       '<div class="report"><div>' + bar('Pünktlichkeit', k.punct * 100, 100, '#22c55e', pct(k.punct * 100)) + bar('Zufriedenheit', k.zuf, 100, '#38bdf8', pct(k.zuf)) + bar('Personal', k.pers, 100, '#a855f7', pct(k.pers)) + bar('Budget übrig', Math.max(0, S.budget), sh.budget, '#f59e0b', eur(S.budget)) + '</div>' +
-      '<ul class="stats"><li><b>' + s.pax.toLocaleString('de-DE') + '</b> Fahrgäste befördert</li><li><b>' + s.solved + '</b> Meldungen bearbeitet (' + s.good + ' sehr gut)</li><li><b>' + s.missed + '</b> verpasst</li><li><b>' + s.ausfall + '</b> Fahrten ausgefallen</li><li><b>+' + Math.round(s.maxLate) + ' min</b> größte Verspätung</li></ul></div>' +
+      '<ul class="stats"><li>' + CITY.ic + ' <b>' + esc(CITY.n) + '</b></li><li><b>' + s.pax.toLocaleString('de-DE') + '</b> Fahrgäste befördert</li><li><b>' + s.solved + '</b> Meldungen bearbeitet (' + s.good + ' sehr gut)</li><li><b>' + s.missed + '</b> verpasst</li><li><b>' + s.ausfall + '</b> Fahrten ausgefallen</li><li><b>+' + Math.round(s.maxLate) + ' min</b> größte Verspätung</li></ul></div>' +
       '<div id="lbe"></div>',
     items, back: false });
   UI.mode = 'end';
   if (sc > 0 && !S.bot) LB.submit(sh.id, sc).then(r => { const e = $('#lbe'); if (e) e.innerHTML = '<div class="lbh"><span>🏅 Bestenliste ' + esc(sh.n) + '</span><span>' + (r && r.rank ? 'Du: Platz ' + r.rank : '') + '</span></div>' + LB.html(r ? r.top : null); });
 }
 function toTitle() {
+  if (CITYI !== UI.city || !CITY) useCity(UI.city);
   closeMenu(); UI.closeDlg(); UI.mode = 'title'; document.body.classList.remove('ingame'); SND.room(false);
   startShift(1, { bot: true }); S.t += 80; for (let i = 0; i < 600; i++) { SIM.step(0.1); INC.step(); BOT.step(); }
   UI.mode = 'title'; paintTitle();
@@ -106,6 +113,53 @@ const ACT = {
     INC.funk('Leitstelle', 'Wagen ' + b.no + ', bitte Kurzwende an der ' + (b.st === 'run' ? 'nächsten' : 'aktuellen') + ' Haltestelle.');
   },
 };
+
+// ---------------------------------------------------------------- Budget: Dinge, die man mit dem Geld machen kann
+const SHOP = [
+  { k: 'bus', ic: '🚌', t: 'Fremdbus anmieten', s: 'Ein Subunternehmer stellt einen Bus mit Fahrer – Reserve +1', eur: 450, max: 2 },
+  { k: 'spr', ic: '👤', t: 'Fahrer aus dem Frei holen', s: 'Springer +1 · Personal −2 (Freizeit ist Freizeit)', eur: 260, max: 2 },
+  { k: 'cafe', ic: '☕', t: 'Kaffee und Brötchen für alle', s: 'Personal +6 · höchstens einmal pro Stunde', eur: 140, cd: 60 },
+  { k: 'info', ic: '📣', t: 'Fahrgastinfo und Entschuldigung', s: 'Anzeiger, App und Durchsagen: Zufriedenheit +5 · alle 45 min', eur: 180, cd: 45 },
+  { k: 'taxi', ic: '🚕', t: 'Taxis für die vollste Haltestelle', s: 'Wartende dort −60 % · Zufriedenheit +2 · alle 20 min', eur: 220, cd: 20 },
+  { k: 'prio', ic: '🚦', t: 'Ampelvorrang für Busse', s: 'eine Stunde lang alle Busse etwa 8 % schneller', eur: 320, cd: 60 },
+  { k: 'werk', ic: '🔧', t: 'Werkstatt in Bereitschaft', s: 'Rest der Schicht: Reparaturen klappen öfter, Wagen kommen schneller zurück', eur: 380, max: 1 },
+  { k: 'streu', ic: '🧂', t: 'Streudienst vorsorglich', s: 'nur bei Schnee und Eis: eine Stunde lang kaum Glätte', eur: 340, cd: 60, need: () => S.weather === 'schnee' || S.weather === 'eis' },
+  { k: 'lob', ic: '📻', t: 'Lob an alle Fahrer über Funk', s: 'kostet nichts · Personal +2 · alle 90 min', eur: 0, cd: 90 },
+];
+function shopState(it) {
+  const b = S.buy[it.k] || { n: 0, at: -1e9 };
+  if (it.need && !it.need()) return 'passt gerade nicht';
+  if (it.max && b.n >= it.max) return 'schon ' + (it.max > 1 ? it.max + '× ' : '') + 'genutzt';
+  if (it.cd && S.t - b.at < it.cd) return 'wieder in ' + Math.ceil(it.cd - (S.t - b.at)) + ' min';
+  if (it.k === 'prio' && S.t < S.prioUntil) return 'läuft noch';
+  if (it.eur > 0 && S.budget < it.eur) return 'zu wenig Geld';
+  return '';
+}
+function shopBuy(it) {
+  const why = shopState(it); if (why) { SND.bad(); toast(it.ic + ' ' + why, 'bad'); return false; }
+  const b = S.buy[it.k] = S.buy[it.k] || { n: 0, at: -1e9 }; b.n++; b.at = S.t;
+  if (it.eur) SIM.pay(it.eur, it.t);
+  switch (it.k) {
+    case 'bus': S.reserve++; INC.funk('Disposition', 'Fremdbus ist angemietet und steht im Betriebshof bereit.'); break;
+    case 'spr': S.springer++; SIM.pers(-2); INC.funk('Disposition', 'Ein Kollege kommt aus dem Frei – danke ihm später!'); break;
+    case 'cafe': SIM.pers(6, 'Kaffee'); INC.funk('Leitstelle', 'Kaffee und Brötchen stehen in den Pausenräumen. Lasst es euch schmecken!'); break;
+    case 'info': SIM.zuf(5, 'Gut informiert'); INC.funk('Kundencenter', 'Störungsinfos laufen auf allen Anzeigern und in der App.'); break;
+    case 'taxi': { const k = Object.keys(S.served).sort((a, c) => (S.wait[c] || 0) - (S.wait[a] || 0))[0]; S.wait[k] = (S.wait[k] || 0) * 0.4; SIM.zuf(2, 'Taxis'); INC.funk('Taxizentrale', 'Wir schicken sechs Wagen zur Haltestelle ' + INC.stopName(k) + '.'); break; }
+    case 'prio': S.prioUntil = S.t + 60; INC.funk('Verkehrsrechner', 'Busvorrang an allen Ampeln ist für eine Stunde aktiv.'); break;
+    case 'werk': S.werkstatt = true; INC.funk('Werkstatt', 'Zwei Mechaniker und ein Werkstattwagen stehen ab sofort bereit.'); break;
+    case 'streu': S.slow = Math.min(S.slow, 1.04); S.slowUntil = S.t + 60; INC.funk('Winterdienst', 'Streufahrzeuge sind auf allen Buslinien unterwegs.'); break;
+    case 'lob': SIM.pers(2, 'Lob'); INC.funk('Leitstelle', 'An alle Wagen: Danke für euren Einsatz heute, ihr macht das großartig!'); break;
+  }
+  if (it.eur) SND.cash(); else SND.good();
+  return true;
+}
+function shopMenu(sel) {
+  if (!S || UI.mode !== 'game') return;
+  const items = SHOP.map(it => { const why = shopState(it); return { t: it.t + (it.eur ? ' · ' + eur(it.eur) : ' · gratis'), s: it.s + (why ? ' · <i>' + why + '</i>' : ''), ic: it.ic, off: !!why, offFn: () => toast(it.ic + ' ' + why, 'bad'), fn: () => { if (shopBuy(it)) shopMenu(UI.menu ? UI.menu.sel : 0); } }; });
+  items.push({ t: 'Zurück zur Leitstelle', ic: '←', fn: closeMenu });
+  const m = { title: '💶 Budget einsetzen', sub: 'Verfügbar: <b>' + eur(S.budget) + '</b> · Reserve ' + S.reserve + ' 🚌 · Springer ' + S.springer + ' 👤 · Übriges Geld bringt am Ende Punkte.', items, wide: true, sel: sel || 0 };
+  menu(m);
+}
 
 // ---------------------------------------------------------------- Bestenliste (gleicher Server wie midnox Netz)
 const LB = {
@@ -167,7 +221,7 @@ UI.update = () => {
     bi.style.left = (px > 50 ? px - 22 : px + 2.2) + '%'; bi.style.top = Math.min(70, Math.max(12, py - 8)) + '%'; bi.className = 'on';
   } else if (bi.className) { bi.className = ''; H.bi = null; }
   // Hinweiszeile
-  const hint = UI.dlg ? '▲▼ auswählen · OK entscheiden · ZURÜCK schließen (Zeit läuft langsam weiter)' : UI.focus === 'map' ? '◀▶▲▼ Bus wählen · OK Befehle · ZURÜCK zu den Meldungen' : S.inc.length ? '▲▼ Meldung wählen · OK öffnen · ◀ Karte · ⏯ Pause · ⏩ Tempo · MENÜ' : '◀ Karte: Busse steuern · ⏩ schneller · MENÜ';
+  const hint = UI.dlg ? '▲▼ auswählen · OK entscheiden · ZURÜCK schließen (Zeit läuft langsam weiter)' : UI.focus === 'map' ? '◀▶▲▼ Bus wählen · OK Befehle · ZURÜCK zu den Meldungen' : S.inc.length ? '▲▼ Meldung wählen · OK öffnen · ◀ Karte · ▶ Budget · ⏯ Pause · ⏩ Tempo' : '◀ Karte: Busse steuern · ▶ Budget einsetzen · ⏩ schneller · MENÜ';
   set('hint', hint);
   SND.busy = Math.min(1, S.inc.length * 0.25 + (1 - k.punct) * 1.5);
 };
@@ -206,7 +260,7 @@ function menuKey(k) {
   const m = UI.menu; const n = m.items.length;
   if (k === 'up' || k === 'left') { m.sel = (m.sel - 1 + n) % n; SND.click(); }
   else if (k === 'down' || k === 'right') { m.sel = (m.sel + 1) % n; SND.click(); }
-  else if (k === 'ok') { const it = m.items[m.sel]; if (it.off) { SND.bad(); return; } SND.click(); it.fn(); return; }
+  else if (k === 'ok') { const it = m.items[m.sel]; if (it.off) { SND.bad(); if (it.offFn) it.offFn(); return; } SND.click(); it.fn(); return; }
   else if (k === 'back' || k === 'menu') { if (m.back === false) return; if (typeof m.back === 'function') m.back(); else closeMenu(); return; }
   document.querySelectorAll('#menu .mi').forEach((e, i) => e.classList.toggle('sel', i === m.sel));
   const s = document.querySelector('#menu .mi.sel'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
@@ -215,6 +269,7 @@ function pauseMenu() {
   const back = () => { closeMenu(); };
   menu({ title: '⏸ Pause', sub: S.shift.n + ' · ' + hhmm() + ' Uhr', items: [
     { t: 'Weiter', ic: '▶', fn: back },
+    { t: 'Budget einsetzen', s: eur(S.budget) + ' verfügbar', ic: '💶', fn: () => shopMenu() },
     { t: 'Tempo: ' + ['Pause', 'normal', 'schnell', 'sehr schnell'][UI.speed], ic: '⏩', fn: () => { UI.speed = UI.speed % 3 + 1; pauseMenu(); } },
     { t: 'Funk vorlesen: ' + (UI.tts ? 'an' : 'aus'), ic: '🗣', fn: () => { UI.tts = !UI.tts; META.set('lst_tts', UI.tts); pauseMenu(); } },
     { t: 'Tipps in Meldungen: ' + (UI.tips ? 'an' : 'aus'), ic: '💡', fn: () => { UI.tips = !UI.tips; META.set('lst_tips', UI.tips); pauseMenu(); } },
@@ -231,6 +286,8 @@ function help(back) {
     '<li><b>Karte:</b> Jeder Bus hat einen farbigen Schein: <span style="color:#22c55e">grün</span> pünktlich, <span style="color:#fde047">gelb</span> leicht, <span style="color:#f59e0b">orange</span> deutlich, <span style="color:#f43f5e">rot</span> stark verspätet. Die Balken an den Haltestellen zeigen, wie viele Leute warten.</li>' +
     '<li><b>Meldungen:</b> Defekte, fehlende Ablösungen, Sperrungen, verspätete Züge, Andrang, Notfälle. Jede Meldung hat eine Frist – entscheidest du nicht, passiert das Schlechteste.</li>' +
     '<li><b>Mittel:</b> 🚌 Reservebusse im Betriebshof (für Ersatz und Verstärker), 👤 Springer (Fahrer in Bereitschaft), 💶 Budget. Verstärker kommen nach ihrer Zeit zurück.</li>' +
+    '<li><b>Budget:</b> Mit ▶ (oder im Menü) kaufst du Fremdbusse, holst Fahrer aus dem Frei, spendierst Kaffee, schickst Taxis zu vollen Haltestellen, schaltest Ampelvorrang oder holst die Werkstatt in Bereitschaft. Der Prüfdienst bringt Geld rein. Übriges Geld zählt als Punkte.</li>' +
+    '<li><b>Städte:</b> Mit Sternen schaltest du Hannover, Hamburg, München und Berlin frei – jede Stadt mit eigenem Netz, eigenen Schichten und eigener Musik.</li>' +
     '<li><b>Selbst eingreifen:</b> Mit ◀ auf die Karte, Bus wählen, OK. <b>Kurzwende</b> holt stark verspätete Busse zurück in den Takt (die letzten Halte fallen dafür aus).</li>' +
     '<li><b>Tempo:</b> ⏯ Pause, ⏩ schneller, ⏪ langsamer – oder im Menü.</li>' +
     '<li><b>Wertung:</b> Pünktlichkeit, Zufriedenheit, Personal, Restbudget und gute Entscheidungen ergeben die Punkte – und bis zu drei Sterne. Mit einem Stern schaltest du die nächste Schicht frei.</li></ul>',
@@ -239,22 +296,30 @@ function help(back) {
 
 // ---------------------------------------------------------------- Titelbild
 function paintTitle() {
+  const tot = allStars();
+  const tabs = CITIES.map((c, n) => { const op = cityOpen(n), st = c.SHIFTS.reduce((a, x) => a + stars(x.id), 0); return '<div class="ct' + (n === CITYI ? ' on' : '') + (UI.tRow === 0 && n === CITYI ? ' sel' : '') + (op ? '' : ' lock') + '" data-c="' + n + '"><span>' + c.ic + '</span><div><b>' + (op ? '' : '🔒 ') + esc(c.n) + '</b><small>' + (op ? c.diff + ' · ' + st + '/' + c.SHIFTS.length * 3 + ' ★' : 'ab ' + c.need + ' ★ (du: ' + tot + ')') + '</small></div></div>'; }).join('');
+  const cityLock = !cityOpen(CITYI);
   const cards = SHIFTS.map((s, i) => {
     const ok = unlocked(i), st = stars(s.id), bs = best(s.id);
-    return '<div class="sh' + (i === UI.tSel ? ' sel' : '') + (ok ? '' : ' lock') + '" data-s="' + i + '"><div class="si">' + s.ic + '</div><b>' + (ok ? '' : '🔒 ') + esc(s.n) + '</b>' +
+    return '<div class="sh' + (UI.tRow === 1 && i === UI.tSel ? ' sel' : '') + (ok ? '' : ' lock') + '" data-s="' + i + '"><div class="si">' + s.ic + '</div><b>' + (ok ? '' : '🔒 ') + esc(s.n) + '</b>' +
       '<div class="tm">' + (s.endless ? 'ab ' + hhmm(s.from * 60) + ' · offenes Ende' : hhmm(s.from * 60) + ' – ' + hhmm(s.to * 60) + ' Uhr') + '</div>' +
       '<div class="lns">' + s.lines.map(l => '<span style="background:' + LINES[l].c + '">' + l + '</span>').join('') + '</div>' +
       '<p>' + esc(s.sub) + '</p><div class="st">' + [1, 2, 3].map(n => '<i class="' + (n <= st ? 'on' : '') + '">★</i>').join('') + (bs ? '<em>Rekord ' + bs.toLocaleString('de-DE') + '</em>' : '') + '</div>' +
-      (ok ? '' : '<div class="lk">Erst „' + esc(SHIFTS[i - 1].n) + '“ mit einem Stern schaffen</div>') + '</div>';
+      (ok ? '' : '<div class="lk">' + (cityLock ? esc(CITY.n) + ' braucht ' + CITY.need + ' Sterne' : 'Erst „' + esc(SHIFTS[i - 1].n) + '“ mit einem Stern schaffen') + '</div>') + '</div>';
   }).join('');
   const btns = [['start', '▶ Schicht starten'], ['help', '❓ So geht’s'], ['lb', '🏅 Bestenliste'], ['opt', '⚙ Optionen'], ['quit', 'Beenden']];
-  $('#title').innerHTML = '<div class="tl"><b>midnox</b> <span>Leitstelle</span></div><p class="claim">Du hast heute Dienst als Verkehrsmeister. Halte den Takt – egal was passiert.</p>' +
-    '<div class="shifts" id="shifts">' + cards + '</div><div class="tb">' + btns.map((b, n) => '<span class="btn' + (UI.tRow === 1 && n === UI.tBtn ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</span>').join('') + '</div><div class="foot">◀▶ Schicht wählen · OK starten · ▼ weitere Optionen · midnox.de</div>';
+  $('#title').innerHTML = '<div class="tl"><b>midnox</b> <span>Leitstelle</span></div><p class="claim">' + esc(CITY.sub) + '</p>' +
+    '<div class="cities">' + tabs + '</div>' +
+    '<div class="shifts" id="shifts">' + cards + '</div><div class="tb">' + btns.map((b, n) => '<span class="btn' + (UI.tRow === 2 && n === UI.tBtn ? ' sel' : '') + '" data-b="' + b[0] + '">' + b[1] + '</span>').join('') + '</div><div class="foot">▲ Stadt wählen · ◀▶ Schicht wählen · OK starten · ▼ weitere Optionen · midnox.de</div>';
   $('#title').className = 'on';
-  const sel = document.querySelector('#shifts .sh.sel'); if (sel) { const box = $('#shifts'); box.scrollLeft = sel.offsetLeft - box.offsetWidth / 2 + sel.offsetWidth / 2; }
+  const sel = document.querySelector('#shifts .sh.sel') || document.querySelectorAll('#shifts .sh')[UI.tSel]; if (sel) { const box = $('#shifts'); box.scrollLeft = sel.offsetLeft - box.offsetWidth / 2 + sel.offsetWidth / 2; }
+}
+function setCity(n) {
+  n = (n + CITIES.length) % CITIES.length; if (n === CITYI) return;
+  UI.city = n; META.set('lst_city', n); UI.tSel = 0; useCity(n); SND.setStyle(CITY.music); toTitle();
 }
 function titleAct(b) {
-  if (b === 'start') { if (!unlocked(UI.tSel)) { SND.bad(); toast('🔒 Erst die Schicht davor mit mindestens einem Stern schaffen – oder unter Optionen alle freischalten', 'bad'); return; } SND.good(); startShift(UI.tSel); return; }
+  if (b === 'start') { if (!unlocked(UI.tSel)) { SND.bad(); toast(cityOpen(CITYI) ? '🔒 Erst die Schicht davor mit mindestens einem Stern schaffen – oder unter Optionen alle freischalten' : '🔒 ' + esc(CITY.n) + ' braucht insgesamt ' + CITY.need + ' Sterne – du hast ' + allStars() + '. Oder unter Optionen alles freischalten.', 'bad'); return; } SND.good(); startShift(UI.tSel); return; }
   if (b === 'help') { help(() => { closeMenu(); paintTitle(); }); return; }
   if (b === 'lb') { lbMenu(UI.tSel); return; }
   if (b === 'opt') { optMenu(); return; }
@@ -262,7 +327,7 @@ function titleAct(b) {
 }
 function lbMenu(i) {
   const s = SHIFTS[i], n = SHIFTS.length;
-  menu({ title: '🏅 Bestenliste · ' + s.n, sub: 'Die besten Verkehrsmeister dieser Schicht. Dein Rekord: ' + best(s.id).toLocaleString('de-DE'), html: '<div id="lbr"><div class="lb off">Wird geladen …</div></div>',
+  menu({ title: '🏅 ' + esc(CITY.n) + ' · ' + s.n, sub: 'Die besten Verkehrsmeister dieser Schicht. Dein Rekord: ' + best(s.id).toLocaleString('de-DE'), html: '<div id="lbr"><div class="lb off">Wird geladen …</div></div>',
     items: [{ t: 'Nächste Schicht', ic: '▶', fn: () => lbMenu((i + 1) % n) }, { t: 'Vorherige Schicht', ic: '◀', fn: () => lbMenu((i - 1 + n) % n) }, { t: 'Name ändern: ' + esc(META.get('lst_name', '') || '–'), ic: '✎', fn: () => { LB.name(true); lbMenu(i); } }, { t: 'Zurück', ic: '←', fn: () => { closeMenu(); paintTitle(); } }],
     back: () => { closeMenu(); paintTitle(); } });
   LB.top(s.id).then(l => { const e = $('#lbr'); if (e) e.innerHTML = LB.html(l, 15); });
@@ -274,7 +339,7 @@ function optMenu() {
     { t: 'Tipps in Meldungen: ' + (UI.tips ? 'an' : 'aus'), ic: '💡', fn: () => { UI.tips = !UI.tips; META.set('lst_tips', UI.tips); optMenu(); } },
     { t: 'Musik: ' + (SND.musicOn ? 'an' : 'aus'), ic: '🎵', fn: () => { SND.setMusic(!SND.musicOn); optMenu(); } },
     { t: 'Töne: ' + (SND.on ? 'an' : 'aus'), ic: '🔊', fn: () => { SND.setOn(!SND.on); optMenu(); } },
-    { t: 'Alle Schichten: ' + (META.get('lst_all', false) ? 'offen' : 'nach und nach'), ic: '🔓', fn: () => { META.set('lst_all', !META.get('lst_all', false)); optMenu(); } },
+    { t: 'Alle Städte und Schichten: ' + (META.get('lst_all', false) ? 'offen' : 'nach und nach'), ic: '🔓', fn: () => { META.set('lst_all', !META.get('lst_all', false)); optMenu(); } },
     { t: 'Zurück', ic: '←', fn: back },
   ], back });
 }
@@ -286,14 +351,20 @@ const TV = {
     if (UI.menu) { menuKey(k); return; }
     if (UI.mode === 'title') {
       if (UI.tRow === 0) {
+        if (k === 'left') { setCity(CITYI - 1); SND.click(); return; }
+        else if (k === 'right') { setCity(CITYI + 1); SND.click(); return; }
+        else if (k === 'down' || k === 'ok') { UI.tRow = 1; SND.click(); }
+        else if (k === 'back') { titleAct('quit'); return; }
+      } else if (UI.tRow === 1) {
         if (k === 'left') { UI.tSel = Math.max(0, UI.tSel - 1); SND.click(); }
         else if (k === 'right') { UI.tSel = Math.min(SHIFTS.length - 1, UI.tSel + 1); SND.click(); }
-        else if (k === 'down') { UI.tRow = 1; UI.tBtn = 0; SND.click(); }
+        else if (k === 'up') { UI.tRow = 0; SND.click(); }
+        else if (k === 'down') { UI.tRow = 2; UI.tBtn = 0; SND.click(); }
         else if (k === 'ok') { titleAct('start'); return; }
         else if (k === 'back') { titleAct('quit'); return; }
       } else {
         if (k === 'left') UI.tBtn = Math.max(0, UI.tBtn - 1); else if (k === 'right') UI.tBtn = Math.min(4, UI.tBtn + 1);
-        else if (k === 'up' || k === 'back') UI.tRow = 0;
+        else if (k === 'up' || k === 'back') UI.tRow = 1;
         else if (k === 'ok') { titleAct(['start', 'help', 'lb', 'opt', 'quit'][UI.tBtn]); return; }
         SND.click();
       }
@@ -325,6 +396,7 @@ const TV = {
     else if (k === 'down') { if (n) { UI.sel = (UI.sel + 1) % n; SND.click(); } }
     else if (k === 'ok') { if (n) { UI.openDlg(S.inc[Math.min(UI.sel, n - 1)]); } return; }
     else if (k === 'left') { UI.focus = 'map'; const p = UI.selInc ? INC.pos(UI.selInc) : { x: MW / 2, y: MH / 2 }; let best = null, bd = 1e9; for (const b of S.buses) { const d = Math.hypot(b.x - p.x, b.y - p.y) - (b.late > 3 ? 120 : 0); if (d < bd) { bd = d; best = b; } } UI.selBus = best; UI.selInc = null; UI.hud.list = null; SND.click(); return; }
+    else if (k === 'right') { SND.click(); shopMenu(); return; }
     else if (k === 'back') { pauseMenu(); return; }
     UI.selInc = S.inc[Math.min(UI.sel, n - 1)] || null; UI.hud.list = null;
   },
@@ -339,7 +411,7 @@ function bindPointer() {
   document.addEventListener('click', e => {
     SND.init();
     const mi = e.target.closest('#menu .mi'); if (mi && UI.menu) { UI.menu.sel = +mi.dataset.n; menuKey('ok'); return; }
-    if (UI.mode === 'title') { const sh = e.target.closest('.sh'); if (sh) { if (UI.tSel === +sh.dataset.s) titleAct('start'); else { UI.tSel = +sh.dataset.s; UI.tRow = 0; paintTitle(); } return; } const bt = e.target.closest('.btn'); if (bt) { titleAct(bt.dataset.b); return; } return; }
+    if (UI.mode === 'title') { const ct = e.target.closest('.ct'); if (ct) { UI.tRow = 0; setCity(+ct.dataset.c); paintTitle(); return; } const sh = e.target.closest('.sh'); if (sh) { if (UI.tSel === +sh.dataset.s && UI.tRow === 1) titleAct('start'); else { UI.tSel = +sh.dataset.s; UI.tRow = 1; paintTitle(); } return; } const bt = e.target.closest('.btn'); if (bt) { titleAct(bt.dataset.b); return; } return; }
     if (UI.mode !== 'game') return;
     const op = e.target.closest('#dlg .opt'); if (op && UI.dlg) { UI.choose(+op.dataset.o); return; }
     if (e.target.closest('#dlg')) return;
@@ -347,6 +419,7 @@ function bindPointer() {
     const cd = e.target.closest('#list .card'); if (cd) { UI.focus = 'list'; UI.sel = +cd.dataset.i; UI.selInc = S.inc[UI.sel]; UI.openDlg(S.inc[UI.sel]); return; }
     const sp = e.target.closest('#speed'); if (sp) { UI.speed = (UI.speed + 1) % 4; return; }
     const pm = e.target.closest('#pausebtn'); if (pm) { pauseMenu(); return; }
+    if (e.target.closest('#k-eur')) { shopMenu(); return; }
     if (e.target.id === 'cv') { const p = R.toMap(e.clientX, e.clientY); let best = null, bd = 40; for (const b of S.buses) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; best = b; } } if (best) { UI.focus = 'map'; UI.selBus = best; busMenu(best); } }
   });
 }
@@ -372,4 +445,4 @@ window.APP_PAUSE = () => { SND.mute(); if (UI.mode === 'game' && !UI.menu) pause
 window.APP_RESUME = () => SND.unmute();
 addEventListener('keydown', e => { const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back', m: 'menu', p: 'playpause', f: 'ff', r: 'rew' }[e.key]; if (m) { e.preventDefault(); TV.key(m); } });
 
-R.init(); bindPointer(); toTitle(); requestAnimationFrame(loop);
+useCity(UI.city); SND.setStyle(CITY.music); R.init(); R.labelOff = CITY.LBL; bindPointer(); toTitle(); requestAnimationFrame(loop);

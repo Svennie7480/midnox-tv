@@ -1,73 +1,345 @@
-// midnox Leitstelle – Netz, Linien, Schichten und Texte
+// midnox Leitstelle – Städte, Netze, Linien, Schichten und Texte
 'use strict';
 // Kartenraum 1300 × 860 (wird links im Bild gezeichnet)
 const MW = 1300, MH = 860;
-const ST = {
-  bsm:    { n: 'Bad Schwartau Markt', x: 260, y: 90 },
-  bsb:    { n: 'Bad Schwartau Bf', x: 360, y: 180, rail: true },
-  stock:  { n: 'Stockelsdorf', x: 90, y: 300 },
-  lohm:   { n: 'Lohmühle', x: 470, y: 270, stadium: true },
-  lorenz: { n: 'St. Lorenz', x: 300, y: 380 },
-  hbf:    { n: 'Hauptbahnhof', x: 400, y: 480, rail: true, big: true },
-  zob:    { n: 'ZOB', x: 400, y: 570, big: true },
-  linden: { n: 'Lindenplatz', x: 500, y: 480 },
-  holst:  { n: 'Holstentor', x: 580, y: 480 },
-  kohl:   { n: 'Kohlmarkt', x: 680, y: 480, big: true },
-  koberg: { n: 'Koberg', x: 680, y: 370 },
-  burg:   { n: 'Burgtor', x: 680, y: 270 },
-  markt:  { n: 'Markt', x: 780, y: 480 },
-  marli:  { n: 'Marli', x: 860, y: 270 },
-  eich:   { n: 'Eichholz', x: 1010, y: 270 },
-  kueck:  { n: 'Kücknitz', x: 1010, y: 150 },
-  trave:  { n: 'Travemünde Strand', x: 1210, y: 70, beach: true },
-  juerg:  { n: 'St. Jürgen', x: 780, y: 620 },
-  uksh:   { n: 'UKSH', x: 780, y: 760, hosp: true },
-  hochs:  { n: 'Hochschulstadtteil', x: 1000, y: 720 },
-  bunte:  { n: 'Buntekuh', x: 220, y: 570 },
-  mois:   { n: 'Moisling', x: 120, y: 730 },
-};
-const DEPOT = { n: 'Betriebshof', x: 210, y: 450 };
-// Linien: Nummer, Farbe, Haltestellen, Takt in Minuten, Fahrzeugtyp
-const LINES = {
-  1:  { c: '#f43f5e', st: ['bsm', 'bsb', 'lohm', 'lorenz', 'hbf', 'linden', 'holst', 'kohl', 'juerg', 'uksh'], takt: 10, veh: 'gelenk' },
-  2:  { c: '#3b82f6', st: ['mois', 'bunte', 'zob', 'linden', 'holst', 'kohl', 'markt', 'marli', 'eich'], takt: 10, veh: 'gelenk' },
-  3:  { c: '#22c55e', st: ['stock', 'lorenz', 'lohm', 'burg', 'koberg', 'kohl', 'juerg', 'hochs'], takt: 15, veh: 'solo' },
-  5:  { c: '#a855f7', st: ['bsb', 'burg', 'koberg', 'markt', 'juerg', 'uksh', 'hochs'], takt: 15, veh: 'solo' },
-  40: { c: '#f59e0b', st: ['zob', 'hbf', 'burg', 'marli', 'kueck', 'trave'], takt: 20, veh: 'solo' },
-};
 const VEHCAP = { solo: 75, gelenk: 110 };
-// Gewicht der Haltestellen (wie viele Leute dort einsteigen wollen)
-const WEIGHT = { hbf: 2.2, zob: 2.0, kohl: 1.8, markt: 1.3, holst: 1.1, linden: 1.0, uksh: 1.4, hochs: 1.1, bsm: 1.0, bsb: 1.1, trave: 1.0, juerg: 1.0, burg: 0.9, koberg: 0.8, lohm: 0.7, lorenz: 0.9, marli: 0.9, eich: 0.8, kueck: 0.8, mois: 1.0, bunte: 0.9, stock: 0.8 };
 // Tagesverlauf (Fahrgäste je Stunde, relativ)
 const DAYCURVE = [0.1, 0.05, 0.05, 0.05, 0.15, 0.45, 0.9, 1.35, 1.2, 0.8, 0.7, 0.75, 0.95, 1.05, 0.95, 0.95, 1.15, 1.3, 1.05, 0.8, 0.6, 0.45, 0.35, 0.2];
+const COL = { r: '#f43f5e', b: '#3b82f6', g: '#22c55e', p: '#a855f7', a: '#f59e0b', c: '#06b6d4' };
 
-// Landschaft (Kartenraum)
-const WATER = [
-  { n: 'Trave', w: 26, pts: [[30, 860], [180, 800], [330, 700], [450, 600], [520, 530], [540, 440], [560, 360], [620, 300], [700, 230], [800, 200], [900, 190], [1000, 120], [1100, 60], [1160, 0]] },
-  { n: 'Wakenitz', w: 14, pts: [[740, 860], [760, 720], [740, 620], [730, 540], [740, 430], [730, 330]] },
-  { n: 'Kanal', w: 14, pts: [[520, 530], [600, 560], [700, 560], [760, 600]] },
-];
-const SEA = [[1080, 0], [1300, 0], [1300, 200], [1250, 120], [1160, 60]];
-const PARKS = [
-  { n: 'Riesebusch', pts: [[60, 140], [190, 120], [200, 230], [80, 240]] },
-  { n: 'Drägerpark', pts: [[880, 330], [960, 330], [960, 400], [880, 400]] },
-  { n: 'Wesloer Forst', pts: [[1100, 380], [1270, 360], [1280, 560], [1120, 590]] },
-  { n: 'Falkenwiese', pts: [[860, 540], [930, 540], [930, 600], [860, 600]] },
-];
-const ALTSTADT = [[560, 430], [620, 330], [700, 300], [760, 360], [790, 440], [800, 530], [740, 560], [640, 550], [580, 520]];
-const DISTRICTS = [['Bad Schwartau', 180, 40], ['Stockelsdorf', 60, 360], ['St. Lorenz Nord', 330, 320], ['Altstadt', 690, 420], ['St. Gertrud', 900, 330], ['Kücknitz', 960, 100], ['Travemünde', 1180, 160], ['St. Jürgen', 880, 680], ['Moisling', 70, 800], ['Buntekuh', 180, 620]];
+const CITIES = [
+  // ================================================================ Lübeck
+  {
+    id: 'hl', n: 'Lübeck', ic: '⚓', diff: 'Einstieg', need: 0, sub: 'Bad Schwartau, Altstadtinsel, Travemünde – das Heimatnetz.',
+    music: 'hl',
+    ST: {
+      bsm:    { n: 'Bad Schwartau Markt', x: 260, y: 90 },
+      bsb:    { n: 'Bad Schwartau Bf', x: 360, y: 180, rail: true },
+      stock:  { n: 'Stockelsdorf', x: 90, y: 300 },
+      lohm:   { n: 'Lohmühle', x: 470, y: 270, stadium: true },
+      lorenz: { n: 'St. Lorenz', x: 300, y: 380 },
+      hbf:    { n: 'Hauptbahnhof', x: 400, y: 480, rail: true, big: true },
+      zob:    { n: 'ZOB', x: 400, y: 570, big: true },
+      linden: { n: 'Lindenplatz', x: 500, y: 480 },
+      holst:  { n: 'Holstentor', x: 580, y: 480 },
+      kohl:   { n: 'Kohlmarkt', x: 680, y: 480, big: true },
+      koberg: { n: 'Koberg', x: 680, y: 370 },
+      burg:   { n: 'Burgtor', x: 680, y: 270 },
+      markt:  { n: 'Markt', x: 780, y: 480 },
+      marli:  { n: 'Marli', x: 860, y: 270 },
+      eich:   { n: 'Eichholz', x: 1010, y: 270 },
+      kueck:  { n: 'Kücknitz', x: 1010, y: 150 },
+      trave:  { n: 'Travemünde Strand', x: 1210, y: 70, beach: true },
+      juerg:  { n: 'St. Jürgen', x: 780, y: 620 },
+      uksh:   { n: 'UKSH', x: 780, y: 760, hosp: true },
+      hochs:  { n: 'Hochschulstadtteil', x: 1000, y: 720 },
+      bunte:  { n: 'Buntekuh', x: 220, y: 570 },
+      mois:   { n: 'Moisling', x: 120, y: 730 },
+    },
+    DEPOT: { x: 210, y: 450 },
+    LINES: {
+      1:  { c: COL.r, st: ['bsm', 'bsb', 'lohm', 'lorenz', 'hbf', 'linden', 'holst', 'kohl', 'juerg', 'uksh'], takt: 10, veh: 'gelenk' },
+      2:  { c: COL.b, st: ['mois', 'bunte', 'zob', 'linden', 'holst', 'kohl', 'markt', 'marli', 'eich'], takt: 10, veh: 'gelenk' },
+      3:  { c: COL.g, st: ['stock', 'lorenz', 'lohm', 'burg', 'koberg', 'kohl', 'juerg', 'hochs'], takt: 15, veh: 'solo' },
+      5:  { c: COL.p, st: ['bsb', 'burg', 'koberg', 'markt', 'juerg', 'uksh', 'hochs'], takt: 15, veh: 'solo' },
+      40: { c: COL.a, st: ['zob', 'hbf', 'burg', 'marli', 'kueck', 'trave'], takt: 20, veh: 'solo' },
+    },
+    WEIGHT: { hbf: 2.2, zob: 2.0, kohl: 1.8, markt: 1.3, holst: 1.1, linden: 1.0, uksh: 1.4, hochs: 1.1, bsm: 1.0, bsb: 1.1, trave: 1.0, juerg: 1.0, burg: 0.9, koberg: 0.8, lohm: 0.7, lorenz: 0.9, marli: 0.9, eich: 0.8, kueck: 0.8, mois: 1.0, bunte: 0.9, stock: 0.8 },
+    WATER: [
+      { w: 26, pts: [[30, 860], [180, 800], [330, 700], [450, 600], [520, 530], [540, 440], [560, 360], [620, 300], [700, 230], [800, 200], [900, 190], [1000, 120], [1100, 60], [1160, 0]] },
+      { w: 14, pts: [[740, 860], [760, 720], [740, 620], [730, 540], [740, 430], [730, 330]] },
+      { w: 14, pts: [[520, 530], [600, 560], [700, 560], [760, 600]] },
+    ],
+    LAKES: [[[1080, 0], [1300, 0], [1300, 200], [1250, 120], [1160, 60]]],
+    PARKS: [
+      [[60, 140], [190, 120], [200, 230], [80, 240]], [[880, 330], [960, 330], [960, 400], [880, 400]],
+      [[1100, 380], [1270, 360], [1280, 560], [1120, 590]], [[860, 540], [930, 540], [930, 600], [860, 600]],
+    ],
+    CORE: [[560, 430], [620, 330], [700, 300], [760, 360], [790, 440], [800, 530], [740, 560], [640, 550], [580, 520]],
+    RAIL: [[[0, 470], [400, 480], [360, 180], [300, 0]], [[400, 480], [600, 620], [900, 760], [1300, 800]], [[360, 180], [800, 160], [1010, 150], [1210, 70]]],
+    DISTRICTS: [['Bad Schwartau', 180, 40], ['Stockelsdorf', 60, 360], ['St. Lorenz Nord', 330, 320], ['Altstadt', 690, 420], ['St. Gertrud', 900, 330], ['Kücknitz', 960, 100], ['Travemünde', 1180, 160], ['St. Jürgen', 880, 680], ['Moisling', 70, 800], ['Buntekuh', 180, 620]],
+    LABELS: [['O S T S E E', 1230, 30], ['Trave', 470, 650], ['Wakenitz', 800, 800]],
+    LBL: { bsm: [0, -22], bsb: [18, 6, 'left'], stock: [0, -22], lohm: [0, -24], lorenz: [-18, 5, 'right'], hbf: [-20, -14, 'right'], zob: [-20, 6, 'right'], linden: [-6, 32], holst: [0, -22], kohl: [16, 34, 'left'], koberg: [18, 5, 'left'], burg: [0, -24], markt: [18, -14, 'left'], marli: [0, -24], eich: [0, 32], kueck: [0, -22], trave: [-18, 5, 'right'], juerg: [18, 5, 'left'], uksh: [18, 5, 'left'], hochs: [0, 32], bunte: [0, 32], mois: [0, 32] },
+    TRAINS: ['RE 8 aus Hamburg', 'RE 80 aus Hamburg', 'RB 85 aus Puttgarden', 'IC aus Köln', 'RE 83 aus Kiel', 'RB 86 aus Travemünde'],
+    CROWD: ['Schulschluss am Gymnasium', 'Veranstaltung in der Musik- und Kongresshalle ist zu Ende', 'Kreuzfahrtschiff hat angelegt', 'Konzert ist vorbei', 'Schichtwechsel im Werk'],
+    SHIFTS: [
+      { id: 'einstieg', n: 'Erste Schicht', sub: 'Einarbeitung: zwei Linien, ruhiger Morgen – die Leitstelle erklärt dir alles.', from: 5.5, to: 9.5, lines: [1, 5], rate: 12, reserve: 3, springer: 2, budget: 2600, tut: true, stars: [3500, 5000, 6100], ic: '🎓' },
+      { id: 'frueh', n: 'Frühdienst', sub: 'Berufsverkehr und Schüler: vier Linien, die erste Welle rollt um sieben.', from: 5, to: 10.5, lines: [1, 2, 3, 5], rate: 7, reserve: 3, springer: 2, budget: 3300, stars: [4400,  5600,  6700], ic: '🌅' },
+      { id: 'heimspiel', n: 'Heimspiel', sub: 'Spätdienst mit Fußball an der Lohmühle: erst Anreise, nach Abpfiff der große Andrang.', from: 14, to: 21, lines: [1, 2, 3, 5, 40], rate: 6.5, reserve: 4, springer: 2, budget: 3800, events: [{ at: 17.2, k: 'fans', st: 'lohm', n: 90, why: 'Anpfiff um halb acht – die Fans kommen' }, { at: 19.6, k: 'fans', st: 'lohm', n: 160, why: 'Abpfiff an der Lohmühle – die Fans wollen nach Hause' }], stars: [4300,  5500,  6600], ic: '⚽' },
+      { id: 'glatteis', n: 'Glatteis', sub: 'Eisregen in der Nacht – alles rutscht, alles dauert länger.', from: 5, to: 10, lines: [1, 2, 3, 5, 40], rate: 6, reserve: 3, springer: 2, budget: 3600, ice: true, weather: 'eis', stars: [4300,  5500,  6500], ic: '🧊' },
+      { id: 'weihnacht', n: 'Weihnachtsmarkt', sub: 'Adventssamstag: Markt und Kohlmarkt voller Menschen, Schnee am Abend.', from: 15, to: 22, lines: [1, 2, 3, 5, 40], rate: 6.5, reserve: 4, springer: 2, budget: 4000, weather: 'schnee', events: [{ at: 16, st: 'markt', n: 70, why: 'Weihnachtsmarkt: die Leute strömen' }, { at: 17.5, st: 'kohl', n: 80, why: 'Weihnachtsmarkt: die Leute strömen' }, { at: 19, st: 'markt', n: 110, why: 'Weihnachtsmarkt: die Leute strömen' }, { at: 21, st: 'markt', n: 120, why: 'Weihnachtsmarkt schließt – alle wollen heim' }], stars: [3600,  4600,  5500], ic: '🎄' },
+      { id: 'travewoche', n: 'Travemünder Woche', sub: 'Segelfest an der Ostsee: Linie 40 am Limit, Sperrungen am Strand.', from: 10, to: 18, lines: [1, 2, 3, 5, 40], rate: 5.5, reserve: 4, springer: 3, budget: 4200, takt: { 40: 10 }, boost: { trave: 2.4, kueck: 1.5 }, events: [{ at: 11, st: 'trave', n: 80, why: 'Regatta startet – alle wollen an den Strand' }, { at: 14, st: 'trave', n: 100, why: 'Regatta vorbei, alle wollen vom Strand weg' }, { at: 16.5, st: 'trave', n: 130, why: 'Regatta vorbei, alle wollen vom Strand weg' }], stars: [4100,  5300,  6300], ic: '⛵' },
+      { id: 'dauer', n: 'Dauerdienst', sub: 'Offenes Ende: Die Störungen werden immer mehr. Wie lange hältst du durch?', from: 5, to: 99, lines: [1, 2, 3, 5, 40], rate: 7, reserve: 4, springer: 3, budget: 4000, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+    ],
+  },
 
-// Schichten
-const SHIFTS = [
-  { id: 'einstieg', n: 'Erste Schicht', sub: 'Einarbeitung: zwei Linien, ruhiger Morgen – die Leitstelle erklärt dir alles.', from: 5.5, to: 9.5, lines: [1, 5], rate: 12, reserve: 3, springer: 2, budget: 2600, tut: true, stars: [3500, 4800, 5800], ic: '🎓' },
-  { id: 'frueh', n: 'Frühdienst', sub: 'Berufsverkehr und Schüler: vier Linien, die erste Welle rollt um sieben.', from: 5, to: 10.5, lines: [1, 2, 3, 5], rate: 7, reserve: 3, springer: 2, budget: 3300, stars: [4200, 5600, 6700], ic: '🌅' },
-  { id: 'heimspiel', n: 'Heimspiel', sub: 'Spätdienst mit Fußball an der Lohmühle: erst Anreise, nach Abpfiff der große Andrang.', from: 14, to: 21, lines: [1, 2, 3, 5, 40], rate: 6.5, reserve: 4, springer: 2, budget: 3800, events: [{ at: 17.2, k: 'fans', st: 'lohm', n: 90 }, { at: 19.6, k: 'fans', st: 'lohm', n: 160 }], stars: [4300, 5800, 6900], ic: '⚽' },
-  { id: 'glatteis', n: 'Glatteis', sub: 'Eisregen in der Nacht – alles rutscht, alles dauert länger.', from: 5, to: 10, lines: [1, 2, 3, 5, 40], rate: 6, reserve: 3, springer: 2, budget: 3600, ice: true, weather: 'eis', stars: [3500, 4800, 5900], ic: '🧊' },
-  { id: 'weihnacht', n: 'Weihnachtsmarkt', sub: 'Adventssamstag: Markt und Kohlmarkt voller Menschen, Schnee am Abend.', from: 15, to: 22, lines: [1, 2, 3, 5, 40], rate: 6.5, reserve: 4, springer: 2, budget: 4000, weather: 'schnee', events: [{ at: 16, k: 'markt', st: 'markt', n: 70 }, { at: 17.5, k: 'markt', st: 'kohl', n: 80 }, { at: 19, k: 'markt', st: 'markt', n: 110 }, { at: 21, k: 'markt', st: 'markt', n: 120 }], stars: [3200, 4500, 5600], ic: '🎄' },
-  { id: 'travewoche', n: 'Travemünder Woche', sub: 'Segelfest an der Ostsee: Linie 40 am Limit, Sperrungen am Strand.', from: 10, to: 18, lines: [1, 2, 3, 5, 40], rate: 5.5, reserve: 4, springer: 3, budget: 4200, takt: { 40: 10 }, boost: { trave: 2.4, kueck: 1.5 }, events: [{ at: 11, k: 'strand', st: 'trave', n: 80 }, { at: 14, k: 'strand', st: 'trave', n: 100 }, { at: 16.5, k: 'strand', st: 'trave', n: 130 }], stars: [3500, 4900, 6000], ic: '⛵' },
-  { id: 'dauer', n: 'Dauerdienst', sub: 'Offenes Ende: Die Störungen werden immer mehr. Wie lange hältst du durch?', from: 5, to: 99, lines: [1, 2, 3, 5, 40], rate: 7, reserve: 4, springer: 3, budget: 4000, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+  // ================================================================ Hannover
+  {
+    id: 'h', n: 'Hannover', ic: '🌳', diff: 'Mittel', need: 3, sub: 'Leine, Maschsee und Eilenriede – Messestadt mit dichtem Takt.',
+    music: 'h',
+    ST: {
+      hbf:      { n: 'Hauptbahnhof', x: 650, y: 330, rail: true, big: true },
+      kroepcke: { n: 'Kröpcke', x: 630, y: 420, big: true },
+      steintor: { n: 'Steintor', x: 520, y: 400, big: true },
+      aegi:     { n: 'Aegidientorplatz', x: 650, y: 520 },
+      koenig:   { n: 'Königsworther Platz', x: 420, y: 330 },
+      uni:      { n: 'Universität', x: 380, y: 240 },
+      herrh:    { n: 'Herrenhausen', x: 290, y: 150 },
+      limmer:   { n: 'Limmerstraße', x: 250, y: 420 },
+      lindm:    { n: 'Lindener Marktplatz', x: 320, y: 540 },
+      rick:     { n: 'Ricklingen', x: 290, y: 750 },
+      vahr:     { n: 'Vahrenwald', x: 660, y: 180 },
+      flug:     { n: 'Flughafen', x: 560, y: 50, rail: true },
+      lister:   { n: 'Lister Platz', x: 810, y: 240 },
+      bothf:    { n: 'Bothfeld', x: 940, y: 140 },
+      lahe:     { n: 'Lahe', x: 1130, y: 120 },
+      kleef:    { n: 'Kleefeld', x: 950, y: 500 },
+      mhh:      { n: 'Medizinische Hochschule', x: 1120, y: 430, hosp: true },
+      stad:     { n: 'Stadion', x: 470, y: 640, stadium: true },
+      masch:    { n: 'Maschsee', x: 650, y: 660 },
+      doehren:  { n: 'Döhren', x: 770, y: 760 },
+      messe:    { n: 'Messe', x: 990, y: 790, big: true },
+      bemer:    { n: 'Bemerode', x: 1190, y: 700 },
+    },
+    DEPOT: { x: 180, y: 620 },
+    LINES: {
+      100: { c: COL.r, st: ['limmer', 'koenig', 'steintor', 'kroepcke', 'aegi', 'kleef', 'mhh'], takt: 10, veh: 'gelenk' },
+      120: { c: COL.b, st: ['rick', 'lindm', 'steintor', 'hbf', 'vahr', 'flug'], takt: 10, veh: 'gelenk' },
+      121: { c: COL.g, st: ['herrh', 'uni', 'koenig', 'hbf', 'lister', 'bothf', 'lahe'], takt: 15, veh: 'solo' },
+      128: { c: COL.p, st: ['stad', 'masch', 'aegi', 'kroepcke', 'hbf', 'lister', 'bothf'], takt: 15, veh: 'solo' },
+      134: { c: COL.a, st: ['kroepcke', 'aegi', 'doehren', 'messe', 'bemer'], takt: 15, veh: 'gelenk' },
+    },
+    WEIGHT: { hbf: 2.3, kroepcke: 2.1, steintor: 1.6, aegi: 1.3, koenig: 1.1, uni: 1.3, herrh: 0.8, limmer: 1.1, lindm: 1.1, rick: 0.9, vahr: 1.0, flug: 1.2, lister: 1.1, bothf: 0.9, lahe: 0.8, kleef: 0.9, mhh: 1.4, stad: 0.6, masch: 0.8, doehren: 0.9, messe: 0.9, bemer: 0.9 },
+    WATER: [
+      { w: 20, pts: [[380, 860], [420, 720], [430, 600], [460, 520], [470, 430], [460, 340], [410, 250], [350, 120], [300, 0]] },
+      { w: 12, pts: [[250, 860], [300, 720], [360, 600], [440, 530]] },
+      { w: 16, pts: [[0, 95], [400, 85], [800, 72], [1300, 55]] },
+    ],
+    LAKES: [[[540, 560], [600, 555], [615, 640], [605, 750], [560, 770], [535, 680]]],
+    PARKS: [
+      [[720, 300], [870, 290], [890, 420], [850, 560], [745, 560], [705, 440]],
+      [[220, 115], [350, 110], [360, 210], [230, 220]],
+      [[1020, 560], [1140, 560], [1150, 640], [1030, 650]],
+    ],
+    CORE: [[520, 370], [600, 360], [690, 400], [690, 480], [620, 500], [540, 460]],
+    RAIL: [[[0, 340], [650, 330], [1300, 300]], [[650, 330], [600, 170], [560, 50], [540, 0]], [[650, 330], [760, 560], [990, 790], [1060, 860]]],
+    DISTRICTS: [['Linden', 210, 520], ['Nordstadt', 470, 190], ['List', 860, 200], ['Mitte', 560, 470], ['Südstadt', 760, 640], ['Kleefeld', 1050, 540], ['Ricklingen', 200, 800], ['Lahe', 1170, 60]],
+    LABELS: [['Leine', 455, 820], ['Maschsee', 575, 540], ['Mittellandkanal', 1000, 40], ['Eilenriede', 800, 420]],
+    LBL: { hbf: [18, -14, 'left'], kroepcke: [18, 6, 'left'], steintor: [0, -22], aegi: [-18, 26, 'right'], koenig: [-18, 26, 'right'], uni: [-18, 5, 'right'], herrh: [0, -22], limmer: [0, -22], lindm: [0, 32], rick: [18, 5, 'left'], vahr: [18, 5, 'left'], flug: [18, 5, 'left'], lister: [0, -22], bothf: [10, 32, 'left'], lahe: [0, -22], kleef: [0, 32], mhh: [0, 34], stad: [0, 32], masch: [18, 5, 'left'], doehren: [0, 32], messe: [0, 32], bemer: [0, 32] },
+    TRAINS: ['ICE aus Berlin', 'S5 vom Flughafen', 'RE 2 aus Göttingen', 'IC aus Amsterdam', 'S3 aus Hildesheim', 'ME aus Bremen'],
+    CROWD: ['Messehalle schließt', 'Konzert in der Arena ist zu Ende', 'Vorlesungsende an der Uni', 'Schichtwechsel im Werk', 'Flohmarkt am Hohen Ufer ist vorbei'],
+    SHIFTS: [
+      { id: 'hfrueh', n: 'Frühdienst', sub: 'Fünf Linien, dichter Takt am Kröpcke – und der erste Flieger landet um sechs.', from: 5, to: 10.5, lines: [100, 120, 121, 128, 134], rate: 6.5, reserve: 3, springer: 2, budget: 3500, stars: [4600,  5900,  7000], ic: '🌅' },
+      { id: 'hmesse', n: 'Messe-Tag', sub: 'Industriemesse: Tausende wollen zum Messegelände und abends zurück. Linie 134 fährt im Zehner.', from: 8, to: 17, lines: [100, 120, 121, 128, 134], rate: 6, reserve: 4, springer: 3, budget: 4300, takt: { 134: 10 }, boost: { messe: 2.2, flug: 1.4, hbf: 1.2 }, events: [{ at: 8.6, st: 'hbf', n: 90, why: 'ICE-Ankunft: Messebesucher wollen zum Gelände' }, { at: 12.5, st: 'messe', n: 80, why: 'Mittagspause auf der Messe' }, { at: 16.2, st: 'messe', n: 170, why: 'Messehallen schließen' }], stars: [4400,  5700,  6800], ic: '🏭' },
+      { id: 'hderby', n: 'Derby im Stadion', sub: 'Niedersachsen-Derby am Maschsee: Polizei überall, Fans in Feierlaune, Sperrungen inklusive.', from: 14, to: 21, lines: [100, 120, 121, 128, 134], rate: 6, reserve: 4, springer: 2, budget: 4000, incw: { sperrung: 1.8, randale: 2 }, events: [{ at: 16.8, st: 'stad', n: 100, why: 'Die Fans kommen zum Anpfiff' }, { at: 19.5, st: 'stad', n: 180, why: 'Abpfiff – das ganze Stadion will heim' }, { at: 19.8, st: 'masch', n: 60, why: 'Fans laufen am Maschsee entlang' }], stars: [4300,  5500,  6600], ic: '⚽' },
+      { id: 'hdauer', n: 'Dauerdienst', sub: 'Offenes Ende in Hannover – wie lange hältst du den Takt?', from: 5, to: 99, lines: [100, 120, 121, 128, 134], rate: 6.5, reserve: 4, springer: 3, budget: 4000, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+    ],
+  },
+
+  // ================================================================ Hamburg
+  {
+    id: 'hh', n: 'Hamburg', ic: '🚢', diff: 'Schwer', need: 7, sub: 'Elbe, Alster, Hafen – Metrobusse im Fünf-Minuten-Takt.',
+    music: 'hh',
+    ST: {
+      hbf:      { n: 'Hauptbahnhof', x: 770, y: 430, rail: true, big: true },
+      jungf:    { n: 'Jungfernstieg', x: 660, y: 420, big: true },
+      rath:     { n: 'Rathausmarkt', x: 640, y: 490 },
+      gaense:   { n: 'Gänsemarkt', x: 570, y: 400 },
+      damm:     { n: 'Dammtor', x: 590, y: 300, rail: true },
+      hoheluft: { n: 'Hoheluft', x: 470, y: 190 },
+      uke:      { n: 'UKE Eppendorf', x: 470, y: 80, hosp: true },
+      eimsb:    { n: 'Eimsbüttel', x: 330, y: 300 },
+      volks:    { n: 'Volkspark', x: 100, y: 230, stadium: true },
+      ottensen: { n: 'Ottensen', x: 140, y: 440 },
+      altona:   { n: 'Altona', x: 250, y: 470, rail: true, big: true },
+      reeper:   { n: 'Reeperbahn', x: 400, y: 500 },
+      fisch:    { n: 'Fischmarkt', x: 310, y: 565 },
+      lbruck:   { n: 'Landungsbrücken', x: 490, y: 565 },
+      hafenc:   { n: 'HafenCity', x: 700, y: 575 },
+      hammerb:  { n: 'Hammerbrook', x: 910, y: 500 },
+      wandsb:   { n: 'Wandsbek Markt', x: 1150, y: 330, big: true },
+      barmbek:  { n: 'Barmbek', x: 950, y: 160, rail: true },
+      uhlen:    { n: 'Uhlenhorst', x: 850, y: 270 },
+      winterh:  { n: 'Winterhude', x: 760, y: 110 },
+      veddel:   { n: 'Veddel', x: 930, y: 750 },
+      wilh:     { n: 'Wilhelmsburg', x: 760, y: 800 },
+    },
+    DEPOT: { x: 1060, y: 560 },
+    LINES: {
+      5:  { c: COL.r, st: ['hbf', 'jungf', 'gaense', 'damm', 'hoheluft', 'uke'], takt: 6, veh: 'gelenk' },
+      6:  { c: COL.b, st: ['altona', 'reeper', 'gaense', 'jungf', 'hbf', 'uhlen', 'barmbek'], takt: 10, veh: 'gelenk' },
+      3:  { c: COL.p, st: ['ottensen', 'altona', 'fisch', 'lbruck', 'rath', 'hbf', 'hammerb'], takt: 10, veh: 'gelenk' },
+      25: { c: COL.g, st: ['volks', 'eimsb', 'hoheluft', 'winterh', 'barmbek', 'wandsb'], takt: 15, veh: 'solo' },
+      13: { c: COL.a, st: ['rath', 'hafenc', 'veddel', 'wilh'], takt: 15, veh: 'solo' },
+    },
+    WEIGHT: { hbf: 2.5, jungf: 2.0, rath: 1.5, gaense: 1.4, damm: 1.4, hoheluft: 1.1, uke: 1.4, eimsb: 1.2, volks: 0.6, ottensen: 1.2, altona: 1.9, reeper: 1.2, fisch: 0.7, lbruck: 1.3, hafenc: 1.1, hammerb: 1.0, wandsb: 1.5, barmbek: 1.3, uhlen: 0.9, winterh: 1.0, veddel: 0.8, wilh: 1.0 },
+    WATER: [
+      { w: 10, pts: [[700, 190], [690, 120], [650, 40], [620, 0]] },
+      { w: 10, pts: [[640, 520], [720, 540], [820, 560], [900, 600]] },
+    ],
+    LAKES: [
+      [[0, 605], [300, 610], [500, 605], [800, 615], [1100, 630], [1300, 615], [1300, 700], [1050, 712], [800, 700], [520, 705], [250, 700], [0, 695]],
+      [[655, 190], [735, 180], [785, 300], [735, 360], [685, 340], [650, 260]],
+      [[610, 365], [680, 355], [690, 392], [620, 400]],
+    ],
+    PARKS: [
+      [[40, 170], [190, 160], [200, 290], [60, 300]],
+      [[520, 260], [570, 250], [575, 330], [525, 340]],
+      [[880, 60], [1060, 50], [1070, 110], [890, 120]],
+    ],
+    CORE: [[560, 380], [700, 350], [800, 400], [790, 470], [690, 520], [580, 480]],
+    RAIL: [[[0, 480], [250, 470], [590, 300], [770, 430], [1300, 420]], [[770, 430], [950, 160], [1100, 0]], [[770, 430], [930, 750], [1000, 860]]],
+    DISTRICTS: [['Altona', 160, 520], ['Eimsbüttel', 300, 250], ['Eppendorf', 380, 60], ['St. Pauli', 400, 450], ['Barmbek', 1060, 200], ['Wandsbek', 1190, 410], ['Hammerbrook', 960, 450], ['Wilhelmsburg', 620, 820]],
+    LABELS: [['E L B E', 600, 660], ['Außenalster', 718, 250], ['Alster', 640, 60]],
+    LBL: { hbf: [18, 34, 'left'], jungf: [0, -26], rath: [-18, 26, 'right'], gaense: [-18, 5, 'right'], damm: [-18, 5, 'right'], hoheluft: [18, 5, 'left'], uke: [18, 5, 'left'], eimsb: [0, 32], volks: [0, -22], ottensen: [0, -22], altona: [0, -22], reeper: [0, -22], fisch: [-18, 5, 'right'], lbruck: [0, 30], hafenc: [0, 30], hammerb: [0, 32], wandsb: [16, -14, 'left'], barmbek: [18, 5, 'left'], uhlen: [18, 5, 'left'], winterh: [0, -22], veddel: [18, 5, 'left'], wilh: [0, 32] },
+    TRAINS: ['ICE aus München', 'S1 aus Wedel', 'RE 70 aus Kiel', 'IC aus Westerland', 'S3 aus Stade', 'RE 4 aus Bremen'],
+    CROWD: ['Musical im Hafen ist zu Ende', 'Konzert in der Elbphilharmonie ist vorbei', 'Kreuzfahrtschiff hat angelegt', 'Kiez-Nacht auf der Reeperbahn', 'Fischmarkt öffnet'],
+    SHIFTS: [
+      { id: 'hhfrueh', n: 'Frühdienst', sub: 'Metrobus 5 im Sechs-Minuten-Takt, volle Busse zum UKE – Hamburg wacht auf.', from: 5, to: 10.5, lines: [5, 6, 3, 25, 13], rate: 6, reserve: 3, springer: 2, budget: 3600, stars: [4500,  5800,  6900], ic: '🌅' },
+      { id: 'hhhafen', n: 'Hafengeburtstag', sub: 'Eine Million Gäste an den Landungsbrücken: Sperrungen am Hafen, Andrang ohne Ende.', from: 11, to: 19, lines: [5, 6, 3, 25, 13], rate: 5.5, reserve: 4, springer: 3, budget: 4500, boost: { lbruck: 2.4, fisch: 1.8, hafenc: 1.6, reeper: 1.3 }, incw: { sperrung: 1.6 }, events: [{ at: 12, st: 'lbruck', n: 110, why: 'Einlaufparade – alle wollen an die Elbe' }, { at: 15, st: 'hafenc', n: 90, why: 'Schlepperballett ist vorbei' }, { at: 17.5, st: 'lbruck', n: 170, why: 'Feuerwerk vorbei – die Massen strömen zurück' }], stars: [3900,  5000,  6000], ic: '⚓' },
+      { id: 'hhsturm', n: 'Sturmflut', sub: 'Orkanböen und Hochwasser: Der Fischmarkt steht unter Wasser, Bäume auf den Straßen.', from: 15, to: 21, lines: [5, 6, 3, 25, 13], rate: 5, reserve: 4, springer: 2, budget: 4200, weather: 'regen', storm: true, incw: { sperrung: 2.4, defekt: 1.2, tier: 0 }, stars: [3400,  4300,  5100], ic: '🌊' },
+      { id: 'hhdauer', n: 'Dauerdienst', sub: 'Offenes Ende in Hamburg – das Netz wird voller und voller.', from: 5, to: 99, lines: [5, 6, 3, 25, 13], rate: 6, reserve: 4, springer: 3, budget: 4000, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+    ],
+  },
+
+  // ================================================================ München
+  {
+    id: 'm', n: 'München', ic: '🥨', diff: 'Schwer', need: 11, sub: 'Isar, Englischer Garten, Theresienwiese – Weltstadt mit Herz und Stau.',
+    music: 'm',
+    ST: {
+      hbf:      { n: 'Hauptbahnhof', x: 470, y: 450, rail: true, big: true },
+      stachus:  { n: 'Stachus', x: 555, y: 460, big: true },
+      marien:   { n: 'Marienplatz', x: 640, y: 470, big: true },
+      odeon:    { n: 'Odeonsplatz', x: 650, y: 370 },
+      sendl:    { n: 'Sendlinger Tor', x: 580, y: 560, big: true },
+      theres:   { n: 'Theresienwiese', x: 440, y: 590 },
+      goethe:   { n: 'Goetheplatz', x: 500, y: 680 },
+      gross:    { n: 'Klinikum Großhadern', x: 230, y: 760, hosp: true },
+      laim:     { n: 'Laim', x: 240, y: 450, rail: true },
+      rotkr:    { n: 'Rotkreuzplatz', x: 320, y: 340 },
+      olymp:    { n: 'Olympiazentrum', x: 370, y: 190, stadium: true },
+      uni:      { n: 'Universität', x: 640, y: 280 },
+      freiheit: { n: 'Münchner Freiheit', x: 670, y: 190, big: true },
+      nord:     { n: 'Schwabing Nord', x: 690, y: 80 },
+      maxweber: { n: 'Max-Weber-Platz', x: 810, y: 470 },
+      ostbf:    { n: 'Ostbahnhof', x: 900, y: 570, rail: true, big: true },
+      giesing:  { n: 'Giesing', x: 790, y: 680, rail: true },
+      harl:     { n: 'Harlaching', x: 720, y: 790 },
+      tierp:    { n: 'Tierpark', x: 590, y: 800 },
+      bogenh:   { n: 'Bogenhausen', x: 920, y: 330 },
+      arabella: { n: 'Arabellapark', x: 1070, y: 260 },
+      riem:     { n: 'Messe Riem', x: 1200, y: 560, big: true },
+    },
+    DEPOT: { x: 360, y: 720 },
+    LINES: {
+      53:  { c: COL.r, st: ['laim', 'rotkr', 'hbf', 'stachus', 'marien', 'maxweber', 'ostbf'], takt: 10, veh: 'gelenk' },
+      58:  { c: COL.b, st: ['gross', 'theres', 'goethe', 'sendl', 'stachus', 'odeon', 'uni', 'freiheit', 'nord'], takt: 10, veh: 'gelenk' },
+      62:  { c: COL.g, st: ['rotkr', 'olymp', 'freiheit', 'bogenh', 'arabella'], takt: 15, veh: 'solo' },
+      100: { c: COL.p, st: ['theres', 'sendl', 'marien', 'maxweber', 'bogenh'], takt: 15, veh: 'solo' },
+      144: { c: COL.a, st: ['tierp', 'harl', 'giesing', 'ostbf', 'riem'], takt: 15, veh: 'gelenk' },
+    },
+    WEIGHT: { hbf: 2.4, stachus: 2.0, marien: 2.2, odeon: 1.3, sendl: 1.6, theres: 0.9, goethe: 1.0, gross: 1.3, laim: 1.2, rotkr: 1.2, olymp: 0.8, uni: 1.5, freiheit: 1.6, nord: 1.0, maxweber: 1.2, ostbf: 1.8, giesing: 1.1, harl: 0.8, tierp: 0.8, bogenh: 1.0, arabella: 1.0, riem: 0.9 },
+    WATER: [
+      { w: 22, pts: [[560, 860], [640, 780], [700, 700], [725, 600], [725, 500], [735, 400], [765, 300], [805, 200], [845, 100], [880, 0]] },
+      { w: 8, pts: [[720, 280], [700, 200], [720, 120], [760, 40]] },
+    ],
+    LAKES: [[[1080, 640], [1180, 630], [1210, 700], [1100, 720]]],
+    PARKS: [
+      [[680, 300], [745, 290], [785, 190], [805, 110], [760, 95], [715, 180], [690, 245]],
+      [[290, 140], [440, 130], [450, 250], [300, 260]],
+      [[390, 560], [480, 545], [490, 630], [400, 640]],
+      [[560, 760], [660, 740], [680, 840], [580, 850]],
+    ],
+    CORE: [[530, 420], [600, 360], [690, 370], [710, 450], [680, 540], [600, 580], [525, 520]],
+    RAIL: [[[0, 450], [240, 450], [470, 450], [555, 460], [640, 470], [900, 570], [1300, 560]], [[470, 450], [350, 250], [300, 0]], [[900, 570], [790, 680], [720, 860]]],
+    DISTRICTS: [['Schwabing', 560, 130], ['Neuhausen', 230, 300], ['Maxvorstadt', 520, 360], ['Haidhausen', 880, 450], ['Giesing', 870, 720], ['Sendling', 300, 640], ['Bogenhausen', 1040, 360], ['Riem', 1180, 500]],
+    LABELS: [['Isar', 690, 560], ['Englischer Garten', 760, 330], ['Olympiapark', 370, 280]],
+    LBL: { hbf: [-18, -14, 'right'], stachus: [0, -22], marien: [-14, 32, 'right'], odeon: [-18, 5, 'right'], sendl: [18, 30, 'left'], theres: [-14, -16, 'right'], goethe: [-18, 5, 'right'], gross: [18, 5, 'left'], laim: [0, -22], rotkr: [-18, 5, 'right'], olymp: [0, -22], uni: [-18, 5, 'right'], freiheit: [-14, -16, 'right'], nord: [0, -22], maxweber: [18, -14, 'left'], ostbf: [18, 5, 'left'], giesing: [18, 5, 'left'], harl: [18, 5, 'left'], tierp: [0, 32], bogenh: [0, -22], arabella: [0, -22], riem: [0, 32] },
+    TRAINS: ['ICE aus Berlin', 'S8 vom Flughafen', 'S1 aus Freising', 'RB aus Holzkirchen', 'RE aus Nürnberg', 'RE aus Salzburg'],
+    CROWD: ['Festzelte schließen', 'Konzert im Olympiapark ist vorbei', 'Vorlesungsende an der Uni', 'Messe Riem schließt', 'Biergartenwetter – alle wollen raus'],
+    SHIFTS: [
+      { id: 'mfrueh', n: 'Frühdienst', sub: 'Stammstrecke gestört, alle in den Bus: Berufsverkehr rund um Stachus und Marienplatz.', from: 5, to: 10.5, lines: [53, 58, 62, 100, 144], rate: 5.8, reserve: 3, springer: 2, budget: 3700, stars: [4500,  5700,  6800], ic: '🌅' },
+      { id: 'mwiesn', n: 'Oktoberfest', sub: 'Wiesn-Samstag: Theresienwiese voll, Zelte schließen um halb elf – und dann wollen alle heim.', from: 16, to: 23.5, lines: [53, 58, 62, 100, 144], rate: 5.5, reserve: 5, springer: 3, budget: 4600, boost: { theres: 2.6, hbf: 1.3, sendl: 1.3 }, incw: { randale: 2.2, notfall: 1.5, fund: 2 }, events: [{ at: 17, st: 'theres', n: 90, why: 'Anstich vorbei – der Andrang zur Wiesn beginnt' }, { at: 20, st: 'hbf', n: 100, why: 'Sonderzüge bringen noch mehr Wiesn-Gäste' }, { at: 22.6, st: 'theres', n: 200, why: 'Festzelte schließen – alle wollen heim' }], stars: [4700,  5900,  7100], ic: '🍺' },
+      { id: 'molymp', n: 'Konzertnacht', sub: 'Stadionkonzert im Olympiapark plus Hitze: Klimaanlagen streiken, Fans ohne Ende.', from: 15, to: 23, lines: [53, 58, 62, 100, 144], rate: 5.5, reserve: 4, springer: 3, budget: 4300, hot: true, incw: { heizung: 2.5, notfall: 1.5 }, boost: { olymp: 1.8 }, events: [{ at: 17.5, st: 'olymp', n: 110, why: 'Einlass zum Konzert beginnt' }, { at: 22.4, st: 'olymp', n: 200, why: 'Zugabe vorbei – 70.000 Fans auf dem Heimweg' }], stars: [4400,  5600,  6700], ic: '🎤' },
+      { id: 'mdauer', n: 'Dauerdienst', sub: 'Offenes Ende in München – wer schafft die längste Schicht?', from: 5, to: 99, lines: [53, 58, 62, 100, 144], rate: 6, reserve: 4, springer: 3, budget: 4000, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+    ],
+  },
+
+  // ================================================================ Berlin
+  {
+    id: 'b', n: 'Berlin', ic: '🐻', diff: 'Extrem', need: 15, sub: 'Sechs Linien, Spree und Ring – die Königsklasse für Verkehrsmeister.',
+    music: 'b',
+    ST: {
+      hbf:        { n: 'Hauptbahnhof', x: 480, y: 250, rail: true, big: true },
+      charite:    { n: 'Charité', x: 570, y: 180, hosp: true },
+      brandtor:   { n: 'Brandenburger Tor', x: 520, y: 360 },
+      potsd:      { n: 'Potsdamer Platz', x: 560, y: 440, big: true },
+      alex:       { n: 'Alexanderplatz', x: 790, y: 290, rail: true, big: true },
+      museum:     { n: 'Lustgarten', x: 680, y: 330 },
+      rosenth:    { n: 'Rosenthaler Platz', x: 700, y: 190 },
+      eberswalde: { n: 'Eberswalder Str.', x: 810, y: 110 },
+      leopold:    { n: 'Leopoldplatz', x: 470, y: 80 },
+      turm:       { n: 'Turmstraße', x: 330, y: 230 },
+      zoo:        { n: 'Zoologischer Garten', x: 240, y: 430, rail: true, big: true },
+      kudamm:     { n: 'Kurfürstendamm', x: 150, y: 500 },
+      olymp:      { n: 'Olympiastadion', x: 100, y: 330, stadium: true },
+      witten:     { n: 'Wittenbergplatz', x: 310, y: 500 },
+      kotti:      { n: 'Kottbusser Tor', x: 790, y: 500 },
+      hermann:    { n: 'Hermannplatz', x: 780, y: 620, big: true },
+      sonnen:     { n: 'Sonnenallee', x: 920, y: 700 },
+      tempel:     { n: 'Tempelhof', x: 620, y: 700 },
+      warsch:     { n: 'Warschauer Str.', x: 970, y: 410, rail: true },
+      ostkr:      { n: 'Ostkreuz', x: 1150, y: 430, rail: true, big: true },
+      frankf:     { n: 'Frankfurter Tor', x: 1000, y: 280 },
+      treptow:    { n: 'Treptower Park', x: 1090, y: 580 },
+    },
+    DEPOT: { x: 400, y: 640 },
+    LINES: {
+      100: { c: COL.r, st: ['kudamm', 'zoo', 'brandtor', 'museum', 'alex', 'eberswalde'], takt: 8, veh: 'gelenk' },
+      200: { c: COL.b, st: ['olymp', 'kudamm', 'witten', 'potsd', 'kotti', 'warsch', 'ostkr'], takt: 10, veh: 'gelenk' },
+      29:  { c: COL.g, st: ['turm', 'zoo', 'witten', 'tempel', 'hermann', 'sonnen'], takt: 10, veh: 'gelenk' },
+      41:  { c: COL.p, st: ['leopold', 'hbf', 'brandtor', 'potsd', 'kotti', 'hermann'], takt: 10, veh: 'solo' },
+      10:  { c: COL.a, st: ['hbf', 'charite', 'rosenth', 'eberswalde', 'frankf', 'warsch'], takt: 10, veh: 'solo' },
+      165: { c: COL.c, st: ['kotti', 'sonnen', 'treptow', 'ostkr'], takt: 15, veh: 'solo' },
+    },
+    WEIGHT: { hbf: 2.3, charite: 1.3, brandtor: 1.4, potsd: 1.8, alex: 2.5, museum: 1.0, rosenth: 1.2, eberswalde: 1.2, leopold: 1.1, turm: 1.1, zoo: 2.2, kudamm: 1.5, olymp: 0.6, witten: 1.2, kotti: 1.6, hermann: 1.7, sonnen: 1.2, tempel: 1.0, warsch: 1.7, ostkr: 1.6, frankf: 1.2, treptow: 0.9 },
+    WATER: [
+      { w: 20, pts: [[0, 330], [200, 360], [380, 320], [520, 290], [620, 300], [720, 340], [800, 380], [900, 430], [1050, 480], [1300, 530]] },
+      { w: 10, pts: [[300, 410], [480, 470], [650, 500], [760, 470], [880, 440]] },
+    ],
+    LAKES: [],
+    PARKS: [
+      [[260, 345], [490, 315], [500, 420], [280, 440]],
+      [[560, 620], [700, 610], [720, 770], [575, 790]],
+      [[1010, 520], [1160, 500], [1190, 600], [1040, 640]],
+      [[860, 60], [960, 60], [960, 130], [860, 140]],
+    ],
+    CORE: [[620, 260], [760, 230], [850, 300], [800, 360], [680, 380], [600, 330]],
+    RAIL: [[[0, 420], [240, 430], [480, 250], [790, 290], [970, 410], [1150, 430], [1300, 440]], [[290, 50], [900, 40], [1150, 430], [1000, 790], [500, 800], [140, 520], [290, 50]]],
+    DISTRICTS: [['Wedding', 380, 50], ['Moabit', 250, 180], ['Prenzlauer Berg', 900, 190], ['Mitte', 640, 230], ['Kreuzberg', 700, 560], ['Neukölln', 870, 770], ['Friedrichshain', 1090, 340], ['Charlottenburg', 130, 590]],
+    LABELS: [['Spree', 960, 480], ['Tiergarten', 380, 400], ['Tempelhofer Feld', 640, 670], ['Landwehrkanal', 440, 500]],
+    LBL: { hbf: [-18, -14, 'right'], charite: [0, -22], brandtor: [-16, 30, 'right'], potsd: [-18, 5, 'right'], alex: [18, -14, 'left'], museum: [0, 32], rosenth: [0, -22], eberswalde: [16, 5, 'left'], leopold: [16, 5, 'left'], turm: [-16, 5, 'right'], zoo: [-18, -14, 'right'], kudamm: [0, 32], olymp: [0, -22], witten: [0, 32], kotti: [18, 5, 'left'], hermann: [-18, 5, 'right'], sonnen: [16, 5, 'left'], tempel: [0, 32], warsch: [0, -22], ostkr: [16, -12, 'left'], frankf: [0, -22], treptow: [0, 32] },
+    TRAINS: ['ICE aus Hamburg', 'S7 aus Potsdam', 'RE 1 aus Frankfurt (Oder)', 'FEX vom Flughafen BER', 'S41 Ringbahn', 'IC aus Dresden'],
+    CROWD: ['Konzert an der Warschauer ist vorbei', 'Clubnacht am Ostkreuz endet', 'Touristengruppen am Brandenburger Tor', 'Spiel im Olympiastadion ist aus', 'Großkundgebung löst sich auf'],
+    SHIFTS: [
+      { id: 'bfrueh', n: 'Frühdienst', sub: 'Sechs Linien, Hauptstadt-Berufsverkehr und die 100 voller Touristen.', from: 5, to: 10.5, lines: [100, 200, 29, 41, 10, 165], rate: 5.2, reserve: 4, springer: 3, budget: 4200, stars: [4900,  6300,  7600], ic: '🌅' },
+      { id: 'bdemo', n: 'Großdemo', sub: 'Zehntausende ziehen durch Mitte: Sperrung folgt auf Sperrung, die Linien müssen um die Demo herum.', from: 10, to: 17, lines: [100, 200, 29, 41, 10, 165], rate: 4.8, reserve: 4, springer: 3, budget: 4500, incw: { sperrung: 3.2, koffer: 1.5 }, boost: { brandtor: 1.8, alex: 1.4 }, events: [{ at: 15.5, st: 'brandtor', n: 150, why: 'Abschlusskundgebung vorbei' }], stars: [4500,  5800,  6900], ic: '📢' },
+      { id: 'bsilvester', n: 'Silvester', sub: 'Party am Brandenburger Tor: Böller, Glatteis und um Mitternacht ein Ansturm wie nie.', from: 19, to: 25.5, lines: [100, 200, 29, 41, 10, 165], rate: 4.8, reserve: 5, springer: 3, budget: 4800, weather: 'schnee', incw: { randale: 2.5, notfall: 1.6, fund: 1.5 }, boost: { brandtor: 2.2, potsd: 1.4 }, events: [{ at: 20.5, st: 'brandtor', n: 120, why: 'Partymeile öffnet' }, { at: 22.5, st: 'alex', n: 90, why: 'Alle wollen zum Brandenburger Tor' }, { at: 24.3, st: 'brandtor', n: 220, why: 'Frohes neues Jahr – und jetzt wollen alle heim' }], stars: [4500,  5700,  6800], ic: '🎆' },
+      { id: 'bdauer', n: 'Dauerdienst', sub: 'Offenes Ende in Berlin – die härteste Leitstelle im Spiel.', from: 5, to: 99, lines: [100, 200, 29, 41, 10, 165], rate: 5.5, reserve: 4, springer: 3, budget: 4200, endless: true, stars: [5000, 9000, 14000], ic: '♾️' },
+    ],
+  },
 ];
 
-const FIRST = ['Jörg', 'Sabine', 'Mehmet', 'Anja', 'Thorsten', 'Kerstin', 'Dirk', 'Nicole', 'Sven', 'Olga', 'Holger', 'Petra', 'Kai', 'Yvonne', 'Marco', 'Tanja', 'Uwe', 'Birgit', 'Lars', 'Ayşe'];
-const LAST = ['Peters', 'Krüger', 'Yılmaz', 'Hansen', 'Möller', 'Jensen', 'Schulz', 'Witt', 'Brandt', 'Petersen', 'Koch', 'Lange', 'Wulf', 'Kowalski', 'Thiel', 'Schröder'];
+// aktive Stadt (wird mit useCity umgeschaltet)
+let CITY, CITYI = 0, ST, DEPOT, LINES, WEIGHT, WATER, LAKES, PARKS, CORE, RAIL, DISTRICTS, LABELS, SHIFTS;
+function useCity(i) {
+  CITYI = Math.max(0, Math.min(CITIES.length - 1, i | 0)); CITY = CITIES[CITYI];
+  ({ ST, DEPOT, LINES, WEIGHT, WATER, LAKES, PARKS, CORE, RAIL, DISTRICTS, LABELS, SHIFTS } = CITY);
+  DEPOT.n = 'Betriebshof';
+  if (typeof buildGeo === 'function') buildGeo();
+  if (typeof R !== 'undefined') { R.labelOff = CITY.LBL; R.base = null; }
+}
+
+const FIRST = ['Jörg', 'Sabine', 'Mehmet', 'Anja', 'Thorsten', 'Kerstin', 'Dirk', 'Nicole', 'Sven', 'Olga', 'Holger', 'Petra', 'Kai', 'Yvonne', 'Marco', 'Tanja', 'Uwe', 'Birgit', 'Lars', 'Ayşe', 'Dragan', 'Julia', 'Hakan', 'Svenja'];
+const LAST = ['Peters', 'Krüger', 'Yılmaz', 'Hansen', 'Möller', 'Jensen', 'Schulz', 'Witt', 'Brandt', 'Petersen', 'Koch', 'Lange', 'Wulf', 'Kowalski', 'Thiel', 'Schröder', 'Huber', 'Novak', 'Becker', 'Demir'];
 const DAYNAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];

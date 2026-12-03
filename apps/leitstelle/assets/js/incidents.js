@@ -34,9 +34,9 @@ const INC = {
               SIM.dispatch(b.L, next, b.dir, { load: b.load, late: b.late * 0.5, onArrive: nb => { b.load = 0; SIM.removeBus(b); INC.funk('Wagen ' + nb.no, 'Ersatzwagen ist an der Haltestelle ' + INC.stopName(next) + ', Fahrgäste umgestiegen, ich übernehme den Umlauf.'); } });
               INC.repaired(b);
               return 'Reservebus ist unterwegs – in etwa ' + INC.min(t) + ' vor Ort.'; } },
-            !again && { t: 'Werkstattwagen: vor Ort reparieren', info: '💶 120 € · ⏱ 12 min · Erfolg ca. 60 %', q: 'ok', run() {
+            !again && { t: 'Werkstattwagen: vor Ort reparieren', info: '💶 120 € · ⏱ 12 min · Erfolg ca. ' + (S.werkstatt ? 90 : 60) + ' %', q: 'ok', run() {
               SIM.pay(120, 'Werkstatt');
-              S.jobs.push({ at: S.t + 12, fn: () => { if (!S.buses.includes(b)) return; if (SIM.rnd() < 0.6) { b.st = 'hold'; b.holdT = 0.01; INC.funk('Werkstatt', 'Wagen ' + b.no + ' läuft wieder, fährt weiter.'); SIM.zuf(1); } else INC.add('defekt', b); } });
+              S.jobs.push({ at: S.t + 12, fn: () => { if (!S.buses.includes(b)) return; if (SIM.rnd() < (S.werkstatt ? 0.9 : 0.6)) { b.st = 'hold'; b.holdT = 0.01; INC.funk('Werkstatt', 'Wagen ' + b.no + ' läuft wieder, fährt weiter.'); SIM.zuf(1); } else INC.add('defekt', b); } });
               return 'Werkstattwagen fährt raus – Ergebnis in etwa 12 Minuten.'; } },
             { t: 'Fahrgäste in den Folgebus, abschleppen', info: '💶 150 € · Umlauf fällt aus', q: 'ok', run() {
               SIM.pay(150, 'Abschleppen'); const f = SIM.followBus(b); INC.repaired(b);
@@ -88,11 +88,11 @@ const INC = {
       },
     },
     anschluss: {
-      w: 0.9, ic: '🚆', urg: 1,
+      w: 0.9, ic: '🚆', urg: 1, snd: 'phone',
       gen() {
-        const rail = SIM.pick(['hbf', 'bsb'].filter(s => S.served[s])); if (!rail) return null;
+        const rail = SIM.pick(Object.keys(ST).filter(s => ST[s].rail && S.served[s])); if (!rail) return null;
         const b = INC.candidates(x => LINES[x.L].st.includes(rail) && x.st === 'run' && LINES[x.L].st[x.k + x.dir] === rail)[0] || INC.candidates(x => LINES[x.L].st.includes(rail))[0]; if (!b) return null;
-        const late = 4 + Math.round(SIM.rnd() * 6), pax = 25 + Math.round(SIM.rnd() * 30), train = SIM.pick(['RE 8 aus Hamburg', 'RE 80 aus Hamburg', 'RB 85 aus Puttgarden', 'IC aus Köln', 'RE 83 aus Kiel', 'RB 86 aus Travemünde']);
+        const late = 4 + Math.round(SIM.rnd() * 6), pax = 25 + Math.round(SIM.rnd() * 30), train = SIM.pick(CITY.TRAINS);
         const t = INC.travel(rail);
         return {
           bus: b, title: 'Anschluss: ' + train + ' +' + late, sub: INC.stopName(rail) + ' · ' + pax + ' Umsteiger zur Linie ' + b.L,
@@ -111,7 +111,7 @@ const INC = {
       gen(opt) {
         const st = (opt && opt.st) || SIM.pick(Object.keys(S.served)); const n = (opt && opt.n) || 40 + Math.round(SIM.rnd() * 40);
         S.wait[st] = (S.wait[st] || 0) + n;
-        const why = opt && opt.k === 'fans' ? (n > 120 ? 'Abpfiff an der Lohmühle – die Fans wollen nach Hause' : 'Anpfiff um halb acht – die Fans kommen') : opt && opt.k === 'markt' ? 'Weihnachtsmarkt: die Leute strömen' : opt && opt.k === 'strand' ? 'Regatta vorbei, alle wollen vom Strand weg' : SIM.pick(['Schulschluss am Gymnasium', 'Veranstaltung in der Musik- und Kongresshalle ist zu Ende', 'Kreuzfahrtschiff hat angelegt', 'Konzert ist vorbei', 'Schichtwechsel im Werk']);
+        const why = (opt && opt.why) || SIM.pick(CITY.CROWD);
         const lines = S.active.filter(id => LINES[id].st.includes(st)); const id = lines.sort((a, b) => LINES[a].takt - LINES[b].takt)[0];
         const t = INC.travel(st);
         return {
@@ -127,12 +127,12 @@ const INC = {
       },
     },
     notfall: {
-      w: 0.5, ic: '🚑', urg: 3,
+      w: 0.5, ic: '🚑', urg: 3, snd: 'siren',
       gen() {
-        const b = SIM.pick(INC.candidates()); if (!b) return null; INC.freeze(b);
+        const b = SIM.pick(INC.candidates()); if (!b) return null; const wh = INC.where(b); INC.freeze(b);
         return {
-          bus: b, title: 'Medizinischer Notfall', sub: 'Wagen ' + b.no + ' · Linie ' + b.L + ' ' + INC.where(b),
-          funk: 'Wagen ' + b.no + ', dringend! Ein Fahrgast ist zusammengebrochen, ich steh ' + INC.where(b) + '. Ich brauche einen Rettungswagen!',
+          bus: b, title: 'Medizinischer Notfall', sub: 'Wagen ' + b.no + ' · Linie ' + b.L + ' ' + wh,
+          funk: 'Wagen ' + b.no + ', dringend! Ein Fahrgast ist zusammengebrochen, ich steh ' + wh + '. Ich brauche einen Rettungswagen!',
           tip: 'Bei Notfällen zählt jede Minute. Der Bus steht dann eine Weile – den Folgebus kannst du die Fahrgäste übernehmen lassen.',
           dl: 1.5, opts: [
             { t: 'Rettungsdienst alarmieren, Wagen wartet', info: '⏱ Wagen steht ca. 10 min · 🙂 richtig gehandelt', q: 'good', run() { INC.release(b, 10); SIM.zuf(2); SIM.pers(2); S.jobs.push({ at: S.t + 9, fn: () => INC.funk('Wagen ' + b.no, 'Rettungsdienst hat übernommen, ich fahre weiter.') }); return 'Rettungswagen ist alarmiert.'; } },
@@ -144,7 +144,7 @@ const INC = {
       },
     },
     randale: {
-      w: 0.5, ic: '🚨', urg: 2,
+      w: 0.5, ic: '🚨', urg: 2, snd: 'siren',
       gen() {
         const b = SIM.pick(INC.candidates()); if (!b) return null;
         const what = SIM.pick(['Fahrgast pöbelt und bedroht andere Fahrgäste', 'Schlägerei hinten im Bus', 'Betrunkener Fahrgast verweigert das Aussteigen', 'Jugendliche zünden Böller im Bus']);
@@ -209,7 +209,7 @@ const INC = {
       },
     },
     fund: {
-      w: 0.35, ic: '🎒', urg: 0,
+      w: 0.35, ic: '🎒', urg: 0, snd: 'phone',
       gen() {
         const b = SIM.pick(INC.candidates()); if (!b) return null;
         const it = SIM.pick(['ein Gebiss', 'einen Rollator', 'eine Katze im Transportkorb', 'einen Laptop', 'eine Tuba', 'einen Weihnachtsbaum', 'den Ehering', 'das Zeugnis seiner Tochter']);
@@ -223,19 +223,176 @@ const INC = {
         };
       },
     },
+    unfall: {
+      w: 0.6, ic: '🚗', urg: 2, snd: 'crash',
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null; const wh = INC.where(b); INC.freeze(b);
+        const what = SIM.pick(['Ein Pkw hat beim Abbiegen den Spiegel abgefahren', 'Ein Transporter ist beim Ausparken in die Seite gefahren', 'Ein Radfahrer ist gegen die Tür geprallt, ihm geht es gut', 'Ein Lkw hat das Heck gestreift']);
+        const next = INC.hereStop(b), t = INC.travel(next);
+        return {
+          bus: b, title: 'Blechschaden: Wagen ' + b.no, sub: 'Linie ' + b.L + ' ' + wh,
+          funk: 'Wagen ' + b.no + ': ' + what + '. Ich steh ' + wh + ', ' + b.load + ' Fahrgäste an Bord. Verletzt ist keiner.',
+          tip: 'Nach einem Unfall muss die Polizei den Schaden aufnehmen – das dauert. Fährt der Bus einfach weiter, kann es später teuer werden.',
+          dl: 4, opts: [
+            { t: 'Polizei zur Unfallaufnahme, Folgebus übernimmt', info: '⏱ Wagen steht ca. 18 min · 🙂 korrekt', q: 'good', run() { INC.release(b, 18); const f = SIM.followBus(b); if (f) { const m = Math.round(b.load * 0.8); b.load -= m; S.jobs.push({ at: S.t + 4, fn: () => { if (S.buses.includes(f)) f.load = Math.min(f.cap + 20, f.load + m); } }); } SIM.pers(1); SND.siren(); return 'Polizei ist unterwegs, die Fahrgäste steigen in den Folgebus um.'; } },
+            { t: 'Ersatzwagen schicken, Wagen in die Werkstatt', info: '🚌 −1 Reserve · 💶 230 € · ⏱ ' + INC.min(t), need: () => S.reserve > 0, q: 'good', run() { S.reserve--; SIM.pay(230, 'Ersatzwagen'); SIM.dispatch(b.L, next, b.dir, { load: b.load, late: b.late * 0.5, onArrive: nb => { b.load = 0; SIM.removeBus(b); INC.funk('Wagen ' + nb.no, 'Ersatzwagen hat übernommen.'); } }); INC.repaired(b); return 'Ersatzwagen ist unterwegs, die Polizei nimmt den Schaden auf.'; } },
+            { t: 'Daten austauschen und weiterfahren', info: '⏱ Wagen steht 5 min · 🎲 Ärger mit der Versicherung möglich', q: 'ok', run() { INC.release(b, 5); if (SIM.rnd() < 0.35) S.jobs.push({ at: S.t + 20, fn: () => { SIM.pay(300, 'Versicherung'); SIM.pers(-3, 'Ärger wegen Unfall'); INC.funk('Verwaltung', 'Die Versicherung zahlt nicht ohne Polizeibericht – 300 Euro gehen auf unser Budget.'); } }); return 'Die Fahrer tauschen ihre Daten aus.'; } },
+            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { INC.release(b, 25); SIM.zuf(-4, 'Fahrgäste sitzen fest'); SIM.pers(-3, 'Leitstelle antwortet nicht'); return 'Der Fahrer regelt das allein – es dauert.'; } },
+          ],
+        };
+      },
+    },
+    krank: {
+      w: 0.5, ic: '🤒', urg: 2,
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null;
+        const what = SIM.pick(['Mir ist schwindelig', 'Ich habe starke Kopfschmerzen und sehe Flimmern', 'Mein Rücken ist komplett blockiert', 'Mir ist richtig übel']);
+        const at = INC.hereStop(b);
+        return {
+          bus: b, title: 'Fahrer fühlt sich schlecht', sub: 'Wagen ' + b.no + ' · Linie ' + b.L,
+          funk: 'Wagen ' + b.no + ', Leitstelle bitte: ' + what + '. Ich weiß nicht, ob ich noch lange fahren kann.',
+          tip: 'Ein Fahrer, der sich nicht gut fühlt, ist ein Sicherheitsrisiko. Springer sind genau für solche Fälle da.',
+          dl: 4, opts: [
+            { t: 'Springer löst an der nächsten Haltestelle ab', info: '👤 −1 Springer · 💶 90 € · ⏱ 4 min Halt', need: () => S.springer > 0, q: 'good', run() { S.springer--; SIM.pay(90, 'Springer'); b.holdAt = at; b.holdMin = 4; SIM.pers(2); S.jobs.push({ at: S.t + 6, fn: () => { if (S.buses.includes(b)) b.drv = SIM.name(); } }); return 'Springer fährt zur Haltestelle ' + INC.stopName(at) + ', der Kollege geht nach Hause.'; } },
+            { t: 'Wagen einrücken lassen', info: '🙁 Umlauf fällt aus · 🙂 Personal +2', q: 'ok', run() { SIM.pullIn(b, true); S.stats.ausfall++; SIM.zuf(-4, 'Ausfall'); SIM.pers(2); return 'Wagen ' + b.no + ' rückt ein, der Fahrer geht zum Arzt.'; } },
+            { t: '„Halt bitte bis zur Endstelle durch“', info: '⚠️ riskant · 😟 Personal −6', q: 'bad', def: true, run() { SIM.pers(-6, 'Fahrer krank weitergeschickt'); if (SIM.rnd() < 0.35) S.jobs.push({ at: S.t + 6, fn: () => { if (!S.buses.includes(b) || b.inc) return; INC.funk('Wagen ' + b.no, 'Es geht nicht mehr, ich muss anhalten.'); INC.freeze(b); INC.release(b, 15); SIM.zuf(-5, 'Fahrt abgebrochen'); SIM.pers(-4); } }); return 'Der Fahrer quält sich weiter.'; } },
+          ],
+        };
+      },
+    },
+    falschparker: {
+      w: 0.6, ic: '🚙', urg: 1,
+      gen() {
+        const segs = []; for (const id of S.active) for (const g of GEO.lines[id].segs) if (!SIM.blocked(g.a, g.b)) segs.push(g);
+        const g = SIM.pick(segs); if (!g) return null;
+        const blk = { a: g.a, b: g.b, until: S.t + 22, mode: 'wait', extra: 0 }; S.blocks.push(blk);
+        const what = SIM.pick(['Ein Lieferwagen steht in zweiter Reihe', 'Ein SUV parkt mitten in der Kurve', 'Ein Umzugswagen blockiert die Busspur', 'Ein Falschparker steht in der Haltestellenbucht']);
+        return {
+          seg: g, title: 'Falschparker: kein Durchkommen', sub: INC.stopName(g.a) + ' – ' + INC.stopName(g.b),
+          funk: 'Wagen-Meldung: ' + what + ' zwischen ' + INC.stopName(g.a) + ' und ' + INC.stopName(g.b) + '. Ich komme nicht vorbei, hinter mir staut es sich.',
+          tip: 'Solange niemand den Wagen wegbringt, stehen alle Busse an dieser Stelle. Abschleppen ist schnell, aber kostet.',
+          dl: 3, opts: [
+            { t: 'Ordnungsamt und Abschleppdienst', info: '💶 90 € · ⏱ in ca. 6 min frei', q: 'good', run() { SIM.pay(90, 'Abschleppen'); blk.until = S.t + 6; return 'Abschleppwagen ist bestellt.'; } },
+            { t: 'Umleitung um die Stelle', info: '💶 20 € · ⏱ +3 min je Fahrt für 25 min', q: 'ok', run() { SIM.pay(20, 'Umleitung'); blk.mode = 'detour'; blk.extra = 3; blk.until = S.t + 25; for (const b of S.buses) if (b.st === 'block' && b.blk === blk) { b.blk = null; SIM.depart(b, true); } return 'Die Busse fahren um den Falschparker herum.'; } },
+            { t: 'Fahrer soll vorsichtig vorbeirangieren', info: '🎲 klappt meistens · sonst Spiegel ab', q: 'ok', run() { if (SIM.rnd() < 0.65) { blk.until = S.t; return 'Passt – mit zwei Zentimetern Luft.'; } blk.until = S.t + 10; SIM.pay(180, 'Spiegel ab'); SIM.pers(-3, 'Schaden beim Rangieren'); SND.crash(); return 'Kratzer und Spiegel ab – das wird teuer.'; } },
+            { t: 'Abwarten', hidden: true, q: 'bad', def: true, run() { SIM.zuf(-2, 'Busse stehen'); return 'Die Busse warten, bis der Fahrer des Wagens zurückkommt.'; } },
+          ],
+        };
+      },
+    },
+    heizung: {
+      w: 0.45, ic: '🌡️', urg: 1,
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null;
+        const cold = (S.weather === 'schnee' || S.weather === 'eis' || S.shift.ice) && !S.shift.hot;
+        const end = b.dir > 0 ? LINES[b.L].st[LINES[b.L].st.length - 1] : LINES[b.L].st[0];
+        return {
+          bus: b, title: (cold ? 'Heizung' : 'Klimaanlage') + ' ausgefallen', sub: 'Wagen ' + b.no + ' · Linie ' + b.L,
+          funk: 'Wagen ' + b.no + ': ' + (cold ? 'Die Heizung ist ausgefallen, die Scheiben frieren innen zu, die Fahrgäste frieren.' : 'Die Klimaanlage ist ausgefallen, drinnen sind es über 35 Grad, die Fahrgäste beschweren sich.'),
+          tip: 'Ein Bus ohne ' + (cold ? 'Heizung' : 'Klimaanlage') + ' verärgert jeden Fahrgast, der einsteigt. Ein Tausch an der Endstelle löst es sauber.',
+          dl: 5, opts: [
+            { t: 'Wagen an der Endstelle tauschen', info: '🚌 −1 Reserve (kommt zurück) · 💶 180 €', need: () => S.reserve > 0, q: 'good', run() { S.reserve--; SIM.pay(180, 'Fahrzeugtausch'); b.holdAt = end; b.holdMin = 3; S.jobs.push({ at: S.t + 2, fn: () => { b.no = SIM.wagen(); } }); INC.repaired(b); return 'Tauschwagen fährt zur Endstelle ' + INC.stopName(end) + '.'; } },
+            { t: 'Werkstatt an der Endstelle', info: '💶 70 € · ⏱ 10 min Halt an der Endstelle', q: 'ok', run() { SIM.pay(70, 'Werkstatt'); b.holdAt = end; b.holdMin = 10; SIM.zuf(-1); return 'Die Werkstatt wartet an der Endstelle ' + INC.stopName(end) + '.'; } },
+            { t: cold ? 'Weiterfahren, Fahrgäste informieren' : 'Weiterfahren, Fenster auf', info: '🙁 Zufriedenheit −4 · 😐 Personal −2', q: 'bad', def: true, run() { SIM.zuf(-4, cold ? 'Kalter Bus' : 'Hitze im Bus'); SIM.pers(-2); return 'Wagen ' + b.no + ' fährt weiter – ungemütlich.'; } },
+          ],
+        };
+      },
+    },
+    rampe: {
+      w: 0.45, ic: '♿', urg: 1,
+      gen() {
+        const b = SIM.pick(INC.candidates()); if (!b) return null; const at = INC.hereStop(b);
+        return {
+          bus: b, title: 'Rampe klemmt', sub: 'Wagen ' + b.no + ' · ' + INC.stopName(at),
+          funk: 'Wagen ' + b.no + ': An der Haltestelle ' + INC.stopName(at) + ' wartet ein Fahrgast im Rollstuhl, und meine Rampe fährt nicht aus.',
+          tip: 'Niemand soll an der Haltestelle stehen bleiben. Die Rampe von Hand auszuklappen kostet ein paar Minuten.',
+          dl: 4, opts: [
+            { t: 'Rampe von Hand ausklappen', info: '⏱ Wagen +4 min · 🙂 +2', q: 'good', run() { b.holdAt = at; b.holdMin = 4; SIM.zuf(2, 'Fahrgast mitgenommen'); return 'Der Fahrer klappt die Rampe von Hand aus.'; } },
+            { t: 'Taxi auf Kosten des Betriebs', info: '💶 60 € · 🙂 +3', q: 'good', run() { SIM.pay(60, 'Taxi'); SIM.zuf(3, 'Taxi bestellt'); return 'Ein Taxi holt den Fahrgast ab.'; } },
+            { t: 'Der Folgebus soll ihn mitnehmen', info: '🙁 −2 · Fahrgast wartet', q: 'ok', run() { SIM.zuf(-2); return 'Der Fahrgast wartet auf den nächsten Bus.'; } },
+            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { SIM.zuf(-5, 'Fahrgast stehen gelassen'); return 'Der Fahrgast bleibt an der Haltestelle stehen.'; } },
+          ],
+        };
+      },
+    },
+    tier: {
+      w: 0.35, ic: '🦆', urg: 0, snd: 'quack',
+      gen() {
+        const b = SIM.pick(INC.candidates(x => x.st === 'run')); if (!b) return null; const wh = INC.where(b); INC.freeze(b);
+        const t = SIM.pick([['🦆', 'Eine Entenfamilie überquert gemächlich die Fahrbahn'], ['🦢', 'Ein Schwan verteidigt die Straße und faucht den Bus an'], ['🐴', 'Ein Pony ist von der Koppel ausgebüxt und steht vor dem Bus'], ['🐗', 'Eine Wildschweinrotte wühlt auf dem Grünstreifen'], ['🐕', 'Ein Hund ohne Herrchen ist eingestiegen und will nicht mehr raus']]);
+        return {
+          bus: b, ic: t[0], title: 'Tiere im Weg', sub: 'Wagen ' + b.no + ' · ' + wh,
+          funk: 'Wagen ' + b.no + ': ' + t[1] + '. Ich stehe ' + wh + '.',
+          tip: 'Geduld zahlt sich aus – und die Fahrgäste filmen ohnehin alles.',
+          dl: 4, opts: [
+            { t: 'Geduldig warten', info: '⏱ Wagen steht ca. 3 min · 🙂 +1', q: 'good', run() { INC.release(b, 3); SIM.zuf(1); return 'Alle warten – ein paar Fahrgäste machen Fotos.'; } },
+            { t: 'Tierrettung anrufen', info: '💶 40 € · ⏱ Wagen steht ca. 6 min', q: 'ok', run() { SIM.pay(40, 'Tierrettung'); INC.release(b, 6); SIM.zuf(1); return 'Die Tierrettung kümmert sich.'; } },
+            { t: 'Hupen und vorsichtig vorbei', info: '⏱ sofort weiter · 🙁 −1', q: 'ok', run() { INC.release(b, 0.3); SND.horn(); SIM.zuf(-1); return 'Hup! Der Weg ist frei.'; } },
+            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { INC.release(b, 8); return 'Der Fahrer wartet, bis sich die Lage von selbst klärt.'; } },
+          ],
+        };
+      },
+    },
+    koffer: {
+      w: 0.3, ic: '🧳', urg: 3, snd: 'siren',
+      gen() {
+        const st = SIM.pick(Object.keys(S.served).filter(k => ST[k].big || ST[k].rail)) || SIM.pick(Object.keys(S.served)); if (!st) return null;
+        const segs = []; for (const id of S.active) for (const g of GEO.lines[id].segs) if (g.a === st || g.b === st) segs.push(g);
+        return {
+          stop: st, title: 'Herrenloser Koffer', sub: 'Haltestelle ' + INC.stopName(st),
+          funk: 'Wagen-Meldung von der Haltestelle ' + INC.stopName(st) + ': Da steht ein Koffer, keiner weiß, wem er gehört. Fahrgäste sind beunruhigt.',
+          tip: 'Bei verdächtigen Gegenständen entscheidet die Polizei. Die Haltestelle wird gesperrt und umfahren – sicher ist sicher.',
+          dl: 2.5, opts: [
+            { t: 'Polizei rufen, Haltestelle sperren', info: '⏱ +3 min je Fahrt für ca. 25 min · 🙂 sicher', q: 'good', run() { SND.siren(); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 25, mode: 'detour', extra: 3 }); SIM.pers(2); S.jobs.push({ at: S.t + 24, fn: () => INC.funk('Polizei', 'Entwarnung an der Haltestelle ' + INC.stopName(st) + ': Im Koffer war nur Wäsche.') }); return 'Polizei ist alarmiert, die Busse fahren um die Haltestelle herum.'; } },
+            { t: 'Fahrer soll nachsehen', info: '⚠️ gefährlich', q: 'bad', run() { if (SIM.rnd() < 0.8) { SIM.pers(-6, 'Fahrer in Gefahr gebracht'); return 'Nur ein vergessener Koffer – aber das hätte schiefgehen können.'; } SIM.pers(-10, 'Fahrer in Gefahr gebracht'); SIM.zuf(-6, 'Panik an der Haltestelle'); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 30, mode: 'wait', extra: 0 }); return 'Panik an der Haltestelle – jetzt sperrt die Polizei alles.'; } },
+            { t: 'Keine Antwort', hidden: true, q: 'bad', def: true, run() { SIM.zuf(-4, 'Haltestelle evakuiert'); for (const g of segs) S.blocks.push({ a: g.a, b: g.b, until: S.t + 20, mode: 'wait', extra: 0 }); return 'Die Polizei hat die Haltestelle ohne uns gesperrt – die Busse stehen.'; } },
+          ],
+        };
+      },
+    },
+    kontrolle: {
+      w: 0.4, ic: '🎫', urg: 0, snd: 'phone',
+      gen() {
+        const ls = S.active.map(id => ({ id, n: S.buses.filter(b => b.L === +id).reduce((a, b) => a + b.load, 0) })).sort((a, b) => b.n - a.n).slice(0, 2);
+        if (!ls.length) return null;
+        return {
+          title: 'Prüfdienst fragt nach Einsatz', sub: 'Fahrausweiskontrolle – wo heute?',
+          funk: 'Prüfdienst an Leitstelle: Wir sind zu viert und einsatzbereit. Auf welcher Linie sollen wir heute kontrollieren?',
+          tip: 'Kontrollen bringen Geld ins Budget – volle Linien bringen mehr. Ein bisschen nervt es die Fahrgäste aber.',
+          dl: 6, opts: ls.map(l => { const inc = Math.round(80 + l.n * 1.6); return { t: 'Linie ' + l.id + ' kontrollieren', info: '💶 ca. +' + inc + ' € · 🙁 −1', q: 'good', run() { S.jobs.push({ at: S.t + 15, fn: () => { const got = Math.round(inc * (0.7 + SIM.rnd() * 0.6)); SIM.pay(-got, 'Kontrolle'); SND.cash(); INC.funk('Prüfdienst', 'Kontrolle auf Linie ' + l.id + ' beendet: ' + got + ' Euro an erhöhten Beförderungsentgelten.'); } }); SIM.zuf(-1); return 'Der Prüfdienst steigt auf Linie ' + l.id + ' zu.'; } }; })
+            .concat([{ t: 'Heute keine Kontrollen', info: '🙂 Fahrgäste haben ihre Ruhe', q: 'ok', def: true, run() { return 'Der Prüfdienst macht Innendienst.'; } }]),
+        };
+      },
+    },
+    presse: {
+      w: 0.25, ic: '🎤', urg: 1, snd: 'phone',
+      gen() {
+        const who = SIM.pick(['Lokalradio', 'Lokalzeitung', 'Regionalfernsehen', 'Ein Stadtmagazin']);
+        return {
+          title: who + ' will ein Statement', sub: 'Thema: Wie läuft der Busverkehr heute?',
+          funk: 'Pressestelle an Leitstelle: ' + who + ' fragt, wie der Betrieb heute läuft – live in zehn Minuten.',
+          tip: 'Läuft es gut, macht ein Interview Werbung. Läuft es schlecht, wird es peinlich. Schau auf deine Pünktlichkeit.',
+          dl: 5, opts: [
+            { t: 'Interview geben', info: 'Pünktlichkeit jetzt: ' + Math.round(S.kpi.punct * 100) + ' % · 🎲 gut über 85 %', q: S.kpi.punct > 0.85 ? 'good' : 'ok', run() { const ok = S.kpi.punct > 0.85; SIM.zuf(ok ? 5 : -3, ok ? 'Gutes Interview' : 'Peinliches Interview'); return ok ? 'Das Interview kam gut an – die Stadt ist zufrieden.' : 'Die Moderatorin hatte viele Fragen zu den Verspätungen …'; } },
+            { t: 'An die Pressestelle verweisen', info: 'kein Risiko', q: 'ok', def: true, run() { return 'Die Pressestelle übernimmt.'; } },
+          ],
+        };
+      },
+    },
   },
 
   // abgeschleppter Wagen kommt repariert in den Betriebshof zurück
-  repaired(b) { S.jobs.push({ at: S.t + 40 + SIM.rnd() * 20, fn: () => { S.reserve++; INC.funk('Werkstatt', 'Wagen ' + b.no + ' ist repariert und steht wieder als Reserve im Betriebshof.'); } }); },
+  repaired(b) { S.jobs.push({ at: S.t + (S.werkstatt ? 20 + SIM.rnd() * 10 : 40 + SIM.rnd() * 20), fn: () => { S.reserve++; INC.funk('Werkstatt', 'Wagen ' + b.no + ' ist repariert und steht wieder als Reserve im Betriebshof.'); } }); },
   // ---------------------------------------------------------------- Verwaltung
   add(type, arg) {
     const T = INC.T[type]; if (!T) return null;
     const d = T.gen(arg); if (!d) return null;
-    const i = Object.assign({ id: ++S.seq, type, ic: T.ic, urg: T.urg, created: S.t }, d);
+    const i = Object.assign({ id: ++S.seq, type, ic: T.ic, urg: T.urg, created: S.t }, d); if (!i.ic) i.ic = T.ic;
     i.deadline = S.t + (d.dl || 4) * (S.shift.tut ? 1.8 : 1);
     if (i.bus) i.bus.inc = i;
     S.inc.push(i);
     INC.funk(i.funk.split(':')[0], i.funk.slice(i.funk.indexOf(':') + 1).trim(), true);
+    if (T.snd) i.snd = T.snd;
     if (S.onIncident) S.onIncident(i);
     return i;
   },
@@ -271,7 +428,7 @@ const INC = {
     if (open >= 4) { S.nextInc = S.t + 2; return; }
     S.nextInc = S.t + rate * (0.6 + SIM.rnd() * 0.8);
     if (S.tut) { const seq = ['defekt', 'anschluss', 'sperrung', 'abloesung', 'andrang']; S.tutN = (S.tutN || 0); if (S.tutN < seq.length) { if (INC.add(seq[S.tutN])) S.tutN++; return; } }
-    const pool = []; for (const k in INC.T) { let w = INC.T[k].w; if (k === 'glatt' && !(S.weather === 'schnee' || S.shift.ice)) w = 0; if (k === 'voll' && !S.buses.some(b => b.full)) w *= 0.2; pool.push([k, w]); }
+    const pool = []; for (const k in INC.T) { let w = INC.T[k].w; if (S.shift.incw && S.shift.incw[k] != null) w *= S.shift.incw[k]; if (k === 'glatt' && !(S.weather === 'schnee' || S.shift.ice)) w = 0; if (k === 'voll' && !S.buses.some(b => b.full)) w *= 0.2; pool.push([k, w]); }
     let r = SIM.rnd() * pool.reduce((s, p) => s + p[1], 0);
     for (const [k, w] of pool) { if ((r -= w) <= 0) { INC.add(k); break; } }
   },

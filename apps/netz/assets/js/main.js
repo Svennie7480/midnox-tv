@@ -37,6 +37,7 @@ function menu(o) {
   UI.menu = Object.assign({ el: d, sel: Math.max(0, o.items.findIndex(x => !x.off)) }, o);
   if (o.start != null) UI.menu.sel = o.start;
   paintMenu();
+  if (o.html) pn.scrollTop = 0; // Hilfetexte oben beginnen
 }
 function paintMenu() { const m = UI.menu; if (!m) return; [...m.el.querySelectorAll('.it,.card')].forEach((e, i) => { e.classList.toggle('sel', i === m.sel); if (i === m.sel && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }); }
 function closeMenu() { if (UI.menu) { UI.menu.el.remove(); UI.menu = null; } }

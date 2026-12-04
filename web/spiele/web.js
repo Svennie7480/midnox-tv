@@ -31,6 +31,7 @@
   #mxw-top a:hover,#mxw-top button:hover{background:#7c3aed;color:#fff}
   #mxw-pad{position:fixed;inset:auto 0 0 0;z-index:99998;pointer-events:none;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px 14px}
   #mxw-pad.on{display:flex}
+  body:has(#menu.on) #mxw-pad,body:has(#layer .dim) #mxw-pad{opacity:.28}
   .mxw-dp{position:relative;width:min(38vh,170px);height:min(38vh,170px);pointer-events:none}
   .mxw-b{position:absolute;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none;display:flex;align-items:center;justify-content:center;background:rgba(18,12,46,.55);border:2px solid rgba(236,72,153,.6);color:#fff;font:800 20px system-ui,sans-serif;border-radius:16px;box-shadow:0 0 14px rgba(168,85,247,.35)}
   .mxw-b.dn{background:rgba(219,39,119,.85)}

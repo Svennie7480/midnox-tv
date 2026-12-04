@@ -209,3 +209,8 @@ div.lb.off{display:block;color:var(--muted);background:none;font-weight:500;font
 #log li.fd.good{border-left-color:#22c55e}#log li.fd.bad{border-left-color:#f43f5e}#log li.fd.ok{border-left-color:#f59e0b}
 #log li.fd em{font-style:normal;color:#f9a8d4;margin-left:calc(.4 * var(--u))}
 .funk.soc p,.funk.lage p{color:#ecebff}.funk.soc small{color:#f9a8d4aa}.funk.lage small{color:#7dd3fcaa}
+/* Handy/Tablet quer: Menüs und Hilfe größer und scrollbar */
+@media (max-height:600px){
+  #menu{--u:max(min(1vh,.5625vw),5.6px)}
+  #menu .box{width:min(calc(70 * var(--u)),94vw);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+}

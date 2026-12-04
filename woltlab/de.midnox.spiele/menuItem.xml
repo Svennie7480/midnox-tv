@@ -8,7 +8,6 @@
 			<page>de.midnox.spiele.SpieleList</page>
 		</item>
 		<item identifier="de.midnox.spiele.SpieleHighscore">
-			<menu>com.woltlab.wcf.MainMenu</menu>
 			<parent>de.midnox.spiele.SpieleList</parent>
 			<title language="de">Bestenlisten</title>
 			<title language="en">High scores</title>

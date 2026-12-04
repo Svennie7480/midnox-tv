@@ -2,8 +2,21 @@
 (function () {
   'use strict';
   const GAME = (document.currentScript && document.currentScript.dataset.game) || '';
+  // Eingebettet im Forum (WoltLab-Plugin): Ergebnisse an die Forenseite melden
+  const Q = new URLSearchParams(location.search), EMBED = window.parent !== window && Q.get('embed') === '1', USER = (Q.get('user') || '').slice(0, 16);
+  const post = m => { try { parent.postMessage(m, location.origin); } catch (e) {} };
+  window.MIDNOX_SCORE = (mode, score, label) => { if (EMBED && score > 0) post({ type: 'midnox-score', game: GAME, mode: String(mode), score: Math.round(score), label: label || '' }); };
   // Die Apps rufen Android.exit() auf – im Browser geht es zurück zur Spieleübersicht
-  if (!window.Android) window.Android = { exit() { location.href = '../'; } };
+  if (!window.Android) window.Android = { exit() { if (EMBED) post({ type: 'midnox-exit' }); else location.href = '../'; } };
+  addEventListener('load', () => {
+    let L = null; try { L = LB; } catch (e) { return; }
+    if (!L || !L.submit) return;
+    const orig = L.submit.bind(L);
+    if (USER && L.name) L.name = () => USER;
+    if (GAME === 'arcade') L.submit = (id, name, score) => { let lab = id; try { for (const g of GAMES) for (const m of g.modes) if (m.id === id) lab = g.n.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) + (g.modes.length > 1 ? ' · ' + m.n : ''); } catch (e) {} window.MIDNOX_SCORE(id, score, lab); return orig(id, name, score); };
+    else if (GAME === 'netz') L.submit = o => { if (o && /^c-[a-z]/.test(o.day || '')) { const id = o.day.slice(2); let lab = id; try { lab = MAPS[id].name; } catch (e) {} window.MIDNOX_SCORE(id, o.score, lab); } return orig(o); };
+    else if (GAME === 'leitstelle') L.submit = (id, score) => { let lab = id; try { for (const c of CITIES) for (const sh of c.SHIFTS) for (const r in ROLES) if (sh.id + ROLES[r].lb === id) lab = c.n + ' · ' + sh.n + (r !== 'vm' ? ' (' + ROLES[r].n + ')' : ''); } catch (e) {} window.MIDNOX_SCORE(id, score, lab); return orig(id, score); };
+  });
 
   const tv = () => { try { if (typeof TV !== 'undefined' && TV) return TV; } catch (e) {} return window.TV; };
   const send = (k, rep) => { const T = tv(); if (T && T.key) T.key(k, !!rep); };
@@ -41,6 +54,7 @@
     '<div class="mxw-act"><div class="mxw-b mxw-ff" data-k="ff">⏩</div><div class="mxw-b mxw-pp" data-k="playpause">⏯</div><div class="mxw-b mxw-mn" data-k="menu">≡</div><div class="mxw-b mxw-bk" data-k="back">Zurück</div><div class="mxw-b mxw-ok" data-k="ok">OK</div></div>';
   const rot = document.createElement('div'); rot.id = 'mxw-rot'; rot.innerHTML = '<div style="font-size:64px">📱↻</div><div>Bitte das Handy quer halten</div>';
   const add = () => { document.body.appendChild(top); document.body.appendChild(pad); document.body.appendChild(rot); };
+  if (EMBED) top.firstChild.remove();
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
 
   // Steuerkreuz: bei Touch-Geräten automatisch an (außer Netz – das hat eigene Fingersteuerung)

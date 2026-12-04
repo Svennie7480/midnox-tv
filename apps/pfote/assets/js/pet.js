@@ -44,7 +44,7 @@ const P = {
   level() { return 1 + Math.floor(Math.sqrt(P.s.xp / 20)); },
   mood() { const s = P.s; if (s.sleep) return 'sleep'; if (s.he < 35) return 'sick'; if (s.hu < 25) return 'hungry'; if (s.en < 20) return 'tired'; if (s.cl < 25) return 'dirty'; if (s.fu < 25) return 'sad'; return 'happy'; },
   add(k, v) { P.s[k] = clamp(P.s[k] + v, 0, 100); },
-  xp(n) { const lv = P.level(); P.s.xp += n; if (P.level() > lv) { AU.fx('level'); FX.float('LEVEL ' + P.level() + '!', W / 2, 300, C.gold, 64); P.s.coins += 20; } },
+  xp(n) { const lv = P.level(); P.s.xp += n; if (P.level() > lv) { AU.fx('level'); FX.float('LEVEL ' + P.level() + '!', W / 2, 300, C.gold, 64); P.s.coins += 20; if (window.MIDNOX_SCORE) window.MIDNOX_SCORE('level', P.s.xp, 'Erfahrung deines Tiers'); } },
 };
 
 // ---------------------------------------------------------------- Stimmen der Tiere

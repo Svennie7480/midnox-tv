@@ -250,6 +250,7 @@ function endDay() {
   for (const e of Z.enc) { const S = SPEC[e.sp], ch = 0.3 * (S.breed == null ? 1 : S.breed) * (1 + 0.15 * ((e.lv || 1) - 1)); if (e.n >= 2 && e.n < encMax(e) && encWel(e) > 70 && Math.random() < ch) { e.n++; T.births.push(S.ic + ' Nachwuchs bei den ' + S.n + '!'); if (e.sp === 'panda') Z.pandaBaby = true; } }
   if (Z.ad) { Z.ad.d--; if (Z.ad.d <= 0) { T.births.push('📣 Die Werbekampagne ist vorbei.'); Z.ad = null; } }
   rebuild(); calcStars(); checkGoals();
+  if (window.MIDNOX_SCORE) { window.MIDNOX_SCORE('besucher', Z.totVis, 'Besucher insgesamt'); window.MIDNOX_SCORE('sterne', Z.stars * 10, 'Zoo-Bewertung (Sterne × 10)'); }
   const sold = SHOPS.filter(k => T.buys[k]).map(k => BLD[k].ic + ' ' + T.buys[k]).join('   ');
   const rows = [['👥 Besucher', fmt(T.vis)], ['🎟️ Eintritt', '+' + fmt(T.fee) + ' €'], ['🍔 Stände (Gewinn)', '+' + fmt(T.shop) + ' €'], ['👨‍🌾 Personal', '−' + fmt(keep) + ' €'], ['🥕 Tierfutter', '−' + fmt(food) + ' €'], ['🔧 Unterhalt', '−' + fmt(up) + ' €']];
   if (zins) rows.push(['🏦 Kreditzinsen', '−' + fmt(zins) + ' €']);

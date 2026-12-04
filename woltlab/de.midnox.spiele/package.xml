@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package name="de.midnox.spiele" xmlns="http://www.woltlab.com" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.woltlab.com http://www.woltlab.com/XSD/6.0/package.xsd">
+	<packageinformation>
+		<packagename language="de">midnox Spiele</packagename>
+		<packagename language="en">midnox Games</packagename>
+		<packagedescription language="de">Browserspiele im midnox-Stil (Arcade, Netz, Leitstelle, Pfote, Zoo) mit Spielemenü und Bestenlisten für angemeldete Mitglieder.</packagedescription>
+		<packagedescription language="en">midnox style browser games with a games menu and high score lists for registered members.</packagedescription>
+		<version>1.0.0</version>
+		<date>2026-12-04</date>
+	</packageinformation>
+	<authorinformation>
+		<author>midnox</author>
+		<authorurl>https://midnox.de</authorurl>
+	</authorinformation>
+	<requiredpackages>
+		<requiredpackage minversion="6.0.0">com.woltlab.wcf</requiredpackage>
+	</requiredpackages>
+	<excludedpackages>
+		<excludedpackage version="6.2.0 Alpha 1">com.woltlab.wcf</excludedpackage>
+	</excludedpackages>
+	<instructions type="install">
+		<instruction type="file" />
+		<instruction type="database">acp/database/install_de.midnox.spiele.php</instruction>
+		<instruction type="template" />
+		<instruction type="page" />
+		<instruction type="menuItem" />
+	</instructions>
+	<instructions type="update" fromversion="1.0.*">
+		<instruction type="file" />
+		<instruction type="database">acp/database/install_de.midnox.spiele.php</instruction>
+		<instruction type="template" />
+		<instruction type="page" />
+		<instruction type="menuItem" />
+	</instructions>
+</package>

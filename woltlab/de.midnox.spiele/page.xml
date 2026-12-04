@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="http://www.woltlab.com" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.woltlab.com http://www.woltlab.com/XSD/6.0/page.xsd">
+	<import>
+		<page identifier="de.midnox.spiele.SpieleList">
+			<pageType>system</pageType>
+			<controller>wcf\page\SpieleListPage</controller>
+			<name language="de">Spiele</name>
+			<name language="en">Games</name>
+			<content language="de">
+				<title>Spiele</title>
+			</content>
+			<content language="en">
+				<title>Games</title>
+			</content>
+		</page>
+		<page identifier="de.midnox.spiele.Spiel">
+			<pageType>system</pageType>
+			<controller>wcf\page\SpielPage</controller>
+			<name language="de">Spiel</name>
+			<name language="en">Game</name>
+			<parent>de.midnox.spiele.SpieleList</parent>
+			<hasFixedParent>1</hasFixedParent>
+			<content language="de">
+				<title>Spiel</title>
+			</content>
+			<content language="en">
+				<title>Game</title>
+			</content>
+		</page>
+		<page identifier="de.midnox.spiele.SpieleHighscore">
+			<pageType>system</pageType>
+			<controller>wcf\page\SpieleHighscorePage</controller>
+			<name language="de">Bestenlisten</name>
+			<name language="en">High scores</name>
+			<parent>de.midnox.spiele.SpieleList</parent>
+			<content language="de">
+				<title>Bestenlisten</title>
+			</content>
+			<content language="en">
+				<title>High scores</title>
+			</content>
+		</page>
+	</import>
+</data>

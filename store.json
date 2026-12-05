@@ -11,6 +11,15 @@
       "desc": "Deine eigene IPTV-App: Live-TV und Mediathek mit Filmen und Serien (Poster, Staffeln, Weiterschauen) aus M3U, Xtream Codes und Stalker-Portalen mit mehreren MACs. TV-Guide, Senderlogos, Favoriten, Senderzuordnung. Quickübertragen: alle Geräte im Netzwerk mit einem Tastendruck auf denselben Stand bringen – ohne Server. Einrichten per Handy, PC oder Einrichtungscode."
     },
     {
+      "id": "midnox-store",
+      "name": "midnox Store",
+      "cat": "midnox",
+      "pkg": "de.midnox.store",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-store.apk",
+      "version": "1.0",
+      "desc": "Der midnox Store als eigene App – für Fernseher ohne midnox TV Launcher. Alle midnox-Apps und Updates an einem Ort."
+    },
+    {
       "id": "midnox-emby",
       "name": "midnox Media",
       "cat": "midnox",

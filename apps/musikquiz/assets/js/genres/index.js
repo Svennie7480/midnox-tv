@@ -12,6 +12,8 @@ const GENRES = [
       { id: 'berlin', n: 'Berlin', tags: ['b'] },
       { id: 'klassik', n: 'Klassiker', tags: ['alt'] },
       { id: 'neu', n: 'Neue Schule', tags: ['neu'] },
+      { id: 'stars', n: 'Die Stars', tags: ['star'] },
+      { id: 'pap', n: 'Palmen aus Plastik', tags: ['pap'] },
     ],
     artists: [], trivia: [],
   },

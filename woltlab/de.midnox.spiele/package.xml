@@ -3,10 +3,10 @@
 	<packageinformation>
 		<packagename language="de">midnox Spiele</packagename>
 		<packagename language="en">midnox Games</packagename>
-		<packagedescription language="de">Browserspiele im midnox-Stil (Arcade, Netz, Leitstelle, Pfote, Zoo) mit Spielemenü und Bestenlisten für angemeldete Mitglieder.</packagedescription>
+		<packagedescription language="de">Browserspiele im midnox-Stil (Arcade, Netz, Leitstelle, Pfote, Zoo, Musik-Quiz) mit Spielemenü und Bestenlisten für angemeldete Mitglieder.</packagedescription>
 		<packagedescription language="en">midnox style browser games with a games menu and high score lists for registered members.</packagedescription>
-		<version>1.1.1</version>
-		<date>2026-12-04</date>
+		<version>1.1.2</version>
+		<date>2026-12-06</date>
 	</packageinformation>
 	<authorinformation>
 		<author>midnox</author>
@@ -31,5 +31,9 @@
 		<instruction type="template" />
 		<instruction type="page" />
 		<instruction type="menuItem" />
+	</instructions>
+	<instructions type="update" fromversion="1.1.*">
+		<instruction type="file" />
+		<instruction type="template" />
 	</instructions>
 </package>

@@ -1,7 +1,7 @@
 // midnox Arcade – Klang: Synthwave- und Chiptune-Musik, Effekte (alles mit WebAudio erzeugt)
 'use strict';
 const AU = {
-  ctx: null, master: null, mus: null, sfx: null, rev: null, on: META.get('rq_sfx', true), musicOn: META.get('rq_music', true),
+  ctx: null, master: null, mus: null, sfx: null, rev: null, on: META.get('mq_sfx', true), musicOn: META.get('mq_music', true),
   track: null, step: 0, nextT: 0, timer: 0, mood: 0,
   hz: m => 440 * Math.pow(2, (m - 69) / 12),
   init() {
@@ -20,8 +20,8 @@ const AU = {
   },
   suspend() { if (AU.ctx) AU.ctx.suspend(); },
   resume() { if (AU.ctx) AU.ctx.resume(); },
-  setSfx(on) { AU.on = on; META.set('rq_sfx', on); if (AU.sfx) AU.sfx.gain.value = on ? 0.7 : 0; },
-  setMusic(on) { AU.musicOn = on; META.set('rq_music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.5 : 0, AU.ctx.currentTime, 0.1); },
+  setSfx(on) { AU.on = on; META.set('mq_sfx', on); if (AU.sfx) AU.sfx.gain.value = on ? 0.7 : 0; },
+  setMusic(on) { AU.musicOn = on; META.set('mq_music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.5 : 0, AU.ctx.currentTime, 0.1); },
   play(name) { if (AU.track === name) return; AU.track = name; AU.step = 0; if (AU.ctx) AU.nextT = AU.ctx.currentTime + 0.08; },
 
   // ---------------------------------------------------------------- Bausteine
@@ -95,7 +95,7 @@ const AU = {
       if (mel[b] >= 0) AU.osc('square', (mel[b] === 3 ? ch[0] + 12 : ch[mel[b]]) + 12, t, e * 0.8, 0.03, AU.mus, { lp: 3000 });
       if (b % 4 === 0) AU.kick(t, 0.3); if (b % 4 === 2) AU.noise(t, 0.05, 0.04, 7000, AU.mus);
     } },
-    // Rap-Quiz: Boom-Bap, 88 BPM, C-Moll mit dunklem Klavier
+    // Musik-Quiz (Deutschrap): Boom-Bap, 88 BPM, C-Moll mit dunklem Klavier
     rap: { bpm: 88, ch: [[48, 51, 55], [44, 48, 51], [46, 50, 53], [43, 47, 50]], f(st, t, ch, e) {
       const b = st % 16;
       if (b === 0 || b === 7 || b === 10) AU.kick(t, 0.55);

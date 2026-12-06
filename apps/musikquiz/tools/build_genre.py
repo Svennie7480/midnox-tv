@@ -1,6 +1,9 @@
-"""Holt Künstler und Alben von Deezer und schreibt assets/js/data.js (Hörproben holt die App live)."""
+"""Holt Künstler und Alben von Deezer für eine Musikrichtung.
+Aufruf: python3 build_genre.py <id>  (liest tools/genres/<id>.py, schreibt assets/js/genres/<id>_kuenstler.js)
+Hörproben holt die App live."""
 import json, re, time, urllib.request, urllib.parse, sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from artists import A
+GENRE = sys.argv[1] if len(sys.argv) > 1 else 'deutschrap'
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'genres')); A = __import__(GENRE).A
 def get(u):
     for i in range(5):
         try: return json.load(urllib.request.urlopen(u, timeout=15))
@@ -24,8 +27,8 @@ for name, q, tags in A:
     out.append({'id': a['id'], 'n': name if name != 'Beginner' else 'Beginner', 'pic': a['picture_medium'], 'fans': a['nb_fan'], 't': tags.split(), 'al': albums[:12]})
     print('%-22s %-8d alben=%d  %s' % (name, a['id'], len(albums), ', '.join('%s %d' % (t, y) for t, y, _ in albums[:4])))
     time.sleep(0.2)
-dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'js', 'data.js')
+dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'js', 'genres', GENRE + '_kuenstler.js')
 os.makedirs(os.path.dirname(dst), exist_ok=True)
 with open(dst, 'w') as f:
-    f.write('// Automatisch erzeugt aus der Deezer-API (tools/build_data.py) – nicht von Hand ändern\nconst ARTISTS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    f.write('// Automatisch erzeugt aus der Deezer-API (tools/build_genre.py %s) – nicht von Hand ändern\nGENRE_BY(%r).artists = ' % (GENRE, GENRE) + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('geschrieben:', dst, len(out), 'Künstler')

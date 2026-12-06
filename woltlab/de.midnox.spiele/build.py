@@ -4,7 +4,7 @@ Die Spieldateien kommen frisch aus apps/<spiel>/assets plus web/spiele/web.js.""
 import io, os, re, tarfile, xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-GAMES = ['arcade', 'netz', 'leitstelle', 'pfote', 'zoo', 'rapquiz']
+GAMES = ['arcade', 'netz', 'leitstelle', 'pfote', 'zoo', 'musikquiz']
 
 def add(tar, name, data):
     ti = tarfile.TarInfo(name.replace(os.sep, '/'))

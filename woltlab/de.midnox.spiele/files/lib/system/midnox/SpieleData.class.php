@@ -37,9 +37,9 @@ final class SpieleData
             'de' => 'Dein eigenes Haustier: füttern, streicheln, Tricks üben, Minispiele spielen und Zubehör kaufen.',
             'controls' => 'Antippen oder Tastatur',
         ],
-        'rapquiz' => [
-            'name' => 'midnox Rap-Quiz',
-            'de' => 'Deutschrap-Quiz mit echten Hörproben: Wer rappt hier? Wie heißt der Song? Dazu Alben-Cover und über 100 Wissensfragen.',
+        'musikquiz' => [
+            'name' => 'midnox Musik-Quiz',
+            'de' => 'Musik erraten mit echten Hörproben: Wer ist das? Wie heißt der Song? Dazu Alben-Cover und Wissensfragen – zum Start mit Deutschrap.',
             'controls' => 'Pfeiltasten, Enter oder Antippen',
         ],
         'zoo' => [

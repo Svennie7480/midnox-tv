@@ -1,4 +1,4 @@
-package de.midnox.rapquiz;
+package de.midnox.musikquiz;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -7,7 +7,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
 
-/** midnox Rap-Quiz – Hülle um das HTML5-Spiel (assets/index.html), Fernbedienung wird an JS weitergereicht. */
+/** midnox Musik-Quiz – Hülle um das HTML5-Spiel (assets/index.html), Fernbedienung wird an JS weitergereicht. */
 public class GameActivity extends Activity {
     WebView web;
 

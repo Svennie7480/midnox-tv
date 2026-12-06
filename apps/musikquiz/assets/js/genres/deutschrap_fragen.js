@@ -1,7 +1,7 @@
 // Wissensfragen Deutschrap: [Frage, richtig, falsch, falsch, falsch, Themen, Erklärung]
-// Themen wie in data.js: 187 hh b ffm nrw sued at strasse alt neu
+// Themen wie in deutschrap_kuenstler.js / tools/genres/deutschrap.py: 187 hh b ffm nrw sued at strasse alt neu
 'use strict';
-const TRIVIA = [
+GENRE_BY('deutschrap').trivia = [
   // ---------------------------------------------------------------- 187 Strassenbande & Hamburg
   ['Aus welcher Stadt kommt die 187 Strassenbande?', 'Hamburg', 'Berlin', 'Frankfurt', 'Köln', '187 hh strasse', 'Die 187 Strassenbande ist eine Crew aus Hamburg.'],
   ['In welchem Jahr wurde die 187 Strassenbande gegründet?', '2006', '2001', '2010', '2013', '187 hh', 'Gegründet 2006 von Bonez MC und dem Sprayer Frost.'],

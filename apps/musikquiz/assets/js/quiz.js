@@ -61,7 +61,10 @@ function pool() {
 }
 function weightedArtist(p) { const tot = p.reduce((s, a) => s + Math.sqrt(a.fans + 1000), 0); let r = Math.random() * tot; for (const a of p) { r -= Math.sqrt(a.fans + 1000); if (r <= 0) return a; } return p[0]; }
 function otherArtists(p, not, n) {
-  const ex = new Set(not), cand = shuffle(p.filter(a => !ex.has(a.id)));
+  const ex = new Set(not), ref = ARTISTS.find(a => a.id === not[0]), share = a => ref ? a.t.filter(x => ref.t.includes(x)).length : 0;
+  // ähnliche Künstler (gleiche Themen) bevorzugen, damit die Antworten nicht zu leicht sind
+  let cand = shuffle(p.filter(a => !ex.has(a.id)));
+  const near = cand.filter(a => share(a) > 0); if (near.length >= n) cand = near.concat(cand.filter(a => !share(a)));
   const out = cand.slice(0, n);
   if (out.length < n) out.push(...shuffle(ARTISTS.filter(a => !ex.has(a.id) && !out.includes(a))).slice(0, n - out.length));
   return out;
@@ -98,7 +101,7 @@ async function qTitle(p) {
 }
 function qAlbum(p) {
   const cands = [];
-  for (const a of p) for (const al of a.al) { const k = al[0].toLowerCase().replace(/[^a-z0-9]/g, ''); if (ALBUM_OWNERS[k].size === 1 && !/sampler|snippet|tape|ep\b|instrumental|live|best of|remix/i.test(al[0])) cands.push([a, al]); }
+  for (const a of p) for (const al of a.al) { const k = al[0].toLowerCase().replace(/[^a-z0-9]/g, ''); if (ALBUM_OWNERS[k].size === 1 && !/sampler|snippet|tape|ep\b|instrumental|live|best of|remix|greatest|hits\b|collection|singles|megamix|essential|platinum|anthology/i.test(al[0])) cands.push([a, al]); }
   if (!cands.length) return null;
   let c = shuffle(cands).find(([a, al]) => !SEEN.has('a' + a.id + al[0])) || pick(cands);
   const [a, al] = c, opts = otherArtists(p, [a.id], 3).map(o => o.n), answers = shuffle([a.n, ...opts]);
@@ -180,7 +183,7 @@ const TITLE = {
   items() {
     return [
       ['▶  Spiel starten', () => APP.go(GAME)],
-      ['Musik:  ' + GEN.n, null, d => { useGenre((OPT.genre + d + GENRES.length) % GENRES.length); META.set('mq_genre', OPT.genre); META.set('mq_topic', OPT.topic); AU.play(GEN.music); }],
+      ['Musik:  ' + GEN.n, null, d => { OPT.topic = 0; useGenre((OPT.genre + d + GENRES.length) % GENRES.length); META.set('mq_genre', OPT.genre); META.set('mq_topic', OPT.topic); AU.play(GEN.music); }],
       ['Modus:  ' + MODES[OPT.mode].n, null, d => { OPT.mode = (OPT.mode + d + MODES.length) % MODES.length; META.set('mq_mode', OPT.mode); }],
       ['Thema:  ' + TOPICS[OPT.topic].n, null, d => { OPT.topic = (OPT.topic + d + TOPICS.length) % TOPICS.length; META.set('mq_topic', OPT.topic); }],
       ['Spieler:  ' + OPT.players, null, d => { OPT.players = clamp(OPT.players + d, 1, 4); META.set('mq_players', OPT.players); }],

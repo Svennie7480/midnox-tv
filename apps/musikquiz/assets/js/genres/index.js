@@ -17,5 +17,18 @@ const GENRES = [
     ],
     artists: [], trivia: [],
   },
+  {
+    id: 'neunziger', n: '90er Hits', d: 'Eurodance, Boybands, Britpop und mehr', music: 'euro', who: 'Wer singt hier?',
+    topics: [
+      { id: 'alles', n: 'Alle 90er Hits', tags: null },
+      { id: 'euro', n: 'Eurodance & Techno', tags: ['euro'] },
+      { id: 'pop', n: 'Pop', tags: ['pop'] },
+      { id: 'boy', n: 'Boy- & Girlbands', tags: ['boy'] },
+      { id: 'rock', n: 'Rock & Britpop', tags: ['rock'] },
+      { id: 'hiphop', n: 'Hip-Hop & R&B', tags: ['hiphop'] },
+      { id: 'dt', n: 'Made in Germany', tags: ['dt'] },
+    ],
+    artists: [], trivia: [],
+  },
 ];
 const GENRE_BY = id => GENRES.find(g => g.id === id);

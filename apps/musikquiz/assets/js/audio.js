@@ -105,6 +105,16 @@ const AU = {
       if (b === 0 || b === 6 || b === 8) ch.forEach((m, i) => AU.osc('triangle', m + 12, t + i * 0.012, e * 3, 0.03, AU.mus, { lp: 2000, rev: 1 }));
       if (b === 14 && Math.random() < 0.5) AU.osc('triangle', ch[2] + 24, t, e * 2, 0.025, AU.mus, { rev: 1 });
     } },
+    // Musik-Quiz (90er Hits): Eurodance, 132 BPM, A-Moll – Offbeat-Bass, Stabs und Hi-Hats
+    euro: { bpm: 132, ch: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], f(st, t, ch, e) {
+      const b = st % 16;
+      if (b % 4 === 0) AU.kick(t, 0.5);
+      if (b % 4 === 2) { AU.osc('sawtooth', ch[0] - 24, t, e * 1.6, 0.13, AU.mus, { lp: 900, lpEnd: 220, q: 6 }); AU.noise(t, 0.06, 0.05, 7000, AU.mus); }
+      if (b === 4 || b === 12) AU.noise(t, 0.18, 0.1, 1800, AU.mus, 'bandpass');
+      if (b === 0 || b === 3 || b === 6 || b === 10) ch.forEach(m => AU.osc('sawtooth', m + 12, t, e * 1.2, 0.022, AU.mus, { lp: 2800, det: m % 2 ? 9 : -9, rev: 1 }));
+      if (b % 2 === 1) AU.osc('square', ch[(b >> 1) % 3] + 24, t, e * 0.5, 0.012, AU.mus, { lp: 4000 });
+      if (b === 0) AU.osc('triangle', ch[2] + 12, t, e * 15, 0.02, AU.mus, { a: 0.3, rev: 1 });
+    } },
     // Memory: ruhig, Es-Dur
     calm: { bpm: 84, ch: [[51, 55, 58], [48, 51, 55], [44, 48, 51], [46, 50, 53]], f(st, t, ch, e) {
       const b = st % 16;

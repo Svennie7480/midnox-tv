@@ -40,7 +40,13 @@ const DZ = {
   async top(a) {
     const c = DZ.cache[a.id]; if (c && Date.now() - c.t < 600000) return c.d;
     const r = await DZ.call('artist/' + a.id + '/top?limit=50');
-    const d = (r.data || []).filter(t => t.readable !== false && t.preview && t.artist && t.artist.id === a.id);
+    let d = (r.data || []).filter(t => t.readable !== false && t.preview && t.artist && t.artist.id === a.id);
+    // Bei manchen (v. a. älteren) Künstlern liefert Deezer kaum Top-Titel – dann über die Suche ergänzen
+    if (d.length < 8) {
+      const s = await DZ.call('search?q=' + encodeURIComponent(a.n) + '&limit=50').catch(() => ({}));
+      const have = new Set(d.map(t => t.id));
+      d = d.concat((s.data || []).filter(t => !have.has(t.id) && t.readable !== false && t.preview && t.artist && t.artist.id === a.id));
+    }
     DZ.cache[a.id] = { t: Date.now(), d }; return d;
   },
 };
@@ -108,13 +114,15 @@ function qAlbum(p) {
   return { type: 'album', key: 'a' + a.id + al[0], q: 'Von wem ist das Album „' + al[0] + '“?', sub: 'Erschienen ' + al[1], pic: al[2], opts: answers, ok: answers.indexOf(a.n),
     reveal: { pic: a.pic, l1: a.n, l2: '„' + al[0] + '“ (' + al[1] + ')' } };
 }
+// Schlüssel aus dem Fragetext: gilt über alle Musikrichtungen (auch „Gemischt“) hinweg
+const tKey = q => { let h = 5381; for (const ch of q[0]) h = (h * 33 + ch.charCodeAt(0)) | 0; return 't' + (h >>> 0).toString(36); };
 function qTrivia() {
   const t = TOPICS[OPT.topic].tags;
   let list = TRIVIA.map((q, i) => [q, i]).filter(([q]) => !t || q[5].split(' ').some(x => t.includes(x)));
   if (list.length < 12) list = TRIVIA.map((q, i) => [q, i]);
-  const fresh = list.filter(([, i]) => !SEEN.has('t' + i));
-  const [q, i] = pick(fresh.length ? fresh : list), answers = shuffle([q[1], q[2], q[3], q[4]]);
-  return { type: 'trivia', key: 't' + i, q: q[0], sub: '', opts: answers, ok: answers.indexOf(q[1]), reveal: { l1: q[1], l2: q[6] } };
+  const fresh = list.filter(([q]) => !SEEN.has(tKey(q)));
+  const [q] = pick(fresh.length ? fresh : list), answers = shuffle([q[1], q[2], q[3], q[4]]);
+  return { type: 'trivia', key: tKey(q), q: q[0], sub: '', opts: answers, ok: answers.indexOf(q[1]), reveal: { l1: q[1], l2: q[6] } };
 }
 async function makeQuestion(used) {
   const w = MODES[OPT.mode].w, p = pool();
@@ -227,11 +235,11 @@ const GAME = {
   enter() {
     const G = GAME; AU.play(null);
     G.players = Array.from({ length: OPT.players }, (_, i) => ({ n: OPT.players > 1 ? 'Spieler ' + (i + 1) : 'Du', score: 0, streak: 0, right: 0, asked: 0, joker: true }));
-    G.qn = 0; G.cur = 0; G.used = new Set(); G.next = null; G.q = null; G.state = 'load'; G.t = 0; G.sel = 0; G.paused = false; G.netErr = false; G.playing = false;
+    G.qn = 0; G.cur = 0; G.used = new Set(); G.next = null; G.tok = {}; G.q = null; G.state = 'load'; G.t = 0; G.sel = 0; G.paused = false; G.netErr = false; G.playing = false;
     G.fetchNext();
   },
   leave() { GAME.stopAudio(); GAME.playing = false; },
-  fetchNext() { const G = GAME; G.nextP = makeQuestion(G.used).then(q => { G.next = q; }); },
+  fetchNext() { const G = GAME, tok = G.tok; G.nextP = makeQuestion(G.used).then(q => { if (G.tok === tok) G.next = q; }); },
   stopAudio() { const q = GAME.q; if (q && q.el) { try { q.el.pause(); } catch (e) {} } },
   start() {
     const G = GAME; G.q = G.next; G.next = null; G.used.add(G.q.key); SEEN.add(G.q.key);

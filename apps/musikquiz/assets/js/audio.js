@@ -115,6 +115,40 @@ const AU = {
       if (b % 2 === 1) AU.osc('square', ch[(b >> 1) % 3] + 24, t, e * 0.5, 0.012, AU.mus, { lp: 4000 });
       if (b === 0) AU.osc('triangle', ch[2] + 12, t, e * 15, 0.02, AU.mus, { a: 0.3, rev: 1 });
     } },
+    // Musik-Quiz Techno/EDM: 128 BPM, A-Moll, treibender Bass und Acid-Linie
+    techno: { bpm: 128, ch: [[45, 48, 52], [45, 48, 52], [41, 45, 48], [43, 47, 50]], f(st, t, ch, e) {
+      const b = st % 16;
+      if (b % 4 === 0) AU.kick(t, 0.55);
+      if (b % 4 === 2) AU.noise(t, 0.05, 0.06, 8000, AU.mus);
+      if (b === 4 || b === 12) AU.noise(t, 0.12, 0.07, 2500, AU.mus, 'bandpass');
+      if (b % 2 === 1) AU.osc('sawtooth', ch[0] - 12 + (b % 6 === 1 ? 12 : 0), t, e * 0.8, 0.05, AU.mus, { lp: 600 + (st % 64) * 40, lpEnd: 200, q: 12 });
+      if (b === 0 && st % 32 === 0) AU.osc('triangle', ch[1] + 12, t, e * 30, 0.018, AU.mus, { a: 0.6, rev: 1 });
+    } },
+    // Musik-Quiz Schlager/Party: Discofox, 124 BPM, C-Dur
+    schlager: { bpm: 124, ch: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], f(st, t, ch, e) {
+      const b = st % 16;
+      if (b % 4 === 0) AU.kick(t, 0.45);
+      if (b === 4 || b === 12) AU.noise(t, 0.14, 0.09, 2200, AU.mus, 'bandpass');
+      if (b % 2 === 1) AU.noise(t, 0.03, 0.03, 9000, AU.mus);
+      if (b % 4 === 0 || b % 4 === 3) AU.osc('triangle', ch[0] - 24 + (b % 8 === 3 ? 7 : 0), t, e * 1.5, 0.12, AU.mus, { lp: 1200 });
+      if (b === 2 || b === 6 || b === 10 || b === 14) ch.forEach(m => AU.osc('square', m, t, e * 0.9, 0.012, AU.mus, { lp: 2500, rev: 1 }));
+      if (b === 0) AU.osc('sine', ch[2] + 12, t, e * 6, 0.02, AU.mus, { a: 0.05, rev: 1 });
+    } },
+    // Musik-Quiz Volksmusik: Polka, 2/4, F-Dur – Bass auf eins, Nachschlag auf und
+    polka: { bpm: 112, ch: [[53, 57, 60], [53, 57, 60], [48, 52, 55], [48, 52, 55]], f(st, t, ch, e) {
+      const b = st % 4;
+      if (b === 0) AU.osc('triangle', ch[0] - 24 + (st % 8 === 4 ? 7 : 0), t, e * 1.4, 0.16, AU.mus, { lp: 900 });
+      if (b === 2) ch.forEach(m => AU.osc('square', m, t, e * 0.8, 0.014, AU.mus, { lp: 2200 }));
+      if (st % 8 === 0) AU.osc('sawtooth', ch[(st >> 3) % 3] + 12, t, e * 3, 0.016, AU.mus, { lp: 3000, rev: 1 });
+    } },
+    // Musik-Quiz Punk: 172 BPM, E – Powerchords und schnelle Snare
+    punk: { bpm: 172, ch: [[40, 47, 52], [45, 52, 57], [43, 50, 55], [38, 45, 50]], f(st, t, ch, e) {
+      const b = st % 8;
+      if (b % 4 === 0) AU.kick(t, 0.5);
+      if (b % 4 === 2) AU.noise(t, 0.12, 0.1, 1800, AU.mus, 'bandpass');
+      AU.noise(t, 0.02, 0.02, 9000, AU.mus);
+      if (b % 2 === 0) ch.forEach(m => AU.osc('sawtooth', m, t, e * 1.6, 0.02, AU.mus, { lp: 1600, det: m % 2 ? 7 : -7 }));
+    } },
     // Memory: ruhig, Es-Dur
     calm: { bpm: 84, ch: [[51, 55, 58], [48, 51, 55], [44, 48, 51], [46, 50, 53]], f(st, t, ch, e) {
       const b = st % 16;

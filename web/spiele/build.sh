@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 OUT=$(mktemp -d)/spiele
 mkdir -p "$OUT"
 cp web/spiele/index.html web/spiele/web.js "$OUT/"
-for g in arcade netz leitstelle pfote zoo; do
+for g in arcade netz leitstelle pfote zoo rapquiz; do
   mkdir -p "$OUT/$g"
   cp -r apps/$g/assets/. "$OUT/$g/"
   rm -f "$OUT/$g/phone.html"

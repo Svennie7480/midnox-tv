@@ -37,6 +37,11 @@ final class SpieleData
             'de' => 'Dein eigenes Haustier: füttern, streicheln, Tricks üben, Minispiele spielen und Zubehör kaufen.',
             'controls' => 'Antippen oder Tastatur',
         ],
+        'rapquiz' => [
+            'name' => 'midnox Rap-Quiz',
+            'de' => 'Deutschrap-Quiz mit echten Hörproben: Wer rappt hier? Wie heißt der Song? Dazu Alben-Cover und über 100 Wissensfragen.',
+            'controls' => 'Pfeiltasten, Enter oder Antippen',
+        ],
         'zoo' => [
             'name' => 'midnox Zoo',
             'de' => 'Bau deinen eigenen Zoo mit 21 Tierarten, Aquarium, Delfinarium, Restaurants, Personal und Finanzen.',

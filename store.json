@@ -173,6 +173,15 @@
       "desc": "Bau deinen eigenen Zoo auf einem großen Gelände: 21 Tierarten, Aquarium, Delfinarium, Restaurants, eigene Preise, Kredite, Werbung, Personal und 24 Ziele bis zur Zoo-Legende."
     },
     {
+      "id": "midnox-rapquiz",
+      "name": "midnox Rap-Quiz",
+      "cat": "midnox",
+      "pkg": "de.midnox.rapquiz",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-rapquiz.apk",
+      "version": "1.0",
+      "desc": "Deutschrap-Quiz: Hörproben von Deezer erraten (Wer rappt hier? Wie heißt der Song?), Alben-Cover und über 100 Wissensfragen zu 187 Strassenbande, Sido, Apache 207, Capital Bra und vielen mehr. Bis zu 4 Spieler."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

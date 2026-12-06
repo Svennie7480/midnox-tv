@@ -2,3 +2,4 @@ build/
 midnox.jks
 *.idsig
 .cloudkey
+__pycache__/

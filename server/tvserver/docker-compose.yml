@@ -1,0 +1,17 @@
+# midnox TV-Server – für den UGREEN NAS (Docker → Projekt → Erstellen → diesen Inhalt einfügen)
+# Danach im Browser öffnen: http://<IP-des-NAS>:8099
+services:
+  midnox-tvserver:
+    image: ghcr.io/svennie7480/midnox-tvserver:latest
+    container_name: midnox-tvserver
+    # "host" ist nötig, damit Multicast (Telekom) im Container ankommt. Port: 8099
+    network_mode: host
+    environment:
+      - TZ=Europe/Berlin
+      - PORT=8099
+    volumes:
+      # Einstellungen
+      - /volume1/docker/midnox-tvserver:/config
+      # Aufnahmen – diesen Ordner in Emby als Bibliothek hinzufügen
+      - /volume1/Aufnahmen:/recordings
+    restart: unless-stopped

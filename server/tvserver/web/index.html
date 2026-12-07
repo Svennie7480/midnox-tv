@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>midnox TV-Server</title>
+<meta name="theme-color" content="#0d0a22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a855f7'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='6' y='14' width='52' height='36' rx='8' fill='url(%23g)'/%3E%3Cpath d='M26 24v16l13-8z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#05060f;--card:#120a2e;--card2:#1a1240;--line:rgba(168,85,247,.28);--txt:#f5f3ff;--dim:#a9a3d6;--mut:#6d6a99;--a:#a855f7;--b:#ec4899;--c:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;background-image:radial-gradient(ellipse at 20% 0%,rgba(124,58,237,.33),transparent 55%),radial-gradient(ellipse at 90% 30%,rgba(219,39,119,.22),transparent 50%);background-attachment:fixed}
+a{color:var(--c)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 18px;background:rgba(5,6,15,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;white-space:nowrap}
+.logo b{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;background:transparent;color:var(--dim);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;font-weight:600}
+nav button.on{background:linear-gradient(90deg,var(--a),var(--b));color:#fff}
+main{max-width:1280px;margin:0 auto;padding:18px}
+h2{margin:6px 0 14px;font-size:22px}
+h3{margin:22px 0 10px;font-size:16px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.card{background:linear-gradient(160deg,var(--card2),#0d0a22);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ch{display:flex;gap:12px;align-items:center;cursor:pointer;transition:transform .12s,border-color .12s}
+.ch:hover{transform:translateY(-2px);border-color:var(--b)}
+.ch img,.lg{width:64px;height:40px;object-fit:contain;flex:none;background:rgba(255,255,255,.06);border-radius:8px;padding:4px}
+.lg{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--dim);font-size:12px}
+.ch .t{min-width:0;flex:1}
+.ch .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .p{color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;background:rgba(255,255,255,.08);border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}
+.pill{display:inline-block;white-space:nowrap;align-self:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(34,211,238,.15);color:var(--c);vertical-align:middle}
+.pill.h{background:rgba(251,191,36,.15);color:var(--warn)}
+.pill.r{background:rgba(248,113,113,.18);color:var(--bad)}
+.pill.g{background:rgba(52,211,153,.15);color:var(--ok)}
+.btn{border:1px solid var(--line);background:rgba(168,85,247,.12);padding:8px 14px;border-radius:12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--b)}
+.btn.pri{background:linear-gradient(90deg,var(--a),var(--b));border:0;color:#fff}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.btn.red{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.4)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+input[type=text],input[type=password],input[type=number],select,textarea{background:#0b0920;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+textarea{min-height:80px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+label.f{display:block;margin:10px 0 4px;color:var(--dim);font-size:13px}
+.sw{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--b)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid rgba(168,85,247,.14);text-align:left;vertical-align:middle}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.mut{color:var(--mut)}.dim{color:var(--dim)}
+.prog{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(168,85,247,.14)}
+.prog .tm{width:92px;flex:none;color:var(--dim);font-variant-numeric:tabular-nums}
+.prog.now{background:linear-gradient(90deg,rgba(168,85,247,.16),transparent);border-radius:10px;padding-left:8px}
+.prog .d{color:var(--dim);font-size:13px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.player{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:none;flex-direction:column}
+.player.on{display:flex}
+.player video{flex:1;width:100%;min-height:0;background:#000}
+.player .pt{display:flex;align-items:center;gap:12px;padding:10px 16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--b);padding:10px 18px;border-radius:12px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.copy{display:flex;gap:8px}
+.copy input{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.split{display:grid;grid-template-columns:300px 1fr;gap:14px}
+.chlist{max-height:72vh;overflow:auto}
+.chlist .it{display:flex;gap:10px;align-items:center;padding:7px;border-radius:10px;cursor:pointer}
+.chlist .it.sel,.chlist .it:hover{background:rgba(168,85,247,.16)}
+.chlist img,.chlist .lg{width:46px;height:28px}
+.drag{cursor:grab;color:var(--mut);padding:0 6px;user-select:none}
+tr.dragging{opacity:.4}
+.login{max-width:380px;margin:12vh auto}
+@media(max-width:760px){.split{grid-template-columns:1fr}.chlist{max-height:none}.hide-m{display:none}main{padding:12px}header{padding:10px 12px}.logo{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="logo"><b>midnox</b> TV-Server</div><nav id="nav"></nav></header>
+<main id="main"><div class="mut">Lade …</div></main>
+<div class="player" id="player"><div class="pt"><b id="ptitle"></b><span class="dim" id="psub"></span><span class="sp"></span><button class="btn sm" onclick="closePlayer()">Schließen ✕</button></div><video id="video" controls playsinline autoplay></video></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hm = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const day = t => { const d = new Date(t), n = new Date(); const diff = Math.round((new Date(d.toDateString()) - new Date(n.toDateString())) / 864e5); return diff === 0 ? 'Heute' : diff === 1 ? 'Morgen' : diff === -1 ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
+const gb = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : (b / 1e6).toFixed(0) + ' MB';
+const BASE = location.origin;
+let S = null, tab = location.hash.slice(1) || 'live', selCh = null, filter = '';
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); }
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.error === 'login') { showLogin(j.hasPassword); throw new Error('login'); }
+  if (!r.ok) throw new Error(j.error || ('Fehler ' + r.status));
+  return j;
+}
+async function load() { S = await api('/api/state'); render(); }
+
+const TABS = [['live', 'Live'], ['guide', 'Programm'], ['rec', 'Aufnahmen'], ['channels', 'Sender'], ['settings', 'Einstellungen']];
+function renderNav() { $('#nav').innerHTML = TABS.map(([k, n]) => '<button class="' + (tab === k ? 'on' : '') + '" onclick="go(\'' + k + '\')">' + n + '</button>').join(''); }
+function go(t) { tab = t; location.hash = t; render(); scrollTo(0, 0); }
+function render() { renderNav(); ({ live: renderLive, guide: renderGuide, rec: renderRec, channels: renderChannels, settings: renderSettings })[tab](); }
+const logo = c => c.logo ? '<img loading="lazy" src="' + esc(c.logo) + '" alt="" onerror="this.outerHTML=\'<div class=lg>TV</div>\'">' : '<div class="lg">' + esc(c.name.slice(0, 3)) + '</div>';
+const pct = p => p ? Math.max(0, Math.min(100, (Date.now() - p.start) / (p.stop - p.start) * 100)) : 0;
+const visibleCh = () => S.channels.filter(c => c.on && (S.home || !c.homeOnly));
+
+// ------------------------------------------------------------ Live
+function renderLive() {
+  const list = visibleCh().filter(c => !filter || (c.name + ' ' + (c.now ? c.now.title : '')).toLowerCase().includes(filter.toLowerCase()));
+  const groups = {};
+  for (const c of list) (groups[c.group] = groups[c.group] || []).push(c);
+  $('#main').innerHTML = '<div class="row" style="margin-bottom:12px"><h2 style="margin:0">Jetzt im TV</h2><span class="sp"></span><input type="text" placeholder="Sender oder Sendung suchen …" style="max-width:300px" value="' + esc(filter) + '" oninput="filter=this.value;renderLive();this.focus();this.setSelectionRange(this.value.length,this.value.length)"></div>' +
+    (S.epg.withEpg === 0 ? '<div class="card" style="margin-bottom:14px">📅 Noch kein Programmführer. Unter <a href="#settings" onclick="go(\'settings\')">Einstellungen</a> eine EPG-Quelle eintragen – dann siehst du hier, was gerade läuft, und kannst Sendungen aufnehmen.</div>' : '') +
+    Object.entries(groups).map(([g, cs]) => '<h3>' + esc(g) + '</h3><div class="grid">' + cs.map(c =>
+      '<div class="card ch" onclick="play(\'' + c.id + '\')">' + logo(c) + '<div class="t"><div class="n">' + esc(c.name) + (c.homeOnly ? ' <span class="pill h">Heimnetz</span>' : '') + '</div>' +
+      (c.now ? '<div class="p">' + hm(c.now.start) + ' ' + esc(c.now.title) + '</div><div class="bar"><i style="width:' + pct(c.now) + '%"></i></div>' + (c.next ? '<div class="p mut">danach ' + hm(c.next.start) + ' ' + esc(c.next.title) + '</div>' : '') : '<div class="p mut">' + esc(c.source) + '</div>') +
+      '</div></div>').join('') + '</div>').join('') || '<div class="card">Keine Sender aktiv. Unter <a href="#channels" onclick="go(\'channels\')">Sender</a> Quellen einschalten.</div>';
+}
+
+// ------------------------------------------------------------ Player
+let hls = null, mts = null;
+function loadScript(src) { return new Promise((ok, fail) => { if (document.querySelector('script[src="' + src + '"]')) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+async function openPlayer(url, kind, title, sub) {
+  const v = $('#video');
+  closeMedia();
+  $('#ptitle').textContent = title; $('#psub').textContent = sub || '';
+  $('#player').classList.add('on');
+  try {
+    if (kind === 'hls') {
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; }
+      else { await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'); hls = new Hls({ lowLatencyMode: false }); hls.loadSource(url); hls.attachMedia(v); hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) toast('Stream nicht abspielbar (' + d.details + ')'); }); }
+    } else {
+      await loadScript('https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.min.js');
+      if (!mpegts.getFeatureList().mseLivePlayback) { toast('Dieser Browser kann den Stream nicht abspielen – nutze VLC oder midnox Live.'); return; }
+      mts = mpegts.createPlayer({ type: 'mpegts', isLive: kind === 'live', url }, { enableStashBuffer: kind !== 'live', liveBufferLatencyChasing: kind === 'live' });
+      mts.attachMediaElement(v); mts.load();
+      mts.on(mpegts.Events.ERROR, () => toast('Kein Bild – kommt bei diesem Sender ein Signal an?'));
+    }
+    await v.play().catch(() => {});
+  } catch (e) { toast('Player konnte nicht geladen werden'); }
+}
+function closeMedia() { const v = $('#video'); if (hls) { hls.destroy(); hls = null; } if (mts) { mts.destroy(); mts = null; } v.removeAttribute('src'); v.load(); }
+function closePlayer() { closeMedia(); $('#player').classList.remove('on'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlayer(); });
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (S && t !== tab && TABS.some(x => x[0] === t)) { tab = t; render(); } });
+function play(id) {
+  const c = S.channels.find(x => x.id === id);
+  if (c.type === 'mc') return openPlayer(BASE + '/mc/' + c.id, 'live', c.name, c.now ? c.now.title : '');
+  openPlayer(c.url || '', 'hls', c.name, c.now ? c.now.title : '');
+}
+
+// ------------------------------------------------------------ Programm
+async function renderGuide() {
+  const list = visibleCh();
+  if (!selCh || !list.find(c => c.id === selCh)) selCh = (list[0] || {}).id;
+  $('#main').innerHTML = '<h2>Programm</h2><div class="split"><div class="card chlist">' + list.map(c => '<div class="it ' + (c.id === selCh ? 'sel' : '') + '" onclick="selCh=\'' + c.id + '\';renderGuide()">' + logo(c) + '<span>' + esc(c.name) + '</span></div>').join('') + '</div><div class="card" id="progs"><span class="mut">Lade …</span></div></div>';
+  if (!selCh) return;
+  const ps = await api('/api/epg?ch=' + selCh).catch(() => []);
+  const c = S.channels.find(x => x.id === selCh), now = Date.now();
+  const planned = new Set(S.recordings.filter(r => r.chId === selCh && r.status !== 'abgebrochen').map(r => r.start));
+  let lastDay = '';
+  $('#progs').innerHTML = '<div class="row"><h2 style="margin:0">' + esc(c.name) + '</h2><span class="sp"></span><button class="btn sm" onclick="play(\'' + c.id + '\')">▶ Live</button><button class="btn sm" onclick="manualRec(\'' + c.id + '\')">⏺ Manuell aufnehmen</button></div>' +
+    (ps.length ? ps.map(p => { const d = day(p.start); const h = d !== lastDay ? '<h3>' + d + '</h3>' : ''; lastDay = d; const isNow = p.start <= now && p.stop > now;
+      return h + '<div class="prog ' + (isNow ? 'now' : '') + '"><div class="tm">' + hm(p.start) + '–' + hm(p.stop) + '</div><div style="flex:1;min-width:0"><b>' + esc(p.title) + '</b>' + (p.sub ? ' <span class="dim">· ' + esc(p.sub) + '</span>' : '') + (p.cat ? ' <span class="pill">' + esc(p.cat) + '</span>' : '') + (p.desc ? '<div class="d">' + esc(p.desc) + '</div>' : '') + '</div>' +
+        (p.stop < now ? '' : planned.has(p.start) ? '<span class="pill r">⏺ geplant</span>' : '<div class="row" style="flex-direction:column;gap:6px"><button class="btn sm" onclick=\'recProg(' + JSON.stringify({ chId: c.id, title: p.title, sub: p.sub, desc: p.desc, cat: p.cat, start: p.start, stop: p.stop }).replace(/'/g, '&#39;') + ')\'>⏺ Aufnehmen</button><button class="btn sm" onclick=\'addRule(' + JSON.stringify(p.title).replace(/'/g, '&#39;') + ',"' + c.id + '")\'>⟳ Serie</button></div>') + '</div>'; }).join('')
+      : '<p class="mut">Für diesen Sender gibt es keine Programmdaten. Prüfe in den Einstellungen die EPG-Quelle – oder nimm manuell auf.</p>');
+}
+async function recProg(p) { await api('/api/rec', p); toast('Aufnahme geplant: ' + p.title); await load(); }
+async function addRule(title, chId) {
+  const t = prompt('Serienaufnahme – alle Sendungen mit diesem Titel aufnehmen:', title);
+  if (!t) return;
+  const onlyThis = confirm('Nur auf diesem Sender aufnehmen?\n(OK = nur dieser Sender, Abbrechen = alle Sender)');
+  await api('/api/rule', { title: t, chId: onlyThis ? chId : '', exact: t === title });
+  toast('Serienaufnahme angelegt'); await load();
+}
+async function manualRec(chId) {
+  const mins = +prompt('Wie viele Minuten ab jetzt aufnehmen?', '60');
+  if (!mins) return;
+  const c = S.channels.find(x => x.id === chId), now = Date.now();
+  await api('/api/rec', { chId, title: (c.now && c.now.title) || c.name, start: now, stop: now + mins * 60000 });
+  toast('Aufnahme läuft gleich los'); await load();
+}
+
+// ------------------------------------------------------------ Aufnahmen
+const ST = { geplant: 'pill', 'läuft': 'pill r', fertig: 'pill g', 'unvollständig': 'pill h', fehler: 'pill r', verpasst: 'pill h', abgebrochen: 'pill h' };
+function renderRec() {
+  const R = S.recordings, chn = id => (S.channels.find(c => c.id === id) || {}).name || '';
+  const sec = (title, arr, actions) => '<h3>' + title + ' (' + arr.length + ')</h3>' + (arr.length ? '<div class="card"><table><tr><th>Wann</th><th>Sendung</th><th class="hide-m">Sender</th><th>Status</th><th></th></tr>' +
+    arr.map(r => '<tr><td>' + day(r.start) + '<br><span class="dim">' + hm(r.start) + '–' + hm(r.stop) + '</span></td><td><b>' + esc(r.title) + '</b>' + (r.sub ? '<br><span class="dim">' + esc(r.sub) + '</span>' : '') + (r.error ? '<br><span class="mut" style="font-size:12px">' + esc(r.error) + '</span>' : '') + '</td><td class="hide-m">' + esc(r.chName || chn(r.chId)) + '</td><td><span class="' + (ST[r.status] || 'pill') + '">' + esc(r.status) + '</span>' + (r.size ? '<br><span class="mut" style="font-size:12px">' + gb(r.size) + '</span>' : '') + '</td><td style="text-align:right;white-space:nowrap">' + actions(r) + '</td></tr>').join('') + '</table></div>' : '<p class="mut">Keine.</p>');
+  const d = S.disk;
+  $('#main').innerHTML = '<div class="row"><h2 style="margin:0">Aufnahmen</h2><span class="sp"></span>' + (d ? '<span class="dim">Frei: ' + gb(d.free) + ' von ' + gb(d.total) + '</span>' : '') + '</div>' +
+    sec('Läuft gerade', R.filter(r => r.status === 'läuft'), r => '<button class="btn sm" onclick="openPlayer(\'' + BASE + '/rec/' + r.id + '\',\'file\',\'' + esc(r.title).replace(/'/g, '') + '\')">▶</button> <button class="btn sm red" onclick="recAct(\'cancel\',\'' + r.id + '\')">Stopp</button>') +
+    sec('Geplant', R.filter(r => r.status === 'geplant').sort((a, b) => a.start - b.start), r => '<button class="btn sm red" onclick="recAct(\'cancel\',\'' + r.id + '\')">Abbrechen</button>') +
+    sec('Fertig', R.filter(r => ['fertig', 'unvollständig'].includes(r.status)), r => '<button class="btn sm" onclick="openPlayer(\'' + BASE + '/rec/' + r.id + '\',\'file\',\'' + esc(r.title).replace(/'/g, '') + '\')">▶</button> <button class="btn sm red" onclick="recDel(\'' + r.id + '\',true)">Löschen</button>') +
+    sec('Sonstiges', R.filter(r => ['fehler', 'verpasst', 'abgebrochen'].includes(r.status)), r => '<button class="btn sm" onclick="recDel(\'' + r.id + '\',false)">Entfernen</button>') +
+    '<h3>Serienaufnahmen</h3><div class="card">' + (S.rules.length ? '<table>' + S.rules.map(u => '<tr><td><b>' + esc(u.title) + '</b> ' + (u.exact ? '<span class="pill">genauer Titel</span>' : '<span class="pill">enthält</span>') + '</td><td class="dim">' + (u.chId ? esc(chn(u.chId)) : 'alle Sender') + '</td><td style="text-align:right"><button class="btn sm red" onclick="delRule(\'' + u.id + '\')">Löschen</button></td></tr>').join('') + '</table>' : '<p class="mut" style="margin:0">Noch keine. Im Programm bei einer Sendung auf „⟳ Serie“ tippen.</p>') +
+    '<div class="row" style="margin-top:12px"><input type="text" id="ruleT" placeholder="Titel, z. B. Tatort" style="max-width:320px"><button class="btn" onclick="if($(\'#ruleT\').value)api(\'/api/rule\',{title:$(\'#ruleT\').value}).then(load)">+ Serie anlegen</button></div></div>' +
+    '<p class="mut">Die Dateien liegen im Aufnahme-Ordner (' + esc(S.recordingsDir) + ' im Container) – je Sendung ein Unterordner mit .ts-Datei und .nfo. Diesen Ordner als Bibliothek in Emby/Jellyfin hinzufügen, dann tauchen Aufnahmen in midnox Media auf.</p>';
+}
+async function recAct(a, id) { await api('/api/rec/' + a, { id }); await load(); }
+async function recDel(id, file) { if (file && !confirm('Aufnahme samt Datei löschen?')) return; await api('/api/rec/delete', { id, file }); await load(); }
+async function delRule(id) { if (!confirm('Serienaufnahme löschen? Geplante Termine dieser Serie werden entfernt.')) return; await api('/api/rule/delete', { id }); await load(); }
+
+// ------------------------------------------------------------ Sender
+function renderChannels() {
+  const st = S.settings;
+  $('#main').innerHTML = '<h2>Sender</h2><div class="card"><h3 style="margin-top:0">Quellen</h3>' +
+    Object.entries(S.builtin).map(([k, n]) => '<label class="sw"><input type="checkbox" ' + (st.sources[k] ? 'checked' : '') + ' onchange="setSrc(\'' + k + '\',this.checked)"><span>' + esc(n) + (k === 'multicast' ? ' <span class="pill h">nur Heimnetz</span> <span class="mut">– braucht MagentaTV am eigenen Anschluss</span>' : '') + '</span></label>').join('') +
+    '<label class="sw"><input type="checkbox" ' + (st.sources.online ? 'checked' : '') + ' onchange="setSrc(\'online\',this.checked)"><span>Listen täglich aktuell von GitHub laden <span class="mut">(sonst die mitgelieferte Kopie)</span></span></label>' +
+    '<h3>Eigene M3U-Listen</h3><div id="cm">' + (st.customM3u || []).map((c, i) => '<div class="row" style="margin-bottom:8px"><input type="text" value="' + esc(c.name) + '" placeholder="Name" style="max-width:180px" onchange="S.settings.customM3u[' + i + '].name=this.value"><input type="text" value="' + esc(c.url) + '" placeholder="https://… oder /config/liste.m3u" style="flex:1;width:auto" onchange="S.settings.customM3u[' + i + '].url=this.value"><label class="sw" style="padding:0"><input type="checkbox" ' + (c.homeOnly ? 'checked' : '') + ' onchange="S.settings.customM3u[' + i + '].homeOnly=this.checked"><span>nur Heimnetz</span></label><button class="btn sm red" onclick="S.settings.customM3u.splice(' + i + ',1);renderChannels()">✕</button></div>').join('') + '</div>' +
+    '<div class="row"><button class="btn sm" onclick="S.settings.customM3u.push({name:\'\',url:\'\',homeOnly:true});renderChannels()">+ Liste</button><button class="btn sm pri" onclick="saveCustom()">Speichern & neu laden</button></div></div>' +
+    '<h3>Senderliste (' + S.channels.filter(c => c.on).length + ' von ' + S.channels.length + ' aktiv)</h3><div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="bulk(true)">Alle an</button><button class="btn sm" onclick="bulk(false)">Alle aus</button><span class="mut">Reihenfolge per Ziehen ⠿ – sie gilt für die M3U-Liste.</span></div>' +
+    '<div class="card" style="padding:6px 10px"><table id="ctab"><tr><th></th><th>An</th><th></th><th>Name</th><th class="hide-m">Gruppe</th><th class="hide-m">Quelle</th></tr>' +
+    S.channels.map(c => '<tr draggable="true" data-id="' + c.id + '"><td class="drag">⠿</td><td><input type="checkbox" ' + (c.on ? 'checked' : '') + ' onchange="chSet(\'' + c.id + '\',{on:this.checked})"></td><td style="width:60px">' + logo(c) + '</td><td><input type="text" value="' + esc(c.name) + '" onchange="chSet(\'' + c.id + '\',{name:this.value})"></td><td class="hide-m"><input type="text" value="' + esc(c.group) + '" onchange="chSet(\'' + c.id + '\',{group:this.value})"></td><td class="hide-m dim">' + esc(c.source) + (c.homeOnly ? ' <span class="pill h">Heimnetz</span>' : '') + '</td></tr>').join('') + '</table></div>';
+  dragRows();
+}
+async function setSrc(k, v) { toast('Lade Senderliste …'); await api('/api/settings', { sources: { [k]: v } }); await load(); toast('Senderliste aktualisiert'); }
+async function saveCustom() { toast('Lade Listen …'); await api('/api/settings', { customM3u: S.settings.customM3u.filter(c => c.url) }); await load(); toast('Gespeichert'); }
+async function chSet(id, patch) { await api('/api/channel', Object.assign({ id }, patch)); Object.assign(S.channels.find(c => c.id === id), patch); }
+async function bulk(on) { await api('/api/channels/bulk', { ids: S.channels.map(c => c.id), on }); await load(); }
+function dragRows() {
+  let drag = null;
+  document.querySelectorAll('#ctab tr[draggable]').forEach(tr => {
+    tr.addEventListener('dragstart', () => { drag = tr; tr.classList.add('dragging'); });
+    tr.addEventListener('dragend', async () => { tr.classList.remove('dragging'); const ids = [...document.querySelectorAll('#ctab tr[data-id]')].map(x => x.dataset.id); await api('/api/order', { ids }); S.channels.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); toast('Reihenfolge gespeichert'); });
+    tr.addEventListener('dragover', e => { e.preventDefault(); if (!drag || drag === tr) return; const r = tr.getBoundingClientRect(); tr.parentNode.insertBefore(drag, e.clientY > r.top + r.height / 2 ? tr.nextSibling : tr); });
+  });
+}
+
+// ------------------------------------------------------------ Einstellungen
+const cp = (label, url) => '<label class="f">' + label + '</label><div class="copy"><input type="text" readonly value="' + esc(url) + '" onclick="this.select()"><button class="btn sm" onclick="navigator.clipboard.writeText(\'' + esc(url) + '\').then(()=>toast(\'Kopiert\'))">Kopieren</button></div>';
+function renderSettings() {
+  const st = S.settings, e = S.epg;
+  $('#main').innerHTML = '<h2>Einstellungen</h2>' +
+    '<div class="card"><h3 style="margin-top:0">Für Emby, Jellyfin, midnox Live & TiviMate</h3>' + cp('Senderliste (M3U)', BASE + '/playlist.m3u') + cp('Programmführer (XMLTV)', BASE + '/epg.xml') +
+    '<p class="mut" style="margin-bottom:0">Emby: Live TV → TV-Quelle hinzufügen → M3U-Tuner mit der Senderliste, dann Programmführer → XMLTV mit der EPG-Adresse. Von außen (über das Internet) liefert der Server nur die freien Sender, Multicast-Sender bleiben im Heimnetz.</p></div>' +
+    '<h3>Programmführer</h3><div class="card"><div class="row"><span>' + (e.lastUpdate ? 'Zuletzt geladen ' + day(e.lastUpdate) + ' ' + hm(e.lastUpdate) + ' – <b>' + e.withEpg + '</b> von ' + e.channels + ' Sendern mit Programm' : 'Noch nicht geladen') + '</span>' + (e.running ? ' <span class="pill">lädt …</span>' : '') + '<span class="sp"></span><button class="btn sm" onclick="epgNow()">Jetzt aktualisieren</button></div>' + (e.lastError ? '<p style="color:var(--bad)">' + esc(e.lastError) + '</p>' : '') +
+    '<label class="f">XMLTV-Quellen (eine Adresse pro Zeile, .xml oder .xml.gz)</label><textarea id="epgUrls" placeholder="https://…/epg.xml.gz">' + esc((st.epgUrls || []).join('\n')) + '</textarea>' +
+    '<div class="row"><label class="f" style="margin:0">Tage im Voraus</label><input type="number" id="epgDays" min="1" max="14" value="' + st.epgDays + '" style="width:90px"><span class="sp"></span><button class="btn pri" onclick="saveEpg()">Speichern</button></div></div>' +
+    '<h3>Aufnahmen</h3><div class="card"><div class="row"><div><label class="f">Vorlauf (Min.)</label><input type="number" id="pb" value="' + st.padBefore + '" style="width:100px"></div><div><label class="f">Nachlauf (Min.)</label><input type="number" id="pa" value="' + st.padAfter + '" style="width:100px"></div><div><label class="f">Automatisch löschen nach (Tagen, 0 = nie)</label><input type="number" id="kd" value="' + st.keepDays + '" style="width:100px"></div><span class="sp"></span><button class="btn pri" onclick="saveRec()">Speichern</button></div></div>' +
+    '<h3>Zugriff</h3><div class="card"><p style="margin-top:0" class="dim">Im Heimnetz ist die Oberfläche ohne Anmeldung erreichbar. Von außen nur mit Passwort. ' + (S.home ? 'Du bist gerade im Heimnetz (' + esc(S.ip) + ').' : 'Du bist gerade von außen verbunden.') + '</p>' +
+    '<label class="f">Passwort ' + (st.hasPassword ? '(gesetzt – leer lassen, um es zu behalten)' : '(nicht gesetzt)') + '</label><input type="password" id="pw" placeholder="Neues Passwort"><label class="sw"><input type="checkbox" id="lh" ' + (st.lockHome ? 'checked' : '') + '><span>Passwort auch im Heimnetz verlangen</span></label>' +
+    '<label class="f">Weitere Heimnetze (z. B. 100.64.0.0/10 für Tailscale), kommagetrennt</label><input type="text" id="hn" value="' + esc((st.homeNets || []).join(', ')) + '">' +
+    '<label class="f">Netzwerkkarte für Multicast (IP des NAS, leer = automatisch)</label><input type="text" id="mi" value="' + esc(st.mcInterface) + '" placeholder="z. B. 192.168.178.20">' +
+    '<div class="row" style="margin-top:12px"><span class="sp"></span>' + (st.hasPassword ? '<button class="btn red" onclick="savePw(true)">Passwort entfernen</button>' : '') + '<button class="btn pri" onclick="savePw()">Speichern</button></div></div>' +
+    '<h3>Status</h3><div class="card dim">Version ' + esc(S.version) + ' · ' + S.channels.length + ' Sender · Multicast: ' + (S.multicast.length ? S.multicast.map(m => esc(m.key) + ' (' + m.clients + ' Zuschauer, ' + m.mbit + ' Mbit/s)').join(', ') : 'nichts aktiv') + '</div>';
+}
+async function epgNow() { toast('Programmführer wird geladen …'); await api('/api/epg/update', {}); await load(); toast('Programmführer aktualisiert'); }
+async function saveEpg() { await api('/api/settings', { epgUrls: $('#epgUrls').value.split(/\s+/).filter(Boolean), epgDays: +$('#epgDays').value || 3 }); toast('Gespeichert – Programm wird geladen'); setTimeout(load, 4000); }
+async function saveRec() { await api('/api/settings', { padBefore: +$('#pb').value || 0, padAfter: +$('#pa').value || 0, keepDays: +$('#kd').value || 0 }); toast('Gespeichert'); await load(); }
+async function savePw(remove) {
+  const b = { lockHome: $('#lh').checked, homeNets: $('#hn').value.split(',').map(s => s.trim()).filter(Boolean), mcInterface: $('#mi').value.trim() };
+  if (remove) b.password = ''; else if ($('#pw').value) b.password = $('#pw').value;
+  if (b.lockHome && !(b.password || S.settings.hasPassword)) return toast('Erst ein Passwort setzen');
+  await api('/api/settings', b); toast('Gespeichert'); await load();
+}
+
+// ------------------------------------------------------------ Login
+function showLogin(has) {
+  $('#nav').innerHTML = '';
+  $('#main').innerHTML = '<div class="card login"><h2>Anmelden</h2>' + (has ? '<input type="password" id="lp" placeholder="Passwort" onkeydown="if(event.key===\'Enter\')login()"><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" onclick="login()">Anmelden</button></div>' : '<p class="dim">Von außen ist der TV-Server gesperrt, solange kein Passwort gesetzt ist. Setze es im Heimnetz unter Einstellungen → Zugriff.</p>') + '</div>';
+  const i = $('#lp'); if (i) i.focus();
+}
+async function login() { const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#lp').value }) }); if (r.ok) load(); else toast('Falsches Passwort'); }
+
+load().catch(e => { if (e.message !== 'login') $('#main').innerHTML = '<div class="card">Server nicht erreichbar: ' + esc(e.message) + '</div>'; });
+setInterval(() => { if (!$('#player').classList.contains('on') && ['live', 'rec'].includes(tab) && document.visibilityState === 'visible' && !document.activeElement.matches('input,textarea')) load().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>

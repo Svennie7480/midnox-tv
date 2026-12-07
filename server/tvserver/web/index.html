@@ -153,7 +153,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlayer(
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (S && t !== tab && TABS.some(x => x[0] === t)) { tab = t; render(); } });
 function play(id) {
   const c = S.channels.find(x => x.id === id);
-  if (c.type === 'mc') return openPlayer(BASE + '/mc/' + c.id, 'live', c.name, c.now ? c.now.title : '');
+  if (c.type === 'mc') return openPlayer(BASE + '/mc/' + c.id + '?aac=1', 'live', c.name, c.now ? c.now.title : '');
   openPlayer(c.url || '', 'hls', c.name, c.now ? c.now.title : '');
 }
 
@@ -246,7 +246,7 @@ const cp = (label, url) => '<label class="f">' + label + '</label><div class="co
 function renderSettings() {
   const st = S.settings, e = S.epg;
   $('#main').innerHTML = '<h2>Einstellungen</h2>' +
-    '<div class="card"><h3 style="margin-top:0">Für Emby, Jellyfin, midnox Live & TiviMate</h3>' + cp('Senderliste (M3U)', BASE + '/playlist.m3u') + cp('Programmführer (XMLTV)', BASE + '/epg.xml') +
+    '<div class="card"><h3 style="margin-top:0">Für Emby, Jellyfin, midnox Live & TiviMate</h3>' + cp('Senderliste (M3U)', BASE + '/playlist.m3u') + cp('Programmführer (XMLTV)', BASE + '/epg.xml') + cp('Senderliste mit AAC-Ton (für Player ohne Dolby-Ton, z. B. Browser)', BASE + '/playlist.m3u?aac=1') +
     '<p class="mut" style="margin-bottom:0">Emby: Live TV → TV-Quelle hinzufügen → M3U-Tuner mit der Senderliste, dann Programmführer → XMLTV mit der EPG-Adresse. Von außen (über das Internet) liefert der Server nur die freien Sender, Multicast-Sender bleiben im Heimnetz.</p></div>' +
     '<h3>Programmführer</h3><div class="card"><div class="row"><span>' + (e.lastUpdate ? 'Zuletzt geladen ' + day(e.lastUpdate) + ' ' + hm(e.lastUpdate) + ' – <b>' + e.withEpg + '</b> von ' + e.channels + ' Sendern mit Programm' : 'Noch nicht geladen') + '</span>' + (e.running ? ' <span class="pill">lädt …</span>' : '') + '<span class="sp"></span><button class="btn sm" onclick="epgNow()">Jetzt aktualisieren</button></div>' + (e.lastError ? '<p style="color:var(--bad)">' + esc(e.lastError) + '</p>' : '') +
     '<label class="sw"><input type="checkbox" id="mg" ' + (st.epgMagenta ? 'checked' : '') + '><span>Eingebauter Programmführer <span class="mut">– öffentliches TV-Programm von MagentaTV, rund 330 Sender, mit Bildern und Folgennummern</span></span></label>' +

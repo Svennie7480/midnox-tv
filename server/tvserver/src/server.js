@@ -13,6 +13,7 @@ const mc = require('./multicast');
 const rec = require('./recorder');
 const magenta = require('./magenta');
 const { isHome, clientIp } = require('./net');
+const { spawn } = require('child_process');
 
 const PORT = +process.env.PORT || 8099;
 const VERSION = require('../package.json').version;
@@ -43,7 +44,7 @@ function authed(req) {
 // Basis-Adresse, unter der Clients den Server erreichen (für Links in der Senderliste)
 const baseUrl = req => (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host || ('localhost:' + PORT));
 
-function m3u(req, group) {
+function m3u(req, group, aac) {
   const h = home(req), base = baseUrl(req);
   const lines = ['#EXTM3U url-tvg="' + base + '/epg.xml" x-tvg-url="' + base + '/epg.xml"'];
   let n = 0;
@@ -51,7 +52,7 @@ function m3u(req, group) {
     if (group && c.displayGroup !== group) continue;
     n++;
     lines.push('#EXTINF:-1 tvg-id="' + (c.tvgId || c.id) + '" tvg-chno="' + n + '" tvg-name="' + c.name.replace(/"/g, '') + '" tvg-logo="' + (c.logo || '') + '" group-title="' + c.displayGroup + '",' + c.name);
-    lines.push(c.type === 'mc' ? base + '/mc/' + c.id : c.url);
+    lines.push(c.type === 'mc' ? base + '/mc/' + c.id + (aac ? '?aac=1' : '') : c.url);
   }
   return lines.join('\n') + '\n';
 }
@@ -117,6 +118,18 @@ const API = {
   'POST /api/rule/delete': async (req, res) => { const b = await readBody(req); rec.removeRule(b.id); json(res, { ok: true }); },
 };
 
+// Multicast mit AAC-Ton: Telekom sendet Dolby-Ton (AC-3), den Browser und manche Player nicht abspielen.
+// Video bleibt unverändert, nur der Ton wird umgewandelt (kaum CPU-Last).
+function aacRelay(c, req, res) {
+  const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-fflags', '+genpts+discardcorrupt', '-analyzeduration', '1500000', '-probesize', '1500000', '-i', 'http://127.0.0.1:' + PORT + '/mc/' + c.id,
+    '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-f', 'mpegts', 'pipe:1'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Cache-Control': 'no-cache', 'Connection': 'close' });
+  p.stdout.pipe(res);
+  const stop = () => { try { p.kill('SIGKILL'); } catch (e) {} };
+  req.on('close', stop); res.on('close', stop);
+  p.on('close', () => res.end());
+}
+
 // Aufnahme-Datei ausliefern (mit Range, damit Player spulen können)
 function serveFile(req, res, file, type) {
   let st;
@@ -142,7 +155,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   try {
     // Öffentlich: Senderliste & Programmführer (externe Clients sehen nur freie Sender, nie Multicast)
-    if (p === '/playlist.m3u' || p === '/playlist.m3u8' || p === '/tv.m3u') return send(res, 200, m3u(req, u.searchParams.get('group')), 'audio/x-mpegurl; charset=utf-8');
+    if (p === '/playlist.m3u' || p === '/playlist.m3u8' || p === '/tv.m3u') return send(res, 200, m3u(req, u.searchParams.get('group'), u.searchParams.get('aac')), 'audio/x-mpegurl; charset=utf-8');
     if (p === '/epg.xml' || p === '/epg.xml.gz') {
       const xml = epg.buildXml(channels.visible(home(req)));
       if (p.endsWith('.gz')) return send(res, 200, zlib.gzipSync(xml), 'application/gzip');
@@ -153,6 +166,7 @@ const server = http.createServer(async (req, res) => {
       if (!home(req)) return send(res, 403, 'Multicast-Sender gibt es nur im Heimnetz.');
       const c = channels.get(p.slice(4).replace(/\.ts$/, ''));
       if (!c || c.type !== 'mc') return send(res, 404, 'Sender unbekannt');
+      if (u.searchParams.get('aac')) return aacRelay(c, req, res);
       return mc.serve(c.url, req, res);
     }
     if (p === '/api/login' && req.method === 'POST') {

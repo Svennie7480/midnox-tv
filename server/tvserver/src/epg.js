@@ -53,7 +53,8 @@ async function update() {
       const g = await magenta.grab(chans, cfg.epgDays || 3);
       for (const [k, ps] of g.map) fresh.set(k, ps.slice());
       mgStat = { ok: g.ok, fail: g.fail, mapped: g.mapped };
-      if (g.mapped && !g.ok) errs.push('MagentaTV-Programm nicht erreichbar');
+      if (!magenta.list().length) errs.push('MagentaTV nicht erreichbar (Internet/DNS des NAS prüfen)');
+      else if (g.mapped && !g.ok) errs.push('MagentaTV-Programm nicht erreichbar');
     } catch (e) { errs.push('MagentaTV: ' + e.message); mgStat = null; }
   }
   // 2. Zusätzliche XMLTV-Quellen – füllen Sender auf, für die es noch nichts gibt

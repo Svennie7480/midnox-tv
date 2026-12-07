@@ -1,5 +1,6 @@
 // midnox TV-Server – Senderliste (M3U), Programmführer (XMLTV), Multicast-Weiterleitung und Aufnahmen
 'use strict';
+require('./dnsfix');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');

@@ -1,6 +1,6 @@
 {
   "name": "midnox-tvserver",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "midnox TV-Server: Senderliste, Programmführer, Multicast-Weiterleitung und Aufnahmen",
   "main": "src/server.js",
   "scripts": { "start": "node src/server.js" },

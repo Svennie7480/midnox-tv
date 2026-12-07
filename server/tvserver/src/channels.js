@@ -94,6 +94,7 @@ async function reload() {
     const o = cfg.channels[c.id] || {};
     c.on = o.on !== undefined ? o.on : true;
     c.num = o.num || 1000 + i;
+    c.origName = c.name;
     if (o.name) c.name = o.name;
     if (o.group) c.group = o.group;
     c.displayGroup = c.group && !/^(IPTV-|Entertain)/.test(c.group) ? c.group : c.sourceName;

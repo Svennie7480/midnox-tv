@@ -5,10 +5,11 @@ const path = require('path');
 const zlib = require('zlib');
 const store = require('./store');
 const channels = require('./channels');
+const magenta = require('./magenta');
 
 const OUT = path.join(store.DIR, 'epg.xml');
 let progs = new Map();   // tvgId -> [{ start, stop, title, sub, desc, cat }]
-let lastUpdate = 0, lastError = '', running = false;
+let lastUpdate = 0, lastError = '', running = false, mgStat = null;
 
 const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,6 +47,17 @@ async function update() {
   const now = Date.now(), until = now + (cfg.epgDays || 3) * 86400000, from = now - 6 * 3600000;
   const fresh = new Map();
   const errs = [];
+  // 1. Eingebauter Programmführer (MagentaTV)
+  if (cfg.epgMagenta !== false) {
+    try {
+      const g = await magenta.grab(chans, cfg.epgDays || 3);
+      for (const [k, ps] of g.map) fresh.set(k, ps.slice());
+      mgStat = { ok: g.ok, fail: g.fail, mapped: g.mapped };
+      if (g.mapped && !g.ok) errs.push('MagentaTV-Programm nicht erreichbar');
+    } catch (e) { errs.push('MagentaTV: ' + e.message); mgStat = null; }
+  }
+  // 2. Zusätzliche XMLTV-Quellen – füllen Sender auf, für die es noch nichts gibt
+  const fromMagenta = new Set(fresh.keys());
   for (const url of cfg.epgUrls || []) {
     try {
       const xml = await download(url);
@@ -66,6 +78,7 @@ async function update() {
         if (!start || stop < from || start > until) continue;
         const p = { start, stop: stop || start + 3600000, title: tag(m[2], 'title'), sub: tag(m[2], 'sub-title'), desc: tag(m[2], 'desc'), cat: tag(m[2], 'category') };
         for (const id of targets) {
+          if (fromMagenta.has(id)) continue;
           if (!fresh.has(id)) fresh.set(id, []);
           fresh.get(id).push(p);
         }
@@ -79,7 +92,7 @@ async function update() {
     // Dubletten aus mehreren Quellen entfernen
     for (let i = arr.length - 1; i > 0; i--) if (arr[i].start === arr[i - 1].start) arr.splice(i, 1);
   }
-  if (fresh.size || !(cfg.epgUrls || []).length) progs = fresh;
+  if (fresh.size || (!(cfg.epgUrls || []).length && cfg.epgMagenta === false)) progs = fresh;
   lastUpdate = Date.now();
   lastError = errs.join(' · ');
   writeXml();
@@ -104,7 +117,8 @@ function buildXml(chans) {
     done.add(id);
     for (const p of progs.get(id) || []) {
       out.push('  <programme start="' + fmt(p.start) + '" stop="' + fmt(p.stop) + '" channel="' + esc(id) + '"><title lang="de">' + esc(p.title) + '</title>' +
-        (p.sub ? '<sub-title lang="de">' + esc(p.sub) + '</sub-title>' : '') + (p.desc ? '<desc lang="de">' + esc(p.desc) + '</desc>' : '') + (p.cat ? '<category lang="de">' + esc(p.cat) + '</category>' : '') + '</programme>');
+        (p.sub ? '<sub-title lang="de">' + esc(p.sub) + '</sub-title>' : '') + (p.desc ? '<desc lang="de">' + esc(p.desc) + '</desc>' : '') + (p.year ? '<date>' + esc(p.year) + '</date>' : '') + (p.cat ? '<category lang="de">' + esc(p.cat) + '</category>' : '') + (p.img ? '<icon src="' + esc(p.img) + '"/>' : '') +
+        (p.season || p.episode ? '<episode-num system="xmltv_ns">' + (p.season ? p.season - 1 : '') + '.' + (p.episode ? p.episode - 1 : '') + '.</episode-num><episode-num system="onscreen">' + (p.season ? 'S' + p.season : '') + (p.episode ? 'E' + p.episode : '') + '</episode-num>' : '') + '</programme>');
     }
   }
   out.push('</tv>');
@@ -125,7 +139,7 @@ function nowNext(c, t) {
 
 function status() {
   const on = channels.all().filter(c => c.on);
-  return { lastUpdate, lastError, running, channels: on.length, withEpg: on.filter(c => forChannel(c).length).length };
+  return { lastUpdate, lastError, running, channels: on.length, withEpg: on.filter(c => forChannel(c).length).length, magenta: mgStat };
 }
 
 module.exports = { update, buildXml, forChannel, nowNext, status, xmltvTime };

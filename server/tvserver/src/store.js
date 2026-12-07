@@ -18,7 +18,8 @@ const DEFAULTS = {
     online: true,        // eingebaute Listen zusätzlich aktuell von GitHub laden
   },
   customM3u: [],         // [{ name, url, homeOnly }]
-  epgUrls: [],           // XMLTV-Adressen (auch .gz)
+  epgMagenta: true,      // eingebauter Programmführer (öffentliches MagentaTV-Programm, ca. 330 Sender)
+  epgUrls: [],           // zusätzliche XMLTV-Adressen (auch .gz)
   epgDays: 3,
   channels: {},          // Überschreibungen je Sender-ID: { on, num, name, group }
   rules: [],             // Serienaufnahmen: { id, title, channel, padBefore, padAfter }

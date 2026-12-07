@@ -10,6 +10,7 @@ const channels = require('./channels');
 const epg = require('./epg');
 const mc = require('./multicast');
 const rec = require('./recorder');
+const magenta = require('./magenta');
 const { isHome, clientIp } = require('./net');
 
 const PORT = +process.env.PORT || 8099;
@@ -58,10 +59,10 @@ function stateFor(req) {
   const c = store.get(), now = Date.now();
   return {
     version: VERSION, home: home(req), ip: clientIp(req),
-    settings: { sources: c.sources, customM3u: c.customM3u, epgUrls: c.epgUrls, epgDays: c.epgDays, padBefore: c.padBefore, padAfter: c.padAfter, keepDays: c.keepDays, hasPassword: !!c.password, lockHome: !!c.lockHome, mcInterface: c.mcInterface, homeNets: c.homeNets },
+    settings: { sources: c.sources, customM3u: c.customM3u, epgMagenta: c.epgMagenta !== false, epgUrls: c.epgUrls, epgDays: c.epgDays, padBefore: c.padBefore, padAfter: c.padAfter, keepDays: c.keepDays, hasPassword: !!c.password, lockHome: !!c.lockHome, mcInterface: c.mcInterface, homeNets: c.homeNets },
     builtin: Object.fromEntries(Object.entries(channels.BUILTIN).map(([k, v]) => [k, v.name])),
-    channels: channels.all().map(ch => { const nn = epg.nowNext(ch, now); return { id: ch.id, name: ch.name, url: ch.type === 'mc' ? '' : ch.url, logo: ch.logo, group: ch.displayGroup, tvgId: ch.tvgId, type: ch.type, on: ch.on, homeOnly: ch.homeOnly, source: ch.sourceName, now: nn.now, next: nn.next }; }),
-    rules: c.rules, recordings: rec.list().slice().sort((a, b) => b.start - a.start),
+    channels: channels.all().map(ch => { const nn = epg.nowNext(ch, now); return { id: ch.id, name: ch.name, url: ch.type === 'mc' ? '' : ch.url, logo: ch.logo, group: ch.displayGroup, tvgId: ch.tvgId, type: ch.type, on: ch.on, homeOnly: ch.homeOnly, source: ch.sourceName, now: nn.now, next: nn.next, epgId: (c.channels[ch.id] || {}).epgId || '', epgName: c.epgMagenta !== false ? ((magenta.match(ch) || {}).name || '') : '' }; }),
+    magentaChannels: c.epgMagenta !== false ? magenta.list() : [], rules: c.rules, recordings: rec.list().slice().sort((a, b) => b.start - a.start),
     epg: epg.status(), multicast: mc.status(), disk: rec.disk(), recordingsDir: rec.DIR,
   };
 }
@@ -81,18 +82,18 @@ const API = {
   },
   'POST /api/settings': async (req, res) => {
     const b = await readBody(req), c = store.get();
-    for (const k of ['customM3u', 'epgUrls', 'epgDays', 'padBefore', 'padAfter', 'keepDays', 'mcInterface', 'homeNets', 'lockHome']) if (k in b) c[k] = b[k];
+    for (const k of ['customM3u', 'epgMagenta', 'epgUrls', 'epgDays', 'padBefore', 'padAfter', 'keepDays', 'mcInterface', 'homeNets', 'lockHome']) if (k in b) c[k] = b[k];
     if (b.sources) c.sources = Object.assign(c.sources, b.sources);
     if (typeof b.password === 'string') c.password = b.password;
     store.save(true);
     if (b.sources || b.customM3u) { await channels.reload(); epg.update(); }
-    else if (b.epgUrls || b.epgDays) epg.update();
+    else if (b.epgUrls || b.epgDays || 'epgMagenta' in b) epg.update();
     json(res, { ok: true });
   },
   'POST /api/channel': async (req, res) => {
     const b = await readBody(req);
     const patch = {};
-    for (const k of ['on', 'name', 'group']) if (k in b) patch[k] = b[k];
+    for (const k of ['on', 'name', 'group', 'epgId']) if (k in b) patch[k] = b[k];
     channels.setOverride(b.id, patch);
     json(res, { ok: true });
   },

@@ -7,7 +7,7 @@ Docker-App für den UGREEN NAS: eine eigene Senderliste mit Programmführer und 
 - **Freie Sender** aus den Kodinerds-Listen: ARD, ZDF, 3sat, arte, phoenix, KiKA, die Dritten, Österreich & Schweiz, Lokalsender. Die Listen werden täglich aktualisiert, eine Kopie ist im Image dabei.
 - **Telekom-Multicast** (MagentaTV am eigenen Anschluss), solange die Telekom es noch ausstrahlt. Läuft **nur im Heimnetz**: externe Clients bekommen diese Sender gar nicht erst in die Liste, `/mc/…` antwortet von außen mit 403.
 - **Eigene M3U-Listen** (Adresse oder Datei in `/config`), wahlweise nur fürs Heimnetz.
-- **Programmführer (XMLTV)** aus beliebigen Quellen, gefiltert auf die eigenen Sender, alle 6 Stunden neu.
+- **Eingebauter Programmführer**: das öffentliche TV-Programm von MagentaTV (rund 330 Sender, mit Bildern und Folgennummern) – Sender werden automatisch zugeordnet, unter „Sender“ lässt sich die Zuordnung ändern. Zusätzlich beliebige XMLTV-Quellen. Aktualisierung alle 6 Stunden.
 - **Aufnahmen** per Klick im Programm, manuell („ab jetzt 60 Minuten“) oder als **Serienaufnahme** nach Titel. Gespeichert wird ohne Umwandeln als `.ts` mit `.nfo` – ein Ordner je Sendung, passend für Emby/Jellyfin.
 - **Weboberfläche** im midnox-Stil mit Live-Player, Programm, Aufnahmen, Senderverwaltung (an/aus, umbenennen, sortieren per Ziehen).
 
@@ -32,7 +32,7 @@ Docker-App für den UGREEN NAS: eine eigene Senderliste mit Programmführer und 
 
 ## Programmführer-Quellen
 
-Unter Einstellungen → Programmführer eine oder mehrere XMLTV-Adressen eintragen (`.xml` oder `.xml.gz`). Die Sender-IDs der Kodinerds-Liste (z. B. `DasErste.de`, `ZDF.de`) passen zu den gängigen deutschen XMLTV-Quellen. Der Server ordnet zusätzlich über den Sendernamen zu. Wie viele Sender Programmdaten haben, steht direkt dort.
+Der eingebaute Programmführer ist ab Werk an. Sender ohne Treffer (z. B. reine Online-Sender) kann man unter Einstellungen → Programmführer mit zusätzlichen XMLTV-Adressen ergänzen (`.xml` oder `.xml.gz`). Die Sender-IDs der Kodinerds-Liste (z. B. `DasErste.de`, `ZDF.de`) passen zu den gängigen deutschen XMLTV-Quellen. Der Server ordnet zusätzlich über den Sendernamen zu. Wie viele Sender Programmdaten haben, steht direkt dort.
 
 ## Zugriff von außen
 

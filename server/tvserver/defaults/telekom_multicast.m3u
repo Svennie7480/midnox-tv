@@ -1,0 +1,105 @@
+#EXTM3U
+#EXTINF:-1 tvg-name="Das Erste" tvg-id="DasErste.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/das_erste.png",Das Erste
+rtp://87.141.215.251@232.0.10.35:10000
+#EXTINF:-1 tvg-name="ZDF" tvg-id="ZDF.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/zdf.png",ZDF
+rtp://87.141.215.251@232.0.10.234:10000
+#EXTINF:-1 tvg-name="Sat 1" tvg-id="SAT1.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/sat1.png",Sat 1
+rtp://87.141.215.251@232.0.10.146:10000
+#EXTINF:-1 tvg-name="SAT1 Gold" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/sat1gold.png",SAT1 Gold
+rtp://87.141.215.251@232.0.10.149:10000
+#EXTINF:-1 tvg-name="RTL" tvg-id="RTL.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/rtl.png",RTL
+rtp://87.141.215.251@232.0.10.135:10000
+#EXTINF:-1 tvg-name="RTL2" tvg-id="RTL2.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/rtl2.png",RTL2
+rtp://87.141.215.251@232.0.10.140:10000
+#EXTINF:-1 tvg-name="RTLplus" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/rtlplus.png",RTLplus
+rtp://87.141.215.251@232.0.10.240:10000
+#EXTINF:-1 tvg-name="Pro7" tvg-id="ProSieben.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/pro7.png",Pro7
+rtp://87.141.215.251@232.0.10.120:10000
+#EXTINF:-1 tvg-name="Kabel1" tvg-id="kabeleins.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/kabel1.png",Kabel1
+rtp://87.141.215.251@232.0.10.82:10000
+#EXTINF:-1 tvg-name="Kabel1 Doku" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/kabel1_doku.png",Kabel1 Doku
+rtp://87.141.215.251@232.0.11.2:10000
+#EXTINF:-1 tvg-name="Vox" tvg-id="VOX.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/vox.png",Vox
+rtp://87.141.215.251@232.0.10.221:10000
+#EXTINF:-1 tvg-name="Super RTL" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/superrtl.png",Super RTL
+rtp://87.141.215.251@232.0.10.201:10000
+#EXTINF:-1 tvg-name="Toggo plus" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/toggo_plus.png",Toggo plus
+rtp://87.141.215.251@232.0.11.7:10000
+#EXTINF:-1 tvg-name="ntv" tvg-id="ntv.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/ntv.png",ntv
+rtp://87.141.215.251@232.0.10.111:10000
+#EXTINF:-1 tvg-name="Sixx" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/sixx.png",Sixx
+rtp://87.141.215.251@232.0.10.157:10000
+#EXTINF:-1 tvg-name="Pro7maxx" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/pro7maxx.png",Pro7maxx
+rtp://87.141.215.251@232.0.10.122:10000
+#EXTINF:-1 tvg-name="NITRO" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/nitro.png",NITRO
+rtp://87.141.215.251@232.0.10.143:10000
+#EXTINF:-1 tvg-name="arte" tvg-id="ARTE.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/arte.png",arte
+rtp://87.141.215.251@232.0.10.10:10000
+#EXTINF:-1 tvg-name="Phoenix" tvg-id="phoenix.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/phoenix.png",Phoenix
+rtp://87.141.215.251@232.0.10.116:10000
+#EXTINF:-1 tvg-name="3sat" tvg-id="3sat.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/3sat.png",3sat
+rtp://87.141.215.251@232.0.10.2:10000
+#EXTINF:-1 tvg-name="KiKA" tvg-id="Kika.de" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/kika.png",KiKA
+rtp://87.141.215.251@232.0.10.85:10000
+#EXTINF:-1 tvg-name="ARD one" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/one_tv.png",ARD one
+rtp://87.141.215.251@232.0.10.49:10000
+#EXTINF:-1 tvg-name="ARD-alpha" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/ard_alpha.png",ARD-alpha
+rtp://87.141.215.251@232.0.20.9:10000
+#EXTINF:-1 tvg-name="ZDF Infokanal" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/zdf_info.png",ZDF Infokanal
+rtp://87.141.215.251@232.0.10.237:10000
+#EXTINF:-1 tvg-name="ZDF neo" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/zdf_neo.png",ZDF neo
+rtp://87.141.215.251@232.0.10.236:10000
+#EXTINF:-1 tvg-name="BR Nord" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/br.png",BR Nord
+rtp://87.141.215.251@232.0.10.25:10000
+#EXTINF:-1 tvg-name="hr-Fernsehen" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/hr.png",hr-Fernsehen
+rtp://87.141.215.251@232.0.10.71:10000
+#EXTINF:-1 tvg-name="MDR Sachsen" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/mdr.png",MDR Sachsen
+rtp://87.141.215.251@232.0.10.93:10000
+#EXTINF:-1 tvg-name="NDR" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/ndr.png",NDR
+rtp://87.141.215.251@232.0.10.104:10000
+#EXTINF:-1 tvg-name="Radio Bremen TV" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/radio_bremen.png",Radio Bremen TV
+rtp://87.141.215.251@232.0.10.125:10000
+#EXTINF:-1 tvg-name="rbb Berlin" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/rbb.png",rbb Berlin
+rtp://87.141.215.251@232.0.10.129:10000
+#EXTINF:-1 tvg-name="SR Fernsehen" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/sr.png",SR Fernsehen
+rtp://87.141.215.251@232.0.10.200:10000
+#EXTINF:-1 tvg-name="SWR Fernsehen BW" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/swr.png",SWR Fernsehen BW
+rtp://87.141.215.251@232.0.10.202:10000
+#EXTINF:-1 tvg-name="WDR" tvg-id="" group-title="Telekom" tvg-logo="https://download.avm.de/tv/logos/wdr.png",WDR
+rtp://87.141.215.251@232.0.10.222:10000
+#EXTINF:-1 tvg-name="Das Erste HD" tvg-id="DasErste.de" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/das_erste_hd.png",Das Erste HD
+rtp://87.141.215.251@232.0.20.35:10000
+#EXTINF:-1 tvg-name="ZDF HD" tvg-id="ZDF.de" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/zdf_hd.png",ZDF HD
+rtp://87.141.215.251@232.0.20.234:10000
+#EXTINF:-1 tvg-name="ARTE HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/arte_hd.png",ARTE HD
+rtp://87.141.215.251@232.0.20.10:10000
+#EXTINF:-1 tvg-name="Phoenix HD" tvg-id="phoenix.de" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/phoenix_hd.png",Phoenix HD
+rtp://87.141.215.251@232.0.20.116:10000
+#EXTINF:-1 tvg-name="KiKA HD" tvg-id="Kika.de" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/kika_hd.png",KiKA HD
+rtp://87.141.215.251@232.0.20.85:10000
+#EXTINF:-1 tvg-name="3sat HD" tvg-id="3sat.de" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/3sat_hd.png",3sat HD
+rtp://87.141.215.251@232.0.20.2:10000
+#EXTINF:-1 tvg-name="Tagesschau 24 HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/tagesschau24_hd.png",Tagesschau 24 HD
+rtp://87.141.215.251@232.0.20.205:10000
+#EXTINF:-1 tvg-name="ARD One HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/ard_one_hd.png",ARD One HD
+rtp://87.141.215.251@232.0.20.49:10000
+#EXTINF:-1 tvg-name="ZDF neo HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/zdf_neo_hd.png",ZDF neo HD
+rtp://87.141.215.251@232.0.20.236:10000
+#EXTINF:-1 tvg-name="ZDF Infokanal HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/zdf_info_hd.png",ZDF Infokanal HD
+rtp://87.141.215.251@232.0.20.237:10000
+#EXTINF:-1 tvg-name="Bayern Süd HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/br_hd.png",Bayern Süd HD
+rtp://87.141.215.251@232.0.20.26:10000
+#EXTINF:-1 tvg-name="HR HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/hr_hd.png",HR HD
+rtp://87.141.215.251@232.0.20.71:10000
+#EXTINF:-1 tvg-name="MDR HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/mdr_hd.png",MDR HD
+rtp://87.141.215.251@232.0.20.93:10000
+#EXTINF:-1 tvg-name="NDR HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/ndr_hd.png",NDR HD
+rtp://87.141.215.251@232.0.20.104:10000
+#EXTINF:-1 tvg-name="RBB HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/rbb_hd.png",RBB HD
+rtp://87.141.215.251@232.0.20.129:10000
+#EXTINF:-1 tvg-name="SWR BW HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/swr_hd.png",SWR BW HD
+rtp://87.141.215.251@232.0.20.202:10000
+#EXTINF:-1 tvg-name="WDR HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/wdr_hd.png",WDR HD
+rtp://87.141.215.251@232.0.20.222:10000
+#EXTINF:-1 tvg-name="SR HD" tvg-id="" group-title="Telekom HD" tvg-logo="https://download.avm.de/tv/logos/sr_hd.png",SR HD
+rtp://87.141.215.251@232.0.20.200:10000

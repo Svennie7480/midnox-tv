@@ -20,7 +20,7 @@ const ALIAS = {
   br: 'BR Fernsehen Süd', brsüd: 'BR Fernsehen Süd', brnord: 'BR Fernsehen Nord', hr: 'hr-fernsehen', rbb: 'rbb fernsehen Berlin', rbbberlin: 'rbb fernsehen Berlin', rbbbrandenburg: 'rbb fernsehen Brandenburg',
   mdr: 'MDR-Fernsehen Sachsen', mdrsachsen: 'MDR-Fernsehen Sachsen', mdrsachsenanhalt: 'MDR-Fernsehen Sachsen-Anhalt', mdrthüringen: 'MDR-Fernsehen Thüringen',
   ndr: 'NDR Fernsehen Hamburg', sr: 'SR Fernsehen', radiobremen: 'Radio Bremen TV', euronewsdeutsch: 'Euronews Deutsch', one: 'ONE', schlagerdeluxe: 'SCHLAGER DELUXE',
-  sat1: 'SAT.1', prosieben: 'ProSieben', pro7: 'ProSieben', rtl2: 'RTLZWEI', rtlii: 'RTLZWEI', kabel1: 'Kabel Eins', kabeleins: 'Kabel Eins', superrtl: 'Super RTL', ntv: 'ntv', tele5: 'TELE 5', sport1: 'SPORT1',
+  sat1: 'SAT.1', sat1gold: 'SAT.1 GOLD', rtlplus: 'RTLup', pro7maxx: 'ProSieben MAXX', kabel1doku: 'Kabel Eins Doku', zdfinfokanal: 'ZDFinfo', ardone: 'ONE', bayernsüd: 'BR Fernsehen Süd', tagesschau24: 'tagesschau24', togoplus: 'TOGGO plus', prosieben: 'ProSieben', pro7: 'ProSieben', rtl2: 'RTLZWEI', rtlii: 'RTLZWEI', kabel1: 'Kabel Eins', kabeleins: 'Kabel Eins', superrtl: 'Super RTL', ntv: 'ntv', tele5: 'TELE 5', sport1: 'SPORT1',
 };
 
 async function post(url, body, headers, raw) {

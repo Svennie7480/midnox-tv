@@ -27,8 +27,20 @@ function payload(msg) {
   return off < end ? msg.subarray(off, end) : null;
 }
 
+// key: "239.35.10.1:10000" oder mit Quelle "87.141.215.251@232.0.10.35:10000"
+function parse(key) {
+  const m = key.match(/^(?:([0-9.]+)@)?([0-9.]+):(\d+)$/);
+  return { src: m[1] || '', addr: m[2], port: +m[3] };
+}
+
+function join(g, how) {
+  const { src, addr } = parse(g.key);
+  const fn = src ? (how === 'drop' ? 'dropSourceSpecificMembership' : 'addSourceSpecificMembership') : (how === 'drop' ? 'dropMembership' : 'addMembership');
+  if (src) g.sock[fn](src, addr, iface()); else g.sock[fn](addr, iface());
+}
+
 function open(key) {
-  const [addr, port] = key.split(':');
+  const { port } = parse(key);
   const g = { sock: dgram.createSocket({ type: 'udp4', reuseAddr: true }), clients: new Set(), bytes: 0, since: Date.now(), key };
   g.sock.on('message', msg => {
     const p = payload(msg);
@@ -40,8 +52,8 @@ function open(key) {
     }
   });
   g.sock.on('error', e => { console.log('[multicast] ' + key + ': ' + e.message); close(key); });
-  g.sock.bind(+port, () => {
-    try { g.sock.addMembership(addr, iface()); g.sock.setRecvBufferSize?.(4 * 1024 * 1024); console.log('[multicast] Empfang gestartet: ' + key); }
+  g.sock.bind(port, () => {
+    try { join(g); g.sock.setRecvBufferSize?.(4 * 1024 * 1024); console.log('[multicast] Empfang gestartet: ' + key + ' über ' + (iface() || 'Standard')); }
     catch (e) { console.log('[multicast] Beitritt fehlgeschlagen ' + key + ': ' + e.message); close(key); }
   });
   groups.set(key, g);
@@ -53,7 +65,7 @@ function close(key) {
   if (!g) return;
   groups.delete(key);
   for (const res of g.clients) res.end();
-  try { g.sock.dropMembership(key.split(':')[0], iface()); } catch (e) {}
+  try { join(g, 'drop'); } catch (e) {}
   try { g.sock.close(); } catch (e) {}
   console.log('[multicast] Empfang beendet: ' + key);
 }

@@ -13,7 +13,8 @@ const BUILTIN = {
   kn_extra: { name: 'Online-Sender ARD/ZDF', file: 'clean_tv_extra.m3u', url: RAW + 'kodinerds-iptv/master/iptv/clean/clean_tv_extra.m3u' },
   kn_atch: { name: 'Österreich & Schweiz', file: 'clean_tv_atch.m3u', url: RAW + 'kodinerds-iptv/master/iptv/clean/clean_tv_atch.m3u' },
   kn_local: { name: 'Lokalsender', file: 'clean_tv_local.m3u', url: RAW + 'kodinerds-iptv/master/iptv/clean/clean_tv_local.m3u' },
-  multicast: { name: 'Telekom Multicast', file: 'entertain_multicast.m3u', url: RAW + 'entertain-iptv/master/iptv/clean/clean_tv.m3u', homeOnly: true },
+  // Adressen wie in der „Live TV“-Liste der FRITZ!Box (Telekom, teils Source-Specific Multicast)
+  multicast: { name: 'Telekom Multicast', file: 'telekom_multicast.m3u', url: '', homeOnly: true },
 };
 
 const CACHE_DIR = path.join(store.DIR, 'cache');
@@ -40,8 +41,9 @@ function parseM3u(text, src) {
       continue;
     } else if (cur) {
       let url = l, type = 'hls';
-      const mc = url.match(/^(?:rtp|udp):\/\/@?([0-9.]+):(\d+)/);
-      if (mc) { type = 'mc'; url = mc[1] + ':' + mc[2]; }
+      // rtp://@239.35.10.1:10000 (normal) oder rtp://87.141.215.251@232.0.10.35:10000 (mit Quelle = SSM)
+      const mc = url.match(/^(?:rtp|udp):\/\/(?:([0-9.]+)?@)?([0-9.]+):(\d+)/);
+      if (mc) { type = 'mc'; url = (mc[1] ? mc[1] + '@' : '') + mc[2] + ':' + mc[3]; }
       else if (!/\.m3u8(\?|$)/i.test(url)) type = 'stream';
       const id = crypto.createHash('sha1').update(src.key + '|' + url).digest('hex').slice(0, 10);
       out.push(Object.assign(cur, { id, url, type, source: src.key, sourceName: src.name, homeOnly: !!src.homeOnly || type === 'mc' }));
@@ -61,7 +63,7 @@ async function fetchText(url) {
 async function builtinText(key, online) {
   const b = BUILTIN[key];
   const cache = path.join(CACHE_DIR, b.file);
-  if (online) {
+  if (online && b.url) {
     try {
       const t = await fetchText(b.url);
       if (t.includes('#EXTINF')) { fs.mkdirSync(CACHE_DIR, { recursive: true }); fs.writeFileSync(cache, t); return t; }

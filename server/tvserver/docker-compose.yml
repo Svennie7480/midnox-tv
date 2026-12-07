@@ -3,6 +3,8 @@
 services:
   midnox-tvserver:
     image: ghcr.io/svennie7480/midnox-tvserver:latest
+    # bei „Neu bereitstellen“ immer das neueste Image holen
+    pull_policy: always
     container_name: midnox-tvserver
     # "host" ist nötig, damit Multicast (Telekom) im Container ankommt. Port: 8099
     network_mode: host

@@ -33,6 +33,18 @@
   .pen{width:34px;height:34px;border-radius:50%;border:3px solid #0003}
   .pen.on{border-color:#fff;box-shadow:0 0 0 2px #000}
   .muted{opacity:.55}
+  /* Blitzlicht */
+  .shot{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+  .shot .prev{flex:1;min-height:0;border-radius:18px;background:#100f1c center/contain no-repeat;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:64px}
+  .shot .cam{border:0;border-radius:22px;font-size:26px;font-weight:900;color:#fff;padding:26px;background:radial-gradient(circle at 50% 30%,#a78bfa,var(--me));box-shadow:0 10px 30px #7c3aed55}
+  .shot .alt{border:2px solid var(--line);background:#100f1c;color:#fff;border-radius:14px;font-size:17px;padding:12px}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:auto;flex:1;align-content:start}
+  .pv{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1;background:#100f1c;border:3px solid transparent}
+  .pv img{width:100%;height:100%;object-fit:cover;display:block}
+  .pv b{position:absolute;left:8px;top:8px;background:#000b;border-radius:10px;padding:3px 10px;font-size:20px}
+  .pv.on{border-color:var(--me)}
+  .pv.mine{opacity:.35}
+  .pv.mine::after{content:'Dein Foto';position:absolute;inset:auto 0 8px 0;text-align:center;font-weight:800}
 </style></head>
 <body>
 <div id="top"><span>midnox <b style="color:#fff">Party</b></span><span class="me" id="me"></span></div>
@@ -83,6 +95,8 @@ function render(view){
   if(T==='choice'){ app.innerHTML=''; head(view); const g=document.createElement('div'); g.className='grid';
     (view.opts||[]).forEach(o=>{ const el=document.createElement('button'); el.className='big'; el.style.fontSize='18px'; el.style.textAlign='left'; el.textContent=o.label; el.onclick=()=>{ vib(12); lockButtons(g); ev({choice:o.id}); }; g.appendChild(el); }); app.appendChild(g); return; }
   if(T==='draw'){ renderDraw(view); return; }
+  if(T==='photo'){ renderPhoto(view); return; }
+  if(T==='photovote'){ renderPhotoVote(view); return; }
   app.innerHTML='<div class="wait">…</div>';
 }
 function head(view){ const h=document.createElement('h2'); h.textContent=view.title||''; app.appendChild(h); if(view.sub){ const s=document.createElement('p'); s.className='sub'; s.textContent=view.sub; app.appendChild(s); } }
@@ -110,6 +124,39 @@ function renderDraw(view){
   function move(e){ if(!drawing)return; e.preventDefault(); const pcur=pos(e); ctx.strokeStyle=cur; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(last.x*cv.width,last.y*cv.height); ctx.lineTo(pcur.x*cv.width,pcur.y*cv.height); ctx.stroke(); last=pcur; batch.push(+pcur.x.toFixed(3),+pcur.y.toFixed(3)); if(!flushT) flushT=setTimeout(flush,60); }
   function up(){ if(!drawing)return; drawing=false; flush(); ev({penup:1}); }
   cv.addEventListener('pointerdown',down); cv.addEventListener('pointermove',move); cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',up);
+}
+
+// ---- Blitzlicht: Foto aufnehmen ----
+function shrink(file,max){ return new Promise((ok,fail)=>{ const url=URL.createObjectURL(file); const img=new Image();
+  img.onload=()=>{ const sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)); const c=document.createElement('canvas'); c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); c.toBlob(b=>b?ok(b):fail(new Error('blob')),'image/jpeg',0.82); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); fail(new Error('img')); }; img.src=url; }); }
+function renderPhoto(view){
+  app.innerHTML=''; head(view);
+  const w=document.createElement('div'); w.className='shot'; app.appendChild(w);
+  const prev=document.createElement('div'); prev.className='prev'; prev.textContent='📸'; w.appendChild(prev);
+  const mk=(cap)=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; if(cap) i.setAttribute('capture','environment'); i.style.display='none'; w.appendChild(i); return i; };
+  const inCam=mk(true), inGal=mk(false);
+  const cam=document.createElement('button'); cam.className='cam'; cam.textContent='📷 Foto machen'; w.appendChild(cam);
+  const row=document.createElement('div'); row.className='row'; w.appendChild(row);
+  const gal=document.createElement('button'); gal.className='alt'; gal.style.flex='1'; gal.textContent='🖼️ Aus Galerie'; row.appendChild(gal);
+  let blob=null;
+  const pick=async(inp)=>{ const f=inp.files&&inp.files[0]; if(!f)return; cam.disabled=true; cam.textContent='⏳ Bild wird vorbereitet…';
+    try{ blob=await shrink(f,1280); prev.style.backgroundImage='url('+URL.createObjectURL(blob)+')'; prev.textContent=''; prev.style.border='0'; cam.disabled=false; cam.textContent='✅ Dieses Foto senden'; gal.textContent='🔄 Nochmal'; vib(10); }
+    catch(e){ cam.disabled=false; cam.textContent='📷 Foto machen'; alert('Das Bild konnte nicht gelesen werden – bitte nochmal.'); } inp.value=''; };
+  inCam.onchange=()=>pick(inCam); inGal.onchange=()=>pick(inGal);
+  gal.onclick=()=>{ if(blob){ blob=null; prev.style.backgroundImage=''; prev.textContent='📸'; prev.style.border=''; cam.textContent='📷 Foto machen'; gal.textContent='🖼️ Aus Galerie'; inCam.click(); } else inGal.click(); };
+  cam.onclick=async()=>{ if(!blob){ inCam.click(); return; }
+    cam.disabled=true; gal.disabled=true; cam.textContent='⬆️ Wird gesendet…';
+    try{ const r=await fetch('/photo?pid='+pid,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob}); const j=await r.json(); if(!j.id) throw 0; vib(25); ev({photo:j.id}); }
+    catch(e){ cam.disabled=false; gal.disabled=false; cam.textContent='⚠️ Nochmal senden'; } };
+}
+function renderPhotoVote(view){
+  app.innerHTML=''; head(view);
+  const g=document.createElement('div'); g.className='pgrid'; app.appendChild(g);
+  (view.items||[]).forEach(it=>{ const d=document.createElement('div'); d.className='pv'+(it.mine?' mine':''); d.innerHTML='<img loading="lazy" src="/photo/'+it.photo+'"><b>'+it.n+'</b>';
+    if(!it.mine) d.onclick=()=>{ vib(15); [...g.children].forEach(x=>x.classList.remove('on')); d.classList.add('on'); [...g.children].forEach(x=>x.onclick=null); ev({choice:it.id}); };
+    g.appendChild(d); });
 }
 
 // ---- Long-Poll ----

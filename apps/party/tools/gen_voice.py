@@ -23,6 +23,7 @@ LINES = {
     "game_flunkerei": "Flunkerei!",
     "game_kritzel": "Kritzel-Klau!",
     "game_duel": "Mal-Battle!",
+    "game_blitz": "Blitzlicht!",
     "game_royale": "Royale! Wer überlebt am längsten?",
 }
 

@@ -73,6 +73,22 @@
   .fb{background:var(--card);border:1px solid var(--line);border-radius:1.6vh;padding:1.6vh 2.4vh;font-size:2.8vh;display:flex;gap:1.6vh;align-items:center}
   .fb.truth{border-color:#10b981;background:#10b98118}
   .fb .by{color:var(--mut);font-size:2.2vh;margin-left:auto}
+  /* Blitzlicht */
+  .pgrid{flex:1;min-height:0;display:grid;gap:1.6vh;margin:1vh 3vw;grid-auto-rows:1fr}
+  .ptile{position:relative;border-radius:1.6vh;overflow:hidden;background:var(--card);border:.4vh solid var(--line);animation:ppop .35s ease-out both}
+  .ptile img{width:100%;height:100%;object-fit:contain;background:#07060d;display:block}
+  .ptile .nr{position:absolute;left:1vh;top:1vh;background:#000c;border-radius:1vh;padding:.3vh 1.4vh;font-size:3.4vh;font-weight:900}
+  .ptile .who{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000d);padding:3vh 1.6vh 1.2vh;font-size:2.6vh;font-weight:800;display:flex;gap:1vh;align-items:center}
+  .ptile .who .v{margin-left:auto;font-size:2.4vh}
+  .ptile.win{border-color:#facc15;box-shadow:0 0 4vh #facc1588}
+  .ptile.wait{display:flex;align-items:center;justify-content:center;font-size:7vh;opacity:.5}
+  .ptile.wait.ok{opacity:1;border-color:#22c55e}
+  .slide{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center}
+  .slide img{max-width:100%;max-height:100%;object-fit:contain;animation:kb 4.2s ease-out both}
+  .slide .cap{position:absolute;left:0;right:0;bottom:0;padding:6vh 5vw 4vh;background:linear-gradient(transparent,#000e);font-size:3.6vh;font-weight:800}
+  .slide .cap small{display:block;font-size:2.4vh;opacity:.7;font-weight:600}
+  @keyframes kb{from{transform:scale(1.06);opacity:0}15%{opacity:1}to{transform:scale(1)}}
+  @keyframes ppop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 </style></head>
 <body>
 <div id="stage"></div>
@@ -146,6 +162,7 @@ const GAMES=[
   {id:'flunkerei',ic:'🤥',name:'Flunkerei',desc:'Erfinde eine Fake-Antwort und finde die echte unter allen.',min:3,make:()=>GameFib()},
   {id:'kritzel',ic:'✏️',name:'Kritzel-Klau',desc:'Einer malt am Handy, der Rest rät.',min:2,make:()=>GameDraw()},
   {id:'duel',ic:'⚔️',name:'Mal-Battle',desc:'Zwei malen dasselbe Wort, der Rest rät – dann kürt die Jury.',min:3,make:()=>GameDuel()},
+  {id:'blitz',ic:'📸',name:'Blitzlicht',desc:'Foto-Aufgaben mit dem Handy lösen, anonym abstimmen – das beste Bild gewinnt. Am Ende gibt’s die Diashow.',min:2,make:()=>GameBlitz()},
   {id:'royale',ic:'👑',name:'Royale',desc:'Last Man Standing: Langsamster fliegt jede Runde raus. Wer zuletzt übrig bleibt, gewinnt groß.',min:2,make:()=>GameRoyale()}
 ];
 function gotoMenu(){ scene='menu'; curGame=null; renderMenu(); broadcast({t:'wait',emoji:'🎮',title:'Spielauswahl',sub:'Der Fernseher wählt das Spiel…'}); }
@@ -380,6 +397,65 @@ function GameDuel(){
       if(p===pair[1]){ if(d.stroke)drawOn(ctxB,cwB,chB,penB,d.stroke,d.c); else if(d.penup){penB.down=false;penB.last=null;} else if(d.clear){if(ctxB){ctxB.fillStyle='#fff';ctxB.fillRect(0,0,cwB,chB);}penB.down=false;penB.last=null;} return; }
       if(d.text!==undefined && !firstSolver){ const g=norm(d.text),w=norm(word); if(g===w||(w.length>3&&lev(g,w)<=1)){ firstSolver=p; award(p,150); award(pair[0],50);award(pair[1],50); SND.play('correct'); toast(p.emoji+' '+p.name+' hat’s erraten! +150'); push(p.pid,{t:'wait',emoji:'🎉',title:'Richtig! +150',sub:'Es war: '+word}); toVote(); } else { push(p.pid,{t:'text',title:'Weiter raten!',sub:'„'+esc(d.text)+'" nicht',ph:'Dein Tipp',max:24,send:'Raten'}); } } }
     else if(phase==='vote'){ if(d.choice!==undefined && !self._votes[p.pid]){ self._votes[p.pid]=d.choice; push(p.pid,{t:'wait',emoji:'🗳️',title:'Stimme zählt!',sub:'Gleich das Ergebnis…'}); const spec=players.filter(x=>x!==pair[0]&&x!==pair[1]); if(Object.keys(self._votes).length>=spec.length) roundDone(); } }
+  } };
+  return self;
+}
+
+// ----- Blitzlicht (Foto-Aufgaben) -----
+function GameBlitz(){
+  const ROUNDS=4, SHOOT_MS=90000, VOTE_MS=40000;
+  const tasks=shuffle(CONTENT.foto).slice(0,ROUNDS); let round=-1, phase='', shots={}, votes={}, order=[], timer=0, rafStop=false, gallery=[];
+  const cols=n=>n<=1?1:n<=4?2:n<=6?3:n<=8?4:5;
+  function header(sub){ return '<div><h1>📸 Blitzlicht</h1><p class="brandsub">Runde '+(round+1)+'/'+ROUNDS+' · '+sub+'</p></div><div class="q">'+esc(tasks[round])+'</div>'; }
+  function bar(ms,done){ const tb=document.getElementById('tb'); const st=performance.now(); rafStop=false;
+    (function tk(){ if(curGame!==self||rafStop)return; const left=Math.max(0,1-(performance.now()-st)/ms); if(tb)tb.style.width=(left*100)+'%'; if(left<=0)return; requestAnimationFrame(tk); })();
+    clearTimeout(timer); timer=setTimeout(done,ms+200); }
+  function newRound(){ round++; if(round>=ROUNDS){ slideshow(); return; } setBonus(round===ROUNDS-1); phase='shoot'; shots={}; votes={};
+    stage.innerHTML=header('Fotografiert mit dem Handy!')+'<div class="pgrid" id="pg" style="grid-template-columns:repeat('+cols(players.length)+',1fr)"></div><div class="timer"><div id="tb"></div></div>';
+    renderWaiting();
+    broadcast({t:'photo',title:tasks[round],sub:'Mach ein Foto dazu – es wird anonym gezeigt'});
+    bar(SHOOT_MS,toVote);
+  }
+  function renderWaiting(){ const pg=document.getElementById('pg'); if(!pg)return; pg.innerHTML=''; players.forEach(p=>{ const d=document.createElement('div'); d.className='ptile wait'+(shots[p.pid]?' ok':''); d.innerHTML=shots[p.pid]?'✅':p.emoji; pg.appendChild(d); }); }
+  function toVote(){ rafStop=true; clearTimeout(timer); if(phase!=='shoot')return;
+    order=shuffle(Object.keys(shots).map(Number)).filter(pid=>byId(pid));
+    if(order.length<2){ phase='skip'; stageCenter('<div class="big">😅</div><div class="brandsub" style="font-size:3.6vh">Zu wenige Fotos für eine Abstimmung – nächste Aufgabe!</div>');
+      broadcast({t:'wait',emoji:'⏭️',title:'Zu wenige Fotos',sub:'Nächste Aufgabe kommt…'}); setTimeout(()=>{ if(curGame===self) newRound(); },3500); return; }
+    phase='vote'; SND.play('ding');
+    stage.innerHTML=header('Welches Foto ist das beste? Am Handy abstimmen!')+'<div class="pgrid" id="pg" style="grid-template-columns:repeat('+cols(order.length)+',1fr)"></div><div class="timer"><div id="tb"></div></div>';
+    const pg=document.getElementById('pg'); order.forEach((pid,i)=>{ const d=document.createElement('div'); d.className='ptile'; d.id='pt'+pid; d.style.animationDelay=(i*0.12)+'s'; d.innerHTML='<img src="/photo/'+shots[pid]+'"><div class="nr">'+(i+1)+'</div>'; pg.appendChild(d); });
+    players.forEach(p=>push(p.pid,{t:'photovote',title:'Bestes Foto?',sub:tasks[round],items:order.map((pid,i)=>({id:pid,n:i+1,photo:shots[pid],mine:pid===p.pid}))}));
+    bar(VOTE_MS,reveal);
+  }
+  function reveal(){ rafStop=true; clearTimeout(timer); if(phase!=='vote')return; phase='reveal';
+    const sb=stage.querySelector('.brandsub'); if(sb) sb.textContent='Runde '+(round+1)+'/'+ROUNDS+' · Auflösung'; const tm=stage.querySelector('.timer'); if(tm) tm.style.visibility='hidden';
+    const cnt={}; Object.keys(votes).forEach(v=>{ const t=votes[v]; cnt[t]=(cnt[t]||0)+1; });
+    const max=Math.max(0,...order.map(pid=>cnt[pid]||0)); const gained={};
+    order.forEach(pid=>{ const a=byId(pid); if(!a)return; let g=award(a,(cnt[pid]||0)*100); if(max>0&&cnt[pid]===max) g+=award(a,200); gained[pid]=g; });
+    order.forEach(pid=>{ const d=document.getElementById('pt'+pid); const a=byId(pid); if(!d||!a)return; const voters=players.filter(p=>votes[p.pid]===pid).map(p=>p.emoji).join(''); const win=max>0&&cnt[pid]===max;
+      if(win) d.classList.add('win'); d.insertAdjacentHTML('beforeend','<div class="who">'+(win?'🏆 ':'')+a.emoji+' '+esc(a.name)+'<span class="v">'+(voters||'–')+' +'+(gained[pid]||0)+'</span></div>');
+      gallery.push({photo:shots[pid],pid,task:tasks[round],votes:cnt[pid]||0,win}); });
+    const winners=order.filter(pid=>max>0&&cnt[pid]===max).map(byId).filter(Boolean);
+    if(winners.length){ SND.play('fanfare'); toast('🏆 '+winners.map(w=>w.emoji+' '+w.name).join(' & ')); } else SND.play('ding');
+    players.forEach(p=>{ const won=winners.includes(p); push(p.pid,{t:'wait',emoji:won?'🏆':shots[p.pid]?'📸':'⏳',title:won?'Dein Foto gewinnt!':shots[p.pid]?((cnt[p.pid]||0)+' Stimme'+((cnt[p.pid]||0)===1?'':'n')+' für dich'):'Diesmal kein Foto',sub:gained[p.pid]?('+'+gained[p.pid]+' Punkte'):'Nächste Runde gleich'}); });
+    setTimeout(()=>{ if(curGame===self) newRound(); },8000);
+  }
+  function slideshow(){ phase='show'; setBonus(false);
+    const list=gallery.slice().sort((a,b)=>(b.win-a.win)||(b.votes-a.votes)).slice(0,12);
+    if(!list.length){ endGame(); return; }
+    broadcast({t:'wait',emoji:'🎞️',title:'Diashow!',sub:'Schaut zum Fernseher'});
+    SND.voice('sieger','Und der Sieger steht fest!');
+    let i=0; (function next(){ if(curGame!==self)return; if(i>=list.length){ endGame(); return; } const g=list[i++]; const a=byId(g.pid);
+      stage.innerHTML='<div class="slide"><img src="/photo/'+g.photo+'"><div class="cap">'+(g.win?'🏆 ':'')+(a?a.emoji+' '+esc(a.name):'')+' · '+g.votes+' Stimme'+(g.votes===1?'':'n')+'<small>'+esc(g.task)+' · '+i+'/'+list.length+'</small></div></div>';
+      clearTimeout(timer); timer=setTimeout(next,4200); })();
+  }
+  const self={ start(){ round=-1; gallery=[]; newRound(); }, onEvent(p,d){
+    if(phase==='shoot'&&d.photo!==undefined&&!shots[p.pid]){ const id=parseInt(d.photo,10); if(!(id>0))return; shots[p.pid]=id; SND.play('select');
+      push(p.pid,{t:'wait',emoji:'📸',title:'Foto ist drin!',sub:'Warte auf die anderen…'}); renderWaiting();
+      if(Object.keys(shots).length>=players.length) toVote(); }
+    else if(phase==='vote'&&d.choice!==undefined&&votes[p.pid]===undefined){ const t=+d.choice; if(t===p.pid||!order.includes(t))return; votes[p.pid]=t;
+      push(p.pid,{t:'wait',emoji:'🗳️',title:'Stimme abgegeben!',sub:'Auflösung kommt gleich…'});
+      if(Object.keys(votes).length>=players.length) reveal(); }
   } };
   return self;
 }

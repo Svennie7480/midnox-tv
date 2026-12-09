@@ -23,6 +23,10 @@ final class Web {
     static final HashMap<Integer, Long> viewVer = new HashMap<>();
     static final AtomicInteger nextPid = new AtomicInteger(1);
     static long verCounter = 1;
+    // Blitzlicht: Fotos nur im Arbeitsspeicher (werden bei /reset und App-Ende verworfen)
+    static final HashMap<Integer, byte[]> photos = new HashMap<>();
+    static final AtomicInteger nextPhoto = new AtomicInteger(1);
+    static final int MAX_PHOTO = 6 * 1024 * 1024, MAX_PHOTOS = 200;
 
     static void start(PartyActivity a) {
         act = a;
@@ -93,6 +97,24 @@ final class Web {
                 send(s, 200, "application/json", "{\"ok\":true}".getBytes());
                 return;
             }
+            if (path.startsWith("/photo") && method.equals("POST")) {   // Handy lädt ein Foto hoch (JPEG)
+                if (clen <= 0 || clen > MAX_PHOTO) { send(s, 413, "application/json", "{\"error\":\"too big\"}".getBytes()); return; }
+                byte[] body = readN(in, clen);
+                int id = nextPhoto.getAndIncrement();
+                synchronized (photos) {
+                    photos.put(id, body);
+                    if (photos.size() > MAX_PHOTOS) { int oldest = Collections.min(photos.keySet()); photos.remove(oldest); }
+                }
+                send(s, 200, "application/json", ("{\"id\":" + id + "}").getBytes("UTF-8"));
+                return;
+            }
+            if (path.startsWith("/photo/")) {
+                byte[] b = null;
+                try { int id = Integer.parseInt(path.substring(7).replaceAll("[^0-9].*$", "")); synchronized (photos) { b = photos.get(id); } } catch (Exception ignored) {}
+                if (b == null) { send(s, 404, "text/plain", "no photo".getBytes()); return; }
+                send(s, 200, "image/jpeg", b);
+                return;
+            }
             if (path.startsWith("/tvpoll")) {   // TV holt Handy-Ereignisse (Long-Poll)
                 int since = intq(path, "since", 0);
                 String out;
@@ -130,6 +152,7 @@ final class Web {
             }
             if (path.startsWith("/reset")) {
                 synchronized (lock) { evs.clear(); view.clear(); viewVer.clear(); lock.notifyAll(); }
+                synchronized (photos) { photos.clear(); }
                 send(s, 200, "application/json", "{\"ok\":true}".getBytes());
                 return;
             }
@@ -158,7 +181,7 @@ final class Web {
     }
     static void send(Socket s, int code, String ctype, byte[] body) throws IOException {
         OutputStream o = new BufferedOutputStream(s.getOutputStream());
-        String head = "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 404 ? " Not Found" : " Err") + "\r\n"
+        String head = "HTTP/1.1 " + code + (code == 200 ? " OK" : code == 404 ? " Not Found" : code == 413 ? " Payload Too Large" : " Err") + "\r\n"
                 + "Content-Type: " + ctype + "\r\n"
                 + "Content-Length: " + body.length + "\r\n"
                 + "Access-Control-Allow-Origin: *\r\n"

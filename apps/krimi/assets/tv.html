@@ -47,6 +47,7 @@
   .opt small{display:block;color:var(--mut);font-size:1.7vh;letter-spacing:.15em;text-transform:uppercase}
   .opt b{font-size:2.6vh}.opt span{display:block;color:var(--mut);font-size:1.8vh;margin-top:.3vh}
   .case.dim{opacity:.35}
+  .case.locked .ic{filter:grayscale(1);opacity:.5}
   .case{position:relative}.solo{position:absolute;top:1.6vh;right:1.6vh;font-size:1.5vh;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:1vh;padding:.3vh .8vh}
   .nbk>div{flex:none}
   /* Detektiv-Modus */
@@ -186,6 +187,13 @@ let timeIdx=1, voiceMode=0; // 0 = Ton + Erzähler, 1 = nur Ton, 2 = stumm
 const solved=new Set();
 const score={};             // pid -> Punkte über alle Fälle
 
+// ---------- Vollversion (nur Amazon-Ausgabe; im midnox Store fehlt window.Shop -> alles frei) ----------
+const PRO={ on(){ try{ return !window.Shop||Shop.isPro(); }catch(e){ return true; } }, sold(){ return !!window.Shop; },
+  price(){ try{ return window.Shop?Shop.price():''; }catch(e){ return ''; } }, buy(){ try{ Shop.buy(); }catch(e){} } };
+let _wasPro=PRO.on();
+window.onShop=function(pro,err){ if(pro&&!_wasPro){ toast('🎉 Vollversion freigeschaltet – viel Spaß!'); try{ SND.play('win'); }catch(e){} } _wasPro=pro; if(err) toast(err); if(scene==='lobby') renderLobby(); };
+const FREE_CASES=['seeblick','vorhang'];
+const caseLocked=c=>!PRO.on()&&!FREE_CASES.includes(c.id);
 // ---------- Lobby ----------
 function qrSvg(url){ try{ const q=qrcode(0,'M'); q.addData(url); q.make(); return q.createSvgTag({cellSize:4,margin:1,scalable:true}); }catch(e){ return ''; } }
 function visCases(){ const d=MODES[modeIdx].id==='dinner'; return CASES.map((c,i)=>i).filter(i=>!(d&&CASES[i].solo)); }
@@ -195,9 +203,9 @@ function renderLobby(){
   scene='lobby'; SND.amb('quiet'); fixSel();
   stage.innerHTML='<div class="lobby"><div class="join"><div class="qr">'+qrSvg(ipUrl)+'</div><div class="url">'+esc(ipUrl.replace('http://',''))+'</div>'+
     '<div class="hint">QR-Code mit dem Handy scannen<br>(gleiches WLAN, keine App nötig).<br>Deine Rolle und deine Geheimnisse<br>siehst nur du.</div></div>'+
-    '<div class="right"><div><h1>midnox <b>Krimi-Abend</b></h1><div class="mut" style="font-size:2.3vh;margin-top:.6vh">Einer von euch ist der Mörder. Findet heraus, wer – bevor er davonkommt.</div></div>'+
+    '<div class="right"><div><h1>midnox <b>Krimi-Abend</b></h1><div class="mut" style="font-size:2.3vh;margin-top:.6vh">'+(PRO.on()?'Einer von euch ist der Mörder. Findet heraus, wer – bevor er davonkommt.':'<span style="color:#facc15">🎁 Gratis: 2 Fälle · Vollversion'+(PRO.price()?' für '+esc(PRO.price()):'')+' schaltet alle '+CASES.length+' Fälle frei</span>')+'</div></div>'+
     '<div class="players">'+(players.length?players.map(p=>'<div class="pl">'+p.emoji+' '+esc(p.name)+(score[p.pid]?' <span class="gold">· '+score[p.pid]+'</span>':'')+'</div>').join(''):'<span class="mut" style="font-size:2.5vh">Noch niemand da – scannt den Code!</span>')+'</div>'+
-    '<div class="cases">'+lobbyWin().map(i=>[CASES[i],i]).map(([c,i])=>'<div class="case'+(i===selCase?' sel':'')+'">'+(c.solo?'<div class="solo">nur Detektiv-Modus</div>':'')+'<div class="ic">'+c.icon+'</div><h2>'+esc(c.title)+'</h2><div class="tag">'+esc(c.tag)+'</div><p>'+esc(c.blurb)+'</p>'+
+    '<div class="cases">'+lobbyWin().map(i=>[CASES[i],i]).map(([c,i])=>'<div class="case'+(i===selCase?' sel':'')+(caseLocked(c)?' locked':'')+'">'+(caseLocked(c)?'<div class="solo">🔒 Vollversion</div>':c.solo?'<div class="solo">nur Detektiv-Modus</div>':'')+'<div class="ic">'+c.icon+'</div><h2>'+esc(c.title)+'</h2><div class="tag">'+esc(c.tag)+'</div><p>'+esc(c.blurb)+'</p>'+
       (solved.has(c.id)?'<div class="done">✔ schon gespielt</div>':'')+'<div class="n">'+(MODES[modeIdx].id==='dinner'?'4–6 Verdächtige · weitere Spieler ermitteln mit · ca. 45 Min.':'6 Verdächtige · 3 Akte · ca. 25 Min.')+'</div></div>').join('')+'</div>'+
     '<div class="opts"><div class="opt'+(lrow===1?' sel':'')+'"><small>Spielmodus</small><b>◀ '+MODES[modeIdx].name+' ▶</b><span>'+MODES[modeIdx].sub+'</span></div>'+
       (MODES[modeIdx].id==='dinner'?'<div class="opt'+(lrow===2?' sel':'')+'"><small>Diskussionszeit</small><b>◀ '+(TIMES[timeIdx]?TIMES[timeIdx]+' Min. pro Akt':'ohne Limit')+' ▶</b><span>Zeit zum Diskutieren nach jedem Akt</span></div>':'')+'</div>'+
@@ -365,6 +373,7 @@ async function reveal(my){
 
 async function startCase(){
   const m=MODES[modeIdx].id;
+  if(caseLocked(CASES[selCase])){ toast('🔒 „'+CASES[selCase].title+'“ gehört zur Vollversion'); PRO.buy(); return; }
   if(m==='dinner'&&players.length<KEY_MIN){ toast('Krimi-Dinner ab '+KEY_MIN+' Spielern – für 1–2 wählt „Detektiv-Team“ oder „Detektiv-Duell“'); return; }
   if(m==='duel'&&players.length<2){ toast('Fürs Duell braucht ihr zwei Handys – scannt den QR-Code'); return; }
   scene='game'; const my=++gen; SND.resume();

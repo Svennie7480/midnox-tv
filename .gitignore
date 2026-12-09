@@ -3,3 +3,4 @@ midnox.jks
 *.idsig
 .cloudkey
 __pycache__/
+apps/quiz/src/de/midnox/quiz/Secret.java

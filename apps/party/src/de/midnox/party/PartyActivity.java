@@ -25,6 +25,8 @@ public class PartyActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
+        // Amazon-Ausgabe: Vollversion per In-App-Kauf (Klasse fehlt in der midnox-Store-Ausgabe -> alles frei)
+        try { Class.forName("de.midnox.shop.Shop").getMethod("attach", android.app.Activity.class, WebView.class).invoke(null, this, web); } catch (Throwable ignored) {}
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         setContentView(web);

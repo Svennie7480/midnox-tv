@@ -161,17 +161,26 @@ const GAMES=[
 ];
 function lobbyView(p){ return {t:'wait',emoji:p.emoji,title:'Willkommen am Tisch, '+p.name+'!',sub:'Das Spiel wird am Fernseher ausgewählt.'}; }
 function qrSvg(url){ try{ const q=qrcode(0,'M'); q.addData(url); q.make(); return q.createSvgTag({cellSize:4,margin:1,scalable:true}); }catch(e){ return ''; } }
+// ---------- Vollversion (nur Amazon-Ausgabe; im midnox Store fehlt window.Shop -> alles frei) ----------
+const PRO={ on(){ try{ return !window.Shop||Shop.isPro(); }catch(e){ return true; } }, sold(){ return !!window.Shop; },
+  price(){ try{ return window.Shop?Shop.price():''; }catch(e){ return ''; } }, buy(){ try{ Shop.buy(); }catch(e){} } };
+let _wasPro=PRO.on();
+window.onShop=function(pro,err){ if(pro&&!_wasPro){ toast('🎉 Vollversion freigeschaltet – viel Spaß!'); try{ SND.play('start'); }catch(e){} } _wasPro=pro; if(err) toast(err); if(scene==='lobby') renderLobby(); };
+const FREE_GAMES=['poker'];
+const locked=g=>!PRO.on()&&!FREE_GAMES.includes(g.id);
 function renderLobby(){
   scene='lobby';
   stage.innerHTML='<div class="lobby"><div class="join"><div class="qr">'+qrSvg(ipUrl)+'</div><div class="url">'+esc(ipUrl.replace('http://',''))+'</div>'+
     '<div class="hint">QR-Code mit dem Handy scannen<br>(gleiches WLAN, keine App nötig).<br>Dein Blatt siehst nur du.</div></div>'+
     '<div class="right"><div><h1>midnox <b>Kartentisch</b></h1></div>'+
     '<div class="players">'+(players.length?players.map(p=>'<div class="pl"><span class="dot" style="background:'+p.color+'"></span>'+pname(p)+'</div>').join(''):'<span class="mut" style="font-size:2.6vh">Noch niemand am Tisch – scannt den Code!</span>')+'</div>'+
-    '<div class="games">'+GAMES.map((g,i)=>'<div class="gcard'+(i===selGame?' sel':'')+'"><div class="ic">'+g.ic+'</div><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="min">'+g.note+'</div></div>').join('')+'</div>'+
+    '<div class="games">'+GAMES.map((g,i)=>'<div class="gcard'+(i===selGame?' sel':'')+'"'+(locked(g)?' style="filter:grayscale(.7)"':'')+'><div class="ic">'+(locked(g)?'🔒':g.ic)+'</div><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="min">'+(locked(g)?'Vollversion':g.note)+'</div></div>').join('')+'</div>'+
+    (PRO.on()?'':'<div class="cta" style="color:#facc15">🎁 Gratis: Texas Hold’em · Vollversion'+(PRO.price()?' für '+esc(PRO.price()):'')+' schaltet Mau-Mau und Blackjack frei</div>')+
     '<div class="cta">◀ ▶ Spiel wählen · <b>OK</b> starten · MENU Ton an/aus</div></div></div>';
 }
 async function startGame(){
   const g=GAMES[selGame];
+  if(locked(g)){ toast('🔒 '+g.name+' gehört zur Vollversion'); PRO.buy(); return; }
   if(players.length<g.min){ toast(g.min===1?'Erst muss sich jemand per Handy anmelden':'Für '+g.name+' braucht ihr mindestens '+g.min+' Spieler'); return; }
   scene='game'; const my=++gen; SND.play('start');
   try{ await g.run(mk()); }

@@ -35,6 +35,9 @@ public class QuizActivity extends Activity {
             h.post(new Runnable() { public void run() { stage.invalidate(); } });
         }}).start();
         h.post(tick);
+        final boolean[] wasPro = {true};
+        Pro.attach(this, new Runnable() { public void run() { boolean now = Pro.is(); if (now && !wasPro[0]) stage.toast("🎉 Vollversion freigeschaltet – viel Spaß!"); wasPro[0] = now; stage.invalidate(); } });
+        wasPro[0] = Pro.is();
     }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); Party.stop(); Audio.release(); super.onDestroy(); }
     @Override protected void onPause() { super.onPause(); Audio.pause(); }
@@ -935,6 +938,7 @@ public class QuizActivity extends Activity {
         }
         void startParty() {
             if (Party.players.isEmpty()) { Toast.makeText(QuizActivity.this, "Noch niemand dabei – QR-Code mit dem Handy scannen", Toast.LENGTH_LONG).show(); return; }
+            if (Party.players.size() > Pro.FREE_PLAYERS && !Pro.is()) { askPro(); return; }
             String cat = catKeys().get(lCat);
             if ("#pack".equals(cat) && lPack == null) { askPack(); return; }
             int n = Math.min(lCount, catCount(cat));
@@ -944,6 +948,13 @@ public class QuizActivity extends Activity {
             partyWelcome = true;
             pStateAt = System.currentTimeMillis(); pf = 0;
             go(PARTY);
+        }
+        void askPro() {
+            String pr = Pro.price();
+            new AlertDialog.Builder(QuizActivity.this, AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("Vollversion freischalten")
+                .setMessage("In der Gratis-Version spielen bis zu " + Pro.FREE_PLAYERS + " Handys mit. Mit der Vollversion seid ihr bis zu 12 Spieler – einmal kaufen, für immer freigeschaltet." + (pr.isEmpty() ? "" : "\n\nPreis: " + pr))
+                .setPositiveButton("Jetzt freischalten", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { Pro.buy(); } })
+                .setNegativeButton("Später", null).show();
         }
         void drawLobby(Canvas c) {
             float pad = 48 * dp;
@@ -962,6 +973,7 @@ public class QuizActivity extends Activity {
             text(c, "Mit dem Handy scannen", qx, qy + qs + 34 * dp, 20 * dp, Color.WHITE, true);
             text(c, "oder im Browser öffnen: " + url.replace("http://", ""), qx, qy + qs + 60 * dp, 16 * dp, U.MUTED, false);
             text(c, "Handy und Fernseher müssen im selben WLAN sein.", qx, qy + qs + 84 * dp, 14 * dp, U.MUTED, false);
+            if (!Pro.is()) text(c, "Gratis-Version: bis " + Pro.FREE_PLAYERS + " Spieler · Vollversion: bis 12", qx, qy + qs + 108 * dp, 14 * dp, 0xFFFACC15, true);
             // Spieler
             float rx = qx + qs + 50 * dp, rw = W - pad - rx;
             List<Party.Player> pl = new ArrayList<>(Party.players.values());

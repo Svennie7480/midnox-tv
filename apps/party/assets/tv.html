@@ -73,6 +73,7 @@
   .fb{background:var(--card);border:1px solid var(--line);border-radius:1.6vh;padding:1.6vh 2.4vh;font-size:2.8vh;display:flex;gap:1.6vh;align-items:center}
   .fb.truth{border-color:#10b981;background:#10b98118}
   .fb .by{color:var(--mut);font-size:2.2vh;margin-left:auto}
+  .probar{position:fixed;left:0;right:0;bottom:3vh;text-align:center;font-size:2.4vh;color:#facc15}
   /* Blitzlicht */
   .pgrid{flex:1;min-height:0;display:grid;gap:1.6vh;margin:1vh 3vw;grid-auto-rows:1fr}
   .ptile{position:relative;border-radius:1.6vh;overflow:hidden;background:var(--card);border:.4vh solid var(--line);animation:ppop .35s ease-out both}
@@ -165,15 +166,23 @@ const GAMES=[
   {id:'blitz',ic:'📸',name:'Blitzlicht',desc:'Foto-Aufgaben mit dem Handy lösen, anonym abstimmen – das beste Bild gewinnt. Am Ende gibt’s die Diashow.',min:2,make:()=>GameBlitz()},
   {id:'royale',ic:'👑',name:'Royale',desc:'Last Man Standing: Langsamster fliegt jede Runde raus. Wer zuletzt übrig bleibt, gewinnt groß.',min:2,make:()=>GameRoyale()}
 ];
+// ---------- Vollversion (nur Amazon-Ausgabe; im midnox Store fehlt window.Shop -> alles frei) ----------
+const PRO={ on(){ try{ return !window.Shop||Shop.isPro(); }catch(e){ return true; } }, sold(){ return !!window.Shop; },
+  price(){ try{ return window.Shop?Shop.price():''; }catch(e){ return ''; } }, buy(){ try{ Shop.buy(); }catch(e){} } };
+let _wasPro=PRO.on();
+window.onShop=function(pro,err){ if(pro&&!_wasPro){ toast('🎉 Vollversion freigeschaltet – viel Spaß!'); try{ SND.play('fanfare'); }catch(e){} } _wasPro=pro; if(err) toast(err); if(scene==='menu') renderMenu(); };
+const FREE_GAMES=['reaktor','trivia','kritzel'];
+const locked=g=>!PRO.on()&&!FREE_GAMES.includes(g.id);
 function gotoMenu(){ scene='menu'; curGame=null; renderMenu(); broadcast({t:'wait',emoji:'🎮',title:'Spielauswahl',sub:'Der Fernseher wählt das Spiel…'}); }
 function renderMenu(){
   stage.innerHTML='<div><h1>Spiel wählen</h1><p class="brandsub">◂ ▸ wählen · OK starten · Zurück zur Lobby · '+players.length+' Spieler</p></div><div class="menu" id="gm"></div>';
   const gm=document.getElementById('gm');
-  GAMES.forEach((g,i)=>{ const ok=players.length>=g.min; const c=document.createElement('div'); c.className='gcard'+(i===menuIdx?' sel':''); c.innerHTML='<div class="ic">'+g.ic+'</div><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="min">'+(ok?'bereit':('ab '+g.min+' Spielern')) +'</div>'; if(!ok)c.style.filter='grayscale(.7)'; gm.appendChild(c); });
+  GAMES.forEach((g,i)=>{ const ok=players.length>=g.min, lk=locked(g); const c=document.createElement('div'); c.className='gcard'+(i===menuIdx?' sel':''); c.innerHTML='<div class="ic">'+(lk?'🔒':g.ic)+'</div><h2>'+g.name+'</h2><p>'+g.desc+'</p><div class="min">'+(lk?'Vollversion':ok?'bereit':('ab '+g.min+' Spielern')) +'</div>'; if(!ok||lk)c.style.filter='grayscale(.7)'; gm.appendChild(c); });
+  if(!PRO.on()){ const pr=PRO.price(); stage.insertAdjacentHTML('beforeend','<div class="probar">🎁 Gratis: 3 Spiele · <b>Vollversion'+(pr?' für '+esc(pr):'')+'</b> schaltet alle '+GAMES.length+' frei – Spiel mit 🔒 wählen und OK drücken</div>'); }
   const sel=gm.children[menuIdx]; if(sel) sel.scrollIntoView({inline:'center',block:'nearest'});
 }
 function menuMove(d){ menuIdx=(menuIdx+d+GAMES.length)%GAMES.length; SND.play('select'); renderMenu(); }
-function startGame(){ const g=GAMES[menuIdx]; if(players.length<g.min){ toast('Dafür braucht ihr mindestens '+g.min+' Spieler'); return; } setBonus(false); SND.play('start'); SND.music('game'); SND.voice('game_'+g.id,g.name); scene='game'; curGame=g.make(); curGame.start(); }
+function startGame(){ const g=GAMES[menuIdx]; if(locked(g)){ toast('🔒 '+g.name+' gehört zur Vollversion'); PRO.buy(); return; } if(players.length<g.min){ toast('Dafür braucht ihr mindestens '+g.min+' Spieler'); return; } setBonus(false); SND.play('start'); SND.music('game'); SND.voice('game_'+g.id,g.name); scene='game'; curGame=g.make(); curGame.start(); }
 
 // ---------- Scoreboard ----------
 function endGame(){ curGame=null; setBonus(false); SND.music('lobby'); SND.play('fanfare'); scene='score'; renderScore(); }

@@ -6,6 +6,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -57,8 +60,30 @@ public final class Shop implements PurchasingListener {
     }
 
     // ---------------------------------------------------------------- Einstieg
+    /** Fire-Tablets haben 16:10 – die Spiele sind für 16:9 gebaut. Bild mittig in 16:9 mit schwarzen Rändern. */
+    static void letterbox(final Activity a) {
+        a.getWindow().getDecorView().post(new Runnable() { public void run() {
+            View root = a.findViewById(android.R.id.content);
+            if (!(root instanceof FrameLayout)) return;
+            root.setBackgroundColor(0xFF000000);
+            root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                    FrameLayout f = (FrameLayout) v; if (f.getChildCount() == 0) return;
+                    final View c = f.getChildAt(0); int W = r - l, H = b - t; if (W <= 0 || H <= 0) return;
+                    int w = W, h = H;
+                    if (Math.abs(W * 9 - H * 16) > W / 40) { if (W * 9 > H * 16) w = H * 16 / 9; else h = W * 9 / 16; }
+                    if (c.getWidth() == w && c.getHeight() == h) return;
+                    final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.CENTER);
+                    c.post(new Runnable() { public void run() { c.setLayoutParams(lp); } });
+                }
+            });
+            root.requestLayout();
+        } });
+    }
+
     public static void attach(Activity a, WebView w) {
         if (me != null) return;
+        letterbox(a);
         me = new Shop(a, w);
         if (w != null) w.addJavascriptInterface(new Js(), "Shop");
         try {

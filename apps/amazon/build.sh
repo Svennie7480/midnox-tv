@@ -7,6 +7,7 @@
 #  - eigene Paket-ID <paket>.fire  -> läuft parallel zur Store-Version
 #  - targetSdkVersion 36 (Amazon-Pflicht für Fire OS 14/16), minSdk bleibt 22
 #  - Amazon Appstore SDK + de.midnox.shop.Shop (Vollversion per In-App-Kauf)
+#  - Touch-Bedienung für Fire-Tablets (web/touch.js in tv.html; das Quiz kann Touch schon selbst)
 #  - assets/shop.json (SKU) und, falls vorhanden, keys/<app>.pem als AppstoreAuthenticationKey.pem
 set -e
 cd "$(dirname "$0")"; HERE=$(pwd)
@@ -26,6 +27,8 @@ W=$HERE/work/$APP; rm -rf "$W"; mkdir -p "$W"
 cp -r ../$APP/AndroidManifest.xml ../$APP/res ../$APP/assets ../$APP/src "$W/"
 cp -r src/de "$W/src/"
 printf '{"sku":"%s","price":"%s"}\n' "$SKU" "$PRICE" > "$W/assets/shop.json"
+# Tablets: Touch-Bedienung in die WebView-Spiele einhängen (Fire TV merkt davon nichts)
+if [ -f "$W/assets/tv.html" ]; then cp web/touch.js "$W/assets/touch.js"; sed -i 's#</body>#<script src="/touch.js"></script>\n</body>#' "$W/assets/tv.html"; fi
 if [ -f keys/$APP.pem ]; then cp keys/$APP.pem "$W/assets/AppstoreAuthenticationKey.pem"; else echo "WARNUNG: keys/$APP.pem fehlt – vor dem Hochladen aus der Developer Console holen!"; fi
 python3 - "$W/AndroidManifest.xml" "$VC" "$VN" <<'PY'
 import re,sys

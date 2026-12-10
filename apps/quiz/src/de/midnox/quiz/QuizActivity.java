@@ -534,7 +534,9 @@ public class QuizActivity extends Activity {
             long el = (System.currentTimeMillis() - mStart) / 1000;
             t.setTypeface(U.POP); t.setTextSize(15 * dp); t.setColor(U.MUTED);
             String info = "Frage " + (mi + 1) + " von 15  ·  " + U.dur(el);
-            c.drawText(info, pad + aw - t.measureText(info), jy + 28 * dp, t);
+            if (pad + aw - t.measureText(info) < jx + 8 * dp) info = (mi + 1) + "/15  ·  " + U.dur(el);   // passt sonst nicht neben die Joker
+            float iy = pad + aw - t.measureText(info) < jx + 8 * dp ? jy + 66 * dp : jy + 28 * dp;
+            c.drawText(info, pad + aw - t.measureText(info), iy, t);
             // Hilfe-Einblendung (Publikum / Telefon)
             float qy = 112 * dp;
             if (mAudience != null || mPhone != null) {

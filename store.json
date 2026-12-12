@@ -164,6 +164,15 @@
       "desc": "BETA 0.2.0 – NEU: Gebäude benutzen und produzieren! Fabrik, Werkstatt, Lagerfeuer, Garten, Brunnen, Schule und Labor mit Rohstoffen, Arbeitskräften und Warenlager. Baumfällen und Steinabbau, eigene ruhige Musik und Soundeffekte (abschaltbar). Unendlich-Bauen-Modus, Entdeckermodus mit neun Epochen, Tiere, Pflanzen, Zucht, Forschung und Errungenschaften. Offline; für Android-basiertes Fire TV und Android-Tablets. WICHTIG: Einmaliger Signaturwechsel gegenüber 0.1.0; falls Update scheitert, ist eine Neuinstallation nötig und der alte lokale Spielstand kann verloren gehen. 3D-Godot-Prototyp noch nicht enthalten; Gerätetests stehen aus."
     },
     {
+      "id": "midnox-tiny-city-3d",
+      "name": "midnox Tiny City 3D (Beta)",
+      "cat": "midnox",
+      "pkg": "de.midnox.tinycity3d",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk",
+      "version": "0.3.0",
+      "desc": "BETA 0.3.0 – Native Godot-3D-Version: Landschaft, Häuser, Fabriken, Tiere, 9 Epochen, Forschung, Pflanzenzucht und freies Bauen. Mit Musik und Geräuschen. Fire-TV-Fernbedienung und Android-Touchsteuerung. Separate Test-App; bisherige 2D-Beta und deren Spielstand bleiben erhalten. Benötigt Android 7.0 (API 24) oder neuer und OpenGL ES 3.0; ARM 32/64 Bit. Gerätetests stehen noch aus."
+    },
+    {
       "id": "midnox-pfote",
       "name": "midnox Pfote",
       "cat": "midnox",

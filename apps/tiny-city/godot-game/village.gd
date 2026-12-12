@@ -21,6 +21,52 @@ var on_title := true
 var start_mode := "discover"
 var start_era := 0
 var trade_from := ""
+var back_button: Button
+var last_back_ms := -1000
+
+func back_action() -> void:
+	if on_title:
+		if menu!="title": show_title()
+		return
+	if world_mode:
+		save()
+		show_title()
+	elif menu=="tile":
+		open_world()
+	elif menu=="Familienmitglieder":
+		family_menu()
+	elif menu=="Tausch: erhalten":
+		trade_menu()
+	elif menu=="Errungenschaften":
+		progress_menu()
+	elif menu=="Lizenzen":
+		settings_menu()
+	elif menu=="Lizenzhinweise":
+		license_menu()
+	else:
+		open_menu()
+
+func back_native() -> void:
+	var now=Time.get_ticks_msec()
+	# Android can deliver both a key event and its go-back notification.
+	if now-last_back_ms<280: return
+	last_back_ms=now
+	back_action()
+
+func update_back() -> void:
+	if back_button==null: return
+	back_button.visible=not on_title or menu!="title"
+	back_button.text="‹ Hauptmenü" if world_mode and not on_title else "‹ Zurück zur Welt" if menu=="tile" and not on_title else "‹ Zurück"
+	if actions.get_child_count()>0 and back_button.visible:
+		var focusable=actions.get_children().filter(func(n):return n is Button)
+		if not focusable.is_empty():
+			var first=focusable.front()
+			var last=focusable.back()
+			first.focus_neighbor_top=first.get_path_to(back_button)
+			last.focus_neighbor_bottom=last.get_path_to(back_button)
+			back_button.focus_neighbor_top=back_button.get_path_to(last)
+			back_button.focus_neighbor_bottom=back_button.get_path_to(first)
+
 
 func _ready() -> void:
 	add_child(world)
@@ -158,6 +204,12 @@ func create_ui() -> void:
 	actions.add_theme_constant_override("separation",7)
 	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(actions)
+	back_button=Button.new()
+	back_button.custom_minimum_size=Vector2(0,49)
+	back_button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	button_style(back_button)
+	v.add_child(back_button)
+	back_button.pressed.connect(back_action)
 	var foot=PanelContainer.new()
 	ui.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -187,8 +239,12 @@ func add_button(t: String,cb: Callable) -> Button:
 	return b
 
 func focus_first() -> void:
-	if actions.get_child_count()>0:
-		actions.get_child(0).grab_focus()
+	update_back()
+	for n in actions.get_children():
+		if n is Button:
+			n.grab_focus()
+			return
+	if back_button.visible: back_button.grab_focus()
 
 func show_title() -> void:
 	on_title=true
@@ -203,12 +259,13 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.4"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.5"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
 
 func confirm_new() -> void:
+	menu="confirm_new"
 	clear_buttons()
 	field.text="Neue Welt beginnen?"
 	status.text="Dein bisheriger Spielstand wird überschrieben."
@@ -216,11 +273,11 @@ func confirm_new() -> void:
 	add_button("Neue Welt beginnen",new_game)
 	focus_first()
 func show_eras() -> void:
+	menu="eras"
 	clear_buttons()
 	field.text="Startepoche wählen"
 	for i in range(city.data.ERAS.size()):
 		add_button(city.data.ERAS[i],func(): start_era=i;show_title())
-	add_button("Zurück",show_title)
 	focus_first()
 func new_game() -> void:
 	city.new_world(start_mode,start_era,int(Time.get_unix_time_from_system()))
@@ -243,8 +300,10 @@ func open_world() -> void:
 	menu="tile"
 	tile_menu()
 	for b in actions.get_children(): b.release_focus()
+	back_button.release_focus()
+	update_back()
 	update_labels()
-	hint.text="Steuerkreuz: bewegen   ·   OK: Aktionen   ·   Touch: Feld wählen   ·   Zurück: Menü"
+	hint.text="Steuerkreuz: bewegen   ·   OK: Aktionen   ·   Touch: Feld wählen   ·   Zurück: Hauptmenü"
 
 func open_menu() -> void:
 	world_mode=false
@@ -274,23 +333,32 @@ func tile_menu() -> void:
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
 	elif b!="":
+		if city.HOUSING.has(b):
+			add_button("Als Zuhause wählen",func():act(city.home_here(cursor)))
+			add_button("Familie & Beziehung",family_menu)
+			add_button("Erwachsenes Kind einziehen",func():act(city.move_grown_child(cursor)))
 		if t.has("facility"):
 			add_button("Produktion ein / aus",func():act(city.facility_toggle(cursor)))
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
 		if b=="markt": add_button("Tauschen",trade_menu)
+	elif city.ground(cursor)=="cave":
+		add_button("Höhle beziehen · "+city.cost_text(city.data.BUILD.hoehle.cost),func():var r=city.place("hoehle",cursor);act(r);if_ok_tile(r))
 	elif city.ground(cursor)!="water":
 		var g=city.ground(cursor)
 		add_button("Baum fällen" if g=="wood" else "Fels abbauen" if g=="rock" else "Sammeln",func():var r=city.gather(cursor);act(r);if_ok_tile(r))
-	if b=="" and not city.w.plants.has(k) and not city.w.animals.has(k):
+	if b=="" and not city.w.plants.has(k) and not city.w.animals.has(k) and city.ground(cursor)!="cave":
 		add_button("Bauen",build_menu)
 		add_button("Pflanzen",plant_menu)
 		add_button("Tiere",animal_menu)
 		if city.creative(): add_button("Gelände ändern",land_menu)
+	elif city.creative() and b=="" and city.ground(cursor)=="cave": add_button("Gelände ändern",land_menu)
 	if b!="" or city.w.plants.has(k):
 		add_button("Entfernen",func():var r=city.remove(cursor);act(r);if_ok_tile(r))
+	if not city.HOUSING.has(b): add_button("Familie & Beziehung",family_menu)
 	add_button("Welt & Fortschritt",progress_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
 	update_labels()
+	update_back()
 
 func submenu(s: String) -> void:
 	world_mode=false
@@ -298,10 +366,10 @@ func submenu(s: String) -> void:
 	clear_buttons()
 	field.text=s
 	status.text="Wähle eine Option."
-	add_button("‹ Zurück",open_menu)
 func build_menu() -> void:
 	submenu("Bauen")
 	for k in city.data.BUILD:
+		if k=="hoehle": continue
 		var d=city.data.BUILD[k]
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
@@ -326,9 +394,45 @@ func animal_menu() -> void:
 	focus_first()
 func land_menu() -> void:
 	submenu("Landschaft")
-	for pair in [["grass","Wiese"],["water","Wasser"],["wood","Wald"],["rock","Felsen"]]:
+	for pair in [["grass","Wiese"],["water","Wasser"],["wood","Wald"],["rock","Felsen"],["cave","Höhle"]]:
 		add_button(pair[1],func():var r=city.landscape(cursor,pair[0]);act(r);if_ok_tile(r))
 	focus_first()
+func family_menu() -> void:
+	submenu("Familie & Beziehung")
+	status.text=family_text()
+	add_button("Partnerin kennenlernen",func():act(city.meet_partner()))
+	add_button("Zeit zu zweit verbringen",func():act(city.spend_time()))
+	add_button("Liebe & Nachwuchs",func():act(city.plan_baby()))
+	add_button("Zum Zuhause gehen",func():
+		if city.w.family.home=="":
+			hint.text="Baue eine Hütte oder beziehe eine Höhle."
+		else:
+			cursor=city.pos(city.w.family.home)
+			sync_world(true)
+			save()
+			open_world())
+	add_button("Familienmitglieder",family_members_menu)
+	focus_first()
+
+func family_text() -> String:
+	var f: Dictionary=city.w.family
+	var t=city.family_status()
+	if int(f.due)>=0: t+="\nBaby in %d Spieltagen"%maxi(0,int(f.due)-int(city.w.day))
+	elif f.partner and int(f.bond)>=3: t+="\nNachwuchs: 5 Früchte, 2 Holz, ein freies Bett."
+	elif not f.partner: t+="\nWarmes Zuhause, 2 Betten, 3 Früchte."
+	else: t+="\nGemeinsame Zeit: 1 Frucht pro Tag."
+	return t
+
+func family_members_menu() -> void:
+	submenu("Familienmitglieder")
+	status.text=city.family_status()
+	add_button("Gründer · erwachsen",func():hint.text="Du bist der Gründer deiner kleinen Welt.")
+	if city.w.family.partner: add_button("Partnerin · erwachsen",func():hint.text="Deine Partnerin lebt mit dir im Dorf.")
+	for child in city.w.family.children:
+		var age=maxi(0,int(city.w.day)-int(child.born))
+		add_button(child.name+" · "+("erwachsen" if age>=city.CHILD_GROW_DAYS else "%d/%d Tage"%[age,city.CHILD_GROW_DAYS]),func():hint.text=child.name+(" · eigenes Zuhause" if child.home!="" else " · bei der Familie"))
+	focus_first()
+
 func progress_menu() -> void:
 	submenu("Welt & Fortschritt")
 	var rem=city.remaining()
@@ -394,6 +498,7 @@ func update_labels() -> void:
 	for r in ["Holz","Stein","Früchte","Metall","Wissen","Waren","Münzen"]:
 		pieces.append(r+" "+("∞" if city.creative() else str(int(city.w.res[r]))))
 	hud.text="   ·   ".join(pieces)
+	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu!="tile": return
 	var k=city.key(cursor)
 	var p=city.w.plants.get(k,{})
@@ -401,8 +506,12 @@ func update_labels() -> void:
 	var t=city.tile(cursor)
 	var b=city.building(cursor)
 	var g=city.ground(cursor)
-	field.text=city.data.BUILD[b].name if b!="" else {"wood":"Wald","rock":"Felsen","wild":"Wildwiese","grass":"Wiese","water":"Wasser"}[g]
+	field.text=city.data.BUILD[b].name if b!="" else {"wood":"Wald","rock":"Felsen","wild":"Wildwiese","grass":"Wiese","water":"Wasser","cave":"Natürliche Höhle"}[g]
 	status.text="Feld %d, %d · %d Bewohner"%[cursor.x,cursor.y,int(city.w.people)]
+	if b!="" and city.HOUSING.has(b):
+		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
+	elif g=="cave" and b=="":
+		status.text="Geschützter natürlicher Unterschlupf. Hier finden bis zu 4 Menschen Platz."
 	if not p.is_empty():
 		field.text=city.data.PLANTS[p.type].name
 		status.text="Wachstum %d%% · Generation %d · Ertrag %d"%[int(p.growth),int(p.generation),int(p.traits.yield)]
@@ -419,16 +528,18 @@ func _process(dt: float) -> void:
 	tick_timer+=dt
 	if tick_timer>=1.0:
 		tick_timer-=1.0
-		if city.tick(): sync_world()
+		var news=city.w.family.news
+		city.tick()
 		world.refresh()
+		if city.w.family.news!=news:
+			hint.text=city.w.family.news
+			sfx("collect")
 		update_labels()
 		if int(city.w.tick)%12==0: save()
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode in [KEY_BACKSPACE,KEY_ESCAPE]):
-		if not on_title:
-			if world_mode: open_menu()
-			else: open_world()
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_BACKSPACE,KEY_ESCAPE,KEY_BACK]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B,JOY_BUTTON_BACK]):
+		back_native()
 		get_viewport().set_input_as_handled()
 		return
 	if on_title or not world_mode: return
@@ -445,6 +556,7 @@ func _input(event: InputEvent) -> void:
 		move_world(dir)
 		tile_menu()
 		for b in actions.get_children(): b.release_focus()
+		back_button.release_focus()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -456,6 +568,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_menu()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready(): back_native()
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST: save()
 
 func run_selftest() -> void:
@@ -505,5 +618,30 @@ func run_selftest() -> void:
 	back.pressed=true
 	_input(back)
 	assert(world_mode)
+	# Physical Android go-back notification and pinned on-screen backup.
+	open_menu()
+	last_back_ms=-1000
+	_notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert(world_mode)
+	open_menu()
+	family_menu()
+	assert(menu=="Familie & Beziehung" and back_button.visible)
+	back_button.pressed.emit()
+	assert(menu=="tile" and not world_mode)
+	back_button.pressed.emit()
+	assert(world_mode)
+	# Render actual cave and partner/child entries in a fresh game.
+	city.new_world("creative",0,2070)
+	cursor=Vector2i(2,1)
+	assert(city.place("hoehle",cursor).ok)
+	assert(city.meet_partner().ok)
+	city.w.family.bond=3
+	assert(city.plan_baby().ok)
+	for i in range(36): city.tick()
+	sync_world(true)
+	assert(world.object_entries.any(func(e):return e.kind=="hoehle"))
+	assert(world.object_entries.any(func(e):return e.kind=="human_woman_early"))
+	assert(world.object_entries.any(func(e):return e.kind=="child_early"))
+	print("PASS Android go-back, visible return, family menu, cave and family sprites.")
 	print("PASS Godot illustrated isometric scene, production, collection, gather, save, remote menu, streamed map.")
 	get_tree().quit()

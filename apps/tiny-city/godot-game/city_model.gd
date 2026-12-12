@@ -4,9 +4,131 @@ extends RefCounted
 const CATALOG_FILE = "res://catalog.json"
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_FILE))
 var w: Dictionary = {}
+const HOUSING := {"huette":3,"haus":5,"hoehle":4}
+const CHILD_GROW_DAYS := 10
+const PREGNANCY_DAYS := 3
+
+func fresh_family(legacy: int=0) -> Dictionary:
+	return {"partner":false,"bond":0,"home":"","due":-1,"children":[],"next_child":1,"last_day":-1,"legacy_adults":maxi(0,legacy),"news":""}
+
+func adult_workers() -> int:
+	var f: Dictionary=w.family
+	var n=1+int(f.partner)+int(f.legacy_adults)
+	for child in f.children:
+		if int(w.day)-int(child.born)>=CHILD_GROW_DAYS: n+=1
+	return n
+
+func update_population() -> void:
+	w.people=1+int(w.family.partner)+int(w.family.legacy_adults)+w.family.children.size()
+
+func housing_capacity(p: Vector2i) -> int:
+	return int(HOUSING.get(building(p),0))
+
+func housing_occupancy(p: Vector2i) -> int:
+	var k=key(p)
+	var f: Dictionary=w.family
+	var n=0
+	if f.home==k:
+		n=1+int(f.partner)+int(int(f.due)>=0)
+	for child in f.children:
+		if child.home==k or (child.home=="" and f.home==k): n+=1
+	return n
+
+func family_members_at_home() -> int:
+	var f: Dictionary=w.family
+	var n=1+int(f.partner)+int(int(f.due)>=0)
+	for child in f.children:
+		if child.home=="": n+=1
+	return n
+
+func home_here(p: Vector2i) -> Dictionary:
+	var f: Dictionary=w.family
+	if housing_capacity(p)==0: return result(false,"Das ist kein Wohnraum.")
+	if f.home==key(p): return result(false,"Das ist bereits euer Zuhause.")
+	if housing_capacity(p)-housing_occupancy(p)<family_members_at_home(): return result(false,"Hier passt eure Familie nicht hinein.")
+	f.home=key(p)
+	award("zuhause")
+	return result(true,"Ein gemütliches Zuhause für deine Familie!","collect")
+
+func meet_partner() -> Dictionary:
+	var f: Dictionary=w.family
+	if f.partner: return result(false,"Du hast bereits eine Partnerin.")
+	if f.home=="" or housing_capacity(pos(f.home))-housing_occupancy(pos(f.home))<1: return result(false,"Erst ein Zuhause mit zwei Schlafplätzen wählen.")
+	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig. Entdecke zuerst Feuer.")
+	if not pay({"Früchte":3}): return result(false,"3 Früchte für das Kennenlernen nötig.")
+	f.partner=true
+	f.bond=1
+	f.news="Eine neue Dorfbewohnerin ist eingezogen."
+	f.last_day=int(w.day)
+	update_population()
+	award("liebe")
+	return result(true,"Deine Partnerin ist eingezogen! Beziehung 1/3.","collect")
+
+func spend_time() -> Dictionary:
+	var f: Dictionary=w.family
+	if not f.partner: return result(false,"Lerne zuerst deine Partnerin kennen.")
+	if f.bond>=3: return result(false,"Eure Beziehung ist bereits sehr innig.")
+	if int(f.last_day)==int(w.day): return result(false,"Verbringt morgen wieder Zeit miteinander.")
+	if not pay({"Früchte":1}): return result(false,"1 Frucht für ein gemeinsames Essen nötig.")
+	f.bond=int(f.bond)+1
+	f.last_day=int(w.day)
+	f.news="Ihr habt einen schönen Tag zusammen verbracht."
+	return result(true,"Gemeinsame Zeit · Beziehung %d/3."%int(f.bond),"collect")
+
+func plan_baby() -> Dictionary:
+	var f: Dictionary=w.family
+	if not f.partner or int(f.bond)<3: return result(false,"Erst eine innige Beziehung (3/3) aufbauen.")
+	if int(f.due)>=0: return result(false,"Ein Baby ist bereits unterwegs.")
+	if f.home=="" or housing_capacity(pos(f.home))-housing_occupancy(pos(f.home))<1: return result(false,"Ein zusätzlicher Schlafplatz im gemeinsamen Zuhause fehlt.")
+	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig.")
+	if not pay({"Früchte":5,"Holz":2}): return result(false,"5 Früchte und 2 Holz für Vorräte und ein Kinderbett nötig.")
+	f.due=int(w.day)+PREGNANCY_DAYS
+	f.news="Ihr erwartet Nachwuchs!"
+	award("nachwuchs")
+	return result(true,"Ein kleines Wunder ist unterwegs! In 3 Spieltagen.","collect")
+
+func move_grown_child(p: Vector2i) -> Dictionary:
+	var f: Dictionary=w.family
+	if f.home==key(p) or housing_capacity(p)<=housing_occupancy(p): return result(false,"Wähle ein anderes Zuhause mit einem freien Bett.")
+	for child in f.children:
+		if child.home=="" and int(w.day)-int(child.born)>=CHILD_GROW_DAYS:
+			child.home=key(p)
+			award("generation")
+			return result(true,child.name+" zieht ins eigene Zuhause.","collect")
+	return result(false,"Noch kein erwachsenes Kind bereit zum Ausziehen.")
+
+func family_day() -> bool:
+	var f: Dictionary=w.family
+	if int(f.due)>=0 and int(w.day)>=int(f.due):
+		var i=int(f.next_child)
+		var female=(i%2==1)
+		var names=["Mila","Finn","Lina","Noah","Maja","Ben","Ella","Tom"]
+		var child_name: String=names[(i-1)%names.size()]+(" "+str(i) if i>names.size() else "")
+		f.children.append({"id":i,"name":child_name,"female":female,"born":int(w.day),"home":""})
+		f.next_child=i+1
+		f.due=-1
+		f.news=child_name+" ist geboren!"
+		update_population()
+		award("geburt")
+		return true
+	for child in f.children:
+		if int(w.day)-int(child.born)==CHILD_GROW_DAYS:
+			f.news=child.name+" ist erwachsen und kann ausziehen oder mitarbeiten."
+			return true
+	return false
+
+func family_status() -> String:
+	var f: Dictionary=w.family
+	var bed="Kein gemeinsames Zuhause gewählt"
+	if f.home!="":
+		var p=pos(f.home)
+		bed="%d/%d Schlafplätze belegt"%[housing_occupancy(p),housing_capacity(p)]
+	return "%s · Beziehung %d/3\n%s · %d Kinder (%d Erwachsene im Dorf)"%["Partnerin im Dorf" if f.partner else "Noch allein",int(f.bond),bed,f.children.size(),adult_workers()]
+
 
 func new_world(mode: String, era: int, seed: int = 2070) -> void:
 	w = {"version":3,"mode":mode,"era":clampi(era,0,8),"seed":seed,"day":1,"tick":0,"next":1,"res":{},"tiles":{},"plants":{},"animals":{},"milestones":{},"ach":{},"people":1,"research":0,"clothes":false,"job":false,"cursor":[0,0],"music":true,"effects":true,"nature":true,"crossPlant":"","crossAnimal":""}
+	w.family=fresh_family()
 	for r in data.RES: w.res[r]=0
 	w.res.merge({"Holz":5,"Stein":4,"Früchte":5,"Metall":5 if era>=2 else 0,"Wissen":3 if era>=4 else 0},true)
 	if era>0:
@@ -32,10 +154,11 @@ func ground(p: Vector2i) -> String:
 	if t.has("terrain"): return t.terrain
 	if absf(p.x-(5+sin(p.y*.34)*2.0))<.76: return "water"
 	var r=rand_at(p,1)
+	if not w.plants.has(key(p)) and not w.animals.has(key(p)) and (p==Vector2i(2,1) or (r>=.16 and r<.23 and rand_at(p,49)<.16)): return "cave"
 	return "wood" if r<.16 else "rock" if r<.23 else "wild" if r<.30 else "grass"
 func tile(p: Vector2i) -> Dictionary: return w.tiles.get(key(p),{})
 func building(p: Vector2i) -> String: return str(tile(p).get("build",""))
-func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and not w.animals.has(key(p)) and ground(p) not in ["wood","rock"]
+func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and not w.animals.has(key(p)) and ground(p) not in ["wood","rock","cave"]
 func result(success: bool, msg: String, sound: String="click") -> Dictionary: return {"ok":success,"message":msg,"sound":sound}
 func add(r: String, n: int) -> void: w.res[r]=int(w.res.get(r,0))+n
 func can_pay(c: Dictionary) -> bool:
@@ -61,18 +184,22 @@ func mark(k: String, a: String="") -> void:
 func place(k: String,p: Vector2i) -> Dictionary:
 	var b=data.BUILD[k]
 	if not creative() and (w.era<b.era or (b.has("need") and not w.milestones.get(b.need,false))): return result(false,"Dafür fehlt noch eine Entdeckung.")
-	if (not tile_free(p) and not (ground(p)=="water" and b.get("water",false) and building(p)=="")) or ((ground(p)=="water")!=bool(b.get("water",false))): return result(false,"Nicht der richtige freie Bauplatz.")
+	if k=="hoehle":
+		if ground(p)!="cave" or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Suche einen natürlichen Höhleneingang.")
+	elif (not tile_free(p) and not (ground(p)=="water" and b.get("water",false) and building(p)=="")) or ((ground(p)=="water")!=bool(b.get("water",false))):
+		return result(false,"Nicht der richtige freie Bauplatz.")
 	if not pay(b.cost): return result(false,"Es fehlen Rohstoffe: "+cost_text(b.cost))
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
 	if data.FACILITIES.has(k): w.tiles[key(p)].facility={"active":false,"remaining":0,"stock":0}
-	if k in ["huette","haus"]:
-		w.people=int(w.people)+1
+	if HOUSING.has(k):
 		mark("heim","heim")
+		if w.family.home=="": home_here(p)
+		if k=="hoehle": award("hoehle")
 	if not w.ach.has("bauen") and w.tiles.values().filter(func(t):return t.has("build")).size()>=5: award("bauen")
-	return result(true,b.name+" gebaut!","build")
+	return result(true,b.name+(" bezogen!" if k=="hoehle" else " gebaut!"),"build")
 func gather(p: Vector2i) -> Dictionary:
 	if w.plants.has(key(p)): return harvest(p)
-	if building(p)!="" or ground(p)=="water": return result(false,"Hier kannst du nichts sammeln.")
+	if building(p)!="" or ground(p) in ["water","cave"]: return result(false,"Hier kannst du nichts sammeln.")
 	var g=ground(p)
 	var r="Holz" if g=="wood" else "Stein" if g=="rock" else "Früchte"
 	var n=3 if g!="grass" else 1
@@ -84,10 +211,10 @@ func remove(p: Vector2i) -> Dictionary:
 	if w.animals.has(key(p)): return result(false,"Tiere bleiben bei dir.")
 	if w.plants.erase(key(p)): return result(true,"Pflanze entfernt.")
 	if t.has("build"):
+		if HOUSING.has(t.build) and housing_occupancy(p)>0: return result(false,"Dieses Zuhause ist bewohnt. Erst umziehen.")
 		if t.has("facility"):
 			add(data.FACILITIES[t.build].output,int(t.facility.stock))
 		w.tiles[key(p)]={"terrain":t.terrain}
-		if t.build in ["huette","haus"]: w.people=maxi(1,int(w.people)-1)
 		return result(true,"Gebäude entfernt.")
 	return result(false,"Hier steht nichts.")
 func landscape(p: Vector2i,g: String) -> Dictionary:
@@ -196,7 +323,7 @@ func facility_toggle(p: Vector2i) -> Dictionary:
 	var workers=0
 	for v in w.tiles.values():
 		if v!=t and v.has("facility") and (v.facility.active or v.facility.remaining>0): workers+=1
-	if not creative() and workers>=w.people and f.remaining<=0: return result(false,"Ein freier Bewohner fehlt. Baue eine Hütte.")
+	if not creative() and workers>=adult_workers() and f.remaining<=0: return result(false,"Ein freier erwachsener Bewohner fehlt. Vergrößere deine Familie.")
 	f.active=true
 	return result(true,"Produktion gestartet.","factory")
 func collect(p: Vector2i) -> Dictionary:
@@ -256,6 +383,7 @@ func tick() -> bool:
 	if int(w.tick)%12==0:
 		w.day=int(w.day)+1
 		if w.job: add("Münzen",3)
+		if family_day(): changed=true
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue
 		var f=t.facility
@@ -308,4 +436,13 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 	for k in ["res","tiles","plants","animals","milestones","ach","era","cursor","music","effects","mode","day","tick","seed","people","job","clothes","nature","crossPlant","crossAnimal"]:
 		if not v.has(k): return false
 	w=v
+	# 0.4 worlds keep everything, including the number of existing residents.
+	if not w.has("family"):
+		w.family=fresh_family(int(w.people)-1)
+		for k in w.tiles:
+			var t=w.tiles[k]
+			if HOUSING.has(t.get("build","")):
+				w.family.home=k
+				break
+	update_population()
 	return true

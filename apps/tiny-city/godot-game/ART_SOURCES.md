@@ -19,3 +19,15 @@ Sheets commissioned:
   elephant, chicken, cow and two human outfits.
 
 Runtime files: `art/*.webp`. The source project is compatible with Godot 4.7.2.
+
+## 0.5 Family expansion
+
+Built-in OpenAI image generation, with a montage of the existing character and hut
+sprites as style reference. Prompt: transparent 3x2 isolated sprite atlas;
+stone-age woman in hide clothing, later-era man in linen, mossy natural cave
+with straw bedding; two fully dressed children in period clothing; warm heart
+cluster. Matching original gouache, gentle earth tones, readable silhouettes,
+three-quarter isometric perspective, no backgrounds/text. Six separated assets,
+cropped and optimized to transparent WebP: `art/human_woman_early.webp`,
+`art/human_man_late.webp`, `art/hoehle.webp`, `art/child_early.webp`,
+`art/child_late.webp`, `art/heart.webp`.

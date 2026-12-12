@@ -1,0 +1,44 @@
+name: Publish signed MIDNOX Tiny City 2D Beta 0.5.0
+on:
+  push:
+    branches: ['release/tiny-city-2d-0.5.0']
+    paths: ['tiny-city-publish-05/**', '.github/workflows/tiny-city-family-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-tiny-city-2d-0.5.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct and verify existing release-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tiny-city"
+          curl --fail --location --retry 3 --connect-timeout 30 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz -o "$RUNNER_TEMP/tiny-city/templates.tpz"
+          unzip -j "$RUNNER_TEMP/tiny-city/templates.tpz" templates/android_release.apk -d "$RUNNER_TEMP/tiny-city"
+          python3 tiny-city-publish-05/reconstruct.py "$RUNNER_TEMP/tiny-city/android_release.apk" "$RUNNER_TEMP/tiny-city/midnox-tiny-city-3d.apk"
+          rm "$RUNNER_TEMP/tiny-city/templates.tpz"
+      - name: Update only the APK and existing catalog entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/tiny-city-store" origin/main
+          python3 tiny-city-publish-05/publish_store.py "$RUNNER_TEMP/tiny-city-store" "$RUNNER_TEMP/tiny-city/midnox-tiny-city-3d.apk"
+          cd "$RUNNER_TEMP/tiny-city-store"
+          git add -- store.json
+          git add -f -- release/midnox-tiny-city-3d.apk
+          if git diff --cached --quiet; then
+            echo 'Already published'
+          else
+            git commit -m 'Publish MIDNOX Tiny City family and caves beta 0.5.0'
+            git push origin HEAD:main
+          fi

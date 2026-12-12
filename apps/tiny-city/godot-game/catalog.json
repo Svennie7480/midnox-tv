@@ -270,6 +270,15 @@
         "Wissen": 3
       },
       "color": "#83ded3"
+    },
+    "hoehle": {
+      "name": "Höhle",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Stein": 1
+      },
+      "color": "#878473"
     }
   },
   "FACILITIES": {
@@ -362,7 +371,13 @@
     "epoche": "Ein neues Zeitalter",
     "job": "Karrierestart",
     "bauen": "Kleine Welt, große Ideen",
-    "wachsen": "Die Natur findet einen Weg"
+    "wachsen": "Die Natur findet einen Weg",
+    "hoehle": "Ein Dach aus Fels",
+    "zuhause": "Hier sind wir zu Hause",
+    "liebe": "Zwei Herzen",
+    "nachwuchs": "Ein kleines Wunder",
+    "geburt": "Willkommen im Leben",
+    "generation": "Aus kleinen Menschen werden große"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",

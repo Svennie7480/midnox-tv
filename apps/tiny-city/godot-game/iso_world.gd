@@ -5,11 +5,11 @@ extends Node2D
 const W := 114.0
 const H := 58.0
 const RADIUS := 16
-const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late"]
+const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart"]
 const HEIGHTS := {
 	"oak":142.0,"pine":150.0,"birch":133.0,"rock":66.0,"blume":43.0,"apfel":139.0,"birne":139.0,"beere":69.0,"weizen":63.0,
 	"huette":101.0,"lager":78.0,"garten":65.0,"bruecke":65.0,"haus":112.0,"markt":104.0,"werkstatt":118.0,"brunnen":98.0,"schule":121.0,"burg":151.0,"fabrik":145.0,"labor":125.0,"buero":133.0,"kuppel":129.0,"pfad":45.0,
-	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0
+	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0
 }
 var model: RefCounted
 var selected := Vector2i.ZERO
@@ -135,6 +135,8 @@ func refresh() -> void:
 			elif ground=="wood":
 				kind=["oak","pine","birch"][int(rand1*3.0)%3]
 				scale_v=.80+rand2*.31
+			elif ground=="cave":
+				kind="hoehle"
 			elif ground=="rock":
 				kind="rock"
 				scale_v=.8+rand2*.25
@@ -146,8 +148,20 @@ func refresh() -> void:
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
 			if not animal.is_empty():
 				object_entries.append({"tile":t,"kind":animal.type,"point":p+Vector2(8,9)*zoom,"scale":1.0,"actor":true,"r":rand2})
-			if build in ["huette","haus"] and model.rand_at(t,57)<.48:
-				object_entries.append({"tile":t,"kind":"human_early" if model.w.era<2 else "human_late","point":p+Vector2(26,14)*zoom,"scale":.9,"actor":true,"r":rand2})
+			if model.HOUSING.has(build):
+				var f: Dictionary=model.w.family
+				var early: bool=int(model.w.era)<2
+				var idx=0
+				if f.home==k and f.partner:
+					object_entries.append({"tile":t,"kind":"human_woman_early" if early else "human_late","point":p+Vector2(28,17)*zoom,"scale":1.0,"actor":true,"r":rand2})
+				for child in f.children:
+					if child.home!=k and not (child.home=="" and f.home==k): continue
+					var adult: bool=int(model.w.day)-int(child.born)>=model.CHILD_GROW_DAYS
+					var child_kind: String=("human_woman_early" if child.female else "human_early") if early else ("human_late" if child.female else "human_man_late")
+					if not adult: child_kind="child_early" if early else "child_late"
+					var dx: int=[-29,10,45,-47,0][idx%5]
+					object_entries.append({"tile":t,"kind":child_kind,"point":p+Vector2(dx,26+7*(idx%3))*zoom,"scale":1.0 if adult else .95,"actor":true,"r":float(idx)*.21+rand2})
+					idx+=1
 	object_entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	queue_redraw()
 	actors.queue_redraw()
@@ -205,7 +219,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var h=float(HEIGHTS[kind])*zoom*sz
 	var w=h*float(tex.get_width())/float(tex.get_height())
 	# Soft contact shadow made of nested translucent ellipses.
-	if kind not in ["bruecke","biene","vogel","lager"]:
+	if kind not in ["bruecke","biene","vogel","lager","heart"]:
 		ellipse(c,p+Vector2(1,1)*zoom,w*.30,h*.075,Color(0.25,0.30,0.19,.12),16)
 		ellipse(c,p,w*.20,h*.038,Color(0.25,0.30,0.19,.15),12)
 	c.draw_texture_rect(tex,Rect2(p-Vector2(w*.5,h),Vector2(w,h)),false,tint)
@@ -229,7 +243,7 @@ func draw_actors(c: CanvasItem) -> void:
 	# Draw actors sorted by their ground contacts for correct isometric occlusion.
 	var entries=object_entries.duplicate()
 	var person_pos=project(person_tile)
-	entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_late","point":person_pos,"scale":1.0,"actor":true,"r":.36})
+	entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_man_late","point":person_pos,"scale":1.0,"actor":true,"r":.36})
 	entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	for e in entries:
 		var kind: String=e.kind
@@ -254,6 +268,12 @@ func draw_actors(c: CanvasItem) -> void:
 					var ph=fposmod(clock*.23+j*.31,1.0)
 					var rise=(float(HEIGHTS[kind])*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
+	if model.w.family.home!="" and model.w.family.partner and int(model.w.family.bond)>=2:
+		var home: Vector2i=model.pos(model.w.family.home)
+		if visible_tiles.has(home):
+			var hp: Vector2=project(Vector2(home))+Vector2(25,-100+sin(clock*1.3)*4)*zoom
+			if int(model.w.family.due)>=0 or fposmod(clock,7.0)<2.0:
+				sprite(c,"heart",hp,.86)
 	if effect_time<1.5:
 		var p=project(Vector2(effect_tile))
 		var f=effect_time/1.5

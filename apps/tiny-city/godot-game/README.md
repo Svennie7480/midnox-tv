@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.4.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.5.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -10,7 +10,7 @@ migration between these two different save formats.
   Smooth camera panning, rotation and zoom. Streamed tiles mean
   creative mode can continue beyond the initially visible map.
 - Nine selectable starting eras, Discover and free-build modes, milestones,
-  achievements, all fifteen building types, eight independent production loops,
+  achievements, sixteen building types, eight independent production loops,
   resource collection, trade, research, clothing and a job.
 - Ten animal species including cats, dogs, monkeys, birds, bees, sheep; training
   and same-species breeding. Five plant types with harvesting, growth, inherited
@@ -51,3 +51,19 @@ set up Gradle/AAB and official TV manifest resources with Play Console testing.
 The Godot engine uses the MIT license: see LICENSE-GODOT.txt and
 COPYRIGHT-GODOT.txt for its bundled third-party materials (also inside the app).
 Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
+
+## Beta 0.5.0 – Families and caves
+
+* Android back request is handled explicitly; a fixed Back button remains visible
+  below the scrolling actions. Nested menus go back one level; the map can return
+  safely to the main menu.
+* Natural caves can be occupied in the Stone Age with 2 wood and 1 stone. Housing:
+  cave 4 beds, hut 3, clay house 5. The first shelter is automatically the home;
+  use another house's menu to move the family. Occupied homes cannot be demolished.
+* Meet an adult partner with a warm home, two beds and 3 fruit; share time over
+  separate game days, then plan a baby at relationship 3/3. 5 fruit and 2 wood
+  plus an available bed, 3 days until birth. Children grow after 10 game days,
+  then may work and move out to another home. Adults only count as workers.
+* Old v0.4 saves migrate without resetting resources, map, eras or existing
+  resident total; previous residents are retained as adult legacy villagers.
+  Free-build mode has free resources but still respects room and relationship.

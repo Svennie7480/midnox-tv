@@ -32,7 +32,7 @@ public final class GameActivity extends Activity {
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
         s.setBlockNetworkLoads(true);
         game.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return !url.startsWith("file:///android_asset/"); }

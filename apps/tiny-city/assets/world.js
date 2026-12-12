@@ -2,7 +2,7 @@
 (function(root,factory){var api=factory(); if(typeof module==='object')module.exports=api;else root.City=api;})(this,function(){
 'use strict';
 var ERAS=['Altsteinzeit','Jungsteinzeit','Bronzezeit','Eisenzeit','Antike','Mittelalter','Industriezeitalter','Moderne','Zukunft'];
-var RES=['Holz','Stein','Früchte','Getreide','Honig','Wolle','Metall','Wissen','Münzen'];
+var RES=['Holz','Stein','Früchte','Getreide','Honig','Wolle','Metall','Wissen','Münzen','Mahlzeiten','Werkzeuge','Waren','Wasser'];
 var PLANTS={
   beere:{name:'Beerenstrauch',fruit:'Früchte',base:3,color:'#b55188',kind:'bush',era:0},
   apfel:{name:'Apfelbaum',fruit:'Früchte',base:5,color:'#d35b56',kind:'tree',era:0},
@@ -39,6 +39,23 @@ var BUILD={
   buero:{name:'Büro & Kleiderladen',era:7,cost:{Stein:6,Metall:3},color:'#aac5da'},
   kuppel:{name:'Zukunftskuppel',era:8,cost:{Metall:8,Wissen:3},color:'#83ded3'}
 };
+// Production recipes: each cycle uses inputs once and fills a finite local output store.
+var FACILITIES={
+ lager:{desc:'Am Feuer wird aus Früchten eine warme Mahlzeit.',input:{'Früchte':2,Holz:1},output:'Mahlzeiten',amount:3,duration:3},
+ garten:{desc:'Der Garten wächst mit Zeit und Pflege.',input:{},output:'Früchte',amount:3,duration:5},
+ werkstatt:{desc:'Handwerk: Holz und Stein werden zu Werkzeug.',input:{Holz:2,Stein:2},output:'Werkzeuge',amount:2,duration:4},
+ brunnen:{desc:'Der Brunnen füllt regelmäßig Wasservorräte.',input:{},output:'Wasser',amount:3,duration:4},
+ schule:{desc:'Lernen und Lehren bringen neues Wissen.',input:{Holz:1},output:'Wissen',amount:2,duration:5},
+ fabrik:{desc:'Die Fabrik verarbeitet Metall und Holz zu Handelswaren.',input:{Holz:2,Metall:2},output:'Waren',amount:4,duration:6},
+ labor:{desc:'Im Labor entstehen neue Erkenntnisse.',input:{Stein:2,Werkzeuge:1},output:'Wissen',amount:4,duration:6},
+ kuppel:{desc:'Die Zukunftskuppel erforscht neue Technologien.',input:{Metall:1,Werkzeuge:1},output:'Wissen',amount:5,duration:8}
+};
+function facility(w,x,y){var t=tile(w,x,y);if(!t||!FACILITIES[t.build])return null;if(!t.facility)t.facility={worker:null,remaining:0,stock:0,active:false,completed:0};return t.facility;}
+function availableWorkers(w){var assigned={};Object.keys(w.tiles).forEach(function(k){var t=w.tiles[k];if(t.facility&&(t.facility.active||t.facility.remaining>0)&&t.facility.worker!==null)assigned[t.facility.worker]=true;});return (w.people||[]).filter(function(p){return !assigned[p.id];});}
+function configureFacility(w,x,y,active){var t=tile(w,x,y),f=facility(w,x,y);if(!f)return fail('Dieses Gebäude hat keine Produktionsanlage.');if(!active){if(f.remaining>0){f.active=false;return ok('Produktion pausiert; Auftrag und Mitarbeiter bleiben erhalten.');}f.active=false;f.worker=null;return ok('Produktion beendet.');}
+ if(f.active)return ok('Produktion läuft bereits.');var used={};Object.keys(w.tiles).forEach(function(k){var o=w.tiles[k].facility;if(o&&o!==f&&(o.active||o.remaining>0)&&o.worker!==null)used[o.worker]=true;});var person=(w.people||[]).find(function(p){return p.id===f.worker&&!used[p.id];})||availableWorkers(w)[0];if(!person&&w.mode!=='creative')return fail('Du brauchst einen freien Bewohner. Baue ein Wohnhaus.');f.worker=person?person.id:null;f.active=true;return ok('Produktion gestartet. Rohstoffe werden pro Auftrag verbraucht.');}
+function finishFacilities(w){Object.keys(w.tiles).forEach(function(k){var t=w.tiles[k],f=t.facility,d=FACILITIES[t.build];if(!f||!d||!f.active)return;if(f.stock+d.amount>30&&f.remaining===0)return;if(f.remaining===0){if(!pay(w,d.input))return;f.remaining=d.duration;}f.remaining--;if(f.remaining===0){f.stock+=d.amount;f.completed++;if(d.output==='Wissen'){w.research++;mark(w,'forschung','forschung');}}});}
+function collectFacility(w,x,y){var t=tile(w,x,y),f=facility(w,x,y);if(!f||!f.stock)return fail('Im Lager wartet noch nichts.');var d=FACILITIES[t.build],n=f.stock;add(w,d.output,n);f.stock=0;return ok('+'+n+' '+d.output+' aus dem Gebäudelager.');}
 var ACH={funke:'Der erste Funke',werkzeug:'Stein auf Stein',heim:'Ein kleines Zuhause',ernten:'Grüner Daumen',tier:'Ein neuer Freund',train:'Ein gutes Team',tausch:'Ein fairer Tausch',biene:'Bienenfreund',kreuz:'Blütenzauber',zucht:'Eine neue Generation',forschung:'Wissensdurst',epoche:'Ein neues Zeitalter',job:'Karrierestart',bauen:'Kleine Welt, große Ideen',wachsen:'Die Natur findet einen Weg'};
 var MILE=[
  ['werkzeug','feuer','heim','ernten'],['anbau','handel','tier'],['metall','handel','heim'],['metall','handel','heim'],['forschung','heim','handel'],['forschung','heim','handel'],['forschung','metall','heim'],['forschung','beruf','heim']
@@ -60,7 +77,7 @@ function newWorld(mode,era,seed){
 }
 function ok(message){return {ok:true,message:message};}function fail(message){return {ok:false,message:message};}
 function add(w,k,n){w.res[k]=(w.res[k]||0)+n;}
-function pay(w,cost){if(w.mode==='creative')return true;var ks=Object.keys(cost);if(ks.some(function(k){return w.res[k]<cost[k];}))return false;ks.forEach(function(k){add(w,k,-cost[k]);});return true;}
+function pay(w,cost){if(w.mode==='creative')return true;var ks=Object.keys(cost);if(ks.some(function(k){return (w.res[k]||0)<cost[k];}))return false;ks.forEach(function(k){add(w,k,-cost[k]);});return true;}
 function award(w,k){if(!w.ach[k])w.ach[k]=w.day;}
 function mark(w,m,a){w.milestones[m]=true;if(a)award(w,a);}
 function tile(w,x,y){return w.tiles[key(x,y)]||null;}
@@ -70,8 +87,8 @@ function animalAt(w,x,y){return w.animals.find(function(a){return a.x===x&&a.y==
 function free(w,x,y){var t=tile(w,x,y);return ground(w,x,y)!=='water'&&!(t&&t.build)&&!plantAt(w,x,y);}
 function place(w,k,x,y){var b=BUILD[k],t=tile(w,x,y);if(!b)return fail('Unbekanntes Gebäude');if(w.mode!=='creative'&&(w.era<b.era||(b.need&&!w.milestones[b.need])))return fail('Dafür fehlt noch eine Entdeckung.');if(t&&t.build||plantAt(w,x,y))return fail('Hier ist schon etwas.');if((ground(w,x,y)==='water')!==!!b.water)return fail(b.water?'Die Brücke braucht Wasser.':'Hier ist Wasser.');if(!pay(w,b.cost))return fail('Nicht genug Rohstoffe.');w.tiles[key(x,y)]={terrain:ground(w,x,y),build:k};w.buildCount++;if(['huette','haus'].indexOf(k)>=0){mark(w,'heim','heim');if(!w.people)w.people=[];if(w.people.length<40)w.people.push({id:w.next++,name:['Mika','Lina','Noa','Tilda','Jona','Sam','Nuri','Mara'][w.people.length%8],x:x,y:y});}if(w.buildCount>=5)award(w,'bauen');return ok(b.name+' gebaut!');}
 function landscape(w,k,x,y){if(w.mode!=='creative')return fail('Geländeänderung ist im Kreativmodus frei.');if(['grass','water','wood','rock'].indexOf(k)<0)return fail('Unbekannter Boden.');if(plantAt(w,x,y)||animalAt(w,x,y)||tile(w,x,y)&&tile(w,x,y).build)return fail('Bitte zuerst das Feld freimachen.');w.tiles[key(x,y)]={terrain:k};return ok('Landschaft gestaltet.');}
-function remove(w,x,y){var a=animalAt(w,x,y),p=plantAt(w,x,y),t=tile(w,x,y);if(a)return fail('Tiere bleiben bei dir. Wähle ein anderes Feld.');if(p){w.plants=w.plants.filter(function(v){return v.id!==p.id;});return ok('Pflanze entfernt.');}if(t&&t.build){w.tiles[key(x,y)]={terrain:t.terrain};return ok('Gebäude entfernt.');}return fail('Hier gibt es nichts zu entfernen.');}
-function gather(w,x,y){var p=plantAt(w,x,y);if(p)return harvest(w,p.id);var g=ground(w,x,y);if(g==='water')return fail('Hier plätschert nur Wasser.');if(tile(w,x,y)&&tile(w,x,y).build)return fail('Hier steht ein Gebäude.');var k=g==='wood'?'Holz':g==='rock'?'Stein':'Früchte';add(w,k,g==='grass'?1:3);return ok('+'+(g==='grass'?1:3)+' '+k+' gesammelt.');}
+function remove(w,x,y){var a=animalAt(w,x,y),p=plantAt(w,x,y),t=tile(w,x,y);if(a)return fail('Tiere bleiben bei dir. Wähle ein anderes Feld.');if(p){w.plants=w.plants.filter(function(v){return v.id!==p.id;});return ok('Pflanze entfernt.');}if(t&&t.build){if(t.facility&&t.facility.stock&&FACILITIES[t.build])add(w,FACILITIES[t.build].output,t.facility.stock);w.tiles[key(x,y)]={terrain:t.terrain};return ok('Gebäude entfernt; fertige Waren eingesammelt.');}return fail('Hier gibt es nichts zu entfernen.');}
+function gather(w,x,y){var p=plantAt(w,x,y);if(p)return harvest(w,p.id);var g=ground(w,x,y);if(g==='water')return fail('Hier plätschert nur Wasser.');if(tile(w,x,y)&&tile(w,x,y).build)return fail('Hier steht ein Gebäude.');var k=g==='wood'?'Holz':g==='rock'?'Stein':'Früchte';var n=g==='grass'?1:3;add(w,k,n);if(g==='wood'||g==='rock')w.tiles[key(x,y)]={terrain:'grass'};var r=ok('+'+n+' '+k+(g==='wood'?' · Baum gefällt.':g==='rock'?' · Fels abgebaut.':' gesammelt.'));r.sound=g==='wood'?'chop':g==='rock'?'mine':'harvest';return r;}
 function learn(w,k){if(k==='werkzeug'){if(w.milestones.werkzeug)return fail('Schon entdeckt.');if(!pay(w,{Holz:1,Stein:2}))return fail('Du brauchst 1 Holz und 2 Stein.');mark(w,k,'werkzeug');return ok('Steinwerkzeug entdeckt!');}
  if(k==='feuer'){if(w.milestones.feuer)return fail('Feuer ist schon bekannt.');if(!w.milestones.werkzeug&&w.mode!=='creative')return fail('Lerne zuerst Steinwerkzeuge.');if(!pay(w,{Holz:2,Stein:1}))return fail('Du brauchst 2 Holz und 1 Stein.');mark(w,k,'funke');return ok('Der erste Funke! Lagerfeuer sind jetzt möglich.');}
  if(k==='metall'){if(w.era<2&&w.mode!=='creative')return fail('Ab der Bronzezeit.');if(!pay(w,{Stein:3,Holz:1}))return fail('Du brauchst 3 Stein und 1 Holz.');add(w,'Metall',3);mark(w,'metall');return ok('3 Metall verarbeitet.');}return fail('Unbekannte Entdeckung.');}
@@ -91,12 +108,12 @@ function clothing(w){if(w.mode!=='creative'&&w.era<7)return fail('Ab der Moderne
 function job(w){if(w.mode!=='creative'&&w.era<7)return fail('Ab der Moderne.');if(!w.clothes)return fail('Besorge zuerst passende Kleidung.');if(w.job)return fail('Du hast bereits eine Stelle.');w.job=true;mark(w,'beruf','job');return ok('Bewerbung erfolgreich! Du verdienst jetzt Münzen.');}
 function remaining(w){return w.era>=8?[]:MILE[w.era].filter(function(k){return !w.milestones[k];});}
 function advance(w){if(w.era>=8)return fail('Du bist bereits in der Zukunft.');if(!w.settings.progress)return fail('Epochenaufstieg ist deaktiviert.');var missing=remaining(w);if(w.mode!=='creative'&&missing.length)return fail('Noch offen: '+missing.map(function(k){return TASK[k];}).join(', '));w.era++;w.milestones.heim=false;w.milestones.handel=false;w.milestones.forschung=false;w.milestones.metall=false;w.milestones.beruf=false;award(w,'epoche');return ok('Willkommen in der '+ERAS[w.era]+'!');}
-function tick(w){w.tick++;if(!w.people)w.people=[{id:0,name:'Ari',x:0,y:0}];if(w.tick%12===0){w.day++;if(w.job)add(w,'Münzen',3);}
+function tick(w){w.tick++;finishFacilities(w);if(!w.people)w.people=[{id:0,name:'Ari',x:0,y:0}];if(w.tick%12===0){w.day++;if(w.job)add(w,'Münzen',3);}
  var bees=w.animals.filter(function(a){return a.type==='biene';}),birds=w.animals.filter(function(a){return a.type==='vogel';});var near=function(p,list){return list.some(function(a){return Math.abs(a.x-p.x)+Math.abs(a.y-p.y)<=5;});};
  w.plants.forEach(function(p){p.growth=Math.min(100,p.growth+2+p.traits.vigor+(near(p,bees)?3:0));});
  if(w.settings.nature&&w.tick%12===0&&w.plants.length<400){var mature=w.plants.filter(function(p){return p.growth>=100;});for(var i=0;i<mature.length;i++){var p=mature[i];if(!near(p,bees)&&!near(p,birds))continue;if(hash(p.id,w.tick,w.seed)<.48){var pos=emptyNear(w,p.x,p.y,false);if(pos){plant(w,p.type,pos.x,pos.y,true,false,Object.assign({},p.traits));w.plants[w.plants.length-1].generation=p.generation+1;award(w,'wachsen');break;}}}}
  if(w.tick%4===0){w.animals.forEach(function(a){if(!a.trained)return;var d=ANIMALS[a.type];if(a.type==='affe'){var p=w.plants.find(function(p){return PLANTS[p.type].kind==='tree'&&p.growth>=100&&Math.abs(p.x-a.x)+Math.abs(p.y-a.y)<=6;});if(!p)return;p.growth=55;}add(w,d.resource,a.traits.skill);});}
 }
-function validate(w){return !!(w&&w.version===1&&ERAS[w.era]&&w.tiles&&Array.isArray(w.plants)&&Array.isArray(w.animals)&&w.res&&w.settings&&w.ach&&w.cursor&&w.milestones);}
-return {ERAS:ERAS,RES:RES,PLANTS:PLANTS,ANIMALS:ANIMALS,BUILD:BUILD,ACH:ACH,TASK:TASK,newWorld:newWorld,hash:hash,ground:ground,tile:tile,plantAt:plantAt,animalAt:animalAt,free:free,place:place,landscape:landscape,remove:remove,gather:gather,learn:learn,plant:plant,harvest:harvest,pet:pet,train:train,cross:cross,breed:breed,trade:trade,research:research,clothing:clothing,job:job,remaining:remaining,advance:advance,tick:tick,validate:validate};
+function validate(w){var valid=!!(w&&w.version===1&&ERAS[w.era]&&w.tiles&&Array.isArray(w.plants)&&Array.isArray(w.animals)&&w.res&&w.settings&&w.ach&&w.cursor&&w.milestones);if(valid){RES.forEach(function(k){if(!Number.isFinite(w.res[k]))w.res[k]=0;});if(!w.people)w.people=[{id:0,name:'Ari',x:0,y:0}];}return valid;}
+return {ERAS:ERAS,RES:RES,PLANTS:PLANTS,ANIMALS:ANIMALS,BUILD:BUILD,FACILITIES:FACILITIES,facility:facility,configureFacility:configureFacility,collectFacility:collectFacility,availableWorkers:availableWorkers,ACH:ACH,TASK:TASK,newWorld:newWorld,hash:hash,ground:ground,tile:tile,plantAt:plantAt,animalAt:animalAt,free:free,place:place,landscape:landscape,remove:remove,gather:gather,learn:learn,plant:plant,harvest:harvest,pet:pet,train:train,cross:cross,breed:breed,trade:trade,research:research,clothing:clothing,job:job,remaining:remaining,advance:advance,tick:tick,validate:validate};
 });

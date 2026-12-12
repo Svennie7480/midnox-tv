@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const C=require('../assets/world.js');
+function ok(r){assert.equal(r.ok,true,r.message);}
+function tile(w){let n=0;while(!C.free(w,n,0))n++;return n;}
+let w=C.newWorld('discover',0,101);
+assert.equal(w.era,0);assert.equal(C.remaining(w).length,4);
+assert.equal(C.learn(w,'feuer').ok,false);
+ok(C.learn(w,'werkzeug'));ok(C.learn(w,'feuer'));
+w.res.Holz=30;w.res.Stein=30;
+ok(C.place(w,'huette',tile(w),0));assert.equal(w.people.length,2);
+ok(C.harvest(w,w.plants.find(p=>p.type==='beere').id));ok(C.advance(w));assert.equal(w.era,1);
+ok(C.plant(w,'weizen',tile(w),0,false,true));w.res['Früchte']=30;ok(C.pet(w,'katze',tile(w),0));ok(C.trade(w,'Holz','Stein'));ok(C.advance(w));assert.equal(w.era,2);
+ok(C.learn(w,'metall'));ok(C.place(w,'haus',tile(w),0));ok(C.trade(w,'Holz','Stein'));ok(C.advance(w));assert.equal(w.era,3);
+w=C.newWorld('creative',0,22);w.res.Holz=0;w.res.Stein=0;w.res['Früchte']=0;
+for(let n=0;n<30;n++)ok(C.place(w,'burg',n,1));assert.equal(w.res.Stein,0);
+ok(C.landscape(w,'water',3000,1000));ok(C.place(w,'bruecke',3000,1000));assert.equal(C.tile(w,3000,1000).build,'bruecke');
+ok(C.landscape(w,'grass',4000,1000));ok(C.place(w,'kuppel',4000,1000));assert.equal(C.place(w,'huette',4000,1000).ok,false);
+let w2=C.newWorld('creative',1,18);
+ok(C.plant(w2,'apfel',11,0,false,true));let parents=w2.plants.filter(p=>p.type==='apfel');
+ok(C.cross(w2,parents[0].id));ok(C.cross(w2,parents[1].id));let baby=w2.plants[w2.plants.length-1];assert.equal(baby.generation,2);assert(baby.traits.yield>=1&&baby.traits.yield<=5);assert(w2.ach.kreuz);
+ok(C.pet(w2,'katze',1,1));ok(C.pet(w2,'katze',2,1));let cats=w2.animals.filter(a=>a.type==='katze');
+ok(C.train(w2,cats[0].id));ok(C.train(w2,cats[1].id));ok(C.breed(w2,cats[0].id));ok(C.breed(w2,cats[1].id));assert.equal(w2.animals[2].generation,2);
+ok(C.train(w2,cats[0].id));let old=w2.res.Getreide;
+for(let i=0;i<4;i++)C.tick(w2);assert(w2.res.Getreide>old);
+ok(C.pet(w2,'biene',-2,1));ok(C.pet(w2,'vogel',2,-1));let count=w2.plants.length;
+for(let i=0;i<300;i++)C.tick(w2);assert(w2.plants.length>count);assert(w2.ach.wachsen);
+let r=C.newWorld('discover',3,1);assert.equal(C.research(r).ok,false);
+r=C.newWorld('discover',7,1);assert.equal(C.job(r).ok,false);r.res.Wolle=2;ok(C.clothing(r));ok(C.job(r));let money=r.res['Münzen'];for(let i=0;i<12;i++)C.tick(r);assert(r.res['Münzen']>money);
+assert(C.validate(JSON.parse(JSON.stringify(r))));assert(!C.validate({version:999}));
+console.log('PASS: epoch progression, resource costs, unlimited construction, terrain, plant crossing, animal breeding, training, pollination, research, clothing/jobs, serialized saves.');

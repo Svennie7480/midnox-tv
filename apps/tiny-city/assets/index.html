@@ -1,0 +1,27 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#172d29"><title>MIDNOX Tiny City</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="game" aria-label="Tiny City Spiel">
+  <canvas id="world" tabindex="0" aria-label="Spielwelt. Pfeile bewegen den Baucursor, OK führt Aktion aus, Zurück öffnet Werkzeuge."></canvas>
+  <header id="hud">
+    <div class="brand"><b>MIDNOX</b><span>TINY CITY</span></div>
+    <div class="pill era"><small id="mode">ENTDECKEN</small><strong id="era">Altsteinzeit</strong></div>
+    <div class="resources" id="resources"></div>
+    <div class="pill day"><small>WELT</small><strong id="day">Tag 1</strong></div>
+    <button id="pause" class="icon" aria-label="Pause">❚❚</button>
+    <button id="menu" class="icon" aria-label="Spielmenü">☰</button>
+  </header>
+  <section id="worldInfo"><div class="eyebrow">DEINE KLEINE WELT</div><h1 id="worldTitle">Ein neuer Anfang</h1><p id="worldSub">Jede große Geschichte beginnt im Kleinen.</p></section>
+  <div id="zoom"><button id="zoomOut" aria-label="Herauszoomen">−</button><button id="zoomIn" aria-label="Hereinzoomen">+</button><button id="rotate" aria-label="Ansicht drehen">↻</button></div>
+  <aside id="panel">
+    <div class="panel-head"><span class="eyebrow">WERKZEUGE</span><button id="mapfocus">◎ Welt</button></div>
+    <div id="field"><span class="field-icon">✦</span><div><strong id="tileName">Wiese</strong><small id="tileDetail">Feld 0 · 0</small></div></div>
+    <nav id="tabs" aria-label="Kategorien"></nav>
+    <div id="cards" role="group" aria-label="Spielaktionen"></div>
+    <div id="action"><div id="actionText">Wähle eine Aktion.</div><button id="apply" class="primary">Ausführen</button></div>
+  </aside>
+  <footer><div id="hints">Steuerkreuz: Welt bewegen · OK: Aktion · Zurück: Werkzeuge</div><div id="saveState">● Lokal gespeichert</div></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+<section id="overlay" role="dialog" aria-modal="true" aria-label="Tiny City Startmenü"></section>
+<script src="world.js"></script><script src="render.js"></script><script src="app.js"></script>
+</body></html>

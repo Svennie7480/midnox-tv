@@ -155,6 +155,15 @@
       "desc": "27 Retro-Spiele im Synthwave-Look: Action (Neon Snake, Irrlicht, Sternenfeuer, Asteroidenfeld, Neon-Rennen, Lichtrenner, Bombenleger, Flipper, Mauerbrecher, Neonflug, Entenweg, Mondlandung, Paddle-Duell), Knobeln (Blockfall, Blasen, Juwelen, Kistenschieber, Sudoku, Minenfeld, Zahlenfusion, Wortraten, Farbcode, Tonfolge, Memory, Patience) und Brettspiele (Vier gewinnt, Dame). Online-Bestenlisten und Retro-Musik."
     },
     {
+      "id": "midnox-tiny-city",
+      "name": "midnox Tiny City (Beta)",
+      "cat": "midnox",
+      "pkg": "de.midnox.tinycity",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city.apk",
+      "version": "0.1.0",
+      "desc": "BETA – frühe Testversion für Android-basiertes Fire TV und Android-Tablets. Entspanntes isometrisches Aufbauspiel mit unbegrenztem Kreativmodus und Entdeckermodus: neun Epochen von der Altsteinzeit bis zur Zukunft, Bauen, Feuer, Rohstofftausch, Forschung, Tiere, Pflanzen, Bestäubung, Zucht und Errungenschaften. Offline mit lokalem Spielstand. Fernbedienung und Touch. Noch nicht auf allen Geräten getestet; Testsignatur, Spielstände können bei späteren Versionen betroffen sein."
+    },
+    {
       "id": "midnox-pfote",
       "name": "midnox Pfote",
       "cat": "midnox",

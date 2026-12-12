@@ -165,12 +165,12 @@
     },
     {
       "id": "midnox-tiny-city-3d",
-      "name": "midnox Tiny City 3D (Beta)",
+      "name": "midnox Tiny City 2D (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk",
-      "version": "0.3.0",
-      "desc": "BETA 0.3.0 – Native Godot-3D-Version: Landschaft, Häuser, Fabriken, Tiere, 9 Epochen, Forschung, Pflanzenzucht und freies Bauen. Mit Musik und Geräuschen. Fire-TV-Fernbedienung und Android-Touchsteuerung. Separate Test-App; bisherige 2D-Beta und deren Spielstand bleiben erhalten. Benötigt Android 7.0 (API 24) oder neuer und OpenGL ES 3.0; ARM 32/64 Bit. Gerätetests stehen noch aus."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk?v=0.4.0",
+      "version": "0.4.0",
+      "desc": "BETA 0.4.0 – Liebevoll illustrierte isometrische 2D-Welt in Godot: natürliche Farben, gemalte Bäume, Gebäude, Pflanzen und Tiere, fließende Kamerabewegung und lebendige Details. 9 Epochen, Errungenschaften, Forschung, Fabriken, Tiertraining und Zucht, Pflanzenkreuzung, Handel und freies Bauen ohne Geld. Musik und Geräusche. Fire-TV-Fernbedienung und Touch. Update der nativen 3D-Beta mit gleicher Paket-ID und Spielstand. Android 7.0+ (API 24), ARM 32/64 Bit. Physische Gerätetests ausstehend."
     },
     {
       "id": "midnox-pfote",

@@ -1,0 +1,56 @@
+extends SceneTree
+const MODEL=preload("res://city_model.gd")
+func _initialize() -> void:
+	var c=MODEL.new()
+	c.new_world("discover",0,2070)
+	assert(c.learn("feuer").ok==false)
+	assert(c.learn("werkzeug").ok)
+	assert(c.learn("feuer").ok)
+	assert(c.harvest(Vector2i(-2,0)).ok)
+	assert(c.gather(Vector2i(-1,-1)).ok)
+	assert(c.gather(Vector2i(1,-1)).ok)
+	assert(c.place("huette",Vector2i(0,0)).ok)
+	assert(c.advance().ok and c.w.era==1)
+	var p=Vector2i(20,20)
+	assert(c.landscape(p,"grass").ok==false)
+	c.new_world("creative",0,2070)
+	for i in range(8): assert(c.advance().ok)
+	assert(c.w.era==8)
+	for k in c.data.BUILD:
+		p=Vector2i(40+int(c.data.BUILD[k].era)*4,40+int(c.data.BUILD[k].era))
+		while not c.tile_free(p) or c.building(p)!="": p.y+=1
+		if c.data.BUILD[k].get("water",false): assert(c.landscape(p,"water").ok)
+		assert(c.place(k,p).ok)
+		if c.data.FACILITIES.has(k): assert(c.facility_toggle(p).ok)
+	for i in range(16): c.tick()
+	for t in c.w.tiles:
+		var b=c.w.tiles[t]
+		if b.has("facility"): assert(b.facility.stock>0 and c.collect(c.pos(t)).ok)
+	# Two of each species: training and same-species breeding.
+	for i in range(c.data.ANIMALS.size()):
+		var k=c.data.ANIMALS.keys()[i]
+		var a=Vector2i(60+i*4,80)
+		var b=a+Vector2i(1,0)
+		assert(c.landscape(a,"grass").ok and c.landscape(b,"grass").ok)
+		assert(c.pet(k,a).ok and c.pet(k,b).ok)
+		assert(c.train(a).ok and c.train(a).ok and c.train(b).ok)
+		assert(c.cross(a,true).ok and c.cross(b,true).ok)
+	assert(c.w.ach.has("zucht") and c.w.ach.has("train"))
+	# Plant cross, with growth and natural reproduction.
+	var a=Vector2i(1,100)
+	var b=Vector2i(2,100)
+	assert(c.landscape(a,"grass").ok and c.landscape(b,"grass").ok)
+	assert(c.plant("apfel",a,true,true).ok and c.plant("apfel",b,true,true).ok)
+	assert(c.cross(a,false).ok and c.cross(b,false).ok)
+	assert(c.w.ach.has("kreuz"))
+	assert(c.clothing().ok and c.job().ok and c.research().ok)
+	assert(c.trade("Holz","Stein").ok)
+	for i in range(12): c.tick()
+	assert(c.w.res["Münzen"]>=3)
+	assert(c.save_game("user://model-test.json")==OK)
+	var saved=MODEL.new()
+	assert(saved.load_game("user://model-test.json"))
+	assert(saved.w.era==8 and saved.w.ach.has("zucht") and saved.w.job)
+	assert(saved.save_game("user://model-test.json")==OK)
+	print("PASS: stone age progression; all 9 eras, 15 structures, 8 facilities, 10 animal species, training/breeding, plant crossing, research/clothing/job, trade and save.")
+	quit()

@@ -1,0 +1,423 @@
+{
+  "ERAS": [
+    "Altsteinzeit",
+    "Jungsteinzeit",
+    "Bronzezeit",
+    "Eisenzeit",
+    "Antike",
+    "Mittelalter",
+    "Industriezeitalter",
+    "Moderne",
+    "Zukunft"
+  ],
+  "RES": [
+    "Holz",
+    "Stein",
+    "Früchte",
+    "Getreide",
+    "Honig",
+    "Wolle",
+    "Metall",
+    "Wissen",
+    "Münzen",
+    "Mahlzeiten",
+    "Werkzeuge",
+    "Waren",
+    "Wasser"
+  ],
+  "PLANTS": {
+    "beere": {
+      "name": "Beerenstrauch",
+      "fruit": "Früchte",
+      "base": 3,
+      "color": "#b55188",
+      "kind": "bush",
+      "era": 0
+    },
+    "apfel": {
+      "name": "Apfelbaum",
+      "fruit": "Früchte",
+      "base": 5,
+      "color": "#d35b56",
+      "kind": "tree",
+      "era": 0
+    },
+    "blume": {
+      "name": "Wildblumen",
+      "fruit": "Früchte",
+      "base": 1,
+      "color": "#e8a7e7",
+      "kind": "flower",
+      "era": 0
+    },
+    "weizen": {
+      "name": "Weizen",
+      "fruit": "Getreide",
+      "base": 4,
+      "color": "#e5bd65",
+      "kind": "crop",
+      "era": 1
+    },
+    "birne": {
+      "name": "Birnbaum",
+      "fruit": "Früchte",
+      "base": 5,
+      "color": "#bed069",
+      "kind": "tree",
+      "era": 1
+    }
+  },
+  "ANIMALS": {
+    "katze": {
+      "name": "Katze",
+      "job": "Vorräte finden",
+      "resource": "Getreide",
+      "era": 1,
+      "icon": "🐈"
+    },
+    "hund": {
+      "name": "Hund",
+      "job": "Äste suchen",
+      "resource": "Holz",
+      "era": 0,
+      "icon": "🐕"
+    },
+    "affe": {
+      "name": "Affe",
+      "job": "Hohe Bäume ernten",
+      "resource": "Früchte",
+      "era": 0,
+      "icon": "🐒"
+    },
+    "vogel": {
+      "name": "Vogel",
+      "job": "Samen sammeln",
+      "resource": "Früchte",
+      "era": 0,
+      "icon": "🐦"
+    },
+    "biene": {
+      "name": "Bienenvolk",
+      "job": "Honig sammeln",
+      "resource": "Honig",
+      "era": 0,
+      "icon": "🐝"
+    },
+    "schaf": {
+      "name": "Schaf",
+      "job": "Wolle liefern",
+      "resource": "Wolle",
+      "era": 1,
+      "icon": "🐑"
+    },
+    "pferd": {
+      "name": "Pferd",
+      "job": "Holz transportieren",
+      "resource": "Holz",
+      "era": 2,
+      "icon": "🐎"
+    },
+    "elefant": {
+      "name": "Elefant",
+      "job": "Steine transportieren",
+      "resource": "Stein",
+      "era": 2,
+      "icon": "🐘"
+    },
+    "huhn": {
+      "name": "Huhn",
+      "job": "Nahrung finden",
+      "resource": "Getreide",
+      "era": 1,
+      "icon": "🐔"
+    },
+    "kuh": {
+      "name": "Kuh",
+      "job": "Futter sammeln",
+      "resource": "Getreide",
+      "era": 1,
+      "icon": "🐄"
+    }
+  },
+  "BUILD": {
+    "lager": {
+      "name": "Lagerfeuer",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Stein": 2
+      },
+      "need": "feuer",
+      "color": "#fd9e4f"
+    },
+    "huette": {
+      "name": "Urhütte",
+      "era": 0,
+      "cost": {
+        "Holz": 4,
+        "Stein": 2
+      },
+      "color": "#ad7751"
+    },
+    "pfad": {
+      "name": "Weg",
+      "era": 0,
+      "cost": {},
+      "color": "#c5ac7a"
+    },
+    "bruecke": {
+      "name": "Holzbrücke",
+      "era": 0,
+      "cost": {
+        "Holz": 3
+      },
+      "color": "#a67b4f",
+      "water": true
+    },
+    "garten": {
+      "name": "Garten",
+      "era": 0,
+      "cost": {
+        "Holz": 1
+      },
+      "color": "#789e53"
+    },
+    "haus": {
+      "name": "Lehmhaus",
+      "era": 1,
+      "cost": {
+        "Holz": 4,
+        "Stein": 4
+      },
+      "color": "#dfbb80"
+    },
+    "markt": {
+      "name": "Tauschmarkt",
+      "era": 1,
+      "cost": {
+        "Holz": 5,
+        "Stein": 3
+      },
+      "color": "#da8764"
+    },
+    "werkstatt": {
+      "name": "Werkstatt",
+      "era": 2,
+      "cost": {
+        "Holz": 4,
+        "Stein": 5
+      },
+      "color": "#956f62"
+    },
+    "brunnen": {
+      "name": "Brunnen",
+      "era": 3,
+      "cost": {
+        "Stein": 5
+      },
+      "color": "#7c9da0"
+    },
+    "schule": {
+      "name": "Schule",
+      "era": 4,
+      "cost": {
+        "Holz": 4,
+        "Stein": 6
+      },
+      "color": "#efe0bc"
+    },
+    "burg": {
+      "name": "Burgturm",
+      "era": 5,
+      "cost": {
+        "Stein": 10,
+        "Holz": 3
+      },
+      "color": "#a1a5b1"
+    },
+    "fabrik": {
+      "name": "Fabrik",
+      "era": 6,
+      "cost": {
+        "Stein": 8,
+        "Metall": 3
+      },
+      "color": "#9a7b72"
+    },
+    "labor": {
+      "name": "Labor",
+      "era": 7,
+      "cost": {
+        "Stein": 5,
+        "Metall": 4
+      },
+      "color": "#8ebec6"
+    },
+    "buero": {
+      "name": "Büro & Kleiderladen",
+      "era": 7,
+      "cost": {
+        "Stein": 6,
+        "Metall": 3
+      },
+      "color": "#aac5da"
+    },
+    "kuppel": {
+      "name": "Zukunftskuppel",
+      "era": 8,
+      "cost": {
+        "Metall": 8,
+        "Wissen": 3
+      },
+      "color": "#83ded3"
+    }
+  },
+  "FACILITIES": {
+    "lager": {
+      "desc": "Am Feuer wird aus Früchten eine warme Mahlzeit.",
+      "input": {
+        "Früchte": 2,
+        "Holz": 1
+      },
+      "output": "Mahlzeiten",
+      "amount": 3,
+      "duration": 3
+    },
+    "garten": {
+      "desc": "Der Garten wächst mit Zeit und Pflege.",
+      "input": {},
+      "output": "Früchte",
+      "amount": 3,
+      "duration": 5
+    },
+    "werkstatt": {
+      "desc": "Handwerk: Holz und Stein werden zu Werkzeug.",
+      "input": {
+        "Holz": 2,
+        "Stein": 2
+      },
+      "output": "Werkzeuge",
+      "amount": 2,
+      "duration": 4
+    },
+    "brunnen": {
+      "desc": "Der Brunnen füllt regelmäßig Wasservorräte.",
+      "input": {},
+      "output": "Wasser",
+      "amount": 3,
+      "duration": 4
+    },
+    "schule": {
+      "desc": "Lernen und Lehren bringen neues Wissen.",
+      "input": {
+        "Holz": 1
+      },
+      "output": "Wissen",
+      "amount": 2,
+      "duration": 5
+    },
+    "fabrik": {
+      "desc": "Die Fabrik verarbeitet Metall und Holz zu Handelswaren.",
+      "input": {
+        "Holz": 2,
+        "Metall": 2
+      },
+      "output": "Waren",
+      "amount": 4,
+      "duration": 6
+    },
+    "labor": {
+      "desc": "Im Labor entstehen neue Erkenntnisse.",
+      "input": {
+        "Stein": 2,
+        "Werkzeuge": 1
+      },
+      "output": "Wissen",
+      "amount": 4,
+      "duration": 6
+    },
+    "kuppel": {
+      "desc": "Die Zukunftskuppel erforscht neue Technologien.",
+      "input": {
+        "Metall": 1,
+        "Werkzeuge": 1
+      },
+      "output": "Wissen",
+      "amount": 5,
+      "duration": 8
+    }
+  },
+  "ACH": {
+    "funke": "Der erste Funke",
+    "werkzeug": "Stein auf Stein",
+    "heim": "Ein kleines Zuhause",
+    "ernten": "Grüner Daumen",
+    "tier": "Ein neuer Freund",
+    "train": "Ein gutes Team",
+    "tausch": "Ein fairer Tausch",
+    "biene": "Bienenfreund",
+    "kreuz": "Blütenzauber",
+    "zucht": "Eine neue Generation",
+    "forschung": "Wissensdurst",
+    "epoche": "Ein neues Zeitalter",
+    "job": "Karrierestart",
+    "bauen": "Kleine Welt, große Ideen",
+    "wachsen": "Die Natur findet einen Weg"
+  },
+  "TASK": {
+    "werkzeug": "Steinwerkzeug herstellen",
+    "feuer": "Feuer entdecken",
+    "heim": "Wohngebäude bauen",
+    "ernten": "Pflanze ernten",
+    "anbau": "Getreide anbauen",
+    "handel": "Rohstoffe tauschen",
+    "tier": "Tier anfreunden",
+    "metall": "Metall herstellen",
+    "forschung": "Forschung durchführen",
+    "beruf": "Beruf beginnen"
+  },
+  "MILE": [
+    [
+      "werkzeug",
+      "feuer",
+      "heim",
+      "ernten"
+    ],
+    [
+      "anbau",
+      "handel",
+      "tier"
+    ],
+    [
+      "metall",
+      "handel",
+      "heim"
+    ],
+    [
+      "metall",
+      "handel",
+      "heim"
+    ],
+    [
+      "forschung",
+      "heim",
+      "handel"
+    ],
+    [
+      "forschung",
+      "heim",
+      "handel"
+    ],
+    [
+      "forschung",
+      "metall",
+      "heim"
+    ],
+    [
+      "forschung",
+      "beruf",
+      "heim"
+    ],
+    []
+  ]
+}

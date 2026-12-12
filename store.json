@@ -168,9 +168,9 @@
       "name": "midnox Tiny City 2D (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/595ce36afaa88ec3cee8b747532c84e01437cf85/release/midnox-tiny-city-3d.apk",
-      "version": "0.5.0",
-      "desc": "BETA 0.5.0 – Familienleben: Partnerin, Beziehung, Kinder, Geburt, Heranwachsen und eigener Wohnraum. Natürliche bewohnbare Höhlen, Schlafplätze und Voraussetzungen für Nachwuchs. Zurück-Taste für Fire TV korrigiert, fest sichtbarer Zurück-Knopf. Illustrierte 2D-Welt, 9 Epochen, freies Bauen, Tiere, Pflanzen, Produktion, Forschung, Musik. Gleiche Paket-ID und Signatur, bestehende Spielstände werden übernommen. Android 7.0+ (API 24), ARM 32/64 Bit. Physische Gerätetests ausstehend."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk?v=0.6.0",
+      "version": "0.6.0",
+      "desc": "BETA 0.6.0 – Lebendige 2D-Welt: Bewohner und Tiere laufen, Tiere können ohne Gehege entlaufen, trainierte Hunde bleiben ohne Zaun. Holzzäune, sichere Tierplätze, lustige Bewohnerlaute, sichtbare romantische Umarmung mit Herzen bei Nachwuchs. Alle bisherigen Familien-, Höhlen-, Epochen-, Bau-, Pflanzen-, Forschungs- und Produktionsfunktionen. Für Fire TV und Android-Tablets; kompatible Spielstände und gleiche Signatur. Physische Gerätetests ausstehend."
     },
     {
       "id": "midnox-pfote",

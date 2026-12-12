@@ -24,6 +24,8 @@ var trade_from := ""
 var back_button: Button
 var last_back_ms := -1000
 var chatter_timer := 19.0
+const CHATTER_COUNT := 16
+var previous_chatter := 0
 var selected_animal := ""
 
 func back_action() -> void:
@@ -106,7 +108,9 @@ func create_audio() -> void:
 	music.volume_db=-13.0
 	add_child(music)
 	if DisplayServer.get_name()!="headless": music.play()
-	for k in ["chop","mine","factory","collect","build","fire","harvest","click","chatter_1","chatter_2","chatter_3","chatter_4"]:
+	var keys=["chop","mine","factory","collect","build","fire","harvest","click"]
+	for i in range(1,CHATTER_COUNT+1): keys.append("chatter_"+str(i))
+	for k in keys:
 		var p=AudioStreamPlayer.new()
 		p.stream=load("res://audio/"+k+".wav")
 		p.volume_db=-11 if k.begins_with("chatter_") else -5
@@ -261,7 +265,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.6"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.7"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -566,9 +570,14 @@ func _process(dt: float) -> void:
 	if city.w.is_empty() or on_title: return
 	chatter_timer-=dt
 	if chatter_timer<=0.0:
-		chatter_timer=17.0+randf()*15.0
+		chatter_timer=14.0+randf()*13.0
 		if city.w.chatter_enabled and city.w.effects and not world.romantic():
-			sfx("chatter_"+str(randi_range(1,4)))
+			var choice=randi_range(1,CHATTER_COUNT-1)
+			if choice>=previous_chatter and previous_chatter>0: choice+=1
+			previous_chatter=choice
+			var key="chatter_"+str(choice)
+			sounds[key].pitch_scale=randf_range(.90,1.10)
+			sfx(key)
 			world.chatter()
 	tick_timer+=dt
 	if tick_timer>=1.0:
@@ -717,7 +726,16 @@ func run_selftest() -> void:
 	world.refresh()
 	assert(city.fence_at(pen))
 	world.chatter()
-	assert(world.chatter_clock==0.0 and sounds.has("chatter_4"))
+	assert(world.chatter_clock==0.0 and sounds.has("chatter_16"))
+	for kind in world.sprite_meta.walk:
+		assert(world.sprite_meta.walk[kind][0].rect!=world.sprite_meta.walk[kind][1].rect)
+		assert(world.frame_index(kind,0.0,true)==0)
+		assert(world.frame_index(kind,PI/2,true)==(1 if kind in ["vogel","biene"] else -1))
+		assert(world.frame_index(kind,PI,true)==(0 if kind in ["vogel","biene"] else 1))
+		assert(world.frame_index(kind,PI,false)==-1)
+		for pose in world.sprite_meta.walk[kind]: assert(pose.pivot>0 and pose.pivot<1)
+	for i in range(1,CHATTER_COUNT+1): assert(sounds["chatter_"+str(i)].stream!=null)
+	print("PASS all 32 illustrated action frames, ground pivots and 16 distinct voice samples.")
 	print("PASS animated inhabitants, walk tracks, romantic scene, animal pen, and chatter.")
 	print("PASS Android go-back, visible return, family menu, cave and family sprites.")
 	print("PASS Godot illustrated isometric scene, production, collection, gather, save, remote menu, streamed map.")

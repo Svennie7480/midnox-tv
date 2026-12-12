@@ -17,6 +17,12 @@ var rotation_steps := 0
 var zoom := 1.0
 var textures: Dictionary = {}
 var terrain_tex: Texture2D
+var walk_tex: Texture2D
+var sprite_meta: Dictionary
+var person_idle := 0.0
+var person_offset := Vector2.ZERO
+var previous_target := Vector2.ZERO
+var romance_spot := Vector2.ZERO
 var rows: Array[Dictionary] = []
 var visible_tiles: Dictionary = {}
 var object_entries: Array[Dictionary] = []
@@ -67,7 +73,12 @@ func person_goal(home: Vector2i,id: int) -> Vector2:
 func start_romance(home: Vector2i) -> void:
 	romance_home=home
 	romance_clock=0.0
-	var rendezvous=Vector2(home)+Vector2(.43,.43)
+	var rendezvous=Vector2(home)+unorient(Vector2(.43,.43))
+	for d in [Vector2i(unorient(Vector2(1,0))),Vector2i(unorient(Vector2(0,1))),Vector2i(unorient(Vector2(-1,0))),Vector2i(unorient(Vector2(0,-1)))]:
+		if model.walkable(home+d):
+			rendezvous=Vector2(home+d)
+			break
+	romance_spot=rendezvous
 	# Both adults approach the front, in clear view of the camera.
 	person_target=rendezvous+Vector2(-.18,.06)
 	if not walk_tracks.has("partner"):
@@ -112,6 +123,9 @@ func _ready() -> void:
 		var tex=load("res://art/"+n+".webp") as Texture2D
 		assert(tex!=null,"Missing original sprite "+n)
 		textures[n]=tex
+	sprite_meta=JSON.parse_string(FileAccess.get_file_as_string("res://art/sprites.json"))
+	walk_tex=preload("res://art/walk_atlas.webp")
+	assert(sprite_meta.walk.size()==16)
 	# Noise texture is continuous and independent of the tile colors.
 	terrain_tex=preload("res://art/meadow.webp")
 	actors=ActorLayer.new()
@@ -214,7 +228,7 @@ func refresh() -> void:
 				var early: bool=int(model.w.era)<2
 				var idx=0
 				if f.home==k and f.partner:
-					var goal=Vector2(romance_home)+Vector2(.59,.40) if romantic() else person_goal(t,2)
+					var goal=romance_spot+Vector2(.16,-.03) if romantic() else person_goal(t,2)
 					dynamic_entry("partner","human_woman_early" if early else "human_late",t,goal,1.0,rand2,1.20 if romantic() else .64)
 				for child in f.children:
 					if child.home!=k and not (child.home=="" and f.home==k): continue
@@ -278,7 +292,6 @@ func _draw() -> void:
 		# Sparse natural details: very subtle tonal grass patches and blades.
 		if r<.56 and row.build=="":
 			var q=p+Vector2((r-.26)*36,(model.rand_at(t,34)-.5)*22)*zoom
-			ellipse(self,q,17*zoom,6.7*zoom,Color(0.37,0.46,0.27,.10),12)
 			if r<.30:
 				for k in range(3):
 					var loc=q+Vector2((k-1)*5,0)*zoom
@@ -312,21 +325,37 @@ func fence(c: CanvasItem,p: Vector2,front: bool) -> void:
 			c.draw_line(q-Vector2(1.3,1)*zoom,q-Vector2(1.3,27)*zoom,wood,5.0*zoom,true)
 			c.draw_line(q-Vector2(2.0,2)*zoom,q-Vector2(2.0,25)*zoom,light,1.5*zoom,true)
 
-func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Color.WHITE, gait: float=0.0, walking: bool=false, face: float=1.0) -> void:
+# Frame selections use actual illustrated limb/wing poses, never a rotated
+# or vertically bouncing standstill sprite. The static pose is the passing frame.
+func frame_index(kind: String,gait: float,walking: bool) -> int:
+	if not walking or not sprite_meta.walk.has(kind): return -1
+	var phase=posmod(floori(gait*2.0/PI),4)
+	if kind in ["vogel","biene"]: return phase%2
+	return 0 if phase==0 else (1 if phase==2 else -1)
+
+func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Color.WHITE, gait: float=0.0, walking: bool=false, face: float=1.0, lift: float=0.0) -> void:
 	var tex: Texture2D=textures.get(kind)
 	if tex==null: return
+	var meta: Dictionary=sprite_meta.static[kind]
+	var frame=frame_index(kind,gait,walking)
+	if frame>=0:
+		tex=walk_tex
+		meta=sprite_meta.walk[kind][frame]
+	var r: Array=meta.rect
+	var src=Rect2(float(r[0]),float(r[1]),float(r[2]),float(r[3]))
 	var h=float(HEIGHTS[kind])*zoom*sz
-	var w=h*float(tex.get_width())/float(tex.get_height())
-	# Soft contact shadow made of nested translucent ellipses.
-	if kind not in ["bruecke","biene","vogel","lager","heart"]:
-		ellipse(c,p+Vector2(1,1)*zoom,w*.30,h*.075,Color(0.25,0.30,0.19,.12),16)
-		ellipse(c,p,w*.20,h*.038,Color(0.25,0.30,0.19,.15),12)
-	# Foot-contact pivot, alternating weight, stride bounce and facing direction.
-	var bounce=(absf(sin(gait))*3.6*zoom) if walking else 0.0
-	var lean=sin(gait)*.045 if walking else 0.0
-	var squash=1.0+sin(gait*2.0)*.027 if walking else 1.0
-	c.draw_set_transform(p-Vector2(0,bounce),lean,Vector2(face,squash))
-	c.draw_texture_rect(tex,Rect2(-w*.5,-h,w,h),false,tint)
+	var w=h*src.size.x/src.size.y
+	# Shadows touch the visible soles, trunk, or building foundation.
+	# No remote oval on the grass below a transparent sprite margin.
+	if kind not in ["bruecke","lager","heart"]:
+		var rx=maxf(2.0*zoom,w*float(meta.contact)*.48)
+		var ry=clampf(h*.025,1.0*zoom,3.3*zoom)
+		var strength=.12 if lift==0.0 else .06
+		var q=p-Vector2(0,ry*.4)
+		ellipse(c,q,rx,ry,Color(.25,.30,.19,strength),16)
+		ellipse(c,q,rx*.67,ry*.60,Color(.25,.30,.19,strength),12)
+	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,1.0))
+	c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h,w,h),src,tint)
 	c.draw_set_transform(Vector2.ZERO)
 
 func draw_actors(c: CanvasItem) -> void:
@@ -361,7 +390,7 @@ func draw_actors(c: CanvasItem) -> void:
 		entries.append({"tile":tile,"kind":"fence_front","point":fp+Vector2(0,H*.44*zoom),"scale":1.0,"actor":false,"r":0.0})
 	var person_pos=project(person_tile)
 	if romantic() and romance_clock>=1.65:
-		pass # The couple is painted after scenery, guaranteed visible.
+		entries.append({"kind":"couple_early" if model.w.era<2 else "couple_late","point":project(romance_spot),"scale":1.15,"actor":false,"r":0.0})
 	else:
 		entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_man_late","point":person_pos,"scale":1.0,"actor":true,"r":.36,"id":"founder"})
 	entries.sort_custom(func(a,b):return a.point.y<b.point.y)
@@ -385,16 +414,15 @@ func draw_actors(c: CanvasItem) -> void:
 			walking=track.walking
 			step=track.step
 			face=track.face
-		if e.actor:
-			var motion=clock*.9+r*TAU
-			if kind in ["biene","vogel"]:
-				p.y-=(14+sin(motion*2.0)*5)*zoom
-			if kind=="biene":
-				sprite(c,kind,p+Vector2(-6,-6)*zoom,.75)
+		var lift=0.0
+		if e.actor and kind in ["biene","vogel"]:
+			lift=(16.0+sin(clock*2.0+r*TAU)*2.0)*zoom
+			walking=true
+			step=clock*(19.0 if kind=="biene" else 12.0)+r*TAU
 		if kind=="lager":
 			var flicker=.92+.08*sin(clock*4.1)
 			ellipse(c,p+Vector2(0,-20)*zoom,19*zoom,10*zoom,Color(.96,.63,.27,.15*flicker),16)
-		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face)
+		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face,lift)
 		if kind in ["fabrik","werkstatt","lager"]:
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
@@ -403,10 +431,8 @@ func draw_actors(c: CanvasItem) -> void:
 					var rise=(float(HEIGHTS[kind])*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
 	if romantic() and romance_clock>=1.65:
-		var hp=project(Vector2(romance_home)+Vector2(.43,.43))
-		# A short affectionate embrace is readable in the foreground.
-		ellipse(c,hp+Vector2(0,-27)*zoom,42*zoom,47*zoom,Color(.99,.80,.52,.10),24)
-		sprite(c,"couple_early" if model.w.era<2 else "couple_late",hp,1.27)
+		var hp=project(romance_spot)
+		# The embracing couple itself is sorted at its real ground contact.
 		for i in range(3):
 			var phase=fposmod(romance_clock*.6+i*.33,1.0)
 			sprite(c,"heart",hp+Vector2(-23+i*23,-67-phase*42)*zoom,.65+phase*.2,Color(1,1,1,1.0-phase*.65))
@@ -451,26 +477,32 @@ func _process(dt: float) -> void:
 	if chatter_clock>=0.0:
 		chatter_clock+=dt
 		if chatter_clock>=1.25: chatter_clock=-1.0
-	var goal=person_target
+	if previous_target!=person_target:
+		previous_target=person_target
+		person_idle=0.0
+		person_offset=Vector2.ZERO
 	if not romantic():
-		# Even the founder occasionally paces at the selected spot.
-		goal+=Vector2(sin(clock*.34)*.13,cos(clock*.34)*.13)
+		person_idle+=dt
+		if person_idle>=4.0 and person_tile.distance_to(person_target+person_offset)<.02:
+			person_idle=0.0
+			person_offset=Vector2(.20,-.12) if person_offset==Vector2.ZERO else Vector2.ZERO
+	var goal=person_target+person_offset if not romantic() else person_target
 	var old=person_tile
 	var sp=1.8 if romantic() else 1.35
 	person_tile=person_tile.move_toward(goal,dt*sp)
 	var delta=project_delta(person_tile-old)
-	person_walking=delta.length()>dt*7.0
+	person_walking=delta.length_squared()>.00001
 	if absf(delta.x)>.015: person_face=1.0 if delta.x>0 else -1.0
-	if person_walking: person_step+=dt*10.5
+	if person_walking: person_step+=delta.length()/maxf(6.0*zoom,1.0)*PI*.5
 	for id in walk_tracks:
 		var track: Dictionary=walk_tracks[id]
 		var src: Vector2=track.pos
 		var target: Vector2=track.goal
 		track.pos=src.move_toward(target,dt*float(track.speed))
 		var change=project_delta(track.pos-src)
-		track.walking=change.length()>dt*5.0
+		track.walking=change.length_squared()>.00001
 		if absf(change.x)>.012: track.face=1.0 if change.x>0 else -1.0
-		if track.walking: track.step=float(track.step)+dt*(12.0 if float(track.speed)>1.3 else 9.5)
+		if track.walking: track.step=float(track.step)+change.length()/maxf(4.5*zoom,1.0)*PI*.5
 	frame_timer+=dt
 	if frame_timer>=.067:
 		frame_timer=0.0

@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.6.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.7.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -85,3 +85,12 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
   returns to independent motion. Existing baby prerequisites are unchanged.
 * Old save schema remains compatible; positions, pens, grace timers and new
   settings are migrated and saved. No new Android package or signing key.
+
+## Beta 0.7.0 – Grounded world
+- 32 new illustrated movement poses for all six human variants and ten
+  animal species; alternating stride and wing frames, facing by movement.
+- Alpha-based contact pivots, tight ground shadows, no fake terrain ovals
+  or vertical bob on walking creatures. Couples are depth-sorted on land.
+- 16 original short resident voices with varying pitch and no consecutive
+  repetition. Existing independent sound control is preserved.
+- Same package, signing key and save schema as 0.6.0.

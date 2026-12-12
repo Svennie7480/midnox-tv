@@ -5,11 +5,11 @@ extends Node2D
 const W := 114.0
 const H := 58.0
 const RADIUS := 16
-const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart"]
+const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart","couple_early","couple_late"]
 const HEIGHTS := {
 	"oak":142.0,"pine":150.0,"birch":133.0,"rock":66.0,"blume":43.0,"apfel":139.0,"birne":139.0,"beere":69.0,"weizen":63.0,
 	"huette":101.0,"lager":78.0,"garten":65.0,"bruecke":65.0,"haus":112.0,"markt":104.0,"werkstatt":118.0,"brunnen":98.0,"schule":121.0,"burg":151.0,"fabrik":145.0,"labor":125.0,"buero":133.0,"kuppel":129.0,"pfad":45.0,
-	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0
+	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0,"couple_early":63.0,"couple_late":63.0
 }
 var model: RefCounted
 var selected := Vector2i.ZERO
@@ -33,6 +33,70 @@ var person_tile := Vector2.ZERO
 var person_target := Vector2.ZERO
 var initialized := false
 var ambience := true
+var walk_tracks: Dictionary = {}
+var romance_clock := -1.0
+var romance_home := Vector2i.ZERO
+var chatter_clock := -1.0
+var chatter_actor := ""
+var person_walking := false
+var person_face := 1.0
+var person_step := 0.0
+
+func reset_living() -> void:
+	walk_tracks.clear()
+	romance_clock=-1.0
+	chatter_clock=-1.0
+
+func dynamic_entry(id: String,kind: String,t: Vector2i,goal: Vector2,scale_v: float,phase: float,rate: float=0.65) -> void:
+	if not walk_tracks.has(id):
+		walk_tracks[id]={"pos":goal,"goal":goal,"face":1.0,"step":phase*TAU,"walking":false,"speed":rate}
+	var track: Dictionary=walk_tracks[id]
+	track.goal=goal
+	track.speed=rate
+	object_entries.append({"id":id,"tile":t,"kind":kind,"point":project(track.pos),"scale":scale_v,"actor":true,"r":phase})
+
+func person_goal(home: Vector2i,id: int) -> Vector2:
+	# Pick a walkable adjoining field; otherwise stroll in front of the shelter.
+	var base=Vector2(home)+Vector2(.29,.32)
+	var turn=int(model.w.tick/5.0)+id*3
+	var choices:Array[Vector2]=[base,Vector2(home)+Vector2(.39,.12),Vector2(home)+Vector2(.12,.45)]
+	for d in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+		if model.walkable(home+d): choices.append(Vector2(home+d)+Vector2(.08,.10))
+	return choices[posmod(turn,choices.size())]
+
+func start_romance(home: Vector2i) -> void:
+	romance_home=home
+	romance_clock=0.0
+	var rendezvous=Vector2(home)+Vector2(.43,.43)
+	# Both adults approach the front, in clear view of the camera.
+	person_target=rendezvous+Vector2(-.18,.06)
+	if not walk_tracks.has("partner"):
+		walk_tracks["partner"]={"pos":Vector2(home)+Vector2(.33,.33),"goal":rendezvous,"face":1.0,"step":0.0,"walking":true,"speed":1.2}
+	walk_tracks.partner.goal=rendezvous+Vector2(.16,-.03)
+	refresh()
+
+func romantic() -> bool: return romance_clock>=0.0 and romance_clock<6.5
+
+func chatter() -> void:
+	chatter_actor="partner" if walk_tracks.has("partner") and fposmod(clock,2.0)<1.0 else "founder"
+	chatter_clock=0.0
+
+func actor_tile_from_screen(p: Vector2) -> Variant:
+	# Touching a moving animal selects its stable pen/home anchor.
+	var point=p-position
+	var closest: Variant=null
+	var distance=40.0*zoom
+	for e in object_entries:
+		if not str(e.get("id","")).begins_with("animal:"): continue
+		var track: Dictionary=walk_tracks[e.id]
+		var q=project(track.pos)
+		q.y-=float(HEIGHTS[e.kind])*zoom*.5
+		var d=q.distance_to(point)
+		if d<distance:
+			distance=d
+			closest=e.tile
+	return closest
+
 var grass := Color("#a3ae7c")
 var shadow := Color("#4b513b")
 var path_color := Color("#cdb58b")
@@ -118,7 +182,6 @@ func refresh() -> void:
 			var k: String=model.key(t)
 			var build: String=model.building(t)
 			var plant: Dictionary=model.w.plants.get(k,{})
-			var animal: Dictionary=model.w.animals.get(k,{})
 			var rand1: float=model.rand_at(t,31)
 			var rand2: float=model.rand_at(t,32)
 			var row={"tile":t,"point":p,"ground":ground,"build":build,"r":rand1}
@@ -146,22 +209,39 @@ func refresh() -> void:
 			if kind!="" and kind!="pfad":
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
-			if not animal.is_empty():
-				object_entries.append({"tile":t,"kind":animal.type,"point":p+Vector2(8,9)*zoom,"scale":1.0,"actor":true,"r":rand2})
 			if model.HOUSING.has(build):
 				var f: Dictionary=model.w.family
 				var early: bool=int(model.w.era)<2
 				var idx=0
 				if f.home==k and f.partner:
-					object_entries.append({"tile":t,"kind":"human_woman_early" if early else "human_late","point":p+Vector2(28,17)*zoom,"scale":1.0,"actor":true,"r":rand2})
+					var goal=Vector2(romance_home)+Vector2(.59,.40) if romantic() else person_goal(t,2)
+					dynamic_entry("partner","human_woman_early" if early else "human_late",t,goal,1.0,rand2,1.20 if romantic() else .64)
 				for child in f.children:
 					if child.home!=k and not (child.home=="" and f.home==k): continue
 					var adult: bool=int(model.w.day)-int(child.born)>=model.CHILD_GROW_DAYS
 					var child_kind: String=("human_woman_early" if child.female else "human_early") if early else ("human_late" if child.female else "human_man_late")
 					if not adult: child_kind="child_early" if early else "child_late"
-					var dx: int=[-29,10,45,-47,0][idx%5]
-					object_entries.append({"tile":t,"kind":child_kind,"point":p+Vector2(dx,26+7*(idx%3))*zoom,"scale":1.0 if adult else .95,"actor":true,"r":float(idx)*.21+rand2})
+					dynamic_entry("child:"+str(child.id),child_kind,t,person_goal(t,int(child.id)+5),1.0 if adult else .95,float(idx)*.21+rand2,.7 if adult else .93)
 					idx+=1
+	# Moving animals have world-grid positions independent of camera/anchor.
+	for k in model.w.animals:
+		var a: Dictionary=model.w.animals[k]
+		var t: Vector2i=model.pos(k)
+		var loc: Vector2i=model.animal_position(k)
+		var loc_screen=project(Vector2(loc))
+		if not visible_tiles.has(t) and not visible_tiles.has(loc) and (loc_screen.x< -200 or loc_screen.x>1480 or loc_screen.y< -200 or loc_screen.y>960): continue
+		var r: float=model.rand_at(t,32)
+		var goal=Vector2(loc)+Vector2(.11,.14)
+		if model.fenced(k):
+			# Four safe little destinations entirely inside the pen.
+			var step=posmod(int(model.w.tick/2.0)+int(r*9),4)
+			goal=Vector2(t)+[Vector2(-.23,-.12),Vector2(.23,-.12),Vector2(.23,.21),Vector2(-.23,.21)][step]
+		dynamic_entry("animal:"+k,a.type,t,goal,1.0,r,1.9 if int(a.escape_at)>=0 else .76)
+	var live: Dictionary={}
+	for e in object_entries:
+		if e.has("id"): live[e.id]=true
+	for id in walk_tracks.keys():
+		if not live.has(id): walk_tracks.erase(id)
 	object_entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	queue_redraw()
 	actors.queue_redraw()
@@ -213,7 +293,26 @@ func _draw() -> void:
 			if not linked:
 				draw_line(p+Vector2(-W*.19,H*.19)*zoom,p+Vector2(W*.19,-H*.19)*zoom,path_color,18*zoom,true)
 
-func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Color.WHITE) -> void:
+func fence(c: CanvasItem,p: Vector2,front: bool) -> void:
+	var corners=diamond(p,.87)
+	var pairs=[[0,1],[3,0]] if not front else [[1,2],[2,3]]
+	var dark=Color("#73543d")
+	var wood=Color("#b68e5e")
+	var light=Color("#d2ab76")
+	for pair in pairs:
+		var a: Vector2=corners[pair[0]]
+		var b: Vector2=corners[pair[1]]
+		for height in [10.0,22.0]:
+			var off=Vector2(0,-height*zoom)
+			c.draw_line(a+off,b+off,dark,6.0*zoom,true)
+			c.draw_line(a+off-Vector2(0,1.0)*zoom,b+off-Vector2(0,1.0)*zoom,wood,3.7*zoom,true)
+		for t in [0.0,.5,1.0]:
+			var q=a.lerp(b,t)
+			c.draw_line(q,q-Vector2(0,28)*zoom,dark,8.0*zoom,true)
+			c.draw_line(q-Vector2(1.3,1)*zoom,q-Vector2(1.3,27)*zoom,wood,5.0*zoom,true)
+			c.draw_line(q-Vector2(2.0,2)*zoom,q-Vector2(2.0,25)*zoom,light,1.5*zoom,true)
+
+func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Color.WHITE, gait: float=0.0, walking: bool=false, face: float=1.0) -> void:
 	var tex: Texture2D=textures.get(kind)
 	if tex==null: return
 	var h=float(HEIGHTS[kind])*zoom*sz
@@ -222,7 +321,13 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	if kind not in ["bruecke","biene","vogel","lager","heart"]:
 		ellipse(c,p+Vector2(1,1)*zoom,w*.30,h*.075,Color(0.25,0.30,0.19,.12),16)
 		ellipse(c,p,w*.20,h*.038,Color(0.25,0.30,0.19,.15),12)
-	c.draw_texture_rect(tex,Rect2(p-Vector2(w*.5,h),Vector2(w,h)),false,tint)
+	# Foot-contact pivot, alternating weight, stride bounce and facing direction.
+	var bounce=(absf(sin(gait))*3.6*zoom) if walking else 0.0
+	var lean=sin(gait)*.045 if walking else 0.0
+	var squash=1.0+sin(gait*2.0)*.027 if walking else 1.0
+	c.draw_set_transform(p-Vector2(0,bounce),lean,Vector2(face,squash))
+	c.draw_texture_rect(tex,Rect2(-w*.5,-h,w,h),false,tint)
+	c.draw_set_transform(Vector2.ZERO)
 
 func draw_actors(c: CanvasItem) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
@@ -241,18 +346,47 @@ func draw_actors(c: CanvasItem) -> void:
 	ring.append(shape[0])
 	c.draw_polyline(ring,Color("#f5e8ba"),2.7*zoom,true)
 	# Draw actors sorted by their ground contacts for correct isometric occlusion.
-	var entries=object_entries.duplicate()
+	var entries:Array[Dictionary]=[]
+	for e in object_entries:
+		if romantic() and romance_clock>=1.65 and e.get("id","")=="partner": continue
+		var item=e.duplicate()
+		if item.has("id") and walk_tracks.has(item.id): item.point=project(walk_tracks[item.id].pos)
+		entries.append(item)
+	# Back fence rails and a front component sorted with actors.
+	for k in model.w.fences:
+		var tile: Vector2i=model.pos(k)
+		if not visible_tiles.has(tile): continue
+		var fp=project(Vector2(tile))
+		fence(c,fp,false)
+		entries.append({"tile":tile,"kind":"fence_front","point":fp+Vector2(0,H*.44*zoom),"scale":1.0,"actor":false,"r":0.0})
 	var person_pos=project(person_tile)
-	entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_man_late","point":person_pos,"scale":1.0,"actor":true,"r":.36})
+	if romantic() and romance_clock>=1.65:
+		pass # The couple is painted after scenery, guaranteed visible.
+	else:
+		entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_man_late","point":person_pos,"scale":1.0,"actor":true,"r":.36,"id":"founder"})
 	entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	for e in entries:
 		var kind: String=e.kind
 		var p: Vector2=e.point
 		var size_v: float=e.scale
 		var r: float=e.r
+		if kind=="fence_front":
+			fence(c,p-Vector2(0,H*.44*zoom),true)
+			continue
+		var walking=false
+		var step=0.0
+		var face=1.0
+		if e.get("id","")=="founder":
+			walking=person_walking
+			step=person_step
+			face=person_face
+		elif e.has("id") and walk_tracks.has(e.id):
+			var track: Dictionary=walk_tracks[e.id]
+			walking=track.walking
+			step=track.step
+			face=track.face
 		if e.actor:
 			var motion=clock*.9+r*TAU
-			p+=Vector2(sin(motion)*5.0,cos(motion*1.7)*2.5)*zoom
 			if kind in ["biene","vogel"]:
 				p.y-=(14+sin(motion*2.0)*5)*zoom
 			if kind=="biene":
@@ -260,7 +394,7 @@ func draw_actors(c: CanvasItem) -> void:
 		if kind=="lager":
 			var flicker=.92+.08*sin(clock*4.1)
 			ellipse(c,p+Vector2(0,-20)*zoom,19*zoom,10*zoom,Color(.96,.63,.27,.15*flicker),16)
-		sprite(c,kind,p,size_v)
+		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face)
 		if kind in ["fabrik","werkstatt","lager"]:
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
@@ -268,7 +402,21 @@ func draw_actors(c: CanvasItem) -> void:
 					var ph=fposmod(clock*.23+j*.31,1.0)
 					var rise=(float(HEIGHTS[kind])*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
-	if model.w.family.home!="" and model.w.family.partner and int(model.w.family.bond)>=2:
+	if romantic() and romance_clock>=1.65:
+		var hp=project(Vector2(romance_home)+Vector2(.43,.43))
+		# A short affectionate embrace is readable in the foreground.
+		ellipse(c,hp+Vector2(0,-27)*zoom,42*zoom,47*zoom,Color(.99,.80,.52,.10),24)
+		sprite(c,"couple_early" if model.w.era<2 else "couple_late",hp,1.27)
+		for i in range(3):
+			var phase=fposmod(romance_clock*.6+i*.33,1.0)
+			sprite(c,"heart",hp+Vector2(-23+i*23,-67-phase*42)*zoom,.65+phase*.2,Color(1,1,1,1.0-phase*.65))
+	if chatter_clock>=0.0 and chatter_clock<1.25:
+		var talk=person_pos
+		if chatter_actor=="partner" and walk_tracks.has("partner"): talk=project(walk_tracks.partner.pos)
+		var q=talk+Vector2(13,-75)*zoom
+		ellipse(c,q,17*zoom,10*zoom,Color("#efe4c9"))
+		for i in range(3): c.draw_circle(q+Vector2((i-1)*7,0)*zoom,2.4*zoom,Color("#878465"),true)
+	if model.w.family.home!="" and model.w.family.partner and int(model.w.family.bond)>=2 and not romantic():
 		var home: Vector2i=model.pos(model.w.family.home)
 		if visible_tiles.has(home):
 			var hp: Vector2=project(Vector2(home))+Vector2(25,-100+sin(clock*1.3)*4)*zoom
@@ -294,7 +442,35 @@ func _process(dt: float) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	clock+=dt
 	effect_time+=dt
-	person_tile=person_tile.lerp(person_target,minf(1.0,dt*4.5))
+	if romantic():
+		romance_clock+=dt
+		if romance_clock>=6.5:
+			romance_clock=-1.0
+			person_target=Vector2(selected)+Vector2(-.18,.34)
+			refresh()
+	if chatter_clock>=0.0:
+		chatter_clock+=dt
+		if chatter_clock>=1.25: chatter_clock=-1.0
+	var goal=person_target
+	if not romantic():
+		# Even the founder occasionally paces at the selected spot.
+		goal+=Vector2(sin(clock*.34)*.13,cos(clock*.34)*.13)
+	var old=person_tile
+	var sp=1.8 if romantic() else 1.35
+	person_tile=person_tile.move_toward(goal,dt*sp)
+	var delta=project_delta(person_tile-old)
+	person_walking=delta.length()>dt*7.0
+	if absf(delta.x)>.015: person_face=1.0 if delta.x>0 else -1.0
+	if person_walking: person_step+=dt*10.5
+	for id in walk_tracks:
+		var track: Dictionary=walk_tracks[id]
+		var src: Vector2=track.pos
+		var target: Vector2=track.goal
+		track.pos=src.move_toward(target,dt*float(track.speed))
+		var change=project_delta(track.pos-src)
+		track.walking=change.length()>dt*5.0
+		if absf(change.x)>.012: track.face=1.0 if change.x>0 else -1.0
+		if track.walking: track.step=float(track.step)+dt*(12.0 if float(track.speed)>1.3 else 9.5)
 	frame_timer+=dt
 	if frame_timer>=.067:
 		frame_timer=0.0

@@ -31,3 +31,16 @@ three-quarter isometric perspective, no backgrounds/text. Six separated assets,
 cropped and optimized to transparent WebP: `art/human_woman_early.webp`,
 `art/human_man_late.webp`, `art/hoehle.webp`, `art/child_early.webp`,
 `art/child_late.webp`, `art/heart.webp`.
+
+## 0.6 Living world
+
+The two new romantic couple sprites in `art/couple_early.webp` and
+`art/couple_late.webp` were made with built-in OpenAI image generation, using
+the original Tiny City character art as the style/proportion reference.
+Prompt: two separate full-body adult couples in stone-age hides / later-era
+linen, fully clothed, standing and embracing with a gentle cheek kiss, matching
+soft gouache brushwork, three-quarter view, transparent background, no text or
+scenery. Alpha-preserving crops optimized as WebP. Fences are native isometric
+wooden rail drawings; motion is procedural interpolation with step bounce,
+body tilt and facing. The four original non-verbal village voices in
+`audio/chatter_*.wav` are synthesized by `tools/make_chatter.py`.

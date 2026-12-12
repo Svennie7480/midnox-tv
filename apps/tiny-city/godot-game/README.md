@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.5.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.6.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -67,3 +67,21 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 * Old v0.4 saves migrate without resetting resources, map, eras or existing
   resident total; previous residents are retained as adult legacy villagers.
   Free-build mode has free resources but still respects room and relationship.
+
+## Beta 0.6.0 – Living world
+
+* Animals wander across nearby walkable tiles, with visible movement, turning
+  and stride bounce. Tap a moving animal or select its original home tile.
+* Build a four-wood fence around a tile; one animal per enclosure. It keeps the
+  occupant safe and allows small movements inside. Unfenced animals may run
+  away after 8 game days; any preexisting animals get 12 days on migration.
+  A dog trained to trust 3/3 never runs away, even without a fence. The five-tick
+  escape warning can be interrupted by a fence (or a loyal dog). The setting
+  "Tiere können entlaufen" can disable this mechanic.
+* Residents stroll near home; occasional original nonverbal village sounds
+  and speech bubbles have a separate on/off setting.
+* The existing "Liebe & Nachwuchs" action shows both adults walking together,
+  a short visible embrace/cheek kiss with floating hearts at their home, then
+  returns to independent motion. Existing baby prerequisites are unchanged.
+* Old save schema remains compatible; positions, pens, grace timers and new
+  settings are migrated and saved. No new Android package or signing key.

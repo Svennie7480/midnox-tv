@@ -7,9 +7,144 @@ var w: Dictionary = {}
 const HOUSING := {"huette":3,"haus":5,"hoehle":4}
 const CHILD_GROW_DAYS := 10
 const PREGNANCY_DAYS := 3
+const ANIMAL_GRACE_DAYS := 8
+const OLD_ANIMAL_GRACE_DAYS := 12
+const ESCAPE_WARNING_TICKS := 5
+const FENCE_COST := {"Holz":4}
+
+func animal_position(k: String) -> Vector2i:
+	var a: Dictionary=w.animals.get(k,{})
+	var q=pos(k)
+	var coord=a.get("position",[q.x,q.y])
+	return Vector2i(int(coord[0]),int(coord[1]))
+
+func animal_key_at(p: Vector2i) -> String:
+	var k=key(p)
+	if w.animals.has(k): return k
+	for a in w.animals:
+		if animal_position(a)==p: return a
+	return ""
+
+func animal_at(p: Vector2i) -> Dictionary:
+	return w.animals.get(animal_key_at(p),{})
+
+func fence_location(p: Vector2i) -> Vector2i:
+	var k=animal_key_at(p)
+	return pos(k) if k!="" else p
+
+func fence_at(p: Vector2i) -> bool:
+	return w.fences.has(key(fence_location(p)))
+
+func fenced(k: String) -> bool: return w.fences.has(k)
+
+func dog_loyal(a: Dictionary) -> bool:
+	return a.get("type","")=="hund" and int(a.get("trust",0))>=3
+
+func reset_animal(a: Dictionary,p: Vector2i,grace: int=ANIMAL_GRACE_DAYS) -> void:
+	a.position=[p.x,p.y]
+	a.safe_until=int(w.day)+grace
+	a.next_walk=int(w.tick)+2
+	a.escape_at=-1
+
+func animal_protected(k: String) -> bool:
+	return not w.escape_enabled or fenced(k) or dog_loyal(w.animals[k])
+
+func animal_status(p: Vector2i) -> String:
+	var k=animal_key_at(p)
+	if k=="": return ""
+	var a: Dictionary=w.animals[k]
+	if fenced(k): return "Im sicheren Gehege"
+	if dog_loyal(a): return "Treuer Hund · bleibt ohne Zaun"
+	if not w.escape_enabled: return "Entlaufen ausgeschaltet"
+	if int(a.escape_at)>=0: return "Läuft weg! Jetzt Zaun bauen!"
+	var days=maxi(0,int(a.safe_until)-int(w.day))
+	return "Eingewöhnung: %d Tage · ungesichert"%days if days>0 else "Ungesichert · kann entlaufen!"
+
+func build_fence(p: Vector2i) -> Dictionary:
+	var home=fence_location(p)
+	var k=key(home)
+	if w.fences.has(k): return result(false,"Hier steht schon ein Gehege.")
+	if ground(home) not in ["grass","wild"] or building(home)!="" or w.plants.has(k):
+		return result(false,"Ein freies Landfeld für das Gehege wählen.")
+	if not pay(FENCE_COST): return result(false,"4 Holz für einen Zaun nötig.")
+	w.fences[k]=true
+	if w.animals.has(k):
+		var a: Dictionary=w.animals[k]
+		a.position=[home.x,home.y]
+		a.escape_at=-1
+		a.next_walk=int(w.tick)+2
+	award("gehege")
+	return result(true,"Holzzaun gebaut. Tiere sind hier sicher.","build")
+
+func remove_fence(p: Vector2i) -> Dictionary:
+	var home=fence_location(p)
+	if not w.fences.erase(key(home)): return result(false,"Hier steht kein Zaun.")
+	if w.animals.has(key(home)):
+		var a: Dictionary=w.animals[key(home)]
+		a.safe_until=maxi(int(a.safe_until),int(w.day)+ANIMAL_GRACE_DAYS)
+	return result(true,"Zaun entfernt. Tiere haben wieder Freilauf.","chop")
+
+func walkable(p: Vector2i,own: String="") -> bool:
+	var k=key(p)
+	if ground(p) not in ["grass","wild"] or building(p)!="" or w.plants.has(k): return false
+	if w.fences.has(k) and k!=own: return false
+	var animal=animal_key_at(p)
+	return animal=="" or animal==own
+
+func animal_news(msg: String) -> void:
+	w.news=msg
+	w.news_id=int(w.news_id)+1
+
+func begin_escape(k: String) -> void:
+	var a: Dictionary=w.animals[k]
+	if animal_protected(k) or int(a.escape_at)>=0: return
+	a.escape_at=int(w.tick)+ESCAPE_WARNING_TICKS
+	a.next_walk=int(w.tick)
+	animal_news(data.ANIMALS[a.type].name+" will entlaufen! "+("Gehege bauen oder Hund trainieren." if a.type=="hund" else "Jetzt Gehege bauen!"))
+
+func move_animals(day_changed: bool) -> bool:
+	var changed=false
+	for k in w.animals.keys():
+		var a: Dictionary=w.animals[k]
+		var home=pos(k)
+		var here=animal_position(k)
+		if animal_protected(k) and int(a.escape_at)>=0:
+			a.escape_at=-1
+			changed=true
+		if day_changed and not animal_protected(k) and int(a.escape_at)<0 and int(w.day)>=int(a.safe_until):
+			# Rare and predictable from the world seed, with a visible warning phase.
+			if rand_at(home,int(w.day)*79+71)<(.10 if int(a.trust)>=3 else .18): begin_escape(k)
+		if int(a.escape_at)>=0 and int(w.tick)>=int(a.escape_at):
+			animal_news(data.ANIMALS[a.type].name+" ist entlaufen.")
+			w.animals.erase(k)
+			if w.crossAnimal==k: w.crossAnimal=""
+			w.escaped=int(w.escaped)+1
+			changed=true
+			continue
+		if fenced(k):
+			if here!=home:
+				a.position=[home.x,home.y]
+				changed=true
+			continue
+		if int(w.tick)<int(a.next_walk): continue
+		var fleeing=int(a.escape_at)>=0
+		a.next_walk=int(w.tick)+(1 if fleeing else 2+int(rand_at(home,int(w.tick)+52)*3))
+		var choices:Array[Vector2i]=[]
+		for d in [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]:
+			var q: Vector2i=here+d
+			if not walkable(q,k): continue
+			if not fleeing and q.distance_to(home)>2.01: continue
+			if fleeing and q.distance_to(home)<=here.distance_to(home): continue
+			choices.append(q)
+		if not choices.is_empty():
+			var dest=choices[int(rand_at(home,int(w.tick)+53)*choices.size())%choices.size()]
+			a.position=[dest.x,dest.y]
+			changed=true
+	return changed
+
 
 func fresh_family(legacy: int=0) -> Dictionary:
-	return {"partner":false,"bond":0,"home":"","due":-1,"children":[],"next_child":1,"last_day":-1,"legacy_adults":maxi(0,legacy),"news":""}
+	return {"partner":false,"bond":0,"home":"","due":-1,"children":[],"next_child":1,"last_day":-1,"legacy_adults":maxi(0,legacy),"news":"","romance_at":-1}
 
 func adult_workers() -> int:
 	var f: Dictionary=w.family
@@ -83,6 +218,7 @@ func plan_baby() -> Dictionary:
 	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig.")
 	if not pay({"Früchte":5,"Holz":2}): return result(false,"5 Früchte und 2 Holz für Vorräte und ein Kinderbett nötig.")
 	f.due=int(w.day)+PREGNANCY_DAYS
+	f.romance_at=int(w.tick)
 	f.news="Ihr erwartet Nachwuchs!"
 	award("nachwuchs")
 	return result(true,"Ein kleines Wunder ist unterwegs! In 3 Spieltagen.","collect")
@@ -129,6 +265,12 @@ func family_status() -> String:
 func new_world(mode: String, era: int, seed: int = 2070) -> void:
 	w = {"version":3,"mode":mode,"era":clampi(era,0,8),"seed":seed,"day":1,"tick":0,"next":1,"res":{},"tiles":{},"plants":{},"animals":{},"milestones":{},"ach":{},"people":1,"research":0,"clothes":false,"job":false,"cursor":[0,0],"music":true,"effects":true,"nature":true,"crossPlant":"","crossAnimal":""}
 	w.family=fresh_family()
+	w.fences={}
+	w.escape_enabled=true
+	w.chatter_enabled=true
+	w.escaped=0
+	w.news=""
+	w.news_id=0
 	for r in data.RES: w.res[r]=0
 	w.res.merge({"Holz":5,"Stein":4,"Früchte":5,"Metall":5 if era>=2 else 0,"Wissen":3 if era>=4 else 0},true)
 	if era>0:
@@ -158,7 +300,7 @@ func ground(p: Vector2i) -> String:
 	return "wood" if r<.16 else "rock" if r<.23 else "wild" if r<.30 else "grass"
 func tile(p: Vector2i) -> Dictionary: return w.tiles.get(key(p),{})
 func building(p: Vector2i) -> String: return str(tile(p).get("build",""))
-func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and not w.animals.has(key(p)) and ground(p) not in ["wood","rock","cave"]
+func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and animal_key_at(p)=="" and ground(p) not in ["wood","rock","cave"]
 func result(success: bool, msg: String, sound: String="click") -> Dictionary: return {"ok":success,"message":msg,"sound":sound}
 func add(r: String, n: int) -> void: w.res[r]=int(w.res.get(r,0))+n
 func can_pay(c: Dictionary) -> bool:
@@ -183,6 +325,7 @@ func mark(k: String, a: String="") -> void:
 	if a!="": award(a)
 func place(k: String,p: Vector2i) -> Dictionary:
 	var b=data.BUILD[k]
+	if w.fences.has(key(p)): return result(false,"Entferne zuerst den Zaun.")
 	if not creative() and (w.era<b.era or (b.has("need") and not w.milestones.get(b.need,false))): return result(false,"Dafür fehlt noch eine Entdeckung.")
 	if k=="hoehle":
 		if ground(p)!="cave" or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Suche einen natürlichen Höhleneingang.")
@@ -208,7 +351,7 @@ func gather(p: Vector2i) -> Dictionary:
 	return result(true,"+%d %s gesammelt."%[n,r],"chop" if g=="wood" else "mine" if g=="rock" else "harvest")
 func remove(p: Vector2i) -> Dictionary:
 	var t=tile(p)
-	if w.animals.has(key(p)): return result(false,"Tiere bleiben bei dir.")
+	if animal_key_at(p)!="": return result(false,"Tiere werden nicht entfernt.")
 	if w.plants.erase(key(p)): return result(true,"Pflanze entfernt.")
 	if t.has("build"):
 		if HOUSING.has(t.build) and housing_occupancy(p)>0: return result(false,"Dieses Zuhause ist bewohnt. Erst umziehen.")
@@ -218,7 +361,7 @@ func remove(p: Vector2i) -> Dictionary:
 		return result(true,"Gebäude entfernt.")
 	return result(false,"Hier steht nichts.")
 func landscape(p: Vector2i,g: String) -> Dictionary:
-	if not creative() or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Bitte ein freies Feld wählen.")
+	if not creative() or building(p)!="" or w.plants.has(key(p)) or animal_key_at(p)!="" or w.fences.has(key(p)): return result(false,"Bitte ein freies Feld wählen.")
 	w.tiles[key(p)]={"terrain":g}
 	return result(true,"Landschaft gestaltet.")
 func learn(k: String) -> Dictionary:
@@ -240,7 +383,7 @@ func learn(k: String) -> Dictionary:
 func plant(k: String,p: Vector2i,initial: bool=false,mature: bool=false,traits: Dictionary={}) -> Dictionary:
 	var d=data.PLANTS[k]
 	if not initial and not creative() and w.era<d.era: return result(false,"Noch nicht entdeckt.")
-	if not tile_free(p): return result(false,"Du brauchst freie Erde.")
+	if not tile_free(p) or w.fences.has(key(p)): return result(false,"Du brauchst freie Erde ohne Zaun.")
 	if not initial and not pay({"Früchte":1}): return result(false,"1 Frucht für Saatgut nötig.")
 	if traits.is_empty(): traits={"yield":1+int(rand_at(p,8)*3),"vigor":1+int(rand_at(p,9)*3),"color":d.color}
 	w.plants[key(p)]={"type":k,"growth":100 if mature else 12,"traits":traits.duplicate(true),"generation":1}
@@ -261,28 +404,40 @@ func pet(k: String,p: Vector2i) -> Dictionary:
 	if not tile_free(p): return result(false,"Suche ein freies Landfeld.")
 	if not pay({"Früchte":2}): return result(false,"2 Früchte nötig.")
 	w.animals[key(p)]={"type":k,"trust":1,"generation":1,"skill":1+int(rand_at(p,17)*3),"speed":1+int(rand_at(p,18)*3),"lastBreed":-1}
+	reset_animal(w.animals[key(p)],p)
 	mark("tier","tier")
 	if k=="biene": award("biene")
 	return result(true,d.name+" ist jetzt dein Freund.","collect")
 func train(p: Vector2i) -> Dictionary:
-	var a=w.animals.get(key(p),{})
+	var k=animal_key_at(p)
+	var a=w.animals.get(k,{})
 	if a.is_empty(): return result(false,"Wähle zuerst ein Tier.")
 	if a.trust>=3: return result(false,"Schon trainiert.")
 	if not pay({"Früchte":1}): return result(false,"Eine Frucht nötig.")
 	a.trust=int(a.trust)+1
-	if a.trust>=3: award("train")
+	if a.trust>=3:
+		award("train")
+		if dog_loyal(a):
+			a.escape_at=-1
+			award("treuer_hund")
+			return result(true,"Vertrauen 3/3 · Dein Hund bleibt auch ohne Zaun!","collect")
 	return result(true,"Vertrauen %d/3"%int(a.trust),"collect")
-func empty_near(p: Vector2i) -> Variant:
+func empty_near(p: Vector2i,animal: bool=false) -> Variant:
+	if animal:
+		# Prefer a free fenced pen for newborn animals when available nearby.
+		for fk in w.fences:
+			var q=pos(fk)
+			if q.distance_to(p)<=5.1 and tile_free(q): return q
 	for r in range(1,6):
 		for x in range(-r,r+1):
 			for y in range(-r,r+1):
-				if maxi(absi(x),absi(y))==r and tile_free(p+Vector2i(x,y)): return p+Vector2i(x,y)
+				if maxi(absi(x),absi(y))==r and tile_free(p+Vector2i(x,y)) and (animal or not w.fences.has(key(p+Vector2i(x,y)))): return p+Vector2i(x,y)
 	return null
 func cross(p: Vector2i, animal: bool) -> Dictionary:
 	if not creative() and w.era<1: return result(false,"Ab der Jungsteinzeit.")
 	var collection=w.animals if animal else w.plants
 	var slot="crossAnimal" if animal else "crossPlant"
-	var k=key(p)
+	var k=animal_key_at(p) if animal else key(p)
 	var a=collection.get(k,{})
 	if a.is_empty(): return result(false,"Erst ein Lebewesen auswählen.")
 	var b=collection.get(w[slot],{})
@@ -291,7 +446,7 @@ func cross(p: Vector2i, animal: bool) -> Dictionary:
 		return result(true,"Erstes Exemplar gewählt. Wähle ein zweites derselben Art.")
 	if animal and (a.trust<2 or b.trust<2 or a.lastBreed==w.day or b.lastBreed==w.day): return result(false,"Beide brauchen Vertrauen 2 und Ruhe bis morgen.")
 	if not animal and (a.growth<100 or b.growth<100): return result(false,"Beide Pflanzen müssen reif sein.")
-	var dst=empty_near(p)
+	var dst=empty_near(pos(k),animal)
 	if dst==null: return result(false,"Kein Platz für Nachwuchs.")
 	if not pay({"Früchte":3 if animal else 2}): return result(false,"Nicht genug Früchte.")
 	var baby=a.duplicate(true)
@@ -299,6 +454,7 @@ func cross(p: Vector2i, animal: bool) -> Dictionary:
 	if animal:
 		baby.trust=1
 		baby.lastBreed=-1
+		reset_animal(baby,dst)
 		baby.skill=clampi(roundi((a.skill+b.skill)/2.0+rand_at(dst,21)-.5),1,5)
 		baby.speed=clampi(roundi((a.speed+b.speed)/2.0+rand_at(dst,22)-.5),1,5)
 		a.lastBreed=w.day
@@ -374,16 +530,18 @@ func advance() -> Dictionary:
 	return result(true,"Willkommen: "+data.ERAS[int(w.era)],"collect")
 func nearby(p: Vector2i,k: String,r: int) -> bool:
 	for a in w.animals:
-		var q=pos(a)
+		var q=animal_position(a)
 		if w.animals[a].type==k and absi(p.x-q.x)+absi(p.y-q.y)<=r: return true
 	return false
 func tick() -> bool:
 	w.tick=int(w.tick)+1
 	var changed=false
-	if int(w.tick)%12==0:
+	var day_changed=int(w.tick)%12==0
+	if day_changed:
 		w.day=int(w.day)+1
 		if w.job: add("Münzen",3)
 		if family_day(): changed=true
+	if move_animals(day_changed): changed=true
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue
 		var f=t.facility
@@ -410,12 +568,12 @@ func tick() -> bool:
 	if int(w.tick)%4==0:
 		for k in w.animals:
 			var a=w.animals[k]
-			if a.trust<3: continue
+			if a.trust<3 or int(a.escape_at)>=0: continue
 			if a.type=="affe":
 				var found=false
 				for pk in w.plants:
 					var p=w.plants[pk]
-					if data.PLANTS[p.type].kind=="tree" and p.growth>=100 and pos(k).distance_to(pos(pk))<=6.0:
+					if data.PLANTS[p.type].kind=="tree" and p.growth>=100 and animal_position(k).distance_to(pos(pk))<=6.0:
 						p.growth=55
 						found=true
 						changed=true
@@ -444,5 +602,14 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 			if HOUSING.has(t.get("build","")):
 				w.family.home=k
 				break
+	if not w.has("fences"): w.fences={}
+	if not w.has("escape_enabled"): w.escape_enabled=true
+	if not w.has("chatter_enabled"): w.chatter_enabled=true
+	if not w.has("escaped"): w.escaped=0
+	if not w.has("news"): w.news=""
+	if not w.has("news_id"): w.news_id=0
+	if not w.family.has("romance_at"): w.family.romance_at=-1
+	for k in w.animals:
+		if not w.animals[k].has("position"): reset_animal(w.animals[k],pos(k),OLD_ANIMAL_GRACE_DAYS)
 	update_population()
 	return true

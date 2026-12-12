@@ -23,6 +23,8 @@ var start_era := 0
 var trade_from := ""
 var back_button: Button
 var last_back_ms := -1000
+var chatter_timer := 19.0
+var selected_animal := ""
 
 func back_action() -> void:
 	if on_title:
@@ -104,10 +106,10 @@ func create_audio() -> void:
 	music.volume_db=-13.0
 	add_child(music)
 	if DisplayServer.get_name()!="headless": music.play()
-	for k in ["chop","mine","factory","collect","build","fire","harvest","click"]:
+	for k in ["chop","mine","factory","collect","build","fire","harvest","click","chatter_1","chatter_2","chatter_3","chatter_4"]:
 		var p=AudioStreamPlayer.new()
 		p.stream=load("res://audio/"+k+".wav")
-		p.volume_db=-5
+		p.volume_db=-11 if k.begins_with("chatter_") else -5
 		add_child(p)
 		sounds[k]=p
 
@@ -259,7 +261,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.5"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.6"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -284,6 +286,8 @@ func new_game() -> void:
 	begin()
 func begin() -> void:
 	on_title=false
+	world.reset_living()
+	chatter_timer=19.0
 	cursor=Vector2i(int(city.w.cursor[0]),int(city.w.cursor[1]))
 	sync_world(true)
 	music.stream_paused=not city.w.music
@@ -306,6 +310,12 @@ func open_world() -> void:
 	hint.text="Steuerkreuz: bewegen   ·   OK: Aktionen   ·   Touch: Feld wählen   ·   Zurück: Hauptmenü"
 
 func open_menu() -> void:
+	# Select a walking animal by its stable pen/home location.
+	var animal=city.animal_key_at(cursor)
+	if animal!="" and city.pos(animal)!=cursor:
+		cursor=city.pos(animal)
+		sync_world()
+		world.person_target=Vector2(cursor)+Vector2(-.18,.34)
 	world_mode=false
 	menu="tile"
 	tile_menu()
@@ -326,9 +336,13 @@ func tile_menu() -> void:
 	var k=city.key(cursor)
 	var t=city.tile(cursor)
 	var b=city.building(cursor)
-	if city.w.animals.has(k):
+	selected_animal=city.animal_key_at(cursor)
+	var has_animal=selected_animal!=""
+	var has_fence=city.fence_at(cursor)
+	if has_animal:
 		add_button("Tier trainieren",func():act(city.train(cursor)))
 		add_button("Zucht / Partner wählen",func():act(city.cross(cursor,true)))
+		if not has_fence: add_button("Gehege bauen · "+city.cost_text(city.FENCE_COST),func():var r=city.build_fence(cursor);act(r);if_ok_tile(r))
 	elif city.w.plants.has(k):
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
@@ -343,15 +357,19 @@ func tile_menu() -> void:
 		if b=="markt": add_button("Tauschen",trade_menu)
 	elif city.ground(cursor)=="cave":
 		add_button("Höhle beziehen · "+city.cost_text(city.data.BUILD.hoehle.cost),func():var r=city.place("hoehle",cursor);act(r);if_ok_tile(r))
-	elif city.ground(cursor)!="water":
+	elif city.ground(cursor)!="water" and not has_fence:
 		var g=city.ground(cursor)
 		add_button("Baum fällen" if g=="wood" else "Fels abbauen" if g=="rock" else "Sammeln",func():var r=city.gather(cursor);act(r);if_ok_tile(r))
-	if b=="" and not city.w.plants.has(k) and not city.w.animals.has(k) and city.ground(cursor)!="cave":
-		add_button("Bauen",build_menu)
-		add_button("Pflanzen",plant_menu)
+	if b=="" and not city.w.plants.has(k) and not has_animal and city.ground(cursor)!="cave":
+		if not has_fence:
+			add_button("Bauen",build_menu)
+			add_button("Pflanzen",plant_menu)
 		add_button("Tiere",animal_menu)
-		if city.creative(): add_button("Gelände ändern",land_menu)
+		if city.creative() and not has_fence: add_button("Gelände ändern",land_menu)
+		if not has_fence and city.ground(cursor) in ["grass","wild"]:
+			add_button("Gehege bauen · "+city.cost_text(city.FENCE_COST),func():var r=city.build_fence(cursor);act(r);if_ok_tile(r))
 	elif city.creative() and b=="" and city.ground(cursor)=="cave": add_button("Gelände ändern",land_menu)
+	if has_fence: add_button("Zaun entfernen",func():var r=city.remove_fence(cursor);act(r);if_ok_tile(r))
 	if b!="" or city.w.plants.has(k):
 		add_button("Entfernen",func():var r=city.remove(cursor);act(r);if_ok_tile(r))
 	if not city.HOUSING.has(b): add_button("Familie & Beziehung",family_menu)
@@ -402,7 +420,7 @@ func family_menu() -> void:
 	status.text=family_text()
 	add_button("Partnerin kennenlernen",func():act(city.meet_partner()))
 	add_button("Zeit zu zweit verbringen",func():act(city.spend_time()))
-	add_button("Liebe & Nachwuchs",func():act(city.plan_baby()))
+	add_button("Liebe & Nachwuchs",romance_action)
 	add_button("Zum Zuhause gehen",func():
 		if city.w.family.home=="":
 			hint.text="Baue eine Hütte oder beziehe eine Höhle."
@@ -413,6 +431,14 @@ func family_menu() -> void:
 			open_world())
 	add_button("Familienmitglieder",family_members_menu)
 	focus_first()
+
+func romance_action() -> void:
+	var r=city.plan_baby()
+	if r.ok:
+		cursor=city.pos(city.w.family.home)
+		sync_world(true)
+		world.start_romance(cursor)
+	act(r)
 
 func family_text() -> String:
 	var f: Dictionary=city.w.family
@@ -472,6 +498,16 @@ func settings_menu() -> void:
 	add_button("Musik an / aus",func():city.w.music=not city.w.music;music.stream_paused=not city.w.music;save();hint.text="Musik "+("an" if city.w.music else "aus"))
 	add_button("Geräusche an / aus",func():city.w.effects=not city.w.effects;save();hint.text="Geräusche "+("an" if city.w.effects else "aus"))
 	add_button("Natürliche Vermehrung",func():city.w.nature=not city.w.nature;save();hint.text="Ausbreitung "+("an" if city.w.nature else "aus"))
+	add_button("Tiere können entlaufen: "+("an" if city.w.escape_enabled else "aus"),func():
+		city.w.escape_enabled=not city.w.escape_enabled
+		save()
+		settings_menu()
+		hint.text="Entlaufen "+("an" if city.w.escape_enabled else "aus"))
+	add_button("Bewohnergeräusche: "+("an" if city.w.chatter_enabled else "aus"),func():
+		city.w.chatter_enabled=not city.w.chatter_enabled
+		save()
+		settings_menu()
+		hint.text="Bewohnergeräusche "+("an" if city.w.chatter_enabled else "aus"))
 	add_button("Lizenzen",license_menu)
 	add_button("Hauptmenü",func():save();show_title())
 	focus_first()
@@ -502,7 +538,7 @@ func update_labels() -> void:
 	if menu!="tile": return
 	var k=city.key(cursor)
 	var p=city.w.plants.get(k,{})
-	var a=city.w.animals.get(k,{})
+	var a=city.animal_at(cursor)
 	var t=city.tile(cursor)
 	var b=city.building(cursor)
 	var g=city.ground(cursor)
@@ -512,12 +548,15 @@ func update_labels() -> void:
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
 	elif g=="cave" and b=="":
 		status.text="Geschützter natürlicher Unterschlupf. Hier finden bis zu 4 Menschen Platz."
+	elif city.fence_at(cursor) and a.is_empty():
+		field.text="Leeres Gehege"
+		status.text="Ein sicherer Platz für ein Tier."
 	if not p.is_empty():
 		field.text=city.data.PLANTS[p.type].name
 		status.text="Wachstum %d%% · Generation %d · Ertrag %d"%[int(p.growth),int(p.generation),int(p.traits.yield)]
 	elif not a.is_empty():
 		field.text=city.data.ANIMALS[a.type].name
-		status.text="Vertrauen %d/3 · Gen. %d\n%s"%[int(a.trust),int(a.generation),city.data.ANIMALS[a.type].job]
+		status.text="Vertrauen %d/3 · Gen. %d\n%s\n%s"%[int(a.trust),int(a.generation),city.animal_status(cursor),city.data.ANIMALS[a.type].job]
 	elif t.has("facility"):
 		var d=city.data.FACILITIES[b]
 		var f=t.facility
@@ -525,15 +564,28 @@ func update_labels() -> void:
 
 func _process(dt: float) -> void:
 	if city.w.is_empty() or on_title: return
+	chatter_timer-=dt
+	if chatter_timer<=0.0:
+		chatter_timer=17.0+randf()*15.0
+		if city.w.chatter_enabled and city.w.effects and not world.romantic():
+			sfx("chatter_"+str(randi_range(1,4)))
+			world.chatter()
 	tick_timer+=dt
 	if tick_timer>=1.0:
 		tick_timer-=1.0
 		var news=city.w.family.news
+		var news_id=int(city.w.news_id)
 		city.tick()
 		world.refresh()
 		if city.w.family.news!=news:
 			hint.text=city.w.family.news
 			sfx("collect")
+		if news_id!=int(city.w.news_id):
+			hint.text=city.w.news
+			sfx("click")
+		if menu=="tile" and selected_animal!=city.animal_key_at(cursor):
+			tile_menu()
+			if not world_mode: focus_first()
 		update_labels()
 		if int(city.w.tick)%12==0: save()
 
@@ -562,7 +614,8 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if on_title: return
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
-		cursor=world.tile_from_screen(event.position)
+		var hit=world.actor_tile_from_screen(event.position)
+		cursor=hit if hit!=null else world.tile_from_screen(event.position)
 		world.recenter(cursor,true)
 		world.person_target=Vector2(cursor)+Vector2(-.18,.34)
 		open_menu()
@@ -636,12 +689,36 @@ func run_selftest() -> void:
 	assert(city.place("hoehle",cursor).ok)
 	assert(city.meet_partner().ok)
 	city.w.family.bond=3
-	assert(city.plan_baby().ok)
+	romance_action()
+	assert(world.romantic() and city.w.family.due>=0)
+	world._process(2.0)
+	assert(world.romance_clock>=1.65)
+	world._process(5.0)
+	assert(not world.romantic())
 	for i in range(36): city.tick()
 	sync_world(true)
 	assert(world.object_entries.any(func(e):return e.kind=="hoehle"))
 	assert(world.object_entries.any(func(e):return e.kind=="human_woman_early"))
 	assert(world.object_entries.any(func(e):return e.kind=="child_early"))
+	var pen=Vector2i(40,40)
+	for x in range(38,43):
+		for y in range(38,43): assert(city.landscape(Vector2i(x,y),"grass").ok)
+	assert(city.pet("hund",pen).ok)
+	cursor=pen
+	sync_world(true)
+	var id="animal:"+city.key(pen)
+	assert(world.walk_tracks.has(id))
+	var before: Vector2=world.walk_tracks[id].pos
+	for i in range(4): city.tick()
+	world.refresh()
+	world._process(.40)
+	assert(world.walk_tracks[id].pos!=before)
+	assert(city.build_fence(pen).ok)
+	world.refresh()
+	assert(city.fence_at(pen))
+	world.chatter()
+	assert(world.chatter_clock==0.0 and sounds.has("chatter_4"))
+	print("PASS animated inhabitants, walk tracks, romantic scene, animal pen, and chatter.")
 	print("PASS Android go-back, visible return, family menu, cave and family sprites.")
 	print("PASS Godot illustrated isometric scene, production, collection, gather, save, remote menu, streamed map.")
 	get_tree().quit()

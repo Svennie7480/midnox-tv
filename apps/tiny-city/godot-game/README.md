@@ -1,12 +1,13 @@
-# MIDNOX Tiny City 3D — native Godot preview 0.3.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.4.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
-It is an experimental **parallel installation**, package `de.midnox.tinycity3d`;
-the WebView beta `de.midnox.tinycity` and its save remain untouched. No automatic
+This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
+the native save filename and schema remain unchanged. The separate WebView beta `de.midnox.tinycity` and its save remain untouched. No automatic
 migration between these two different save formats.
 
-- 3D terrain and hand-built procedural low-poly meshes; orthographic camera,
-  shadows, water, animated animals and active factory smoke. Streamed tiles mean
+- Illustrated 2D isometric world with original painted sprites, a continuous
+  meadow texture, subtle water reflections, lively animals and active factory smoke.
+  Smooth camera panning, rotation and zoom. Streamed tiles mean
   creative mode can continue beyond the initially visible map.
 - Nine selectable starting eras, Discover and free-build modes, milestones,
   achievements, all fifteen building types, eight independent production loops,
@@ -43,11 +44,10 @@ The build fails if the expected Godot manifest structure changes.
 
 Headless game/model tests and APK signature/manifest verification do not replace
 real device tests. Frame rate, visual rendering, remote key mapping and installation
-on Fire TV Cube/Stick and tablets still require physical device testing. Do not
-ship this preview as the main beta until those tests pass. For Google Play later,
+on Fire TV Cube/Stick and tablets still require physical device testing. The MIDNOX Store listing is a beta; real device testing remains necessary. For Google Play later,
 set up Gradle/AAB and official TV manifest resources with Play Console testing.
 
 ## Licenses
 The Godot engine uses the MIT license: see LICENSE-GODOT.txt and
 COPYRIGHT-GODOT.txt for its bundled third-party materials (also inside the app).
-Game models and audio were made for MIDNOX Tiny City.
+Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.

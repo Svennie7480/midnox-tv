@@ -1,0 +1,52 @@
+extends SceneTree
+var failures=0
+func check(c:bool,msg:String) -> void:
+	if not c:
+		failures+=1
+		push_error(msg)
+func _initialize() -> void:
+	var m=EscapeModel.new()
+	check(m.catalog.schema==1,"content schema")
+	check(m.room.hotspots.size()==5,"five hotspots")
+	var ids={}
+	for h in m.room.hotspots:
+		check(not ids.has(h.id),"unique hotspot")
+		ids[h.id]=true
+		check(h.x>=0 and h.x<=1 and h.y>=0 and h.y<=1,"normalized hotspot")
+	for g in m.room.goals:
+		check(g.hints.size()>=3,"progressive hints")
+	check(not m.interact("door").ok,"door locked early")
+	check(not m.interact("telescope").ok,"telescope locked early")
+	check(not m.interact("cabinet").ok,"cabinet locked early")
+	check(m.hint_text()!=m.hint_text(),"progressive hint")
+	check(m.interact("note").ok,"letter")
+	check(not m.solve_chest(["sun","moon","star"]).ok,"wrong chest")
+	check(m.solve_chest(m.room.chest_solution).ok,"chest solution")
+	check(m.interact("cabinet").ok,"key use")
+	check(m.interact("telescope").ok,"lens use")
+	check(not m.solve_focus([0,0,0]).ok,"wrong dials")
+	var correct=[]
+	for d in m.room.focus_dials:correct.append(d.correct)
+	check(m.solve_focus(correct).ok,"focus correct")
+	check(m.door_code()=="472","data derived code")
+	check(not m.solve_door("123").ok,"wrong door")
+	m.tick(94)
+	check(m.time_text()=="01:34","timer")
+	var temp="user://escape-model-test.json"
+	check(m.save_game(temp)==OK,"save")
+	var loaded=EscapeModel.new()
+	check(loaded.load_game(temp) and loaded.w.focus and loaded.w.attempts==3,"load progress and stats")
+	check(loaded.solve_door(m.door_code()).ok and loaded.progress()==5,"win from saved state")
+	check(loaded.new_game() and loaded.progress()==0,"replay")
+	var f=FileAccess.open(temp,FileAccess.WRITE)
+	f.store_string('{"room":"observatory","note":true,"chest":true}')
+	f.close()
+	check(loaded.load_game(temp) and loaded.w.note and loaded.w.chest and loaded.w.version==1,"v0 migration")
+	loaded.edition="amazon"
+	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
+	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")
+	loaded.edition="midnox"
+	check(loaded.is_unlocked({"premium":true}),"free edition")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))
+	print("MODEL: ", "PASS" if failures==0 else "FAIL")
+	quit(failures)

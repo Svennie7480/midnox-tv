@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "rooms": [
+    {
+      "id": "observatory",
+      "title": "Die verschlossene Sternwarte",
+      "subtitle": "Kapitel 01",
+      "intro": "Das Gewitter ist vorüber. Du bist allein in einer alten Sternwarte – und die Tür ist verriegelt. Der verschwundene Astronom hat einen letzten Hinweis hinterlassen.",
+      "premium": false,
+      "hotspots": [
+        {
+          "id": "note",
+          "label": "Schreibtisch",
+          "action": "Notiz lesen",
+          "icon": "letter",
+          "description": "Ein Brief liegt auf dem Schreibtisch.",
+          "x": 0.13,
+          "y": 0.62
+        },
+        {
+          "id": "chest",
+          "label": "Messingtruhe",
+          "action": "Truhe untersuchen",
+          "icon": "chest",
+          "description": "Drei astronomische Symbole versperren die Truhe.",
+          "x": 0.35,
+          "y": 0.68
+        },
+        {
+          "id": "telescope",
+          "label": "Teleskop",
+          "action": "Teleskop untersuchen",
+          "icon": "telescope",
+          "description": "Das Fernrohr ist mit dem Türmechanismus verbunden.",
+          "x": 0.5,
+          "y": 0.43
+        },
+        {
+          "id": "cabinet",
+          "label": "Vitrine",
+          "action": "Vitrine untersuchen",
+          "icon": "key",
+          "description": "Etwas glänzt hinter dem Glas.",
+          "x": 0.74,
+          "y": 0.54
+        },
+        {
+          "id": "door",
+          "label": "Ausgang",
+          "action": "Tür untersuchen",
+          "icon": "lock",
+          "description": "Ein mechanisches Zahlenschloss sichert die Tür.",
+          "x": 0.9,
+          "y": 0.43
+        }
+      ],
+      "letter": "Wenn du diese Zeilen liest, hat das Gewitter die Sternwarte verriegelt.\n\nBeginne beim Sichelmond. Es folgt der Ringplanet. Der Stern schließt die Reihe.\n\nBewahre diese Reihenfolge: Auch die Zahlen der Tür folgen ihr. Das Zahlenschloss wird erst freigegeben, wenn das Fernrohr korrekt eingestellt ist.\n\n– Dr. Elias Stern",
+      "symbols": [
+        {
+          "id": "moon",
+          "name": "Sichelmond",
+          "glyph": "☾"
+        },
+        {
+          "id": "planet",
+          "name": "Ringplanet",
+          "glyph": "♄"
+        },
+        {
+          "id": "star",
+          "name": "Stern",
+          "glyph": "★"
+        },
+        {
+          "id": "sun",
+          "name": "Sonne",
+          "glyph": "☀"
+        }
+      ],
+      "chest_solution": [
+        "moon",
+        "planet",
+        "star"
+      ],
+      "cabinet_note": "Messung 23:47 – das Licht ist schwach.\nRichte das Fernrohr nach Westen. Stelle die Schärfe auf Fernsicht und verwende den blauen Filter.\nDie richtigen Messwerte entriegeln den Türmechanismus.",
+      "focus_dials": [
+        {
+          "label": "Richtung",
+          "options": [
+            "Norden",
+            "Osten",
+            "Süden",
+            "Westen"
+          ],
+          "correct": 3
+        },
+        {
+          "label": "Schärfe",
+          "options": [
+            "Nahsicht",
+            "Mittel",
+            "Fernsicht"
+          ],
+          "correct": 2
+        },
+        {
+          "label": "Filter",
+          "options": [
+            "Klar",
+            "Rot",
+            "Blau",
+            "Grün"
+          ],
+          "correct": 2
+        }
+      ],
+      "observations": [
+        {
+          "symbol": "planet",
+          "digit": 7
+        },
+        {
+          "symbol": "star",
+          "digit": 2
+        },
+        {
+          "symbol": "moon",
+          "digit": 4
+        }
+      ],
+      "goals": [
+        {
+          "id": "note",
+          "title": "Finde die Nachricht des Astronomen",
+          "hints": [
+            "Auf dem Schreibtisch liegt etwas aus Papier.",
+            "Wähle den Schreibtisch und lies den Brief.",
+            "Der Brief nennt die Reihenfolge der Symbole."
+          ]
+        },
+        {
+          "id": "chest",
+          "title": "Öffne die verschlossene Truhe",
+          "hints": [
+            "Die drei Zeichen im Brief passen zum Schloss der Truhe.",
+            "Beginne mit dem Sichelmond und lies die Reihenfolge noch einmal.",
+            "Sichelmond, Ringplanet, Stern."
+          ]
+        },
+        {
+          "id": "cabinet",
+          "title": "Öffne die Vitrine mit dem Schlüssel",
+          "hints": [
+            "Der Schlüssel aus der Truhe passt wahrscheinlich zu etwas anderem.",
+            "Untersuche die gläserne Vitrine rechts vom Teleskop.",
+            "Wähle die Vitrine; der Schlüssel wird automatisch benutzt."
+          ]
+        },
+        {
+          "id": "focus",
+          "title": "Stelle das Teleskop richtig ein",
+          "hints": [
+            "Die Vitrine enthält die fehlende Linse und eine Messnotiz.",
+            "Setze die Linse am Teleskop ein und stelle drei Regler ein.",
+            "Westen · Fernsicht · Blau."
+          ]
+        },
+        {
+          "id": "door",
+          "title": "Entschlüssele das Zahlenschloss",
+          "hints": [
+            "Am Fernrohr siehst du Zahlen zu den drei Himmelszeichen.",
+            "Ordne die Zahlen wie im Brief: Sichelmond, Ringplanet, Stern.",
+            "Der Code ist 472."
+          ]
+        }
+      ],
+      "victory": "Der letzte Riegel springt zurück. Frische Nachtluft strömt herein. Du hast das Geheimnis der Sternwarte gelüftet!"
+    }
+  ]
+}

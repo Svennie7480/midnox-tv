@@ -90,10 +90,58 @@ func stage_interact(h:Dictionary) -> Dictionary:
 		return result(true,"Bereits gelöst.","win" if bool(h.get("final",false)) else "stage_detail","click")
 	return result(true,"Löse das Rätsel.","challenge","click")
 
+# Physical inventory is derived from solved stations, so old saves need no
+# conversion and collecting an item twice cannot duplicate it.
+func physical_items(include_used:bool=false) -> Array[Dictionary]:
+	var consumed:Array=[]
+	for h in room.hotspots:
+		if goal_done(str(h.id)):consumed.append_array(h.get("consume",[]))
+	var found:Array[Dictionary]=[]
+	for h in room.hotspots:
+		if goal_done(str(h.id)) and h.has("object"):
+			var item:Dictionary=h.object.duplicate(true)
+			item.used=item.id in consumed
+			if include_used or not item.used:found.append(item)
+	return found
+
+func inventory_details() -> Array[Dictionary]:
+	if room.get("interaction_pack",false):
+		var entries:Array[Dictionary]=[]
+		for item in physical_items(true):
+			entries.append({"title":str(item.name),"text":str(item.description)+("\n\nBereits kombiniert." if item.used else "\n\nIm Inventar verfügbar."),"art":str(item.get("art",""))})
+		return entries
+	# Earlier chapters retain original gameplay. Notes remain inspectable.
+	if is_legacy():
+		var entries:Array[Dictionary]=journal_entries()
+		if w.chest:entries.append({"title":"Messingschlüssel","text":"Der Schlüssel aus der Truhe." + (" Bereits benutzt." if w.cabinet else " Er könnte in ein kleines Schloss passen.")})
+		if w.cabinet:entries.append({"title":"Linse","text":"Die optische Linse aus der Vitrine." + (" Bereits eingesetzt." if w.lens_installed else " Sie passt zum Fernrohr.")})
+		return entries
+	return journal_entries()
+
+func item_name(id:String) -> String:
+	for h in room.hotspots:
+		if h.has("object") and str(h.object.id)==id:return str(h.object.name)
+	return id
+
+func combination_station() -> String:
+	for h in room.hotspots:
+		if h.get("mode","")=="combine" and not goal_done(str(h.id)) and prerequisites_met(h):return str(h.id)
+	return ""
+
+func available_item_ids() -> Array[String]:
+	var ids:Array[String]=[]
+	for item in physical_items():ids.append(str(item.id))
+	return ids
+
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
-	if h.mode in ["dials","switches","grid","matrix","nonogram","lightsout"]:
+	if h.mode=="combine":
+		if answer.size()!=2 or answer[0]==answer[1]:return false
+		var available=available_item_ids()
+		return answer[0] in available and answer[1] in available and answer[0] in solution and answer[1] in solution
+	if h.mode=="use_item":return answer in available_item_ids() and answer==solution
+	if h.mode in ["dials","switches","grid","matrix","nonogram","lightsout","gears"]:
 		if answer.size()!=solution.size():return false
 		for i in range(solution.size()):
 			if typeof(answer[i]) not in [TYPE_INT,TYPE_FLOAT]:return false
@@ -118,7 +166,7 @@ func solve_stage(id:String,answer:Variant) -> Dictionary:
 		completed[str(w.room)]=true
 		return result(true,"Geschafft! Du bist entkommen.","win","win")
 	var item=str(h.get("item",""))
-	return result(true,"Rätsel gelöst!"+(" · + "+item if not item.is_empty() else ""),"stage_detail","unlock")
+	return result(true,"Rätsel gelöst!"+(" · + "+item if not item.is_empty() else ""),"stage_detail","assemble" if h.mode=="combine" else "unlock")
 
 func result(ok:bool,message:String,view:String="",sound:String="click") -> Dictionary:
 	return {"ok":ok,"message":message,"view":view,"sound":sound}
@@ -218,6 +266,9 @@ func hint_text() -> String:
 
 func inventory() -> Array[String]:
 	var items:Array[String]=[]
+	if room.get("interaction_pack",false):
+		for it in physical_items():items.append(str(it.name))
+		return items
 	if not is_legacy():
 		for h in room.hotspots:
 			if bool(w.solved.get(h.id,false)) and not str(h.get("item","")).is_empty():
@@ -233,6 +284,11 @@ func inventory() -> Array[String]:
 # Only record verified results; never expose an unsolved answer.
 func solved_record(h:Dictionary) -> String:
 	var mode=str(h.get("mode",""))
+	if mode=="gears":
+		var dirs=["N","O","S","W"]
+		var words:Array[String]=[]
+		for i in range(h.solution.size()):words.append("ABCD".substr(i,1)+" = "+dirs[int(h.solution[i])])
+		return "Zeiger: "+" · ".join(words)
 	if mode in ["word","code"]:return "Gelöste Eingabe: "+str(h.solution)
 	if mode=="sequence":
 		var words:Array[String]=[]
@@ -278,7 +334,7 @@ func journal_entries() -> Array[Dictionary]:
 		for h in room.hotspots:
 			if goal_done(str(h.id)) and not bool(h.get("final",false)):
 				var note=str(h.get("text",h.get("success","Gelöst!")))
-				if room.get("master_pack",false) and h.get("type","")=="puzzle":
+				if (room.get("master_pack",false) or room.get("interaction_pack",false)) and h.get("type","")=="puzzle":
 					var record=solved_record(h)
 					if not record.is_empty():note+="\n\n"+record
 				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":note})

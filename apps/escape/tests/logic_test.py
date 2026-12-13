@@ -227,3 +227,30 @@ v=bits[0];expect("quantumlab","d",list(v))
 a=int(''.join(map(str,v)),2);b=diag(boards[("quantumlab","e")],True)
 expect("quantumlab","h",f"{a:03d}{b:03d}");expect("quantumlab","exit",f"{a*b+sum(i*x for i,x in enumerate(v,1)):06d}")
 print("MASTER LOGIC: PASS – eight master chapters, unique boards, independently derived chained answers")
+
+# Interactive chapters: recipes exist and consume exactly distinct available
+# ingredients, tool targets are available, and final codes follow clues.
+interactions=[r for r in data["rooms"] if r.get("interaction_pack")]
+assert len(interactions)==2 and all(len(r["hotspots"])==9 for r in interactions)
+for r in interactions:
+    found=set();consumed=set()
+    for h in r["hotspots"]:
+        if h.get("mode")=="combine":
+            assert len(set(h["solution"]))==2
+            assert set(h["solution"])<=found-consumed
+            assert set(h["consume"])==set(h["solution"])
+            consumed.update(h["consume"])
+        if h.get("mode")=="use_item":assert h["solution"] in found-consumed
+        if "object" in h:
+            assert h["object"]["id"] not in found
+            found.add(h["object"]["id"])
+    assert len(found)==4 and len(consumed)==2
+directions=[1,(1+2)%4,(1+2+1)%4,(1+2+1+2)%4]
+expect("gallery","g",directions)
+val="".join(str([6,2,8,4][i]) for i in directions)
+expect("gallery","h",val);expect("gallery","exit",str(int(val)+137))
+directions=[2,(2+2)%4,(2+2+1)%4,(2+2+1+2)%4]
+expect("machineworkshop","g",directions)
+val="".join(str([9,2,5,7][i]) for i in directions)
+expect("machineworkshop","h",val);expect("machineworkshop","exit",str(int(val)+315))
+print("INTERACTION LOGIC: PASS – inventory recipes, consumed items, tool prerequisites and code derivation")

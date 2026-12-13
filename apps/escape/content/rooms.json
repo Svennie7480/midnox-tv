@@ -6666,6 +6666,686 @@
           ]
         }
       ]
+    },
+    {
+      "id": "gallery",
+      "title": "Geheime Galerie",
+      "short_title": "Geheime Galerie",
+      "difficulty": "Schwer",
+      "intro": "Ein schiefes Gemälde, unsichtbare Schrift und vier alte Drehräder bergen ein Geheimnis.",
+      "summary": "Ein schiefes Gemälde, unsichtbare Schrift und vier alte Drehräder bergen ein Geheimnis.",
+      "victory": "Die UV-Schrift und die mechanischen Rätsel öffnen den geheimen Ausgang der Galerie.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": false,
+      "interaction_pack": true,
+      "art": "gallery",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Schreibtisch",
+          "goal": "Sieh nach, was auf dem Tisch liegt.",
+          "hints": [
+            "Sieh nach, was auf dem Tisch liegt.",
+            "Lies Schreibtisch aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Sieh nach, was auf dem Tisch liegt.",
+          "action": "Lesen",
+          "requires": [],
+          "x": 0.49,
+          "y": 0.73,
+          "text": "Eine leere UV-Lampe. Ihr Batteriefach ist leer. Vielleicht liegt die Stromquelle in einem Versteck.",
+          "object": {
+            "id": "lamp_shell",
+            "name": "UV-Lampe (leer)",
+            "description": "Das Gehäuse ist intakt, aber die Batterien fehlen.",
+            "art": "item_lamp_shell"
+          },
+          "item": "UV-Lampe (leer)"
+        },
+        {
+          "id": "b",
+          "label": "Gemälde",
+          "goal": "Das Gemälde sitzt etwas schief.",
+          "hints": [
+            "Der Rahmen könnte sich verschieben lassen.",
+            "Wähle Rahmen bewegen.",
+            "Hebe die Batterien aus dem Fach auf."
+          ],
+          "type": "puzzle",
+          "description": "Das Gemälde sitzt etwas schief.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.54,
+          "y": 0.36,
+          "mode": "reveal",
+          "instruction": "Bewege den Rahmen und untersuche, was dahinter liegt.",
+          "solution": "take",
+          "success": "Hinter dem Rahmen waren passende Batterien versteckt.",
+          "cover_art": "gallery_portrait",
+          "cover_label": "Rahmen bewegen",
+          "reveal_text": "Ein kleines Wandfach. Zwei Batterien liegen darin.",
+          "object": {
+            "id": "batteries",
+            "name": "Batterien",
+            "description": "Zwei passende Batterien für ein kleines elektrisches Gerät.",
+            "art": "item_batteries"
+          },
+          "item": "Batterien"
+        },
+        {
+          "id": "c",
+          "label": "Schublade",
+          "goal": "Öffne die flache Schublade der Kommode.",
+          "hints": [
+            "Die Schublade ist nicht abgeschlossen.",
+            "Bewege die Abdeckung.",
+            "Merke dir die eingravierte Zahl."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die flache Schublade der Kommode.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.49,
+          "y": 0.81,
+          "mode": "reveal",
+          "instruction": "Ziehe die Abdeckung beiseite.",
+          "solution": "take",
+          "success": "Das Messingplättchen ist mit 137 graviert.",
+          "cover_art": "chest_cover",
+          "cover_label": "Schublade öffnen",
+          "reveal_text": "Ein Messingplättchen mit der Gravur 137.",
+          "object": {
+            "id": "plate",
+            "name": "Messingplättchen",
+            "description": "Die Gravur lautet 137. Das Metall hat keinen elektrischen Nutzen.",
+            "art": "item_plate"
+          },
+          "item": "Messingplättchen"
+        },
+        {
+          "id": "d",
+          "label": "Werkbank",
+          "goal": "Setze ein funktionsfähiges Werkzeug zusammen.",
+          "hints": [
+            "Ein Gerät braucht eine Stromquelle.",
+            "Leeres Lampengehäuse und Batterien passen zusammen.",
+            "Wähle UV-Lampe (leer) und Batterien, dann Kombinieren."
+          ],
+          "type": "puzzle",
+          "description": "Setze ein funktionsfähiges Werkzeug zusammen.",
+          "action": "Untersuchen",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "x": 0.41,
+          "y": 0.7,
+          "mode": "combine",
+          "instruction": "Wähle zwei passende Gegenstände aus deinem Inventar und kombiniere sie.",
+          "solution": [
+            "lamp_shell",
+            "batteries"
+          ],
+          "success": "Die UV-Lampe funktioniert jetzt!",
+          "consume": [
+            "lamp_shell",
+            "batteries"
+          ],
+          "object": {
+            "id": "uv_lamp",
+            "name": "UV-Lampe",
+            "description": "Die Lampe leuchtet violett. Sie kann unsichtbare Schrift sichtbar machen.",
+            "art": "item_uv_lamp"
+          },
+          "item": "UV-Lampe"
+        },
+        {
+          "id": "e",
+          "label": "Wandbild",
+          "goal": "Die Wand zeigt beinahe unsichtbare Farbspuren.",
+          "hints": [
+            "Normales Licht genügt nicht.",
+            "Ein Werkzeug aus deinem Inventar hilft.",
+            "Benutze die funktionsfähige UV-Lampe."
+          ],
+          "type": "puzzle",
+          "description": "Die Wand zeigt beinahe unsichtbare Farbspuren.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.73,
+          "y": 0.49,
+          "mode": "use_item",
+          "instruction": "Wähle das Werkzeug, das verborgene Schrift sichtbar macht.",
+          "solution": "uv_lamp",
+          "success": "Unter UV-Licht erscheint: N = 6, O = 2, S = 8, W = 4.",
+          "effect": "uv",
+          "item": "UV-Schrift"
+        },
+        {
+          "id": "f",
+          "label": "Rahmenplan",
+          "goal": "Hier liegt eine Anleitung zu vier Zeigern.",
+          "hints": [
+            "Hier liegt eine Anleitung zu vier Zeigern.",
+            "Lies Rahmenplan aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Hier liegt eine Anleitung zu vier Zeigern.",
+          "action": "Lesen",
+          "requires": [],
+          "x": 0.74,
+          "y": 0.65,
+          "text": "Vier Zeiger A, B, C, D. A zeigt nach Osten. B zeigt genau entgegengesetzt zu A. C ist eine Vierteldrehung im Uhrzeigersinn von B. D zeigt genau entgegengesetzt zu C.",
+          "item": "Zeigerplan"
+        },
+        {
+          "id": "g",
+          "label": "Drehräder",
+          "goal": "Richte die vier mechanischen Zeiger aus.",
+          "hints": [
+            "Jeder Zeiger hat vier Richtungen.",
+            "A beginnt im Osten; B liegt gegenüber.",
+            "C zeigt nach Norden, D nach Süden."
+          ],
+          "type": "puzzle",
+          "description": "Richte die vier mechanischen Zeiger aus.",
+          "action": "Untersuchen",
+          "requires": [
+            "f"
+          ],
+          "x": 0.23,
+          "y": 0.49,
+          "mode": "gears",
+          "instruction": "Drehe jeden Zeiger mit OK um 90° im Uhrzeigersinn.",
+          "solution": [
+            1,
+            3,
+            0,
+            2
+          ],
+          "success": "Die vier Zeiger rasten ein. Lies ihre Richtungen in der Reihenfolge A bis D.",
+          "item": "Zeigerstellung"
+        },
+        {
+          "id": "h",
+          "label": "Zahlentafel",
+          "goal": "Verknüpfe Zeiger und UV-Schrift.",
+          "hints": [
+            "Die UV-Schrift ordnet Richtungen Zahlen zu.",
+            "Lies die Zeiger A bis D.",
+            "O, W, N, S ergeben 2468."
+          ],
+          "type": "puzzle",
+          "description": "Verknüpfe Zeiger und UV-Schrift.",
+          "action": "Untersuchen",
+          "requires": [
+            "e",
+            "g"
+          ],
+          "x": 0.91,
+          "y": 0.54,
+          "mode": "code",
+          "instruction": "Gib die vier Ziffern entsprechend der Zeiger A, B, C, D ein.",
+          "solution": "2468",
+          "success": "Die Tafel ist entriegelt. Addiere die vierstellige Zahl und die Gravur des Messingplättchens.",
+          "item": "Tafelcode"
+        },
+        {
+          "id": "exit",
+          "label": "Galerietür",
+          "goal": "Öffne die Tür mit der letzten Summe.",
+          "hints": [
+            "Der Tafelcode allein reicht nicht.",
+            "Das Messingplättchen trägt eine Zahl.",
+            "Addiere 2468 und 137."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die Tür mit der letzten Summe.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "h"
+          ],
+          "x": 0.92,
+          "y": 0.37,
+          "mode": "code",
+          "instruction": "Gib die vierstellige Summe aus Tafelcode und Gravur ein.",
+          "solution": "2605",
+          "success": "Die verborgene Tür ist offen.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Sieh nach, was auf dem Tisch liegt.",
+          "hints": [
+            "Sieh nach, was auf dem Tisch liegt.",
+            "Lies Schreibtisch aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Das Gemälde sitzt etwas schief.",
+          "hints": [
+            "Der Rahmen könnte sich verschieben lassen.",
+            "Wähle Rahmen bewegen.",
+            "Hebe die Batterien aus dem Fach auf."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Öffne die flache Schublade der Kommode.",
+          "hints": [
+            "Die Schublade ist nicht abgeschlossen.",
+            "Bewege die Abdeckung.",
+            "Merke dir die eingravierte Zahl."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Setze ein funktionsfähiges Werkzeug zusammen.",
+          "hints": [
+            "Ein Gerät braucht eine Stromquelle.",
+            "Leeres Lampengehäuse und Batterien passen zusammen.",
+            "Wähle UV-Lampe (leer) und Batterien, dann Kombinieren."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Die Wand zeigt beinahe unsichtbare Farbspuren.",
+          "hints": [
+            "Normales Licht genügt nicht.",
+            "Ein Werkzeug aus deinem Inventar hilft.",
+            "Benutze die funktionsfähige UV-Lampe."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Hier liegt eine Anleitung zu vier Zeigern.",
+          "hints": [
+            "Hier liegt eine Anleitung zu vier Zeigern.",
+            "Lies Rahmenplan aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Richte die vier mechanischen Zeiger aus.",
+          "hints": [
+            "Jeder Zeiger hat vier Richtungen.",
+            "A beginnt im Osten; B liegt gegenüber.",
+            "C zeigt nach Norden, D nach Süden."
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Verknüpfe Zeiger und UV-Schrift.",
+          "hints": [
+            "Die UV-Schrift ordnet Richtungen Zahlen zu.",
+            "Lies die Zeiger A bis D.",
+            "O, W, N, S ergeben 2468."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Öffne die Tür mit der letzten Summe.",
+          "hints": [
+            "Der Tafelcode allein reicht nicht.",
+            "Das Messingplättchen trägt eine Zahl.",
+            "Addiere 2468 und 137."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "machineworkshop",
+      "title": "Maschinenkammer",
+      "short_title": "Maschinenkammer",
+      "difficulty": "Schwer",
+      "intro": "Zerlegte Werkzeuge und ein verborgenes Hubwerk warten darauf, wieder in Gang gesetzt zu werden.",
+      "summary": "Zerlegte Werkzeuge und ein verborgenes Hubwerk warten darauf, wieder in Gang gesetzt zu werden.",
+      "victory": "Die Zahnräder greifen ineinander, die Stahltür öffnet sich. Du bist entkommen!",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": false,
+      "interaction_pack": true,
+      "art": "machineworkshop",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Werkzeugtisch",
+          "goal": "Untersuche das lose Werkzeugteil.",
+          "hints": [
+            "Untersuche das lose Werkzeugteil.",
+            "Lies Werkzeugtisch aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Untersuche das lose Werkzeugteil.",
+          "action": "Lesen",
+          "requires": [],
+          "x": 0.71,
+          "y": 0.57,
+          "text": "Ein Kurbelgriff liegt auf dem Tisch. Ihm fehlt der passende Kopf.",
+          "object": {
+            "id": "handle",
+            "name": "Kurbelgriff",
+            "description": "Ein Handgriff mit einer quadratischen Aufnahme.",
+            "art": "item_handle"
+          },
+          "item": "Kurbelgriff"
+        },
+        {
+          "id": "b",
+          "label": "Werkzeugbox",
+          "goal": "Der Deckel der Werkzeugkiste ist lose.",
+          "hints": [
+            "Der Deckel ist nicht verschlossen.",
+            "Bewege die Abdeckung.",
+            "Hebe den Kurbelkopf auf."
+          ],
+          "type": "puzzle",
+          "description": "Der Deckel der Werkzeugkiste ist lose.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.43,
+          "y": 0.76,
+          "mode": "reveal",
+          "instruction": "Schiebe den Deckel zur Seite und nimm das gefundene Teil.",
+          "solution": "take",
+          "success": "Ein Kurbelkopf mit quadratischem Zapfen wurde gefunden.",
+          "cover_art": "chest_cover",
+          "cover_label": "Deckel verschieben",
+          "reveal_text": "In der Kiste liegt ein Kurbelkopf.",
+          "object": {
+            "id": "head",
+            "name": "Kurbelkopf",
+            "description": "Der Zapfen passt in einen Griff mit quadratischer Aufnahme.",
+            "art": "item_head"
+          },
+          "item": "Kurbelkopf"
+        },
+        {
+          "id": "c",
+          "label": "Ölkanne",
+          "goal": "Die kleine Kanne trägt eine Zahl.",
+          "hints": [
+            "Die kleine Kanne trägt eine Zahl.",
+            "Lies Ölkanne aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Die kleine Kanne trägt eine Zahl.",
+          "action": "Lesen",
+          "requires": [],
+          "x": 0.56,
+          "y": 0.15,
+          "text": "Auf der Ölkanne ist 315 eingestanzt. Merke dir die Kennzahl.",
+          "object": {
+            "id": "oil",
+            "name": "Ölkanne",
+            "description": "Die Kennzahl 315 steht auf dem Metall. Die Kanne kann keine Kurbel ersetzen.",
+            "art": "item_oil"
+          },
+          "item": "Ölkanne"
+        },
+        {
+          "id": "d",
+          "label": "Werkbank",
+          "goal": "Kombiniere zwei Teile zu einem Werkzeug.",
+          "hints": [
+            "Zwei Werkzeugteile müssen zusammenpassen.",
+            "Griff und Kopf haben passende quadratische Verbindungen.",
+            "Kombiniere Kurbelgriff und Kurbelkopf."
+          ],
+          "type": "puzzle",
+          "description": "Kombiniere zwei Teile zu einem Werkzeug.",
+          "action": "Untersuchen",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "x": 0.73,
+          "y": 0.65,
+          "mode": "combine",
+          "instruction": "Wähle zwei Teile einer Kurbel aus dem Inventar.",
+          "solution": [
+            "handle",
+            "head"
+          ],
+          "success": "Die Handkurbel ist zusammengesetzt.",
+          "consume": [
+            "handle",
+            "head"
+          ],
+          "object": {
+            "id": "crank",
+            "name": "Handkurbel",
+            "description": "Eine funktionsfähige Kurbel. Sie passt zum quadratischen Hubmechanismus.",
+            "art": "item_crank"
+          },
+          "item": "Handkurbel"
+        },
+        {
+          "id": "e",
+          "label": "Hubwerk",
+          "goal": "Der Mechanismus hat eine quadratische Aufnahme.",
+          "hints": [
+            "Du kannst das Hubwerk nicht mit bloßen Händen drehen.",
+            "Setze ein Werkzeug mit passendem Kopf ein.",
+            "Benutze die Handkurbel."
+          ],
+          "type": "puzzle",
+          "description": "Der Mechanismus hat eine quadratische Aufnahme.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.24,
+          "y": 0.49,
+          "mode": "use_item",
+          "instruction": "Setze das passende Werkzeug am Hubwerk ein.",
+          "solution": "crank",
+          "success": "Das Hubwerk hebt den schweren Verschluss. Das Fach darunter ist zugänglich.",
+          "effect": "lift",
+          "item": "Hubwerk"
+        },
+        {
+          "id": "f",
+          "label": "Bodenfach",
+          "goal": "Unter dem Hubwerk liegt ein abgedecktes Fach.",
+          "hints": [
+            "Das Hubwerk hat den Verschluss freigegeben.",
+            "Schiebe die Abdeckung weg.",
+            "Lies die Mechaniker-Notiz."
+          ],
+          "type": "puzzle",
+          "description": "Unter dem Hubwerk liegt ein abgedecktes Fach.",
+          "action": "Untersuchen",
+          "requires": [
+            "e"
+          ],
+          "x": 0.32,
+          "y": 0.81,
+          "mode": "reveal",
+          "instruction": "Bewege die Abdeckung und untersuche das Fach.",
+          "solution": "take",
+          "success": "Die Mechaniker-Notiz lautet: N=9, O=2, S=5, W=7. Addiere zum vierstelligen Richtungswert die Kennzahl der Ölkanne.",
+          "cover_art": "chest_cover",
+          "cover_label": "Fach öffnen",
+          "reveal_text": "Eine Mechaniker-Notiz mit vier Richtungswerten.",
+          "item": "Mechaniker-Notiz"
+        },
+        {
+          "id": "g",
+          "label": "Zahnradwerk",
+          "goal": "Hier lassen sich vier Zeiger mechanisch drehen.",
+          "hints": [
+            "Beginne mit A nach Süden.",
+            "B liegt im Norden.",
+            "C zeigt nach Osten, D nach Westen."
+          ],
+          "type": "puzzle",
+          "description": "Hier lassen sich vier Zeiger mechanisch drehen.",
+          "action": "Untersuchen",
+          "requires": [
+            "f"
+          ],
+          "x": 0.27,
+          "y": 0.43,
+          "mode": "gears",
+          "instruction": "A: Süden. B gegenüber A. C 90° im Uhrzeigersinn ab B. D gegenüber C.",
+          "solution": [
+            2,
+            0,
+            1,
+            3
+          ],
+          "success": "Die Zahnräder greifen. Die vier Zeiger bilden den Richtungswert.",
+          "item": "Zeigerstellung"
+        },
+        {
+          "id": "h",
+          "label": "Kontrollpult",
+          "goal": "Übersetze die Richtungswerte.",
+          "hints": [
+            "N=9, O=2, S=5, W=7.",
+            "Lies die Richtungen A bis D.",
+            "S, N, O, W ergeben 5927."
+          ],
+          "type": "puzzle",
+          "description": "Übersetze die Richtungswerte.",
+          "action": "Untersuchen",
+          "requires": [
+            "f",
+            "g"
+          ],
+          "x": 0.93,
+          "y": 0.61,
+          "mode": "code",
+          "instruction": "Lies die vier Ziffern für A, B, C, D aus der Mechaniker-Notiz.",
+          "solution": "5927",
+          "success": "Der Richtungswert ist bestätigt. Addiere noch die Kennzahl der Ölkanne.",
+          "item": "Richtungswert"
+        },
+        {
+          "id": "exit",
+          "label": "Stahltür",
+          "goal": "Öffne den letzten Verschluss.",
+          "hints": [
+            "Verwende die Kennzahl der Ölkanne.",
+            "Sie lautet 315.",
+            "Addiere 5927 und 315."
+          ],
+          "type": "puzzle",
+          "description": "Öffne den letzten Verschluss.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "h"
+          ],
+          "x": 0.93,
+          "y": 0.37,
+          "mode": "code",
+          "instruction": "Gib die Summe aus Richtungswert und Kennzahl der Ölkanne ein.",
+          "solution": "6242",
+          "success": "Die Stahltür gibt den Ausgang frei.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche das lose Werkzeugteil.",
+          "hints": [
+            "Untersuche das lose Werkzeugteil.",
+            "Lies Werkzeugtisch aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Der Deckel der Werkzeugkiste ist lose.",
+          "hints": [
+            "Der Deckel ist nicht verschlossen.",
+            "Bewege die Abdeckung.",
+            "Hebe den Kurbelkopf auf."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Die kleine Kanne trägt eine Zahl.",
+          "hints": [
+            "Die kleine Kanne trägt eine Zahl.",
+            "Lies Ölkanne aufmerksam.",
+            "Der gefundene Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Kombiniere zwei Teile zu einem Werkzeug.",
+          "hints": [
+            "Zwei Werkzeugteile müssen zusammenpassen.",
+            "Griff und Kopf haben passende quadratische Verbindungen.",
+            "Kombiniere Kurbelgriff und Kurbelkopf."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Der Mechanismus hat eine quadratische Aufnahme.",
+          "hints": [
+            "Du kannst das Hubwerk nicht mit bloßen Händen drehen.",
+            "Setze ein Werkzeug mit passendem Kopf ein.",
+            "Benutze die Handkurbel."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Unter dem Hubwerk liegt ein abgedecktes Fach.",
+          "hints": [
+            "Das Hubwerk hat den Verschluss freigegeben.",
+            "Schiebe die Abdeckung weg.",
+            "Lies die Mechaniker-Notiz."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Hier lassen sich vier Zeiger mechanisch drehen.",
+          "hints": [
+            "Beginne mit A nach Süden.",
+            "B liegt im Norden.",
+            "C zeigt nach Osten, D nach Westen."
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Übersetze die Richtungswerte.",
+          "hints": [
+            "N=9, O=2, S=5, W=7.",
+            "Lies die Richtungen A bis D.",
+            "S, N, O, W ergeben 5927."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Öffne den letzten Verschluss.",
+          "hints": [
+            "Verwende die Kennzahl der Ölkanne.",
+            "Sie lautet 315.",
+            "Addiere 5927 und 315."
+          ]
+        }
+      ]
     }
   ]
 }

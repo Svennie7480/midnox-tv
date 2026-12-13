@@ -53,6 +53,10 @@ func run() -> void:
 	await layout(scene)
 	scene.back()
 	check(scene.screen_kind=="room","back to room")
+	scene.show_inventory()
+	check(scene.screen_kind=="inventory" and scene.model.inventory_details().size()==1,"legacy inventory opens")
+	await layout(scene)
+	scene.back()
 	scene.room_buttons[1].pressed.emit()
 	check(scene.modal_kind=="chest","chest UI")
 	await layout(scene)
@@ -126,14 +130,23 @@ func run() -> void:
 	check(scene.chapter_page==2 and scene.actions.size()==10,"third page")
 	scene.show_chapters("title",3)
 	await layout(scene)
-	check(scene.chapter_page==3 and scene.actions.size()==4,"fourth page")
+	check(scene.chapter_page==3 and scene.actions.size()==6,"fourth page")
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
 		check(scene.screen_kind=="room","room opened "+str(r.id))
 		await layout(scene)
 		for h in r.hotspots:
-			scene.interact(str(h.id))
+			if h.get("mode","")=="combine":
+				scene.show_inventory()
+				await layout(scene)
+				check(scene.model.inventory_details().size()>=2,"inventory contains ingredients")
+				for e in scene.model.inventory_details():
+					scene.show_inventory_item(e)
+					await layout(scene)
+				for b in scene.actions:
+					if b.text=="Kombinieren":b.pressed.emit();break
+			else:scene.interact(str(h.id))
 			await layout(scene)
 			if h.type=="puzzle":
 				check(scene.modal_kind=="challenge","puzzle view "+str(h.id))
@@ -147,7 +160,19 @@ func run() -> void:
 						for val in str(h.solution):
 							for b in scene.actions:
 								if b.text==val:b.pressed.emit();break
-					"dials","switches","grid","matrix","nonogram":
+					"reveal":
+						check(scene.reveal_take.disabled,"pickup initially locked")
+						scene.reveal_open.pressed.emit()
+						await create_timer(.8).timeout
+						check(not scene.reveal_take.disabled and scene.reveal_take.has_focus(),"cover moved and collection focused")
+						await layout(scene)
+						scene.reveal_take.pressed.emit()
+					"combine","use_item":
+						var wanted=h.solution if h.mode=="combine" else [h.solution]
+						for val in wanted:
+							for b in scene.item_buttons:
+								if b.get_meta("object_id")==val:b.pressed.emit();break
+					"dials","switches","grid","matrix","nonogram","gears":
 						for i in range(h.solution.size()):
 							for n in range(int(h.solution[i])):scene.challenge_buttons[i].pressed.emit()
 					"lightsout":
@@ -155,7 +180,7 @@ func run() -> void:
 					"choice":
 						for b in scene.actions:
 							if b.text==str(h.solution):b.pressed.emit();break
-				if h.mode!="choice":
+				if h.mode not in ["choice","reveal"]:
 					await layout(scene)
 					var saved=scene.challenge_answer.duplicate(true) if scene.challenge_answer is Array else scene.challenge_answer
 					scene.show_journal("challenge")
@@ -168,16 +193,24 @@ func run() -> void:
 					await layout(scene)
 					check(scene.challenge_answer==saved,"journal retains puzzle input")
 					for b in scene.actions:
-						if b.text=="Prüfen":b.pressed.emit();break
+						if b.text in ["Prüfen","Kombinieren","Benutzen"]:b.pressed.emit();break
 				check(scene.model.goal_done(str(h.id)),"solved via controls "+str(h.id))
 				await layout(scene)
 			if scene.screen_kind=="modal":
 				scene.back()
 				await layout(scene)
+				if r.get("interaction_pack",false) or scene.model.progress()==1:
+					scene.show_inventory()
+					await layout(scene)
+					for e in scene.model.inventory_details():
+						scene.show_inventory_item(e)
+						await layout(scene)
+					scene.back()
+					check(scene.screen_kind=="room","inventory Back returns to room")
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==23,"all twenty-three completions")
+	check(scene.model.completion_count()==25,"all twenty-five completions")
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

@@ -40,10 +40,13 @@ const SOUNDS = {
 	"fail": preload("res://audio/fail.wav"),
 	"hint": preload("res://audio/hint.wav"),
 	"win": preload("res://audio/win.wav"),
-	"test": preload("res://audio/test.wav")
+	"test": preload("res://audio/test.wav"),
+	"slide": preload("res://audio/slide.wav"),
+	"gear": preload("res://audio/gear.wav"),
+	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.5.0"
+const VERSION = "0.6.0"
 var chapter_origin := "title"
 var challenge_answer: Variant
 var challenge_buttons: Array[Button] = []
@@ -56,6 +59,19 @@ var journal_saved_feedback := ""
 var journal_text: Label
 var journal_title: Label
 var chapter_page := 0
+var inventory_title:Label
+var inventory_description:Label
+var inventory_art:TextureRect
+var reveal_art:TextureRect
+var inventory_index:=0
+var item_buttons:Array[Button]=[]
+var gear_views:Array[Control]=[]
+var reveal_cover:TextureRect
+var reveal_description:Label
+var reveal_take:Button
+var reveal_open:Button
+const GEAR_VIEW=preload("res://mechanism_view.gd")
+const DIRECTION_NAMES=["Norden","Osten","Süden","Westen"]
 const CHAPTERS_PER_PAGE := 7
 
 func _ready() -> void:
@@ -107,7 +123,7 @@ func initial_focus(b:Button) -> void:
 	screen_ready=true
 
 func _process(delta:float) -> void:
-	if screen_kind not in ["room","modal"] or model.w.door:return
+	if screen_kind not in ["room","modal","journal","inventory"] or model.w.door:return
 	elapsed_fraction+=delta
 	if elapsed_fraction>=1:
 		var s=int(elapsed_fraction)
@@ -152,6 +168,8 @@ func back() -> void:
 			return_from_chapters()
 		"journal":
 			return_from_journal()
+		"inventory":
+			show_room()
 		"room","win":
 			store_game()
 			show_title()
@@ -432,8 +450,10 @@ func show_room() -> void:
 	panel(48,818,1824,154,INK,LINE,16)
 	target_description=label(feedback_text,72,825,1120,70,31,feedback_color)
 	var items=model.inventory()
-	var inv="Leer" if items.is_empty() else (" · ".join(items) if items.size()<=4 else str(items.size())+" Einträge – im Notizbuch nachlesen")
-	label("Inventar: "+inv,72,899,1120,64,30)
+	var inv="Leer" if items.is_empty() else " · ".join(items)
+	if inv.length()>44 or items.size()>3:inv=str(items.size())+" Funde – Inventar öffnen"
+	label("Inventar: "+inv,72,899,890,64,30)
+	var inventory_btn=button("Inventar",976,899,210,64,show_inventory,"Gegenstände untersuchen","",33)
 	var hint=button("Hinweis",1260,861,184,90,func():show_hint(),"Hinweis ansehen","",32)
 	var notebook=button("Notizen",1456,861,184,90,func():show_journal("room"),"Notizbuch öffnen","",32)
 	var menu=button("Menü",1652,861,190,90,func():show_modal("menu"),"Optionen öffnen","",32)
@@ -443,7 +463,7 @@ func show_room() -> void:
 		for i in range(0,room_buttons.size(),2):rows.append(room_buttons.slice(i,i+2))
 	else:
 		for b in room_buttons:rows.append([b])
-	rows.append([hint,notebook,menu])
+	rows.append([inventory_btn,hint,notebook,menu])
 	rows_focus(rows)
 	var index=0
 	for i in range(model.room.hotspots.size()):
@@ -633,6 +653,100 @@ func show_modal(kind:String) -> void:
 	rows_focus(rows)
 	if not rows.is_empty():initial_focus(rows[0][0])
 
+func show_inventory() -> void:
+	start_screen("inventory")
+	shade(Color(0.015,0.025,0.045,.84))
+	panel(48,34,1824,940,INK,GOLD,22)
+	label("Inventar",92,54,1736,82,56,GOLD)
+	var physical=bool(model.room.get("interaction_pack",false))
+	label("Gesammelte Gegenstände untersuchen und kombinieren." if physical else "Deine gefundenen Gegenstände und Hinweise.",92,151,1736,86,38)
+	var entries=model.inventory_details()
+	var rows:Array=[]
+	panel(720,260,1108,590,Color("#182637"),LINE)
+	inventory_title=label("",754,275,1040,82,44,GOLD)
+	inventory_art=null
+	if physical:
+		inventory_art=prop("item_lamp_shell",754,378,420,420)
+		inventory_art.hide()
+		inventory_description=label("",1210,370,584,465,36)
+	else:inventory_description=label("",754,370,1040,465,36)
+	inventory_index=clampi(inventory_index,0,maxi(0,entries.size()-1))
+	for i in range(entries.size()):
+		var e=entries[i]
+		var n=i
+		var many=entries.size()>6
+		var b=button(str(e.title),92,260+i*(72 if many else 96),600,64 if many else 84,func():inventory_index=n;show_inventory_item(e),"Gegenstand ansehen","",32 if many else 35)
+		rows.append([b])
+	if entries.is_empty():
+		inventory_title.text="Noch nichts gefunden"
+		inventory_description.text="Untersuche den Raum und sammle Gegenstände ein."
+	else:show_inventory_item(entries[inventory_index])
+	var recipe=model.combination_station()
+	if not recipe.is_empty():
+		rows.append([button("Kombinieren",92,872,856,82,func():interact(recipe),"Gegenstände kombinieren","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
+	else:rows.append([button("Zurück",92,872,1736,82,show_room,"Zum Raum zurück","",38)])
+	bottom_bar()
+	rows_focus(rows)
+	initial_focus(rows[inventory_index if not entries.is_empty() else 0][0])
+
+func show_inventory_item(entry:Dictionary) -> void:
+	inventory_title.text=str(entry.title)
+	inventory_description.text=str(entry.text)
+	inventory_description.add_theme_font_size_override("font_size",30 if inventory_description.text.length()>270 else (32 if inventory_description.text.length()>255 else 36))
+	if is_instance_valid(inventory_art):
+		var art=str(entry.get("art",""))
+		if not art.is_empty() and ResourceLoader.exists(ART+art+".webp"):
+			inventory_art.texture=load(ART+art+".webp")
+			inventory_art.show()
+		else:inventory_art.hide()
+
+func reveal_hidden() -> void:
+	if not is_instance_valid(reveal_cover) or reveal_open.disabled:return
+	reveal_open.disabled=true
+	sound("slide")
+	reveal_description.show()
+	if is_instance_valid(reveal_art):reveal_art.show()
+	var tween=screen.create_tween().set_parallel(true)
+	tween.tween_property(reveal_cover,"position:x",reveal_cover.position.x-570.0,0.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(reveal_cover,"modulate:a",0.0,0.65)
+	tween.chain().tween_callback(func():
+		if is_instance_valid(reveal_take) and is_instance_valid(reveal_cover):
+			reveal_cover.hide()
+			reveal_take.disabled=false
+			reveal_take.grab_focus()
+			if actions.size()>=2:
+				link(reveal_take,"bottom",actions[-2])
+				link(actions[-2],"top",reveal_take)
+				link(actions[-1],"top",reveal_take)
+	)
+
+func collect_hidden() -> void:
+	if not is_instance_valid(reveal_take) or reveal_take.disabled:return
+	challenge_answer="take"
+	submit_stage()
+
+func select_inventory_item(id:String) -> void:
+	if challenge_data.mode=="combine":
+		if id in challenge_answer:challenge_answer.erase(id)
+		elif challenge_answer.size()<2:challenge_answer.append(id)
+		else:
+			challenge_answer.pop_front()
+			challenge_answer.append(id)
+	else:challenge_answer=id
+	update_item_selection()
+
+func update_item_selection() -> void:
+	var selected:Array=[]
+	if challenge_data.mode=="combine":selected=challenge_answer
+	elif not str(challenge_answer).is_empty():selected=[challenge_answer]
+	var names:Array[String]=[]
+	for id in selected:names.append(model.item_name(str(id)))
+	selection_label.text="Gewählt: "+(" – ".join(names) if not names.is_empty() else "Nichts")
+	for b in item_buttons:
+		var id=str(b.get_meta("object_id"))
+		b.text=model.item_name(id)+("  ✓" if id in selected else "")
+		b.add_theme_stylebox_override("normal",box_style(Color("#72542f") if id in selected else Color("#182637"),GOLD if id in selected else LINE,3,14))
+
 func show_journal(origin:String="room") -> void:
 	journal_origin=origin
 	journal_index=0
@@ -672,7 +786,7 @@ func journal_screen() -> void:
 func show_journal_entry(e:Dictionary) -> void:
 	journal_title.text=str(e.title)
 	journal_text.text=str(e.text)
-	journal_text.add_theme_font_size_override("font_size",32 if journal_text.text.length()>255 else 36)
+	journal_text.add_theme_font_size_override("font_size",30 if journal_text.text.length()>270 else (32 if journal_text.text.length()>255 else 36))
 
 func return_from_journal() -> void:
 	if journal_origin=="challenge":
@@ -685,7 +799,9 @@ func return_from_journal() -> void:
 func refresh_stage_controls() -> void:
 	if challenge_data.mode in ["sequence","code","word"]:
 		update_challenge_text()
-	elif challenge_data.mode in ["dials","switches","grid","matrix","nonogram","lightsout"]:
+	elif challenge_data.mode in ["combine","use_item"]:
+		update_item_selection()
+	elif challenge_data.mode in ["dials","switches","grid","matrix","nonogram","lightsout","gears"]:
 		for i in range(challenge_buttons.size()):refresh_stage_control(i)
 
 func update_challenge_text() -> void:
@@ -718,7 +834,10 @@ func clear_stage() -> void:
 	update_challenge_text()
 
 func refresh_stage_control(i:int) -> void:
-	if challenge_data.mode=="dials":
+	if challenge_data.mode=="gears":
+		challenge_buttons[i].text="ABCD".substr(i,1)+": "+DIRECTION_NAMES[int(challenge_answer[i])]
+		gear_views[i].turn_to(int(challenge_answer[i]),false)
+	elif challenge_data.mode=="dials":
 		var dial:Dictionary=challenge_data.dials[i]
 		challenge_buttons[i].text=str(dial.label)+"\n"+str(dial.options[challenge_answer[i]])
 	elif challenge_data.mode=="matrix":
@@ -735,7 +854,13 @@ func refresh_stage_control(i:int) -> void:
 			challenge_buttons[i].add_theme_stylebox_override("normal",box_style(Color("#72542f") if challenge_answer[i]==1 else Color("#182637"),GOLD if challenge_answer[i]==1 else LINE,3,14))
 
 func change_stage_control(i:int) -> void:
-	if challenge_data.mode=="dials":
+	if challenge_data.mode=="gears":
+		challenge_answer[i]=(int(challenge_answer[i])+1)%4
+		challenge_buttons[i].text="ABCD".substr(i,1)+": "+DIRECTION_NAMES[int(challenge_answer[i])]
+		gear_views[i].turn_to(int(challenge_answer[i]))
+		sound("gear")
+		return
+	elif challenge_data.mode=="dials":
 		challenge_answer[i]=(int(challenge_answer[i])+1)%challenge_data.dials[i].options.size()
 	elif challenge_data.mode=="matrix":
 		challenge_answer[i]=(int(challenge_answer[i])+1)%(int(challenge_data.get("size",4))+1)
@@ -782,13 +907,68 @@ func show_stage(kind:String) -> void:
 		var text=str(feedback_text) if locked else str(h.get("text",h.get("success","Gelöst!")))
 		var subtitle="Noch nicht zugänglich" if locked else ("Hinweis gefunden" if h.type=="clue" else "Rätsel gelöst")
 		modal_base(title,subtitle)
-		prop(str(model.room.art),92,330,626,352)
-		label(text,760,266,1068,570,36 if str(text).length()>200 else 41)
+		var detail_art=prop(str(model.room.art),92,330,626,352)
+		var detail=label(text,760,266,1068,570,36 if str(text).length()>200 else 41)
+		if not locked and h.get("effect","")=="uv":
+			detail_art.modulate=Color(.42,.32,.92)
+			var glow=panel(92,330,626,352,Color(.16,.06,.6,.23),Color("#baa4ff"),16)
+			glow.z_index=2
+			detail.modulate.a=0.0
+			var t=screen.create_tween()
+			t.tween_property(detail,"modulate:a",1.0,.7)
+		elif not locked and h.get("effect","")=="lift":
+			detail_art.modulate=Color(.66,.66,.66)
+			screen.create_tween().tween_property(detail_art,"modulate",Color.WHITE,.65)
 		rows=[[close_button()]]
 	else:
 		modal_base(title,str(h.instruction))
 		challenge_buttons.clear()
 		match str(h.mode):
+			"reveal":
+				challenge_answer=""
+				panel(92,252,1000,414,Color("#121f2a"),GOLD,20)
+				reveal_art=null
+				if h.has("object"):
+					reveal_art=prop(str(h.object.art),140,273,350,350)
+					reveal_art.hide()
+					reveal_description=label(str(h.reveal_text),518,300,540,310,40,GOLD,true)
+				else:reveal_description=label(str(h.reveal_text),132,300,920,310,46,GOLD,true)
+				reveal_description.hide()
+				reveal_cover=prop(str(h.cover_art),106,266,972,386)
+				reveal_cover.z_index=5
+				reveal_cover.set_meta("decorative_background",true)
+				reveal_open=button(str(h.cover_label),1130,310,698,116,reveal_hidden,"Abdeckung bewegen","",43)
+				reveal_take=button("Aufheben",1130,474,698,116,collect_hidden,"Fund aufnehmen","",43)
+				reveal_take.disabled=true
+				rows=[[reveal_open]]
+			"combine","use_item":
+				challenge_answer=[] if h.mode=="combine" else ""
+				item_buttons.clear()
+				panel(92,252,1736,94,Color("#253549"),LINE)
+				selection_label=label("",106,258,1708,82,39,GOLD,true)
+				for i in range(model.physical_items().size()):
+					var item=model.physical_items()[i]
+					var id=str(item.id)
+					var b=button(str(item.name),92+(i%2)*880,365+floori(i/2.0)*105,856,90,func():select_inventory_item(id),"Gegenstand auswählen",str(item.get("art","")),42)
+					b.set_meta("object_id",id)
+					item_buttons.append(b)
+				for i in range(0,item_buttons.size(),2):rows.append(item_buttons.slice(i,i+2))
+				var verb="Kombinieren" if h.mode=="combine" else "Benutzen"
+				rows.append([button(verb,92,581,1736,90,submit_stage,verb,"",40)])
+				update_item_selection()
+			"gears":
+				challenge_answer=[0,0,0,0]
+				gear_views.clear()
+				for i in range(4):
+					var x=92+i*440
+					var g=GEAR_VIEW.new()
+					g.mouse_filter=Control.MOUSE_FILTER_IGNORE
+					place(g,x+70,260,276,248)
+					gear_views.append(g)
+					var n=i
+					challenge_buttons.append(button("ABCD".substr(i,1)+": Norden",x,518,416,82,func():change_stage_control(n),"Zeiger um 90 Grad drehen","",38))
+				rows.append(challenge_buttons.duplicate())
+				rows.append([button("Prüfen",92,612,1736,76,submit_stage,"Zeigerstellung prüfen","",40)])
 			"sequence","code":
 				challenge_answer=[] if h.mode=="sequence" else ""
 				panel(92,252,1736,94,Color("#253549"),LINE)

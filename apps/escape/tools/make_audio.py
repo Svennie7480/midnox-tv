@@ -47,6 +47,19 @@ effect("fail",.62,[(0,220,.32,.8),(.19,164,.40,.8)])
 effect("hint",.70,[(0,587,.40,.8),(.18,784,.5,.55)])
 effect("test",.90,[(0,523,.35,.8),(.24,659,.35,.8),(.48,784,.40,.8)])
 effect("win",1.7,[(0,262,.9,.7),(.15,330,.9,.7),(.3,392,1,.8),(.5,523,1.15,.8),(.65,659,.95,.5)])
+# Mechanical interaction effects, original synthesis (no sampled sounds).
+effect("gear",.23,[(0,124,.09,.9),(.045,230,.12,.6),(.10,164,.12,.4)],True)
+effect("assemble",.56,[(0,180,.15,.8),(.1,290,.2,.6),(.24,520,.32,.4)],True)
+duration=.68
+t=np.arange(round(duration*RATE))/RATE
+noise=np.convolve(RNG.normal(0,1,len(t)),np.ones(35)/35,mode="same")
+scrape=(np.sin(2*np.pi*(78*t+27*t*t))*.12+noise*.38)*np.sin(np.pi*t/duration)**1.4
+a=np.zeros((len(t),2))
+add(a,0,scrape,-.12,1)
+add(a,.51,note(112,.17),.2,.20)
+with wave.open(str(OUT/"slide.wav"),"wb") as f:
+    f.setparams((2,2,RATE,0,"NONE","not compressed"))
+    f.writeframes(pcm(a,.62))
 # Original 48-second, 8-bar ambient score. Soft pads, bells and low strings.
 length=48
 music=np.zeros((length*RATE,2))

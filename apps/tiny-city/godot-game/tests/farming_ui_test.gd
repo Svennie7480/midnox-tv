@@ -21,7 +21,7 @@ func check() -> void:
 	game.field_menu()
 	assert(game.actions.get_child_count()>=5)
 	game.tech_menu()
-	assert(game.actions.get_child_count()==8)
+	assert(game.actions.get_child_count()==9)
 	game.tech_branch_menu("acker")
 	assert(game.actions.get_child_count()==10)
 	game.tech_detail("acker",0)

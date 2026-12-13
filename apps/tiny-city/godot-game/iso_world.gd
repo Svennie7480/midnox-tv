@@ -201,6 +201,10 @@ func _ready() -> void:
 	for k in ["emmer","barley","oats","rye","peas","lentils","carrot","cabbage","beet","maize","flax","cotton"]: textures["crop_"+k]=crops
 	var farms=load("res://art/farm_atlas.webp") as Texture2D
 	for k in ["regenfass","bew_graben","kompost","trockenspeicher","wassermuehle","gewaechshaus"]: textures[k]=farms
+	var mine_build=load("res://art/mining_buildings.webp") as Texture2D
+	for k in ["meiler","kupferofen","bronzegiesserei","eisenschmiede","bergwerk","aufbereitung"]: textures[k]=mine_build
+	var mine_ores=load("res://art/mining_deposits.webp") as Texture2D
+	for k in ["ore_flint","ore_copper","ore_tin","ore_iron","ore_coal","ore_gold","ore_crystal","ore_salt","cave_fungus","cave_relic","cave_stalagmite","cave_pool"]: textures[k]=mine_ores
 	var props=load("res://art/life_props.webp") as Texture2D
 	for k in LIFE_PROPS: textures[k]=props
 	for age in ["early","late"]:
@@ -636,6 +640,12 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	c.draw_set_transform(Vector2.ZERO)
 
 func height_for(kind:String) -> float:
+	if kind.begins_with("ore_"): return 42.0
+	if kind in ["cave_pool","cave_fungus","cave_relic"]: return 31.0
+	if kind=="cave_stalagmite": return 55.0
+	if kind in ["meiler","kupferofen"]: return 62.0
+	if kind in ["bronzegiesserei","eisenschmiede","bergwerk"]: return 87.0
+	if kind=="aufbereitung": return 102.0
 	if kind.begins_with("crop_"): return 31.0
 	if kind in ["regenfass","kompost"]: return 38.0
 	if kind=="bew_graben": return 27.0

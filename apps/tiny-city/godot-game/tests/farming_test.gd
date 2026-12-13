@@ -11,7 +11,7 @@ func _initialize() -> void:
 		for x in range(4):
 			c.w.tiles[c.key(p+Vector2i(x,y))]={"terrain":"grass"}
 	c.w.res.Holz=30;c.w.res.Stein=30;c.w.res.Früchte=50;c.w.res.Wasser=3;c.w.res.Kompost=3
-	assert(c.data.TECH_BRANCHES.size()==6 and c.data.CROPS.size()==12)
+	assert(c.data.TECH_BRANCHES.size()==7 and c.data.CROPS.size()==12)
 	assert(not c.tech_research("acker",2).ok)
 	assert(not c.tech_research("acker",1).ok)
 	assert(c.tech_research("acker",0).ok)

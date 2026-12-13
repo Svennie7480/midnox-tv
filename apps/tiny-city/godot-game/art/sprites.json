@@ -1649,6 +1649,186 @@
       ],
       "pivot": 0.4784,
       "contact": 0.1971
+    },
+    "meiler": {
+      "rect": [
+        6,
+        6,
+        208,
+        199
+      ],
+      "pivot": 0.512,
+      "contact": 0.7644
+    },
+    "kupferofen": {
+      "rect": [
+        226,
+        6,
+        208,
+        168
+      ],
+      "pivot": 0.5096,
+      "contact": 0.5481
+    },
+    "bronzegiesserei": {
+      "rect": [
+        446,
+        6,
+        208,
+        184
+      ],
+      "pivot": 0.5048,
+      "contact": 0.6538
+    },
+    "eisenschmiede": {
+      "rect": [
+        6,
+        226,
+        208,
+        200
+      ],
+      "pivot": 0.512,
+      "contact": 0.6298
+    },
+    "bergwerk": {
+      "rect": [
+        226,
+        226,
+        208,
+        196
+      ],
+      "pivot": 0.4591,
+      "contact": 0.7356
+    },
+    "aufbereitung": {
+      "rect": [
+        446,
+        226,
+        208,
+        191
+      ],
+      "pivot": 0.5072,
+      "contact": 0.8221
+    },
+    "ore_flint": {
+      "rect": [
+        6,
+        6,
+        208,
+        182
+      ],
+      "pivot": 0.4856,
+      "contact": 0.625
+    },
+    "ore_copper": {
+      "rect": [
+        226,
+        6,
+        208,
+        181
+      ],
+      "pivot": 0.4423,
+      "contact": 0.625
+    },
+    "ore_tin": {
+      "rect": [
+        446,
+        6,
+        208,
+        183
+      ],
+      "pivot": 0.4351,
+      "contact": 0.6106
+    },
+    "ore_iron": {
+      "rect": [
+        666,
+        6,
+        208,
+        188
+      ],
+      "pivot": 0.4471,
+      "contact": 0.5481
+    },
+    "ore_coal": {
+      "rect": [
+        6,
+        226,
+        208,
+        187
+      ],
+      "pivot": 0.4567,
+      "contact": 0.625
+    },
+    "ore_gold": {
+      "rect": [
+        226,
+        226,
+        208,
+        173
+      ],
+      "pivot": 0.4784,
+      "contact": 0.5817
+    },
+    "ore_crystal": {
+      "rect": [
+        446,
+        226,
+        208,
+        196
+      ],
+      "pivot": 0.4135,
+      "contact": 0.625
+    },
+    "ore_salt": {
+      "rect": [
+        666,
+        226,
+        208,
+        183
+      ],
+      "pivot": 0.4135,
+      "contact": 0.625
+    },
+    "cave_fungus": {
+      "rect": [
+        6,
+        446,
+        208,
+        178
+      ],
+      "pivot": 0.4894,
+      "contact": 0.6846
+    },
+    "cave_relic": {
+      "rect": [
+        226,
+        446,
+        208,
+        190
+      ],
+      "pivot": 0.4206,
+      "contact": 0.3608
+    },
+    "cave_stalagmite": {
+      "rect": [
+        446,
+        446,
+        208,
+        205
+      ],
+      "pivot": 0.4736,
+      "contact": 0.6971
+    },
+    "cave_pool": {
+      "rect": [
+        666,
+        446,
+        208,
+        163
+      ],
+      "pivot": 0.5072,
+      "contact": 0.5529
     }
   },
   "walk": {

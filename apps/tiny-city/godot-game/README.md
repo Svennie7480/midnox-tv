@@ -147,3 +147,11 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - 54 Technologien in sechs Zweigen, mit Erkenntnispunkten, Voraussetzungen, epochengerechten Freischaltungen und spielwirksamen Boni. Freier Baumodus ohne Kosten; Epochen bleiben historisch gestaffelt.
 - 6 neue Aufgaben; 77 neue Errungenschaften. Alte Spielstände werden ergänzt, nicht ersetzt.
 - Tests: `godot --headless --path . --script tests/farming_test.gd` sowie bisherige Modell- und UI-Selbsttests.
+
+### Beta 0.14.0 – Bergbau, Höhlen und Metallurgie
+- Natürliche Höhlen und Bergwerke öffnen eine eigene, begehbare 7×5-Kammer mit drei Ebenen, Nebel der Entdeckung und gemalten Felswänden. Steuerkreuz bewegt die Figur, OK öffnet die Aktionen, Touch wählt angrenzende Felder. Sicherer Rückweg jederzeit.
+- 11 endliche Vorkommen (Feuerstein, Bruchstein, Kupfer-, Zinn-, Eisen- und Golderz, Steinkohle, Kristalle, Salz, Pilze und archäologische Funde), Fledermäuse und Höhlenwasser. Fundorte und Restmengen werden pro Höhle und Ebene gespeichert.
+- Sechs epochengebundene Bergbauwerkzeuge und eine Höhlenfackel; tiefere Ebenen erfordern Licht, Werkzeug und passende Epoche. Bergwerke werden an unbewohnten natürlichen Höhleneingängen gebaut, können zweimal ausgebaut werden und bieten einen neuen Beruf Bergarbeiter mit wählbarem Förderziel.
+- Kohlemeiler, Schmelzofen, Bronzegießerei, Eisenschmiede, Bergwerk und große Erzaufbereitung. Zwölf Produktionsrezepte (inkl. Rezeptwahl), echte Rohstoffe und separate Metallprodukte; beim Abholen von Kupfer, Bronze und Eisen entsteht zugleich der bisherige allgemeine Baurohstoff Metall. Die frühe vereinfachte Metallgewinnung benötigt nun Kupfererz statt beliebiger Steine.
+- Siebter Forschungszweig Geologie/Bergbau, insgesamt 63 Technologien, 40 neue Errungenschaften und 8 neue Aufgaben. Vorhandene Spielstände werden ergänzt; Gebäude, Felder und Einwohner bleiben bestehen. 
+- Neue automatische Tests: `tests/mining_test.gd` und `tests/mining_ui_test.gd`; Modell-, Landwirtschafts- und bisherige UI-Tests laufen weiter. 

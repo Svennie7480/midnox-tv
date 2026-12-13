@@ -31,7 +31,22 @@
     "Hülsenfrüchte",
     "Fasern",
     "Kompost",
-    "Wintervorräte"
+    "Wintervorräte",
+    "Feuerstein",
+    "Kupfererz",
+    "Zinnerz",
+    "Eisenerz",
+    "Kohle",
+    "Golderz",
+    "Kristalle",
+    "Salz",
+    "Holzkohle",
+    "Kupfer",
+    "Zinn",
+    "Bronze",
+    "Eisen",
+    "Gold",
+    "Fundstücke"
   ],
   "PLANTS": {
     "beere": {
@@ -661,6 +676,83 @@
       "tech": "acker_7",
       "duration": 30,
       "footprint": 2
+    },
+    "meiler": {
+      "name": "Kohlemeiler",
+      "era": 1,
+      "cost": {
+        "Holz": 5,
+        "Stein": 3
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "meiler",
+      "tech": "handwerk_0"
+    },
+    "kupferofen": {
+      "name": "Schmelzofen",
+      "era": 2,
+      "cost": {
+        "Holz": 3,
+        "Stein": 7
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "kupferofen",
+      "tech": "handwerk_1"
+    },
+    "bronzegiesserei": {
+      "name": "Bronzegießerei",
+      "era": 2,
+      "cost": {
+        "Holz": 5,
+        "Stein": 6,
+        "Kupfer": 1
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "bronzegiesserei",
+      "tech": "handwerk_2"
+    },
+    "eisenschmiede": {
+      "name": "Eisenschmiede",
+      "era": 3,
+      "cost": {
+        "Holz": 5,
+        "Stein": 8,
+        "Bronze": 1
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "eisenschmiede",
+      "tech": "handwerk_3"
+    },
+    "bergwerk": {
+      "name": "Bergwerk",
+      "era": 2,
+      "cost": {
+        "Holz": 8,
+        "Stein": 6
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "bergwerk",
+      "tech": "bergbau_1"
+    },
+    "aufbereitung": {
+      "name": "Erzaufbereitung",
+      "era": 6,
+      "cost": {
+        "Holz": 10,
+        "Stein": 18,
+        "Metall": 5
+      },
+      "color": "#83735e",
+      "period_build": true,
+      "art": "aufbereitung",
+      "tech": "bergbau_5",
+      "duration": 24,
+      "footprint": 2
     }
   },
   "FACILITIES": {
@@ -822,6 +914,66 @@
       "output": "Mahlzeiten",
       "amount": 5,
       "duration": 8
+    },
+    "meiler": {
+      "name": "Holzkohle brennen",
+      "era": 1,
+      "input": {
+        "Holz": 3
+      },
+      "output": "Holzkohle",
+      "amount": 4,
+      "duration": 9,
+      "desc": "Holzkohle brennen"
+    },
+    "kupferofen": {
+      "name": "Kupfer schmelzen",
+      "era": 2,
+      "input": {
+        "Kupfererz": 3,
+        "Holzkohle": 1
+      },
+      "output": "Kupfer",
+      "amount": 3,
+      "duration": 8,
+      "desc": "Kupfer schmelzen"
+    },
+    "bronzegiesserei": {
+      "name": "Bronze gießen",
+      "era": 2,
+      "input": {
+        "Kupfer": 2,
+        "Zinn": 1,
+        "Holzkohle": 1
+      },
+      "output": "Bronze",
+      "amount": 3,
+      "duration": 8,
+      "desc": "Bronze gießen"
+    },
+    "eisenschmiede": {
+      "name": "Eisen verhütten",
+      "era": 3,
+      "input": {
+        "Eisenerz": 3,
+        "Holzkohle": 2
+      },
+      "output": "Eisen",
+      "amount": 3,
+      "duration": 10,
+      "desc": "Eisen verhütten"
+    },
+    "aufbereitung": {
+      "name": "Kupfererz verarbeiten",
+      "era": 6,
+      "input": {
+        "Kupfererz": 4,
+        "Kohle": 1
+      },
+      "output": "Kupfer",
+      "amount": 6,
+      "duration": 7,
+      "desc": "Kupfererz verarbeiten"
     }
   },
   "ACH": {
@@ -957,7 +1109,47 @@
     "ernte_beet": "Rüben-Ernte",
     "ernte_maize": "Mais-Ernte",
     "ernte_flax": "Flachs-Ernte",
-    "ernte_cotton": "Baumwolle-Ernte"
+    "ernte_cotton": "Baumwolle-Ernte",
+    "tech_bergbau_0": "Gesteinskunde",
+    "tech_bergbau_1": "Lagerstätten",
+    "tech_bergbau_2": "Schachtbau",
+    "tech_bergbau_3": "Tiefbau",
+    "tech_bergbau_4": "Erzsortierung",
+    "tech_bergbau_5": "Fördertechnik",
+    "tech_bergbau_6": "Maschinenabbau",
+    "tech_bergbau_7": "Mineralanalyse",
+    "tech_bergbau_8": "Rohstoffeffizienz",
+    "cave_first": "Unter der Erde",
+    "cave_depth2": "Tiefer ins Gestein",
+    "cave_depth3": "Die tiefsten Kammern",
+    "cave_lamp": "Licht im Dunkeln",
+    "cave_tool": "Das erste Bergbauwerkzeug",
+    "cave_relic": "Spuren der Vergangenheit",
+    "cave_bat": "Stille Mitbewohner",
+    "cave_pool": "Ein unterirdischer See",
+    "cave_depleted": "Eine Ader ausgeschöpft",
+    "mine_work": "Glück auf!",
+    "mine_built": "Der erste Stollen",
+    "mine_25": "Fleißige Bergleute",
+    "mine_100": "Schätze der Erde",
+    "smelt_copper": "Rotes Metall",
+    "smelt_tin": "Silbriges Zinn",
+    "smelt_bronze": "Die erste Bronze",
+    "smelt_iron": "Eisenzeit",
+    "smelt_gold": "Glänzender Fund",
+    "smelt_charcoal": "Schwarzes Gold",
+    "mine_tool_max": "Technik unter Tage",
+    "deposit_stone": "Bruchstein gefunden",
+    "deposit_flint": "Feuerstein gefunden",
+    "deposit_copper": "Kupfererz gefunden",
+    "deposit_tin": "Zinnerz gefunden",
+    "deposit_iron": "Eisenerz gefunden",
+    "deposit_coal": "Steinkohle gefunden",
+    "deposit_gold": "Goldader gefunden",
+    "deposit_crystal": "Kristallader gefunden",
+    "deposit_salt": "Steinsalz gefunden",
+    "deposit_fungus": "Höhlenpilze gefunden",
+    "deposit_relic": "Archäologischer Fund gefunden"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -1427,6 +1619,96 @@
       "reward": {
         "Kompost": 5
       }
+    },
+    {
+      "id": "mine_0",
+      "title": "Unter der Erde",
+      "description": "Erkunde eine natürliche Höhle.",
+      "kind": "ach",
+      "key": "cave_first",
+      "target": 1,
+      "reward": {
+        "Holz": 3,
+        "Stein": 3
+      }
+    },
+    {
+      "id": "mine_1",
+      "title": "Werkzeug für den Fels",
+      "description": "Stelle ein Bergbauwerkzeug her.",
+      "kind": "ach",
+      "key": "cave_tool",
+      "target": 1,
+      "reward": {
+        "Holz": 2
+      }
+    },
+    {
+      "id": "mine_2",
+      "title": "Kleine Schätze",
+      "description": "Sammle Feuerstein in einer Höhle.",
+      "kind": "ach",
+      "key": "deposit_flint",
+      "target": 1,
+      "reward": {
+        "Werkzeuge": 1
+      }
+    },
+    {
+      "id": "mine_3",
+      "title": "Ab in die Tiefe",
+      "description": "Erkunde die zweite Höhlenebene.",
+      "kind": "ach",
+      "key": "cave_depth2",
+      "target": 1,
+      "reward": {
+        "Holzkohle": 3
+      }
+    },
+    {
+      "id": "mine_4",
+      "title": "Ein neues Gewerbe",
+      "description": "Baue ein Bergwerk an einem Höhleneingang.",
+      "kind": "ach",
+      "key": "mine_built",
+      "target": 1,
+      "reward": {
+        "Holz": 4,
+        "Stein": 4
+      }
+    },
+    {
+      "id": "mine_5",
+      "title": "Die erste Legierung",
+      "description": "Gieße Bronze in einer Bronzegießerei.",
+      "kind": "ach",
+      "key": "smelt_bronze",
+      "target": 1,
+      "reward": {
+        "Holzkohle": 3
+      }
+    },
+    {
+      "id": "mine_6",
+      "title": "Bergmann mit Erfahrung",
+      "description": "Baue insgesamt 25 Rohstoffeinheiten unter Tage ab.",
+      "kind": "ach",
+      "key": "mine_25",
+      "target": 1,
+      "reward": {
+        "Werkzeuge": 3
+      }
+    },
+    {
+      "id": "mine_7",
+      "title": "Tief verborgen",
+      "description": "Erkunde die dritte Höhlenebene.",
+      "kind": "ach",
+      "key": "cave_depth3",
+      "target": 1,
+      "reward": {
+        "Kristalle": 2
+      }
     }
   ],
   "UPGRADES": {
@@ -1894,6 +2176,46 @@
         "art": "gewaechshaus",
         "era": 8,
         "benefit": "Mehr Ertrag und schnelleres Wachstum",
+        "duration": 20,
+        "footprint": 2
+      }
+    ],
+    "bergwerk": [
+      {
+        "name": "Ausgebautes Stollenbergwerk",
+        "era": 3,
+        "cost": {
+          "Holz": 7,
+          "Stein": 8,
+          "Bronze": 2
+        },
+        "art": "bergwerk",
+        "duration": 14,
+        "benefit": "+1 Erz je Arbeitsgang"
+      },
+      {
+        "name": "Tiefbergwerk",
+        "era": 6,
+        "cost": {
+          "Stein": 10,
+          "Eisen": 5,
+          "Metall": 3
+        },
+        "art": "bergwerk",
+        "duration": 24,
+        "benefit": "+2 Erz je Arbeitsgang"
+      }
+    ],
+    "aufbereitung": [
+      {
+        "name": "Moderne Erzaufbereitung",
+        "era": 7,
+        "cost": {
+          "Metall": 6,
+          "Waren": 4
+        },
+        "art": "aufbereitung",
+        "benefit": "Mehr Ausstoß",
         "duration": 20,
         "footprint": 2
       }
@@ -2413,6 +2735,358 @@
           "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
         }
       ]
+    },
+    "bergbau": {
+      "name": "Geologie & Bergbau",
+      "nodes": [
+        {
+          "name": "Gesteinskunde",
+          "era": 0,
+          "cost": 2,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Lagerstätten",
+          "era": 1,
+          "cost": 3,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Schachtbau",
+          "era": 2,
+          "cost": 4,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Tiefbau",
+          "era": 3,
+          "cost": 5,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Erzsortierung",
+          "era": 4,
+          "cost": 6,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Fördertechnik",
+          "era": 5,
+          "cost": 7,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Maschinenabbau",
+          "era": 6,
+          "cost": 8,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Mineralanalyse",
+          "era": 7,
+          "cost": 9,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        },
+        {
+          "name": "Rohstoffeffizienz",
+          "era": 8,
+          "cost": 10,
+          "desc": "Je zwei Stufen +1 Abbaumenge; Lagerstätten und Schachtbau schalten Bergwerke frei."
+        }
+      ]
     }
+  },
+  "DEPOSITS": {
+    "stone": {
+      "name": "Bruchstein",
+      "resource": "Stein",
+      "era": 0,
+      "tool": 0,
+      "art": "rock"
+    },
+    "flint": {
+      "name": "Feuerstein",
+      "resource": "Feuerstein",
+      "era": 0,
+      "tool": -1,
+      "art": "ore_flint"
+    },
+    "copper": {
+      "name": "Kupfererz",
+      "resource": "Kupfererz",
+      "era": 2,
+      "tool": 0,
+      "art": "ore_copper"
+    },
+    "tin": {
+      "name": "Zinnerz",
+      "resource": "Zinnerz",
+      "era": 2,
+      "tool": 0,
+      "art": "ore_tin"
+    },
+    "iron": {
+      "name": "Eisenerz",
+      "resource": "Eisenerz",
+      "era": 3,
+      "tool": 1,
+      "art": "ore_iron"
+    },
+    "coal": {
+      "name": "Steinkohle",
+      "resource": "Kohle",
+      "era": 3,
+      "tool": 1,
+      "art": "ore_coal"
+    },
+    "gold": {
+      "name": "Goldader",
+      "resource": "Golderz",
+      "era": 4,
+      "tool": 2,
+      "art": "ore_gold"
+    },
+    "crystal": {
+      "name": "Kristallader",
+      "resource": "Kristalle",
+      "era": 1,
+      "tool": 0,
+      "art": "ore_crystal"
+    },
+    "salt": {
+      "name": "Steinsalz",
+      "resource": "Salz",
+      "era": 0,
+      "tool": -1,
+      "art": "ore_salt"
+    },
+    "fungus": {
+      "name": "Höhlenpilze",
+      "resource": "Früchte",
+      "era": 0,
+      "tool": -1,
+      "art": "cave_fungus"
+    },
+    "relic": {
+      "name": "Archäologischer Fund",
+      "resource": "Fundstücke",
+      "era": 0,
+      "tool": -1,
+      "art": "cave_relic"
+    }
+  },
+  "MINING_TOOLS": [
+    {
+      "name": "Steinklopfer",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Stein": 2
+      },
+      "power": 2
+    },
+    {
+      "name": "Bronzespitzhacke",
+      "era": 2,
+      "cost": {
+        "Holz": 2,
+        "Bronze": 1
+      },
+      "power": 3
+    },
+    {
+      "name": "Eisenspitzhacke",
+      "era": 3,
+      "cost": {
+        "Holz": 2,
+        "Eisen": 2
+      },
+      "power": 4
+    },
+    {
+      "name": "Stahlspitzhacke",
+      "era": 5,
+      "cost": {
+        "Holz": 2,
+        "Eisen": 3,
+        "Kohle": 2
+      },
+      "power": 5
+    },
+    {
+      "name": "Bohrgerät",
+      "era": 6,
+      "cost": {
+        "Metall": 4,
+        "Werkzeuge": 3,
+        "Kohle": 2
+      },
+      "power": 6
+    },
+    {
+      "name": "Präzisionsbohrer",
+      "era": 8,
+      "cost": {
+        "Metall": 5,
+        "Wissen": 4
+      },
+      "power": 8
+    }
+  ],
+  "MINING_RECIPES": {
+    "meiler": [
+      {
+        "name": "Holzkohle brennen",
+        "era": 1,
+        "input": {
+          "Holz": 3
+        },
+        "output": "Holzkohle",
+        "amount": 4,
+        "duration": 9,
+        "desc": "Holzkohle brennen"
+      }
+    ],
+    "kupferofen": [
+      {
+        "name": "Kupfer schmelzen",
+        "era": 2,
+        "input": {
+          "Kupfererz": 3,
+          "Holzkohle": 1
+        },
+        "output": "Kupfer",
+        "amount": 3,
+        "duration": 8,
+        "desc": "Kupfer schmelzen"
+      },
+      {
+        "name": "Zinn schmelzen",
+        "era": 2,
+        "input": {
+          "Zinnerz": 3,
+          "Holzkohle": 1
+        },
+        "output": "Zinn",
+        "amount": 3,
+        "duration": 8,
+        "desc": "Zinn schmelzen"
+      },
+      {
+        "name": "Gold schmelzen",
+        "era": 4,
+        "input": {
+          "Golderz": 3,
+          "Holzkohle": 2
+        },
+        "output": "Gold",
+        "amount": 2,
+        "duration": 10,
+        "desc": "Gold schmelzen"
+      }
+    ],
+    "bronzegiesserei": [
+      {
+        "name": "Bronze gießen",
+        "era": 2,
+        "input": {
+          "Kupfer": 2,
+          "Zinn": 1,
+          "Holzkohle": 1
+        },
+        "output": "Bronze",
+        "amount": 3,
+        "duration": 8,
+        "desc": "Bronze gießen"
+      }
+    ],
+    "eisenschmiede": [
+      {
+        "name": "Eisen verhütten",
+        "era": 3,
+        "input": {
+          "Eisenerz": 3,
+          "Holzkohle": 2
+        },
+        "output": "Eisen",
+        "amount": 3,
+        "duration": 10,
+        "desc": "Eisen verhütten"
+      },
+      {
+        "name": "Werkzeuge schmieden",
+        "era": 3,
+        "input": {
+          "Eisen": 2,
+          "Holz": 1
+        },
+        "output": "Werkzeuge",
+        "amount": 4,
+        "duration": 7,
+        "desc": "Werkzeuge schmieden"
+      }
+    ],
+    "aufbereitung": [
+      {
+        "name": "Kupfererz verarbeiten",
+        "era": 6,
+        "input": {
+          "Kupfererz": 4,
+          "Kohle": 1
+        },
+        "output": "Kupfer",
+        "amount": 6,
+        "duration": 7,
+        "desc": "Kupfererz verarbeiten"
+      },
+      {
+        "name": "Zinnerz verarbeiten",
+        "era": 6,
+        "input": {
+          "Zinnerz": 4,
+          "Kohle": 1
+        },
+        "output": "Zinn",
+        "amount": 6,
+        "duration": 7,
+        "desc": "Zinnerz verarbeiten"
+      },
+      {
+        "name": "Eisenerz verarbeiten",
+        "era": 6,
+        "input": {
+          "Eisenerz": 4,
+          "Kohle": 1
+        },
+        "output": "Eisen",
+        "amount": 6,
+        "duration": 7,
+        "desc": "Eisenerz verarbeiten"
+      },
+      {
+        "name": "Golderz verarbeiten",
+        "era": 6,
+        "input": {
+          "Golderz": 4,
+          "Kohle": 1
+        },
+        "output": "Gold",
+        "amount": 4,
+        "duration": 8,
+        "desc": "Golderz verarbeiten"
+      },
+      {
+        "name": "Kristalle schleifen",
+        "era": 6,
+        "input": {
+          "Kristalle": 3,
+          "Werkzeuge": 1
+        },
+        "output": "Waren",
+        "amount": 5,
+        "duration": 7,
+        "desc": "Kristalle schleifen"
+      }
+    ]
   }
 }

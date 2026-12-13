@@ -5,6 +5,11 @@ var city := MODEL.new()
 var cursor := Vector2i.ZERO
 var world := VIEW.new()
 var interior := preload("res://interior_view.gd").new()
+var cave := preload("res://cave_view.gd").new()
+var cave_origin:=Vector2i.ZERO
+var cave_pos:=Vector2i.ZERO
+var cave_depth:=1
+var cave_walk_mode:=true
 var relation_a:=-1
 var relation_b:=-1
 var chronicle_page:=0
@@ -51,6 +56,11 @@ func back_action() -> void:
 		open_world()
 	elif menu=="Innenraum":
 		leave_interior()
+	elif menu=="Höhle":
+		if cave_walk_mode: leave_cave()
+		else: cave_panel(true)
+	elif menu=="Höhlenwerkzeug":
+		cave_panel(true)
 	elif menu in ["Fähigkeiten","Stammbaum","Beziehungen"]:
 		var id=city.id_for_uid(relation_a)
 		if id!="": resident_menu(id)
@@ -117,6 +127,8 @@ func _ready() -> void:
 	world.bind_model(city)
 	interior.host=self
 	add_child(interior)
+	cave.host=self
+	add_child(cave)
 	create_ui()
 	create_audio()
 	if "--selftest" in OS.get_cmdline_user_args():
@@ -295,6 +307,7 @@ func focus_first() -> void:
 	if back_button.visible: back_button.grab_focus()
 
 func show_title() -> void:
+	cave.hide()
 	interior.hide()
 	world.show()
 	on_title=true
@@ -309,7 +322,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.13"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.14"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -349,6 +362,7 @@ func save() -> void:
 	if err!=OK: hint.text="Speichern nicht möglich. Fehler "+str(err)
 
 func open_world() -> void:
+	cave.hide()
 	interior.hide()
 	world.show()
 	world_mode=true
@@ -361,6 +375,7 @@ func open_world() -> void:
 	hint.text="Steuerkreuz: bewegen   ·   OK: Aktionen   ·   Touch: Feld wählen   ·   Zurück: Hauptmenü"
 
 func open_menu() -> void:
+	cave.hide()
 	interior.hide()
 	world.show()
 	# Select a large plot by its stable anchor.
@@ -429,6 +444,11 @@ func tile_menu() -> void:
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
 	elif b!="":
+		if b in ["hoehle","bergwerk"]: add_button("Höhle erkunden",enter_cave)
+		if b=="bergwerk":
+			add_button("Erz fördern",func():act(city.mine_work(cursor)))
+			add_button("Förderziel auswählen",mine_preference_menu)
+		if city.data.MINING_RECIPES.has(b): add_button("Verarbeitung / Rezept",mining_recipe_menu)
 		if b in ["acker","gewaechshaus"]: add_button("Acker pflegen / aussäen",field_menu)
 		if b=="regenfass": add_button("Regenwasser abholen",func():act(city.rain_collect(cursor)))
 		if city.can_enter(cursor): add_button("Gebäude betreten",enter_interior)
@@ -452,6 +472,8 @@ func tile_menu() -> void:
 			add_button("Gemüse ernten",func():act(city.garden_harvest(cursor)))
 			add_button("Beet gießen",func():act(city.garden_water(cursor)))
 	elif city.ground(cursor)=="cave":
+		add_button("Höhle erkunden",enter_cave)
+		if int(city.w.era)>=2: add_button("Bergwerk bauen · "+city.cost_text(city.data.BUILD.bergwerk.cost),func():var r=city.place("bergwerk",cursor);act(r);if_ok_tile(r))
 		add_button("Höhle beziehen · "+city.cost_text(city.data.BUILD.hoehle.cost),func():var r=city.place("hoehle",cursor);act(r);if_ok_tile(r))
 	elif city.ground(cursor)!="water" and not has_fence:
 		var g=city.ground(cursor)
@@ -477,6 +499,7 @@ func tile_menu() -> void:
 	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
 	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
 	add_button("Gedenkbuch",cemetery_menu)
+	add_button("Bergbau & Höhlen",mining_menu)
 	add_button("Landwirtschaft",farming_menu)
 	add_button("Nahrung & Jagd",food_menu)
 	add_button("Baustellenübersicht",construction_menu)
@@ -487,6 +510,7 @@ func tile_menu() -> void:
 	update_back()
 
 func submenu(s: String) -> void:
+	if s not in ["Höhle","Höhlenwerkzeug"]: cave.hide()
 	if s!="Innenraum":
 		interior.hide()
 		world.show()
@@ -534,7 +558,7 @@ func inventory_menu() -> void:
 func build_menu() -> void:
 	submenu("Bauen")
 	for k in city.data.BUILD:
-		if k=="hoehle": continue
+		if k in ["hoehle","bergwerk"]: continue
 		var d=city.data.BUILD[k]
 		if d.get("decor",false): continue
 		if d.get("period_build",false) and int(city.w.era)<int(d.era): continue
@@ -671,7 +695,7 @@ func resident_menu(id:String) -> void:
 	add_button("Beziehungen",func():relationship_list(uid))
 	add_button("Fähigkeiten",func():skill_menu(uid))
 	add_button("Stammbaum",func():lineage_menu(uid))
-	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","bauer","sammeln","wasser","fisch","jagd","kochen","bau","pflege","tanzen","ruhe","frei"]
+	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","bauer","bergbau","sammeln","wasser","fisch","jagd","kochen","bau","pflege","tanzen","ruhe","frei"]
 	for job_v in jobs:
 		add_button(city.JOBS[job_v],func():
 			if resident_current(): act(city.resident_job(id,job_v)))
@@ -729,7 +753,7 @@ func skill_menu(uid:int) -> void:
 	var r:Dictionary=city.w.residents[id]
 	field.text=str(r.name)+" · Fähigkeiten"
 	status.text="Charakter: "+str(r.trait)+"\nÜbung bringt Erfahrung und spart Energie."
-	for job in ["holz","stein","ernte","bauer","sammeln","wasser","fisch","jagd","kochen","bau","pflege"]:
+	for job in ["holz","stein","ernte","bauer","bergbau","sammeln","wasser","fisch","jagd","kochen","bau","pflege"]:
 		add_button(city.JOBS[job]+" · "+str(int(r.skills.get(job,0)))+"/30",func():act(city.resident_job(id,job));skill_menu(uid))
 	focus_first()
 
@@ -914,7 +938,8 @@ func progress_menu() -> void:
 	add_button("Liebe erforschen",func():act(city.discover_love()))
 	add_button("Jagdwaffen",weapon_menu)
 	add_button("Rohstoffe tauschen",trade_menu)
-	add_button("Technologiebaum · 54 Entdeckungen",tech_menu)
+	add_button("Bergbau & Höhlen",mining_menu)
+	add_button("Technologiebaum · 63 Entdeckungen",tech_menu)
 	add_button("Forschung (+2 Wissen)",func():act(city.research()))
 	add_button("Kleidung besorgen",func():act(city.clothing()))
 	add_button("Bewerben",func():act(city.job()))
@@ -1030,6 +1055,10 @@ func update_labels() -> void:
 	if menu=="Angeln": status.text=city.fishing_status()
 	if menu=="Nahrung & Jagd": status.text=food_status()
 	if menu=="Ackerpflege": status.text=city.farm_status(cursor)
+	if menu=="Höhle": status.text=cave_status()
+	if menu=="Erzverarbeitung" and city.tile(cursor).has("facility"):
+		var t=city.tile(cursor);var d=city.facility_spec(t)
+		status.text=str(d.name)+"\n"+city.cost_text(d.input)+" → %d %s\nLager: %d · "%[int(d.amount),str(d.output),int(t.facility.stock)]+("beendet letzte Charge" if t.facility.get("stop_after",false) else "in Betrieb" if t.facility.active else "pausiert")
 	if menu=="Wintervorräte": status.text="Haltbare Vorräte: %d · Im Winter zuerst essen. Trocknen erforschen."%int(city.w.res["Wintervorräte"])
 	if menu=="Baustellen": status.text="%d laufende Bauprojekte · Bauarbeiter verkürzen die Bauzeit."%city.w.construction.size()
 	if menu=="Bewohner":
@@ -1066,7 +1095,9 @@ func update_labels() -> void:
 	elif g=="water" and b=="":
 		status.text="Angeln oder Wasser schöpfen am erreichbaren Ufer." if city.fishing_water(cursor)!=null else "Suche eine freie Uferstelle."
 	elif g=="cave" and b=="":
-		status.text="Geschützter natürlicher Unterschlupf. Hier finden bis zu 4 Menschen Platz."
+		status.text="Natürlicher Höhleneingang · drei erkundbare Ebenen mit Rohstoffen. Auch als Zuhause nutzbar."
+	elif b=="bergwerk":
+		status.text="Bergwerk · Bergarbeiter fördern erreichbare, endliche Erzvorkommen."
 	elif city.fence_at(cursor) and a.is_empty():
 		field.text="Leeres Gehege"
 		status.text="Ein sicherer Platz für ein Tier."
@@ -1133,6 +1164,20 @@ func _input(event: InputEvent) -> void:
 		back_native()
 		get_viewport().set_input_as_handled()
 		return
+	if cave.visible and menu=="Höhle" and cave_walk_mode:
+		var step=Vector2i.ZERO
+		if event.is_action_pressed("ui_up",true): step=Vector2i.UP
+		elif event.is_action_pressed("ui_down",true): step=Vector2i.DOWN
+		elif event.is_action_pressed("ui_left",true): step=Vector2i.LEFT
+		elif event.is_action_pressed("ui_right",true): step=Vector2i.RIGHT
+		elif event.is_action_pressed("ui_accept"):
+			cave_panel(false)
+			get_viewport().set_input_as_handled()
+			return
+		if step!=Vector2i.ZERO:
+			cave_move(cave_pos+step)
+			get_viewport().set_input_as_handled()
+		return
 	if on_title or not world_mode: return
 	var dir=Vector2i.ZERO
 	if event.is_action_pressed("ui_up",true): dir=Vector2i(0,-1)
@@ -1153,6 +1198,13 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if on_title: return
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+		if cave.visible:
+			if menu=="Höhle":
+				var q=cave.cell_at(event.position)
+				if q==cave_pos: cave_panel(false)
+				else: cave_move(q)
+			get_viewport().set_input_as_handled()
+			return
 		if interior.visible:
 			interior.move_to(event.position)
 			get_viewport().set_input_as_handled()
@@ -1481,7 +1533,7 @@ func preserve_menu() -> void:
 
 func tech_menu() -> void:
 	submenu("Technologiebaum")
-	status.text="Erkenntnisse: "+("∞" if city.creative() else str(int(city.w.insight)))+" · %d von 54 erforscht. Sammeln, Ernten, Aufgaben und Beobachten bringen Erkenntnisse."%city.w.tech.size()
+	status.text="Erkenntnisse: "+("∞" if city.creative() else str(int(city.w.insight)))+" · %d von 63 erforscht. Sammeln, Ernten, Aufgaben und Beobachten bringen Erkenntnisse."%city.w.tech.size()
 	add_button("Natur beobachten (+2 Erkenntnisse)",func():var r=city.observe_research();act(r);tech_menu();hint.text=r.message)
 	for branch in city.data.TECH_BRANCHES:
 		add_button(str(city.data.TECH_BRANCHES[branch].name)+" · %d/9"%city.tech_level(branch),func():tech_branch_menu(branch))
@@ -1510,4 +1562,162 @@ func tech_detail(branch:String,i:int) -> void:
 		if i>city.tech_level(branch): status.text+="\nVorherige Stufe benötigt."
 		add_button("Erforschen",func():var r=city.tech_research(branch,i);act(r);tech_detail(branch,i);hint.text=r.message)
 	add_button("Zurück zum Zweig",func():tech_branch_menu(branch))
+	focus_first()
+
+func mining_menu() -> void:
+	submenu("Bergbau & Höhlen")
+	status.text="Abgebaute Einheiten: %d · %d entdeckte Höhlen\nNatürliche Höhlen findest du zwischen Felsen."%[int(city.w.mine_count),city.w.caves.size()]
+	if city.cave_valid(cursor): add_button("Ausgewählte Höhle erkunden",enter_cave)
+	# Known caves plus one reliably nearby unexplored entrance.
+	var choices={}
+	for k in city.w.caves:
+		if city.cave_valid(city.pos(k)): choices[k]=true
+	for radius in range(1,10):
+		if choices.size()>=6: break
+		for y in range(-radius,radius+1):
+			if choices.size()>=6: break
+			for x in range(-radius,radius+1):
+				if maxi(absi(x),absi(y))!=radius: continue
+				var p=cursor+Vector2i(x,y)
+				if city.cave_valid(p): choices[city.key(p)]=true
+				if choices.size()>=6: break
+	for k in choices:
+		var p=city.pos(k)
+		add_button(("Bergwerk" if city.building(p)=="bergwerk" else "Höhle")+" · "+k,func():cursor=p;sync_world(true);enter_cave())
+	add_button("Bergbauwerkzeuge & Fackel",mining_tools_menu)
+	add_button("Geologie erforschen",func():tech_branch_menu("bergbau"))
+	add_button("Rohstoffe & Vorräte",inventory_menu)
+	focus_first()
+
+func mining_tools_menu() -> void:
+	submenu("Bergbauwerkzeuge")
+	status.text="Ausgerüstet: "+city.mine_tool_name()+"\nFackel: "+("vorhanden" if city.w.cave_lamp else "fehlt")
+	add_button("Höhlenfackel · 2 Holz",func():var r=city.craft_cave_lamp();act(r);mining_tools_menu();hint.text=r.message)
+	for i in range(city.data.MINING_TOOLS.size()):
+		var d:Dictionary=city.data.MINING_TOOLS[i]
+		if int(d.era)>int(city.w.era): continue
+		add_button(str(d.name)+(" · ausrüsten" if i in city.w.mine_tools else " · "+city.cost_text(d.cost)),func():var r=city.craft_mine_tool(i);act(r);mining_tools_menu();hint.text=r.message)
+	add_button("Bergbau & Höhlen",mining_menu)
+	focus_first()
+
+func mining_recipe_menu() -> void:
+	submenu("Erzverarbeitung")
+	var t=city.tile(cursor)
+	if not t.has("facility") or not city.data.MINING_RECIPES.has(t.build): open_menu();return
+	var d=city.facility_spec(t)
+	status.text=str(d.name)+"\n"+city.cost_text(d.input)+" → %d %s\nLager: %d · "%[int(d.amount),str(d.output),int(t.facility.stock)]+("beendet letzte Charge" if t.facility.get("stop_after",false) else "in Betrieb" if t.facility.active else "pausiert")
+	var rs:Array=city.data.MINING_RECIPES[t.build]
+	for i in range(rs.size()):
+		if int(rs[i].era)>int(city.w.era): continue
+		add_button(("✓ " if i==int(t.facility.get("recipe",0)) else "")+str(rs[i].name),func():var r=city.select_mining_recipe(cursor,i);act(r);mining_recipe_menu();hint.text=r.message)
+	add_button("Produktion ein / aus",func():var r=city.facility_toggle(cursor);act(r);mining_recipe_menu();hint.text=r.message)
+	add_button("Lager abholen",func():var r=city.collect(cursor);act(r);mining_recipe_menu();hint.text=r.message)
+	add_button("Zum Gebäude",open_menu)
+	focus_first()
+
+func enter_cave() -> void:
+	var p=city.plot_anchor(cursor)
+	var r=city.cave_open(p)
+	act(r)
+	if not r.ok: return
+	cave_origin=p
+	cave_depth=1
+	cave_pos=city.CAVE_ENTRY
+	submenu("Höhle")
+	interior.hide()
+	world.hide()
+	cave.enter(cave_pos)
+	cave_panel(true)
+
+func cave_status() -> String:
+	var cells=city.cave_map(cave_origin,cave_depth)
+	var cell:Dictionary=cells.get(city.key(cave_pos),{})
+	var s=city.cave_name(cell)
+	if city.data.DEPOSITS.has(str(cell.get("type",""))):
+		s+=" · verbleibend %d"%int(cell.get("left",0))
+		if not city.deposit_available(cell) and int(cell.get("left",0))>0:
+			var d:Dictionary=city.data.DEPOSITS[cell.type]
+			s+="\n"+("Erst ab "+str(city.data.ERAS[int(d.era)]) if int(city.w.era)<int(d.era) else "Besseres Werkzeug nötig")
+	return s+"\n"+city.mine_tool_name()+" · "+("Fackel" if city.w.cave_lamp else "Dämmerlicht")
+
+func cave_panel(walking:bool) -> void:
+	submenu("Höhle")
+	world.hide();interior.hide();cave.show()
+	cave_walk_mode=walking
+	field.text="Höhle · Ebene "+str(cave_depth)+"/3"
+	status.text=cave_status()
+	var cells=city.cave_map(cave_origin,cave_depth)
+	var cell:Dictionary=cells.get(city.key(cave_pos),{})
+	var k:String=cell.get("type","empty")
+	if city.data.DEPOSITS.has(k):
+		add_button("Abbauen / sammeln",func():var r=city.cave_extract(cave_origin,cave_depth,cave_pos);act(r);cave_panel(false);hint.text=r.message)
+	if k in ["bat","pool","stalagmite"]:
+		add_button("Beobachten / Wasser schöpfen" if k=="pool" else "Beobachten",func():var r=city.cave_observe(cave_origin,cave_depth,cave_pos);act(r);cave_panel(false);hint.text=r.message)
+	if k=="stairs":
+		add_button("Tiefer hinabsteigen",func():
+			var r=city.cave_descend(cave_origin,cave_depth,cave_pos)
+			act(r)
+			if r.ok: cave_depth+=1;cave_pos=city.CAVE_ENTRY;cave.enter(cave_pos);cave_panel(true)
+			hint.text=r.message)
+	if k=="entry":
+		add_button("Zur höheren Ebene" if cave_depth>1 else "Höhle verlassen",func():
+			if cave_depth==1: leave_cave()
+			else:
+				cave_depth-=1;cave_pos=city.CAVE_STAIRS
+				city.cave_reveal(cave_origin,cave_depth,cave_pos)
+				cave.enter(cave_pos);cave_panel(true))
+	add_button("Werkzeuge & Fackel",cave_tools_menu)
+	add_button("Weiter erkunden",func():cave_panel(true))
+	add_button("Zurück ins Dorf",leave_cave)
+	update_back()
+	if walking:
+		for b in actions.get_children(): b.release_focus()
+		back_button.release_focus()
+		hint.text="Steuerkreuz: gehen · OK: Aktionen · Tablet: Nachbarfeld antippen · Zurück: Dorf"
+	else:
+		focus_first()
+		hint.text="Wähle eine Aktion · Zurück: weiter erkunden"
+	cave.queue_redraw()
+
+func cave_move(q:Vector2i) -> void:
+	if absi(q.x-cave_pos.x)+absi(q.y-cave_pos.y)!=1: return
+	if not city.cave_can_walk(cave_origin,cave_depth,q):
+		hint.text="Hier ist eine Felswand."
+		return
+	cave_pos=q
+	city.cave_reveal(cave_origin,cave_depth,q)
+	cave.walk_to(q)
+	cave_panel(true)
+
+func cave_tools_menu() -> void:
+	submenu("Höhlenwerkzeug")
+	world.hide();cave.show();cave_walk_mode=false
+	status.text=city.mine_tool_name()+"\n"+("Fackel vorhanden" if city.w.cave_lamp else "Fackel fehlt")
+	add_button("Höhlenfackel · 2 Holz",func():var r=city.craft_cave_lamp();act(r);cave_tools_menu();hint.text=r.message)
+	for i in range(city.data.MINING_TOOLS.size()):
+		var d:Dictionary=city.data.MINING_TOOLS[i]
+		if int(d.era)>int(city.w.era): continue
+		add_button(str(d.name)+(" · ausrüsten" if i in city.w.mine_tools else " · "+city.cost_text(d.cost)),func():var r=city.craft_mine_tool(i);act(r);cave_tools_menu();hint.text=r.message)
+	add_button("Weiter erkunden",func():cave_panel(true))
+	focus_first()
+
+func leave_cave() -> void:
+	cave.hide()
+	cursor=cave_origin
+	sync_world(true)
+	save()
+	open_menu()
+
+func mine_preference_menu() -> void:
+	submenu("Förderziel")
+	var t=city.tile(cursor)
+	if city.building(cursor)!="bergwerk": open_menu();return
+	var pref:String=t.get("mine_preference","any")
+	status.text="Förderziel: "+("Alles Erreichbare" if pref=="any" else str(city.data.DEPOSITS[pref].name))+"\nBergarbeiter fördern nur erreichbare Vorkommen."
+	add_button("Alle verfügbaren Rohstoffe",func():t.mine_preference="any";save();mine_preference_menu())
+	for k in city.data.DEPOSITS:
+		var d:Dictionary=city.data.DEPOSITS[k]
+		if k in ["fungus","relic"] or int(d.era)>int(city.w.era): continue
+		add_button(str(d.name),func():t.mine_preference=k;save();mine_preference_menu())
+	add_button("Zum Bergwerk",open_menu)
 	focus_first()

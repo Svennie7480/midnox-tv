@@ -51,6 +51,7 @@ func init_outdoors() -> void:
 	if not w.has("wildlife_next"): w.wildlife_next=int(w.tick)+12
 
 	init_farming()
+	init_mining()
 
 func fishing_bank(p: Vector2i) -> Variant:
 	if ground(p)!="water": return p if ground(p) in ["grass","wild"] and building(p)=="" and not w.plants.has(key(p)) and not w.fences.has(key(p)) else null
@@ -374,7 +375,7 @@ func move_animals(day_changed: bool) -> bool:
 
 # Resident identity is independent from the family's household slots.
 const ELDER_AGE := 55
-const JOBS := {"bauer":"Landwirtschaft","frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen","jagd":"Jagen","sammeln":"Nahrung sammeln","wasser":"Wasser holen","bau":"Bauarbeiter","pflege":"Dorfbewohner versorgen"}
+const JOBS := {"bergbau":"Bergarbeiter","bauer":"Landwirtschaft","frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen","jagd":"Jagen","sammeln":"Nahrung sammeln","wasser":"Wasser holen","bau":"Bauarbeiter","pflege":"Dorfbewohner versorgen"}
 
 func new_resident(name_v:String,female_v:bool,born_v:int,variant:int,home_v:String="") -> Dictionary:
 	var uid=int(w.next_resident)
@@ -500,6 +501,10 @@ func find_work(id:String,job_v:String) -> Variant:
 	if job_v=="jagd":
 		if not w.wildlife.is_empty() and GAME_MEAT.has(w.wildlife.kind) and wild_pos().distance_to(center)<=8: return wild_pos()
 		return null
+	if job_v=="bergbau":
+		for k in w.tiles:
+			if center.distance_to(pos(k))<=12 and w.tiles[k].get("build","")=="bergwerk" and not mine_target(pos(k)).is_empty(): return pos(k)
+		return null
 	if job_v=="bauer":
 		for k in w.fields:
 			if center.distance_to(pos(k))<=12 and farm_job_available(pos(k)): return pos(k)
@@ -576,6 +581,7 @@ func resident_work() -> bool:
 				elif w.plants.has(key(p)): res=harvest(p)
 				elif ground(p)=="wild" and building(p)=="": res=gather(p)
 			"wasser": res=scoop_water(p)
+			"bergbau": res=mine_work(p)
 			"bauer": res=farm_work(p)
 			"bau": res=help_construction(p)
 			"pflege":
@@ -1332,6 +1338,8 @@ func upgrade_building(p:Vector2i) -> Dictionary:
 
 func facility_spec(t:Dictionary) -> Dictionary:
 	var base:Dictionary=data.FACILITIES[t.build]
+	var recipe=mining_recipe(t)
+	if not recipe.is_empty(): base=recipe
 	var level=clampi(int(t.get("level",1)),1,1+data.UPGRADES.get(t.build,[]).size())
 	var f=base.duplicate()
 	f.amount=int(base.amount)+(level-1)*ceili(float(base.amount)*.5)+int(tech_level("handwerk")/2.0)
@@ -1422,7 +1430,7 @@ func place(k: String,p: Vector2i) -> Dictionary:
 	if not farm_build_allowed(k): return result(false,"Erforsche zuerst "+tech_name(str(b.tech))+".")
 	if w.fences.has(key(p)): return result(false,"Entferne zuerst den Zaun.")
 	if not creative() and (w.era<b.era or (b.has("need") and not w.milestones.get(b.need,false))): return result(false,"Dafür fehlt noch eine Entdeckung.")
-	if k=="hoehle":
+	if k in ["hoehle","bergwerk"]:
 		if ground(p)!="cave" or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Suche einen natürlichen Höhleneingang.")
 	elif (not tile_free(p) and not (ground(p)=="water" and b.get("water",false) and building(p)=="")) or ((ground(p)=="water")!=bool(b.get("water",false))):
 		return result(false,"Nicht der richtige freie Bauplatz.")
@@ -1443,6 +1451,8 @@ func finish_place(k:String,p:Vector2i) -> Dictionary:
 		init_field(p);award("feldgebaut")
 		if k=="gewaechshaus": award("glasgarten")
 	if k=="regenfass": w.tiles[key(p)].water=0
+	if k=="bergwerk":
+		cave_map(p,1);award("mine_built")
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if k=="friedhof": assign_graves();award("friedhof")
 	if b.get("decor",false): award("dorfkunst")
@@ -1473,7 +1483,9 @@ func remove(p: Vector2i) -> Dictionary:
 		if t.build=="friedhof" and cemetery_count(p)>0: return result(false,"Belegte Gräber bleiben als Erinnerung erhalten.")
 		if HOUSING.has(t.build) and housing_occupancy(p)>0: return result(false,"Dieses Zuhause ist bewohnt. Erst umziehen.")
 		if t.has("facility"):
-			add(data.FACILITIES[t.build].output,int(t.facility.stock))
+			var output:String=facility_spec(t).output
+			add(output,int(t.facility.stock))
+			if data.MINING_RECIPES.has(t.build): mining_output(output,int(t.facility.stock))
 		w.fields.erase(key(p))
 		w.tiles[key(p)]={"terrain":t.terrain}
 		for cell in w.footprints.keys():
@@ -1496,8 +1508,9 @@ func learn(k: String) -> Dictionary:
 		mark(k,"funke")
 	elif k=="metall":
 		if not creative() and w.era<2: return result(false,"Metall ab Bronzezeit.")
-		if not pay({"Stein":3,"Holz":1}): return result(false,"3 Stein und 1 Holz nötig.")
-		add("Metall",3)
+		if not pay({"Kupfererz":2,"Holz":1}): return result(false,"2 Kupfererz aus der Höhle und 1 Holz nötig. Alternativ einen Schmelzofen betreiben.")
+		add("Kupfer",2)
+		mining_output("Kupfer",2)
 		mark(k)
 	return result(true, data.TASK[k]+" – geschafft!", "fire" if k=="feuer" else "collect")
 func plant(k: String,p: Vector2i,initial: bool=false,mature: bool=false,traits: Dictionary={}) -> Dictionary:
@@ -1597,6 +1610,9 @@ func facility_toggle(p: Vector2i) -> Dictionary:
 	if not t.has("facility"): return result(false,"Keine Produktion.")
 	var f=t.facility
 	if f.active:
+		if data.MINING_RECIPES.has(t.build) and int(f.remaining)>0:
+			f.stop_after=not bool(f.get("stop_after",false))
+			return result(true,"Letzte Charge wird beendet, dann stoppt die Produktion." if f.stop_after else "Produktion läuft weiter.")
 		f.active=false
 		return result(true,"Produktion pausiert.")
 	var workers=0
@@ -1604,13 +1620,15 @@ func facility_toggle(p: Vector2i) -> Dictionary:
 		if v!=t and v.has("facility") and (v.facility.active or v.facility.remaining>0): workers+=1
 	if not creative() and workers>=adult_workers() and f.remaining<=0: return result(false,"Ein freier erwachsener Bewohner fehlt. Vergrößere deine Familie.")
 	f.active=true
+	f.stop_after=false
 	return result(true,"Produktion gestartet.","factory")
 func collect(p: Vector2i) -> Dictionary:
 	var t=tile(p)
 	if not t.has("facility") or t.facility.stock<=0: return result(false,"Lager ist noch leer.")
-	var r=data.FACILITIES[t.build].output
+	var r=facility_spec(t).output
 	var n=int(t.facility.stock)
 	add(r,n)
+	if data.MINING_RECIPES.has(t.build): mining_output(r,n)
 	t.facility.stock=0
 	return result(true,"+%d %s aus dem Lager."%[n,r],"collect")
 func trade(a: String,b: String,market:Variant=null) -> Dictionary:
@@ -1692,6 +1710,7 @@ func tick() -> bool:
 		if f.remaining==0:
 			f.stock=int(f.stock)+int(f.get("batch_amount",d.amount))
 			f.erase("batch_amount")
+			if f.get("stop_after",false): f.active=false;f.stop_after=false
 			if d.output=="Wissen": mark("forschung","forschung")
 			if d.output=="Wintervorräte": award("wintervorrat")
 	for k in w.plants.keys():
@@ -2233,3 +2252,205 @@ func farm_work(p:Vector2i) -> Dictionary:
 		var c=next_farm_crop(p)
 		if c!="": return sow_field(p,c)
 	return result(false,"Pflanzen wachsen oder warten auf Saatzeit.")
+
+# The underground is a separate, finite, deterministic three-level map.
+# Depleted deposits, discoveries and explored cells survive save / reload.
+const CAVE_SIZE := Vector2i(7,5)
+const CAVE_ENTRY := Vector2i(0,2)
+const CAVE_STAIRS := Vector2i(6,2)
+const CAVE_TYPES := ["cave","mine"]
+const CAVE_SPECIAL := {"empty":"Felsboden","wall":"Felswand","stairs":"Tieferer Stollen","entry":"Aufgang","pool":"Unterirdischer See","bat":"Fledermäuse","stalagmite":"Tropfsteine"}
+
+func init_mining() -> void:
+	if not w.has("caves"): w.caves={}
+	if not w.has("mine_tools"): w.mine_tools=[]
+	else: w.mine_tools=w.mine_tools.map(func(i):return int(i))
+	if not w.has("mine_tool"): w.mine_tool=-1
+	if not w.has("cave_lamp"): w.cave_lamp=false
+	if not w.has("mine_count"): w.mine_count=0
+
+func cave_valid(p:Vector2i) -> bool:
+	return ground(p)=="cave" and building(p) in ["","hoehle","bergwerk"] and not w.plants.has(key(p))
+
+func cave_map(p:Vector2i,depth:int) -> Dictionary:
+	if not cave_valid(p) or depth<1 or depth>3: return {}
+	var ck=key(p)
+	if not w.caves.has(ck): w.caves[ck]={"levels":{}}
+	var levels:Dictionary=w.caves[ck].levels
+	var level_key=str(depth)
+	if levels.has(level_key): return levels[level_key]
+	var cells={}
+	var spots:Array[Vector2i]=[]
+	for y in range(CAVE_SIZE.y):
+		for x in range(CAVE_SIZE.x):
+			var q=Vector2i(x,y)
+			var wall=(x in [0,6] and y in [0,4]) or (x in [2,4] and y==1)
+			var kind="wall" if wall else ("entry" if q==CAVE_ENTRY else ("stairs" if q==CAVE_STAIRS and depth<3 else "empty"))
+			cells[key(q)]={"type":kind,"left":0,"seen":false}
+			if kind=="empty" and q!=CAVE_STAIRS and y!=2: spots.append(q)
+	# Deterministically shuffle only the accessible side chambers.
+	for i in range(spots.size()-1,0,-1):
+		var j=int(rand_at(p,7100+depth*100+i)*float(i+1))
+		var tmp=spots[i];spots[i]=spots[j];spots[j]=tmp
+	var kinds:Array=[["flint","flint","stone","stone","salt","fungus","pool","relic","bat","stalagmite","copper","copper","crystal"],["copper","copper","tin","tin","iron","coal","salt","crystal","crystal","fungus","relic","bat","stalagmite"],["iron","iron","coal","coal","gold","gold","crystal","crystal","tin","salt","relic","bat","pool"]][depth-1]
+	for i in range(mini(spots.size(),kinds.size())):
+		var kind:String=kinds[i]
+		var n=0
+		if data.DEPOSITS.has(kind):
+			n=1 if kind=="relic" else (3+int(rand_at(p,7200+depth*100+i)*6))
+		cells[key(spots[i])]={"type":kind,"left":n,"seen":false}
+	levels[level_key]=cells
+	return cells
+
+func cave_name(cell:Dictionary) -> String:
+	var kind:String=cell.get("type","empty")
+	if data.DEPOSITS.has(kind): return str(data.DEPOSITS[kind].name)
+	return CAVE_SPECIAL.get(kind,"Felsboden")
+
+func cave_can_walk(p:Vector2i,depth:int,q:Vector2i) -> bool:
+	var cells=cave_map(p,depth)
+	return cells.has(key(q)) and cells[key(q)].type!="wall"
+
+func cave_reveal(p:Vector2i,depth:int,q:Vector2i) -> void:
+	var cells=cave_map(p,depth)
+	for y in range(-1,2):
+		for x in range(-1,2):
+			var k=key(q+Vector2i(x,y))
+			if cells.has(k): cells[k].seen=true
+
+func cave_open(p:Vector2i) -> Dictionary:
+	if not cave_valid(p): return result(false,"Wähle einen natürlichen Höhleneingang oder ein Bergwerk.")
+	cave_map(p,1);cave_reveal(p,1,CAVE_ENTRY)
+	award("cave_first")
+	return result(true,"Die erste Kammer ist entdeckt. Steuerkreuz zum Gehen.","collect")
+
+func mine_tool_name() -> String:
+	var i=int(w.mine_tool)
+	return str(data.MINING_TOOLS[i].name) if i>=0 and i<data.MINING_TOOLS.size() else "Kein Abbauwerkzeug"
+
+func craft_mine_tool(i:int) -> Dictionary:
+	if i<0 or i>=data.MINING_TOOLS.size(): return result(false,"Unbekanntes Werkzeug.")
+	var d:Dictionary=data.MINING_TOOLS[i]
+	if int(w.era)<int(d.era): return result(false,"Erst ab "+str(data.ERAS[int(d.era)])+".")
+	if i in w.mine_tools:
+		w.mine_tool=i;return result(true,str(d.name)+" ausgerüstet.")
+	if not creative() and not w.milestones.get("werkzeug",false): return result(false,"Entdecke zuerst Steinwerkzeug.")
+	if not pay(d.cost): return result(false,"Es fehlen "+cost_text(d.cost)+".")
+	w.mine_tools.append(i)
+	w.mine_tool=i
+	award("cave_tool")
+	if i==data.MINING_TOOLS.size()-1: award("mine_tool_max")
+	return result(true,str(d.name)+" hergestellt und ausgerüstet.","build")
+
+func craft_cave_lamp() -> Dictionary:
+	if w.cave_lamp: return result(false,"Du hast bereits eine Höhlenfackel.")
+	if not creative() and not w.milestones.get("feuer",false): return result(false,"Entdecke zuerst Feuer.")
+	if not pay({"Holz":2}): return result(false,"2 Holz nötig.")
+	w.cave_lamp=true;award("cave_lamp")
+	return result(true,"Höhlenfackel hergestellt. Du kannst tiefere Kammern erkunden.","fire")
+
+func cave_depth_allowed(depth:int) -> bool:
+	if depth<=1: return true
+	if depth==2: return int(w.era)>=1 and (creative() or (w.cave_lamp and int(w.mine_tool)>=0))
+	if depth==3: return int(w.era)>=3 and (creative() or (w.cave_lamp and int(w.mine_tool)>=1))
+	return false
+
+func cave_descend(p:Vector2i,depth:int,q:Vector2i) -> Dictionary:
+	if q!=CAVE_STAIRS or not cave_can_walk(p,depth,q) or depth>=3: return result(false,"Gehe zum tieferen Stollen am Ende der Kammer.")
+	if not cave_depth_allowed(depth+1):
+		return result(false,"Ebene 2: Jungsteinzeit, Fackel und Steinklopfer. Ebene 3: Eisenzeit, Fackel und Bronzespitzhacke.")
+	cave_map(p,depth+1);cave_reveal(p,depth+1,CAVE_ENTRY)
+	award("cave_depth"+str(depth+1))
+	return result(true,"Ebene %d erreicht."%(depth+1),"collect")
+
+func deposit_available(cell:Dictionary) -> bool:
+	var k:String=str(cell.get("type",""))
+	if not data.DEPOSITS.has(k) or int(cell.get("left",0))<=0: return false
+	var d:Dictionary=data.DEPOSITS[k]
+	return int(w.era)>=int(d.era) and (creative() or int(w.mine_tool)>=int(d.tool))
+
+func cave_extract(p:Vector2i,depth:int,q:Vector2i,bonus:int=0) -> Dictionary:
+	if not cave_valid(p) or not cave_depth_allowed(depth): return result(false,"Diese Kammer ist noch nicht zugänglich.")
+	var cells=cave_map(p,depth)
+	var cell:Dictionary=cells.get(key(q),{})
+	var kind:String=str(cell.get("type",""))
+	if not data.DEPOSITS.has(kind): return result(false,"Hier gibt es kein abbaufähiges Vorkommen.")
+	var d:Dictionary=data.DEPOSITS[kind]
+	if int(cell.left)<=0: return result(false,"Dieses Vorkommen ist erschöpft.")
+	if int(w.era)<int(d.era): return result(false,"Ab "+str(data.ERAS[int(d.era)])+" nutzbar.")
+	if not deposit_available(cell): return result(false,"Stärkeres Bergbauwerkzeug nötig.")
+	var power:int=1
+	if int(w.mine_tool)>=0 and int(w.mine_tool)<data.MINING_TOOLS.size(): power=int(data.MINING_TOOLS[int(w.mine_tool)].power)
+	if creative(): power=maxi(power,3)
+	if int(d.tool)<0: power=2
+	var n=mini(int(cell.left),power+int(tech_level("bergbau")/2.0)+bonus)
+	cell.left=int(cell.left)-n
+	add(str(d.resource),n)
+	award("deposit_"+kind)
+	if kind=="relic": award("cave_relic");tech_gain(3,false)
+	if int(cell.left)==0: award("cave_depleted")
+	w.mine_count=int(w.mine_count)+n
+	if int(w.mine_count)>=25: award("mine_25")
+	if int(w.mine_count)>=100: award("mine_100")
+	tech_gain(1)
+	return result(true,"+%d %s · noch %d im Vorkommen."%[n,str(d.resource),int(cell.left)],"collect" if int(d.tool)<0 else "mine")
+
+func cave_observe(p:Vector2i,depth:int,q:Vector2i) -> Dictionary:
+	var cells=cave_map(p,depth)
+	var cell:Dictionary=cells.get(key(q),{})
+	match str(cell.get("type","")):
+		"bat":
+			award("cave_bat")
+			return result(true,"Die Fledermäuse flattern über dir. Keine Sorge, sie lassen dich in Ruhe.","wild")
+		"pool":
+			award("cave_pool")
+			if int(cell.get("water_day",-1))==int(w.day): return result(false,"Heute wurde hier schon Wasser geschöpft.")
+			cell.water_day=int(w.day);add("Wasser",2)
+			return result(true,"+2 Wasser aus der Höhlenquelle.","splash")
+		"stalagmite": return result(true,"Tropfen für Tropfen sind diese alten Tropfsteine entstanden.","collect")
+	return result(false,"Hier gibt es nichts Besonderes zu beobachten.")
+
+func mine_target(p:Vector2i) -> Dictionary:
+	if building(p)!="bergwerk" or not cave_valid(p): return {}
+	for depth in range(1,4):
+		if not cave_depth_allowed(depth): break
+		var cells=cave_map(p,depth)
+		for k in cells:
+			var cell:Dictionary=cells[k]
+			var pref:String=tile(p).get("mine_preference","any")
+			if (pref=="any" or pref==cell.type) and cell.type not in ["fungus","relic"] and deposit_available(cell): return {"depth":depth,"q":pos(k)}
+	return {}
+
+func mine_work(p:Vector2i) -> Dictionary:
+	var target=mine_target(p)
+	if target.is_empty(): return result(false,"Keine erreichbaren Lagerstätten mit passendem Werkzeug.")
+	var r=cave_extract(p,int(target.depth),target.q,building_level(p)-1)
+	if r.ok: award("mine_work")
+	return r
+
+func mining_recipe(t:Dictionary) -> Dictionary:
+	var variants:Array=data.MINING_RECIPES.get(t.get("build",""),[])
+	if variants.is_empty(): return {}
+	return variants[clampi(int(t.get("facility",{}).get("recipe",0)),0,variants.size()-1)]
+
+func select_mining_recipe(p:Vector2i,i:int) -> Dictionary:
+	var t=tile(p)
+	var rs:Array=data.MINING_RECIPES.get(t.get("build",""),[])
+	if i<0 or i>=rs.size() or not t.has("facility"): return result(false,"Kein Rezept verfügbar.")
+	if int(w.era)<int(rs[i].era): return result(false,"Dieses Rezept gehört zu einer späteren Epoche.")
+	if bool(t.facility.active) or int(t.facility.stock)>0 or int(t.facility.remaining)>0: return result(false,"Produktion stoppen, laufende Charge beenden und Lager leeren.")
+	t.facility.recipe=i
+	return result(true,str(rs[i].name)+" ausgewählt.","collect")
+
+func mining_output(resource:String,n:int) -> void:
+	if n<=0: return
+	match resource:
+		"Holzkohle": award("smelt_charcoal")
+		"Kupfer": award("smelt_copper")
+		"Zinn": award("smelt_tin")
+		"Bronze": award("smelt_bronze")
+		"Eisen": award("smelt_iron")
+		"Gold": award("smelt_gold")
+	if resource in ["Kupfer","Bronze","Eisen"]:
+		add("Metall",n)
+		mark("metall")

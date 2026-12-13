@@ -169,8 +169,8 @@
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk",
-      "version": "0.15.0",
-      "desc": "BETA 0.15.0 – Besser lesbar am Fernseher: größere Schrift und breitere Aktionsliste, aufgeräumte Rohstoffzeile, „+3 Holz“-Anzeigen direkt auf der Karte. Dazu alles aus 0.14: Höhlen mit Erzadern, Bergbau und Metallverarbeitung, Landwirtschaft mit Fruchtwechsel, 54 Technologien, Familien über Generationen und neun Epochen. Originale Illustrationen, Spielstand bleibt erhalten. Fire TV und Tablet."
+      "version": "0.16.0",
+      "desc": "BETA 0.16.0 – Übersichtlicher am Fernseher: Rohstoffe als Symbole mit Zahl, das Feld-Menü zeigt nur noch, was auf diesem Feld geht (die eigentliche Aktion zuerst), alles Allgemeine steckt unter „Dorf & Übersicht“. Größere Schrift und „+3 Holz“-Anzeigen auf der Karte. Dazu Höhlen und Bergbau, Landwirtschaft mit Fruchtwechsel, 54 Technologien, Familien über Generationen und neun Epochen. Spielstand bleibt erhalten. Fire TV und Tablet."
     },
     {
       "id": "midnox-pfote",

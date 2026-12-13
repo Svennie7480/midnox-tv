@@ -140,7 +140,7 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 - **Beschreibung:**
   Unfall auf der Strecke, Fahrer krank, Fußballspiel, Glatteis: In der midnox Leitstelle hältst du den Busverkehr einer ganzen Stadt am Laufen.
   Auf der Netzkarte siehst du jeden Bus live. Meldungen kommen per Funk – du entscheidest: Umleitung, Verstärker aus dem Betriebshof, Springer-Fahrer, Fahrgastinfo. Pünktlichkeit, Fahrgäste, Personal und Budget wollen im Gleichgewicht bleiben.
-  5 Städte mit eigenen Liniennetzen – Lübeck, Hannover, Hamburg, München und Berlin – und 23 Schichten vom ruhigen Frühdienst bis zum Weihnachtsmarkt, mit bis zu drei Sternen, Rollen (Verkehrsmeister, Disposition, Fahrgastinfo), Sprachausgabe und Online-Bestenliste.
+  5 Städte mit eigenen Liniennetzen – Lübeck, Hannover, Hamburg, München und Berlin – und 23 Schichten vom ruhigen Frühdienst bis zum Weihnachtsmarkt, mit bis zu drei Sternen, Rollen (Verkehrsmeister, Informationsdisponent oder beides), Sprachausgabe und Online-Bestenliste.
   Komplett mit der Fernbedienung spielbar.
   Gratis: Lübeck mit allen Schichten. Die Vollversion schaltet Hannover, Hamburg, München und Berlin frei – einmal kaufen, keine Werbung, kein Abo.
 - **In-App-Item:** „Vollversion“ – Hannover, Hamburg, München und Berlin mit allen Schichten. – 3,99 €

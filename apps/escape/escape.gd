@@ -28,34 +28,70 @@ var elapsed_fraction = 0.0
 var save_ticks = 0
 var fx: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var navigation: AudioStreamPlayer
+var screen_ready := false
+var target_marker: Panel
+var target_description: Label
+var audio_status: Label
+const SOUNDS = {
+	"click": preload("res://audio/click.wav"),
+	"find": preload("res://audio/find.wav"),
+	"unlock": preload("res://audio/unlock.wav"),
+	"fail": preload("res://audio/fail.wav"),
+	"hint": preload("res://audio/hint.wav"),
+	"win": preload("res://audio/win.wav"),
+	"test": preload("res://audio/test.wav")
+}
+const ROOM_RECT = Rect2(70,174,1116,628)
+const VERSION = "0.2.0"
 
 func _ready() -> void:
 	fx=AudioStreamPlayer.new()
 	add_child(fx)
+	fx.volume_db=-1.0
+	navigation=AudioStreamPlayer.new()
+	add_child(navigation)
+	navigation.stream=preload("res://audio/nav.wav")
+	navigation.volume_db=-10.0
 	ambience=AudioStreamPlayer.new()
 	add_child(ambience)
-	var a=load("res://audio/ambience.wav") as AudioStreamWAV
-	a.loop_mode=AudioStreamWAV.LOOP_FORWARD
-	a.loop_end=int(a.get_length()*a.mix_rate)
+	var a=preload("res://audio/music.ogg") as AudioStreamOggVorbis
+	a.loop=true
 	ambience.stream=a
-	ambience.volume_db=-10
+	ambience.volume_db=-5.0
 	has_save=model.load_game()
 	update_audio()
 	show_title()
 
 func update_audio() -> void:
-	if model.audio_enabled:
+	if model.music_enabled:
 		if not ambience.playing:ambience.play()
-	else:
-		ambience.stop()
+	else:ambience.stop()
+	if not model.effects_enabled:
 		fx.stop()
+		navigation.stop()
 
-func sound(which:String="click") -> void:
-	if not model.audio_enabled:return
-	var p="res://audio/"+which+".wav"
-	if ResourceLoader.exists(p):
-		fx.stream=load(p)
-		fx.play()
+func sound(which:String="click",force:bool=false) -> void:
+	if not model.effects_enabled and not force:return
+	fx.stream=SOUNDS.get(which,SOUNDS.click)
+	fx.play()
+
+func toggle_audio(which:String) -> void:
+	if which=="music":model.music_enabled=not model.music_enabled
+	else:model.effects_enabled=not model.effects_enabled
+	update_audio()
+	store_game()
+	show_modal("menu")
+	initial_focus(actions[2 if which=="music" else 3])
+
+func test_audio() -> void:
+	sound("test",true)
+	if is_instance_valid(audio_status):
+		audio_status.text="Tontest: Drei helle Töne."
+
+func initial_focus(b:Button) -> void:
+	b.grab_focus()
+	screen_ready=true
 
 func _process(delta:float) -> void:
 	if screen_kind not in ["room","modal"] or model.w.door:return
@@ -127,18 +163,21 @@ func place(c:Control,x:float,y:float,w:float,h:float) -> Control:
 	screen.add_child(c)
 	c.position=Vector2(x,y)
 	c.size=Vector2(w,h)
+	c.set_meta("layout_rect",Rect2(x,y,w,h))
 	return c
 
 func panel(x:float,y:float,w:float,h:float,fill:Color=INK,border:Color=LINE,radius:int=16) -> Panel:
 	var p=Panel.new()
 	p.add_theme_stylebox_override("panel",box_style(fill,border,2,radius))
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	p.z_index=0
 	place(p,x,y,w,h)
 	return p
 
 func shade(color:Color) -> void:
 	var p=ColorRect.new()
 	p.color=color
+	p.z_index=-5
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	place(p,0,0,1920,1080)
 
@@ -148,6 +187,8 @@ func label(t:String,x:float,y:float,w:float,h:float,font:int=32,color:Color=PAPE
 	l.add_theme_font_size_override("font_size",font)
 	l.add_theme_color_override("font_color",color)
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.clip_text=true
+	l.z_index=3
 	l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	if center:l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -156,7 +197,8 @@ func label(t:String,x:float,y:float,w:float,h:float,font:int=32,color:Color=PAPE
 
 func prop(id:String,x:float,y:float,w:float,h:float) -> TextureRect:
 	var p=TextureRect.new()
-	p.texture=load(ART+id+".webp")
+	p.texture=load(ART+id+(".png" if id=="midnox_logo" else ".webp"))
+	p.z_index=1
 	p.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	p.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -166,6 +208,8 @@ func prop(id:String,x:float,y:float,w:float,h:float) -> TextureRect:
 func button(t:String,x:float,y:float,w:float,h:float,cb:Callable,action:String="",icon_id:String="",font:int=34) -> Button:
 	var b=Button.new()
 	b.text=t
+	b.z_index=4
+	b.clip_text=true
 	b.add_theme_font_size_override("font_size",font)
 	b.add_theme_color_override("font_color",PAPER)
 	b.add_theme_color_override("font_focus_color",Color("#fff5da"))
@@ -181,8 +225,11 @@ func button(t:String,x:float,y:float,w:float,h:float,cb:Callable,action:String="
 		b.expand_icon=true
 		b.add_theme_constant_override("icon_max_width",56)
 	place(b,x,y,w,h)
-	b.pressed.connect(cb)
-	b.focus_entered.connect(func():set_footer(action if not action.is_empty() else t))
+	b.pressed.connect(func():sound();cb.call())
+	b.focus_entered.connect(func():
+		set_footer(action if not action.is_empty() else t)
+		if screen_ready and model.effects_enabled:navigation.play()
+	)
 	actions.append(b)
 	return b
 
@@ -213,6 +260,10 @@ func start_screen(kind:String) -> void:
 		remove_child(screen)
 		screen.queue_free()
 	screen_kind=kind
+	screen_ready=false
+	audio_status=null
+	target_marker=null
+	target_description=null
 	screen=Control.new()
 	add_child(screen)
 	screen.size=Vector2(1920,1080)
@@ -221,32 +272,42 @@ func start_screen(kind:String) -> void:
 	footer=null
 	toast=null
 	clock_label=null
-	var bg=prop("room",0,0,1920,1080)
-	bg.stretch_mode=TextureRect.STRETCH_SCALE
+	if kind=="room":
+		shade(Color("#0c141e"))
+	else:
+		var bg=prop("room",0,0,1920,1080)
+		bg.z_index=-10
+		bg.set_meta("decorative_background",true)
+		bg.stretch_mode=TextureRect.STRETCH_SCALE
 
 func bottom_bar() -> void:
-	panel(0,988,1920,92,Color("#0f1824"),Color("#66543e"),0)
-	footer=label("Steuerkreuz: wählen   ·   OK: bestätigen   ·   Zurück",46,999,1830,67,30,MUTED)
+	panel(48,986,1824,74,Color("#0f1824"),Color("#66543e"),12)
+	footer=label("Steuerkreuz: wählen   ·   OK: bestätigen   ·   Zurück",72,996,1776,54,32,MUTED)
 
 func show_title() -> void:
 	start_screen("title")
-	shade(Color(0.02,0.03,0.06,0.35))
-	panel(62,62,850,930,Color("#101a26e9"),LINE,24)
-	label("M I D N O X   /   E S C A P E",105,100,754,55,34,GOLD)
-	label("Die verschlossene\nSternwarte",105,175,745,202,72)
-	label(str(model.room.intro),105,396,730,200,38,MUTED)
-	label("Ein Raum. Fünf Geheimnisse. Kein Zeitdruck.",105,604,730,68,32,GOLD)
+	shade(Color(0.02,0.03,0.06,0.42))
+	panel(48,34,1070,938,Color("#101a26"),LINE,24)
+	prop("midnox_logo",92,56,790,174)
+	label("ESCAPE",92,232,980,108,77,GOLD)
+	label(str(model.room.title),92,342,980,72,47)
+	label(str(model.room.intro),92,418,980,200,35)
 	var first:Button
+	var rows:Array=[]
 	if has_save and not model.w.door:
-		first=button("Weiterspielen",105,705,726,90,func():sound();feedback_text="";show_room(),"Spielstand laden")
-		button("Neues Spiel",105,811,726,90,func():show_modal("restart"),"Neues Spiel vorbereiten")
+		first=button("Weiterspielen",92,626,980,82,func():feedback_text="";show_room(),"Spielstand laden","",40)
+		rows.append([first])
+		rows.append([button("Neues Spiel",92,720,980,74,func():show_modal("restart"),"Neues Spiel vorbereiten")])
 	else:
-		first=button("Spiel beginnen",105,705,726,98,func():new_game(),"Sternwarte betreten")
-	label("Beta 0.1.0  ·  Fire TV & Tablet",105,914,730,54,28,MUTED)
+		first=button("Spiel beginnen",92,626,980,90,func():new_game(),"Sternwarte betreten","",42)
+		rows.append([first])
+	var test=button("Tontest",92,812,300,72,test_audio,"Tontest abspielen")
+	audio_status=label("Musik: "+("An" if model.music_enabled else "Aus")+"   ·   Effekte: "+("An" if model.effects_enabled else "Aus"),414,812,658,72,32)
+	rows.append([test])
+	label("Beta "+VERSION+"  ·  Fire TV & Tablet",92,898,980,58,30,MUTED)
 	bottom_bar()
-	if actions.size()>1:
-		link(actions[0],"bottom",actions[1]);link(actions[1],"top",actions[0])
-	first.grab_focus()
+	rows_focus(rows)
+	initial_focus(first)
 
 func new_game() -> void:
 	model.new_game()
@@ -259,38 +320,49 @@ func new_game() -> void:
 
 func show_room() -> void:
 	start_screen("room")
-	panel(25,24,1870,117,Color("#101a26ec"),LINE,16)
-	label("MIDNOX ESCAPE  /  "+str(model.room.title),55,34,1170,48,36,GOLD)
+	panel(48,24,1824,134)
+	label("MIDNOX ESCAPE  /  Sternwarte",76,32,1260,54,38,GOLD)
 	var g=model.goal()
-	var goal_title=str(g.get("title","Du bist entkommen!"))
-	label("Ziel: "+goal_title,55,83,1370,45,33)
-	label(str(model.progress())+" / "+str(model.room.goals.size()),1480,35,152,56,37,GOLD,true)
-	clock_label=label(model.time_text(),1670,35,180,56,35,MUTED,true)
-	for h in model.room.hotspots:
-		var x=clampf(float(h.x)*1920-152,36,1584)
-		var y=clampf(float(h.y)*1080-44,155,740)
+	label("Ziel: "+str(g.get("title","Du bist entkommen!")),76,89,1350,58,39)
+	label(str(model.progress())+" / "+str(model.room.goals.size()),1450,36,158,61,42,GOLD,true)
+	clock_label=label(model.time_text(),1650,36,192,61,38,MUTED,true)
+	var picture=prop("room",ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
+	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.set_meta("decorative_background",true)
+	target_marker=panel(0,0,54,54,Color(1,0.8,0.3,.12),GOLD,28)
+	target_marker.add_theme_stylebox_override("panel",box_style(Color(1,.79,.3,.13),GOLD,5,28))
+	target_marker.z_index=2
+	panel(1230,174,642,628,INK,LINE,16)
+	label("Untersuchen",1260,186,582,61,42,GOLD)
+	for i in range(model.room.hotspots.size()):
+		var h=model.room.hotspots[i]
 		var id=str(h.id)
-		var b=button(str(h.label),x,y,304,88,func():interact(id),str(h.action),str(h.icon),30)
+		var b=button(str(h.label),1260,256+i*94,582,82,func():interact(id),str(h.action),str(h.icon),39)
+		b.focus_entered.connect(func():select_target(h))
 		room_buttons.append(b)
-	panel(25,862,1870,112,Color("#101a26ef"),LINE)
+	panel(48,818,1824,154,INK,LINE,16)
+	target_description=label(feedback_text,72,825,1120,70,31,feedback_color)
 	var items=model.inventory()
-	var inv="Leer" if items.is_empty() else "  ·  ".join(items)
-	label("Inventar: "+inv,50,866,1215,51,29,MUTED)
-	toast=label(feedback_text,50,915,1215,52,30,feedback_color)
-	var hint=button("Hinweis",1286,882,270,73,func():show_hint(),"Hinweis ansehen")
-	var menu=button("Menü",1571,882,295,73,func():show_modal("menu"),"Optionen öffnen")
+	var inv="Leer" if items.is_empty() else " · ".join(items)
+	label("Inventar: "+inv,72,899,1120,64,30)
+	var hint=button("Hinweis",1260,861,278,90,func():show_hint(),"Hinweis ansehen","",38)
+	var menu=button("Menü",1552,861,290,90,func():show_modal("menu"),"Optionen öffnen","",38)
 	bottom_bar()
-	row_focus(room_buttons)
-	row_focus([hint,menu])
-	for i in range(room_buttons.size()):
-		link(room_buttons[i],"bottom",hint if i<3 else menu)
-		link(room_buttons[i],"top",menu if i>=3 else hint)
-	link(hint,"top",room_buttons[0])
-	link(menu,"top",room_buttons[-1])
+	var rows:Array=[]
+	for b in room_buttons:rows.append([b])
+	rows.append([hint,menu])
+	rows_focus(rows)
 	var index=0
 	for i in range(model.room.hotspots.size()):
 		if str(model.room.hotspots[i].id)==str(model.w.last_hotspot):index=i
-	room_buttons[index].grab_focus()
+	initial_focus(room_buttons[index])
+
+func select_target(h:Dictionary) -> void:
+	if is_instance_valid(target_marker):
+		target_marker.position=ROOM_RECT.position+Vector2(float(h.x),float(h.y))*ROOM_RECT.size-Vector2(27,27)
+	if is_instance_valid(target_description) and (screen_ready or feedback_text.is_empty()):
+		target_description.text=str(h.description)
+		target_description.add_theme_color_override("font_color",MUTED)
 
 func interact(id:String) -> void:
 	var r=model.interact(id)
@@ -319,14 +391,14 @@ func apply_result(r:Dictionary) -> void:
 
 func modal_base(title:String,subtitle:String) -> void:
 	start_screen("modal")
-	shade(Color(0.015,0.025,0.045,.56))
-	panel(185,130,1550,816,Color("#101a26f8"),Color("#a68b58"),22)
-	label(title,239,162,1440,82,56,GOLD)
-	label(subtitle,243,250,1428,88,33,MUTED)
+	shade(Color(0.015,0.025,0.045,.82))
+	panel(48,34,1824,940,INK,GOLD,22)
+	label(title,92,54,1736,82,56,GOLD)
+	label(subtitle,92,151,1736,86,38)
 	bottom_bar()
 
 func close_button(t:String="Zurück zur Sternwarte",cb:Callable=show_room) -> Button:
-	return button(t,243,844,1428,76,cb,t)
+	return button(t,92,872,1736,82,cb,t,"",38)
 
 func symbol_name(id:String) -> String:
 	for s in model.room.symbols:
@@ -370,83 +442,88 @@ func show_modal(kind:String) -> void:
 	match kind:
 		"note":
 			modal_base("Der Brief des Astronomen","Eine Notiz wurde deinem Inventar hinzugefügt.")
-			prop("letter",245,365,390,405)
-			label(str(model.room.letter),665,325,980,495,34)
+			prop("letter",92,262,390,590)
+			label(str(model.room.letter),530,250,1298,606,39)
 			rows=[[close_button()]]
 		"chest":
 			modal_base("Das Symbolschloss","Drei Himmelszeichen öffnen die Truhe. Wähle die Reihenfolge.")
-			prop("chest",245,355,360,300)
-			selection_label=label(selected_symbols(),630,350,1035,100,42,GOLD,true)
+			prop("chest",92,262,430,470)
+			panel(554,252,1274,95,Color("#253549"),LINE)
+			selection_label=label(selected_symbols(),570,260,1242,78,44,GOLD,true)
 			var picks:Array=[]
 			for i in range(model.room.symbols.size()):
 				var sym=model.room.symbols[i]
 				var id=str(sym.id)
-				picks.append(button(str(sym.name),635+float(i%2)*514,465+float(floori(i/2.0))*91,496,78,func():select_symbol(id),str(sym.name)+" wählen"))
-			var erase=button("Löschen",635,657,496,76,func():chest_sequence.clear();selection_label.text=selected_symbols();sound())
-			var check=button("Prüfen",1149,657,496,76,func():apply_result(model.solve_chest(chest_sequence)),"Kombination prüfen")
-			label(feedback_text,245,748,1420,62,30,feedback_color)
+				picks.append(button(str(sym.name),554+float(i%2)*644,365+float(floori(i/2.0))*106,630,90,func():select_symbol(id),str(sym.name)+" wählen","",42))
+			var erase=button("Löschen",554,582,630,90,func():chest_sequence.clear();selection_label.text=selected_symbols())
+			var check=button("Prüfen",1198,582,630,90,func():apply_result(model.solve_chest(chest_sequence)),"Kombination prüfen")
+			label(feedback_text,554,695,1274,145,38,feedback_color)
 			rows=[[picks[0],picks[1]],[picks[2],picks[3]],[erase,check],[close_button()]]
 		"chest_open":
 			modal_base("Die Truhe ist offen","Ein alter Messingschlüssel liegt im Inneren.")
-			prop("chest",290,375,505,397)
-			prop("key",875,375,385,397)
-			label("Messingschlüssel gefunden",1100,410,530,145,42,GOLD)
-			label("Suche nach einem Schloss, in das er passen könnte.",1100,565,510,155,36)
+			prop("chest",92,266,480,570)
+			prop("key",592,266,394,570)
+			label("Messingschlüssel gefunden!",1030,320,798,158,50,GOLD)
+			label("Suche nach einem Schloss, in das er passen könnte.",1030,494,798,254,43)
 			rows=[[close_button()]]
 		"cabinet":
 			modal_base("Die Messnotiz","Eine Linse und die Anleitung für das Teleskop.")
-			prop("lens",245,370,400,390)
-			label(str(model.room.cabinet_note),690,360,945,415,40)
+			prop("lens",92,266,480,570)
+			label(str(model.room.cabinet_note),618,266,1210,570,43)
 			rows=[[close_button()]]
 		"focus":
 			modal_base("Das Teleskop einstellen","OK auf einem Regler ändert dessen Einstellung.")
-			prop("telescope",225,340,360,420)
+			prop("telescope",92,266,430,565)
 			dial_buttons.clear()
 			for i in range(model.room.focus_dials.size()):
 				var dial=model.room.focus_dials[i]
 				var k=i
-				dial_buttons.append(button(str(dial.label)+"\n"+str(dial.options[dials[i]]),620+i*348,401,330,150,func():cycle_dial(k),str(dial.label)+" ändern", "",36))
-			label(feedback_text,620,576,1024,77,31,feedback_color)
-			var submit=button("Messung starten",620,675,1024,100,func():apply_result(model.solve_focus(dials)),"Messung starten")
+				dial_buttons.append(button(str(dial.label)+"\n"+str(dial.options[dials[i]]),554+i*428,272,414,182,func():cycle_dial(k),str(dial.label)+" ändern","",42))
+			label(feedback_text,554,480,1274,190,38,feedback_color)
+			var submit=button("Messung starten",554,694,1274,128,func():apply_result(model.solve_focus(dials)),"Messung starten","",44)
 			rows=[dial_buttons.duplicate(),[submit],[close_button()]]
 		"observations":
 			modal_base("Die astronomischen Messwerte","Das Zahlenschloss ist jetzt aktiv. Merke dir die Zuordnung.")
 			for i in range(model.room.observations.size()):
 				var obs=model.room.observations[i]
-				var x=260+i*472
-				panel(x,371,446,364,Color("#253549"),LINE,18)
-				label(symbol_name(str(obs.symbol)),x+12,400,422,82,40,GOLD,true)
-				label(str(int(obs.digit)),x+12,495,422,196,112,PAPER,true)
+				var x=92+i*584
+				panel(x,278,568,548,Color("#253549"),LINE,18)
+				label(symbol_name(str(obs.symbol)),x+16,303,536,120,48,GOLD,true)
+				label(str(int(obs.digit)),x+16,451,536,310,144,PAPER,true)
 			rows=[[close_button()]]
 		"door":
 			modal_base("Das Zahlenschloss","Ordne die Messwerte wie im Brief. Gib die drei Ziffern ein.")
-			prop("lock",275,385,460,385)
-			selection_label=label(code+"  "+"— ".repeat(3-code.length()),825,332,800,85,54,GOLD,true)
+			prop("lock",92,262,510,570)
+			panel(640,252,1188,94,Color("#253549"),LINE)
+			selection_label=label(code+"  "+"— ".repeat(3-code.length()),656,259,1156,80,56,GOLD,true)
 			var nums:Array=[]
 			for n in range(10):
 				var digit_text=str(n)
-				var ix=n if n>0 else 9
-				if n>0:ix=n-1
-				nums.append(button(digit_text,825+float(ix%5)*163,430+float(floori(ix/5.0))*97,150,84,func():digit(digit_text),digit_text+" eingeben","",40))
-			var clear=button("Löschen",825,632,392,76,func():code="";selection_label.text="—  —  —";sound())
-			var check=button("Öffnen",1230,632,392,76,func():apply_result(model.solve_door(code)),"Tür öffnen")
-			label(feedback_text,245,748,1420,70,30,feedback_color)
+				var ix=n-1 if n>0 else 9
+				nums.append(button(digit_text,640+float(ix%5)*240,365+float(floori(ix/5.0))*105,228,90,func():digit(digit_text),digit_text+" eingeben","",46))
+			var clear=button("Löschen",640,581,588,90,func():code="";selection_label.text="—  —  —")
+			var check=button("Öffnen",1240,581,588,90,func():apply_result(model.solve_door(code)),"Tür öffnen","",40)
+			label(feedback_text,640,696,1188,144,38,feedback_color)
 			rows=[[nums[1],nums[2],nums[3],nums[4],nums[5]],[nums[6],nums[7],nums[8],nums[9],nums[0]],[clear,check],[close_button()]]
 		"menu":
 			modal_base("Optionen","Das Spiel wird automatisch gespeichert.")
-			var h=button("Hinweis anzeigen",325,375,1270,88,func():show_hint())
-			var a=button("Ton: "+("An" if model.audio_enabled else "Aus"),325,480,1270,88,func():model.audio_enabled=not model.audio_enabled;update_audio();store_game();show_modal("menu"))
-			var r=button("Neues Spiel",325,585,1270,88,func():show_modal("restart"))
-			var t=button("Zum Titel",325,690,1270,88,func():store_game();show_title())
-			rows=[[h],[a],[r],[t],[close_button()]]
+			var h=button("Hinweis anzeigen",92,270,856,110,show_hint,"Hinweis öffnen","",42)
+			var test=button("Tontest abspielen",972,270,856,110,test_audio,"Tontest abspielen","",42)
+			var music=button("Musik: "+("An" if model.music_enabled else "Aus"),92,400,856,110,func():toggle_audio("music"),"Musik umschalten","",42)
+			var effects=button("Effekte: "+("An" if model.effects_enabled else "Aus"),972,400,856,110,func():toggle_audio("effects"),"Geräusche umschalten","",42)
+			var r=button("Neues Spiel",92,530,856,110,func():show_modal("restart"),"Neues Spiel vorbereiten","",42)
+			var t=button("Zum Titel",972,530,856,110,func():store_game();show_title(),"Zum Titel zurück","",42)
+			audio_status=label("Der Tontest funktioniert auch bei deaktivierten Effekten.",92,666,1736,150,38,MUTED,true)
+			rows=[[h,test],[music,effects],[r,t],[close_button()]]
 		"restart":
 			modal_base("Neues Spiel beginnen?","Der aktuelle Spielstand dieses Raums wird ersetzt.")
-			var yes=button("Neu beginnen",325,490,1270,98,func():new_game())
-			var no=button("Abbrechen",325,620,1270,98,cancel_restart)
+			var no=button("Abbrechen",288,380,1344,128,cancel_restart,"Spielstand behalten","",44)
+			var yes=button("Neu beginnen",288,550,1344,128,new_game,"Spielstand ersetzen","",44)
 			rows=[[no],[yes]]
 		"hint":
 			modal_base("Ein kleiner Hinweis",str(model.goal().get("title","Geschafft!")))
-			label(feedback_text,285,382,1350,320,49,GOLD,true)
+			panel(92,278,1736,548,Color("#253549"),LINE,24)
+			label(feedback_text,138,308,1644,484,55,GOLD,true)
 			rows=[[close_button()]]
 		"win":
 			show_win()
@@ -455,20 +532,20 @@ func show_modal(kind:String) -> void:
 			modal_base("Noch verschlossen",feedback_text)
 			var p="lock"
 			if kind=="telescope_locked":p="telescope"
-			prop(p,700,370,520,410)
+			prop(p,680,262,560,580)
 			rows=[[close_button()]]
 	rows_focus(rows)
-	if not rows.is_empty():rows[0][0].grab_focus()
+	if not rows.is_empty():initial_focus(rows[0][0])
 
 func show_win() -> void:
 	start_screen("win")
-	shade(Color(0.02,0.04,0.06,0.55))
-	panel(285,120,1350,820,Color("#101a26f7"),GOLD,24)
-	label("ENTKOMMEN!",340,171,1240,150,92,GOLD,true)
-	label(str(model.room.victory),365,343,1190,202,42,PAPER,true)
-	label("Zeit: "+model.time_text()+"   ·   Hinweise: "+str(model.w.hints)+"   ·   Fehlversuche: "+str(model.w.attempts),365,565,1190,105,35,MUTED,true)
-	var a=button("Erneut spielen",360,750,585,102,func():show_modal("restart"))
-	var b=button("Zum Titel",975,750,585,102,func():show_title())
+	shade(Color(0.02,0.04,0.06,0.7))
+	panel(208,70,1504,898,INK,GOLD,24)
+	label("ENTKOMMEN!",260,126,1400,150,92,GOLD,true)
+	label(str(model.room.victory),260,304,1400,250,46,PAPER,true)
+	label("Zeit: "+model.time_text()+"   ·   Hinweise: "+str(model.w.hints)+"   ·   Fehlversuche: "+str(model.w.attempts),260,580,1400,125,38,MUTED,true)
+	var a=button("Erneut spielen",260,760,688,120,func():show_modal("restart"),"Neues Spiel vorbereiten","",42)
+	var b=button("Zum Titel",972,760,688,120,show_title,"Zum Titel zurück","",42)
 	bottom_bar()
 	row_focus([a,b])
-	b.grab_focus()
+	initial_focus(b)

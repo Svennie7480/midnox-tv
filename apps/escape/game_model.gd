@@ -1,7 +1,7 @@
 class_name EscapeModel
 extends RefCounted
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SAVE_PATH := "user://escape-save.json"
 const EDITION_PATH := "res://edition.json"
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/rooms.json"))
@@ -9,6 +9,8 @@ var edition: String = "midnox"
 var room: Dictionary
 var w: Dictionary = {}
 var audio_enabled := true
+var music_enabled := true
+var effects_enabled := true
 
 func _init() -> void:
 	var edition_path=FileAccess.get_file_as_string(EDITION_PATH)
@@ -25,7 +27,7 @@ func new_game(room_id:String="observatory") -> bool:
 	for r in catalog.rooms:
 		if r.id==room_id and is_unlocked(r):
 			room=r
-			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled}
+			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled}
 			return true
 	return false
 
@@ -136,7 +138,10 @@ func time_text() -> String:
 	return "%02d:%02d"%[floori(s/60.0),s%60]
 
 func save_game(path:String=SAVE_PATH) -> Error:
+	audio_enabled=music_enabled or effects_enabled
 	w.audio=audio_enabled
+	w.music=music_enabled
+	w.effects=effects_enabled
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if f==null:return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(w))
@@ -163,5 +168,9 @@ func load_game(path:String=SAVE_PATH) -> bool:
 	if not w.hint_stage is Dictionary:w.hint_stage={}
 	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot="note"
 	w.version=SAVE_VERSION
-	audio_enabled=bool(w.audio)
+	music_enabled=bool(v.get("music",w.audio))
+	effects_enabled=bool(v.get("effects",w.audio))
+	audio_enabled=music_enabled or effects_enabled
+	w.music=music_enabled
+	w.effects=effects_enabled
 	return true

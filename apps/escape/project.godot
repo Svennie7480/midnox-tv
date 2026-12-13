@@ -3,7 +3,10 @@ config_version=5
 
 [application]
 config/name="MIDNOX Escape"
-config/version="0.1.0"
+config/version="0.2.0"
+boot_splash/image="res://art/midnox_logo.png"
+boot_splash/bg_color=Color(0.035,0.052,0.065,1)
+boot_splash/fullsize=false
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://art/icon.png"

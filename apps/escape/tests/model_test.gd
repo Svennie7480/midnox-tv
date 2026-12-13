@@ -41,7 +41,13 @@ func _initialize() -> void:
 	var f=FileAccess.open(temp,FileAccess.WRITE)
 	f.store_string('{"room":"observatory","note":true,"chest":true}')
 	f.close()
-	check(loaded.load_game(temp) and loaded.w.note and loaded.w.chest and loaded.w.version==1,"v0 migration")
+	check(loaded.load_game(temp) and loaded.w.note and loaded.w.chest and loaded.w.version==2,"v0 migration")
+	f=FileAccess.open(temp,FileAccess.WRITE)
+	f.store_string('{"version":1,"room":"observatory","note":true,"audio":false}')
+	f.close()
+	check(loaded.load_game(temp) and loaded.w.note and not loaded.music_enabled and not loaded.effects_enabled,"v1 mute migration")
+	loaded.music_enabled=true
+	check(loaded.save_game(temp)==OK and loaded.load_game(temp) and loaded.music_enabled and not loaded.effects_enabled,"independent sound settings")
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")

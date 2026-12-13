@@ -4,6 +4,34 @@ func check(c:bool,msg:String) -> void:
 	if not c:
 		failures+=1
 		push_error(msg)
+func layout(scene) -> void:
+	await process_frame
+	var controls:Array[Control]=[]
+	var illustrations:Array[Control]=[]
+	for c in scene.screen.get_children():
+		if c is Label or c is Button:
+			controls.append(c)
+			var area:Rect2=c.get_meta("layout_rect")
+			check(Rect2(48,24,1824,1036).encloses(c.get_rect()),"Outside TV safe region: "+c.text)
+			check(c.size.x<=area.size.x+1 and c.size.y<=area.size.y+1,"Unexpected control growth: "+c.text)
+			check(c.get_theme_font_size("font_size")>=30,"TV font: "+c.text)
+			if c is Label:
+				var needed=c.get_line_count()*c.get_line_height()
+				check(needed<=c.size.y+2,"Clipped label: "+c.text+" needs "+str(needed)+" px; available "+str(c.size.y))
+			elif c is Button:
+				var font=c.get_theme_font("font")
+				var font_size=c.get_theme_font_size("font_size")
+				var max_width=0.0
+				for line in c.text.split("\n"):
+					max_width=maxf(max_width,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+				check(max_width+32+(70 if c.icon else 0)<=c.size.x,"Clipped button: "+c.text)
+		elif c is TextureRect and not c.has_meta("decorative_background"):
+			illustrations.append(c)
+	for i in range(controls.size()):
+		for j in range(i+1,controls.size()):
+			check(not controls[i].get_rect().intersects(controls[j].get_rect()),"Text/control overlap: "+controls[i].text+" / "+controls[j].text)
+		for art in illustrations:
+			check(not controls[i].get_rect().intersects(art.get_rect()),"Text/art overlap: "+controls[i].text)
 func _initialize() -> void:
 	call_deferred("run")
 func run() -> void:
@@ -11,45 +39,80 @@ func run() -> void:
 	root.add_child(scene)
 	await process_frame
 	check(scene.screen_kind=="title","title loaded")
+	await layout(scene)
+	check(scene.ambience.playing,"Music starts automatically")
+	scene.test_audio()
+	check(scene.fx.playing and scene.audio_status.text.begins_with("Tontest:"),"Sound test")
 	scene.new_game()
 	check(scene.room_buttons.size()==5,"five selectable objects")
 	check(scene.room_buttons[0].has_focus(),"default focus")
 	check("Notiz lesen" in scene.footer.text,"dynamic footer")
+	await layout(scene)
 	scene.room_buttons[0].pressed.emit()
 	check(scene.modal_kind=="note","OK opens letter")
+	await layout(scene)
 	scene.back()
 	check(scene.screen_kind=="room","back to room")
 	scene.room_buttons[1].pressed.emit()
 	check(scene.modal_kind=="chest","chest UI")
+	await layout(scene)
 	for s in scene.model.room.chest_solution:scene.select_symbol(s)
 	scene.apply_result(scene.model.solve_chest(scene.chest_sequence))
 	check(scene.modal_kind=="chest_open","chest reveal")
+	await layout(scene)
 	scene.back()
 	scene.room_buttons[3].pressed.emit()
 	check(scene.modal_kind=="cabinet","cabinet UI")
+	await layout(scene)
 	scene.back()
 	scene.room_buttons[2].pressed.emit()
 	check(scene.modal_kind=="focus","focus UI")
+	await layout(scene)
 	for i in range(3):
 		for n in range(scene.model.room.focus_dials[i].correct):scene.cycle_dial(i)
 	scene.apply_result(scene.model.solve_focus(scene.dials))
 	check(scene.modal_kind=="observations","observations UI")
+	await layout(scene)
 	scene.back()
 	scene.room_buttons[4].pressed.emit()
 	check(scene.modal_kind=="door","door UI")
+	await layout(scene)
 	for d in scene.model.door_code():scene.digit(d)
 	scene.apply_result(scene.model.solve_door(scene.code))
 	check(scene.screen_kind=="win","win UI")
+	await layout(scene)
 	scene.show_title()
 	scene.new_game()
 	scene.show_modal("menu")
+	await layout(scene)
+	scene.toggle_audio("music")
+	check(not scene.ambience.playing,"Music toggle")
+	scene.toggle_audio("effects")
+	check(not scene.model.effects_enabled,"Effects toggle")
+	scene.test_audio()
+	check(scene.fx.playing,"Test overrides mute")
+	scene.toggle_audio("music")
+	scene.toggle_audio("effects")
 	scene.show_modal("restart")
+	await layout(scene)
 	scene.back()
 	check(scene.modal_kind=="menu","menu back from restart")
+	await layout(scene)
 	scene.back()
 	check(scene.screen_kind=="room","menu back to room")
 	scene.show_hint()
 	check(scene.modal_kind=="hint" and scene.model.w.hints==1,"hint")
+	await layout(scene)
+	scene.back()
+	await layout(scene)
+	scene.interact("door")
+	await layout(scene)
+	scene.back()
+	scene.interact("telescope")
+	await layout(scene)
+	scene.back()
+	scene.interact("cabinet")
+	await layout(scene)
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

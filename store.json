@@ -168,9 +168,9 @@
       "name": "midnox Tiny City 2D (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/f11504ce5effffa3c01f94c46118274008d29c9c/release/midnox-tiny-city-3d.apk",
-      "version": "0.11.0",
-      "desc": "BETA 0.11.0 – Dorfleben: Freundschaften, Geschenke, Beziehungen, Hochzeit und Nachwuchs aller erwachsenen Paare mit gemeinsamem Wohnraum; Stammbaum, Charakterzüge, Fähigkeiten und Dorfchronik. Original illustrierte Gebäude-Innenräume, animierte Holzarbeit, Kochen, Schlafen und Tanzen. Vier Jahreszeiten, Regen, Schnee, Nebel, Händler und Dorffeste. Historisch abgestufte Lichtquellen: Fackel, Ölschale, Öl-Laterne und elektrische Straßenlampe. Frühere unpassende Laternen werden beim Laden automatisch ersetzt. Spielstände und Signatur bleiben erhalten; physische Gerätetests ausstehend."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk?v=0.12.0",
+      "version": "0.12.0",
+      "desc": "BETA 0.12.0 – Überleben und große Bauwerke: Nahrung, Hunger und dokumentierte Todesursache; neun epochengebundene Jagdwaffen, Wildschwein, Hirsch, Auerochse, Mammut und nachtaktive Eulen, Fledermäuse, Dachse und Igel. Automatische Liebe nach Entdeckung, verbesserte Lebensdauer und unabhängige Bewohner. Steinzeit-Grabfelder aus Holz und Stein mit 8 bis 64 Grabplätzen. Neun neue Gebäude, sechs davon auf 2×2 oder 3×3 Feldern, echte Bauzeit, Bauarbeiter, Baustellenfortschritt und speicherbare Bauaufträge. Freies Bauen bleibt hungerfrei. Bestehende Signatur und Spielstandmigration; physische Gerätetests ausstehend."
     },
     {
       "id": "midnox-pfote",

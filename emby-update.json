@@ -1,6 +1,6 @@
 {
-  "versionCode": 38,
-  "versionName": "2.18",
+  "versionCode": 39,
+  "versionName": "2.19",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Live-TV: Aufnahmen (◀▶ beim Fernsehen → „Aufnehmen“, Liste unter Live-TV › Aufnahmen) und schnelleres Umschalten bei MagentaTV (nächster Sender wird vorgeladen)."
+  "notes": "Suche: Studios finden – z. B. „Pixar“ oder „Disney“ zeigt alle Filme und Serien des Studios, bei mehreren Treffern auch „Alle Disney-Studios“ zusammen."
 }

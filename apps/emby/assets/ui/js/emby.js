@@ -158,6 +158,7 @@ const EMBY = {
     return EMBY.items({ SearchTerm: term, Recursive: true, IncludeItemTypes: 'Movie,Series,Episode,MusicAlbum,Audio,MusicArtist,BoxSet', Limit: 60 });
   },
   persons(term) { return EMBY.get('/Persons', { SearchTerm: term, UserId: EMBY.user.id, Limit: 20, Fields: 'PrimaryImageAspectRatio' }); },
+  studios(term) { return EMBY.get('/Studios', { SearchTerm: term, UserId: EMBY.user.id, Recursive: true, IncludeItemTypes: 'Movie,Series', Limit: 20 }); },
 
   // ---------- Wiedergabe ----------
   detectCodecs() {

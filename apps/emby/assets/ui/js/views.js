@@ -491,6 +491,24 @@ ROUTER.reg('person', async (scr, arg) => {
   scr.leave = () => BG.dim(false); scr.enter = () => BG.dim(true);
 });
 
+// Studio (z. B. Pixar) – bei mehreren Studios („alle Disney-Studios“) werden die Titel zusammengeführt
+ROUTER.reg('studio', async (scr, arg) => {
+  BG.set(null); BG.dim(true);
+  const ids = (arg.ids || [arg.id]).slice(0, 12);
+  const rs = await Promise.all(ids.map(id => EMBY.items({ StudioIds: id, Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'PremiereDate', SortOrder: 'Descending', Limit: 300 }).catch(() => ({ Items: [] }))));
+  const seen = new Set(), all = [];
+  for (const r of rs) for (const it of r.Items || []) if (!seen.has(it.Id)) { seen.add(it.Id); all.push(it); }
+  const d = (it) => it.PremiereDate || (it.ProductionYear ? it.ProductionYear + '-01-01' : '');
+  all.sort((a, b) => d(b).localeCompare(d(a)));
+  const el = scr.el; el.style.paddingLeft = '0'; el.innerHTML = '';
+  el.appendChild(h('div', 'libhead', '<h1>' + esc(arg.name) + '</h1><span class="count">' + all.length + ' Titel</span>'));
+  const gw = h('div', 'grid-wrap'); const grid = h('div', 'grid'); grid.setAttribute('data-vs', 'keep'); gw.appendChild(grid); el.appendChild(gw);
+  if (!all.length) grid.appendChild(h('div', 'empty', 'Keine Filme oder Serien von diesem Studio.'));
+  for (const it of all) grid.appendChild(V.card(it, 'poster', { cap: true }));
+  COMM.decorate(grid);
+  scr.leave = () => BG.dim(false); scr.enter = () => BG.dim(true);
+});
+
 ROUTER.reg('boxset', async (scr, arg) => {
   BG.dim(true);
   const it = await EMBY.item(arg.id); BG.set(EMBY.backdrop(it));
@@ -523,7 +541,7 @@ ROUTER.reg('search', async (scr) => {
   let draw0 = draw;
   if (window.TOUCH) {   // Handy/Tablet: echtes Eingabefeld mit Handytastatur statt Bildschirmtastatur
     kb.style.display = 'none'; field.innerHTML = '';
-    const inp = document.createElement('input'); inp.className = 'tin sin'; inp.placeholder = 'Titel, Serie, Person …'; inp.setAttribute('autocapitalize', 'off'); inp.autocomplete = 'off'; inp.spellcheck = false;
+    const inp = document.createElement('input'); inp.className = 'tin sin'; inp.placeholder = 'Titel, Serie, Person, Studio …'; inp.setAttribute('autocapitalize', 'off'); inp.autocomplete = 'off'; inp.spellcheck = false;
     inp.addEventListener('input', () => { term = inp.value; go(); });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { inp.blur(); if (HAS_ANDROID && Android.showKeyboard) Android.showKeyboard(false); } });
     field.appendChild(inp); draw0 = () => { if (inp.value !== term) inp.value = term; };
@@ -537,7 +555,7 @@ ROUTER.reg('search', async (scr) => {
   const go = debounce(async () => {
     const my = ++seq; const t = term.trim();
     if (t.length < 2) { results.innerHTML = ''; return; }
-    const [r, p] = await Promise.all([EMBY.search(t).catch(() => ({ Items: [] })), EMBY.persons(t).catch(() => ({ Items: [] }))]);
+    const [r, p, st] = await Promise.all([EMBY.search(t).catch(() => ({ Items: [] })), EMBY.persons(t).catch(() => ({ Items: [] })), EMBY.studios(t).catch(() => ({ Items: [] }))]);
     if (my !== seq) return;
     results.innerHTML = '';
     const its = r.Items || []; const by = (tp) => its.filter(i => tp.indexOf(i.Type) >= 0);
@@ -545,6 +563,9 @@ ROUTER.reg('search', async (scr) => {
     add('Filme', by(['Movie', 'BoxSet']), 'poster'); add('Serien', by(['Series']), 'poster'); add('Folgen', by(['Episode']), 'land');
     add('Alben', by(['MusicAlbum']), 'square'); add('Interpreten', by(['MusicArtist']), 'circle'); add('Titel', by(['Audio']), 'square');
     add('Personen', (p.Items || []).map(x => Object.assign(x, { Type: 'Person' })), 'circle');
+    const studs = (st.Items || []).map(x => Object.assign(x, { Type: 'Studio' }));
+    if (studs.length > 1) studs.unshift({ Id: 'studios-' + t, Type: 'Studio', Name: 'Alle „' + t + '“-Studios', StudioIds: studs.map(x => x.Id) });
+    if (studs.length) results.appendChild(V.row('Studios', studs, 'land', { menu: () => {} }));
     if (!results.children.length) results.appendChild(h('div', 'empty', 'Nichts gefunden für „' + esc(t) + '“.'));
     else { COMM.decorate(results); const rec = [t].concat(STORE.get('recentSearch', []).filter(x => x !== t)).slice(0, 6); STORE.set('recentSearch', rec); }
   }, 450);

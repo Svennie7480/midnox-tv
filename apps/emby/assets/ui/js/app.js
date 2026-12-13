@@ -47,6 +47,7 @@ const APP = {
       case 'Movie': case 'Series': case 'Season': case 'Episode': case 'Video': case 'MusicVideo': return ROUTER.go('detail', { id: item.Id });
       case 'BoxSet': return ROUTER.go('boxset', { id: item.Id });
       case 'Person': return ROUTER.go('person', { id: item.Id, name: item.Name });
+      case 'Studio': return ROUTER.go('studio', { ids: item.StudioIds || [item.Id], name: item.Name });
       case 'MusicAlbum': case 'Playlist': return ROUTER.go('album', { id: item.Id });
       case 'MusicArtist': return ROUTER.go('artist', { id: item.Id, name: item.Name });
       case 'Audio': return MUSIC.play([item], 0);

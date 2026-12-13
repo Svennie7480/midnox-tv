@@ -12,7 +12,7 @@ Die midnox-Store-Apps bleiben unverändert und komplett frei. Die Amazon-Ausgabe
 
 So funktioniert die Sperre: Die Klasse `de.midnox.shop.Shop` (Amazon Appstore SDK 3.0.9) gibt es nur in der Amazon-Ausgabe.
 Die Apps binden sie per Reflection ein. Fehlt sie (midnox Store), ist alles freigeschaltet.
-Führerschein, Netz, Leitstelle und Arcade haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
+Führerschein, Netz, Leitstelle, Arcade und Zoo haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
 `web/pro-<app>.js` (Gratis/Vollversion-Logik) in die `index.html`. Die Store-Ausgabe bleibt dadurch Byte für Byte gleich.
 
 ## Was gratis ist und was die Vollversion bringt
@@ -26,6 +26,7 @@ Führerschein, Netz, Leitstelle und Arcade haben in ihrem Quellcode gar keine Sp
 | midnox Führerschein | Gefahrenlehre, Vorfahrt, Verkehrszeichen + 1 Prüfungssimulation | alle 12 Themen, unbegrenzt Prüfungen – `de.midnox.fahrschule.vollversion` | 3,99 € |
 | midnox Leitstelle | Lübeck mit allen Schichten | Hannover, Hamburg, München, Berlin – `de.midnox.leitstelle.vollversion` | 3,99 € |
 | midnox Arcade | Neon Snake, Mauerbrecher, Memory-Duell, Minenfeld, Sudoku, Patience | alle 26 Spiele – `de.midnox.arcade.vollversion` | 2,99 € |
+| midnox Zoo | Ziegen, Hirsche, Kängurus, Papageien, Pinguine, Eulen, Zebras + alle Stände, Deko, Gelände | alle 21 Tierarten und die 4 Häuser – `de.midnox.zoo.vollversion` | 3,99 € |
 | midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
@@ -161,6 +162,19 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 - **Inhalte/Daten:** Comic-Gewalt (Weltraum-Shooter, Bombenleger); Online-Bestenliste: Spielername und Punkte gehen an midnox.de.
 - **Geräte:** nur Fire TV (keine Touch-Bedienung).
 - **Amazon-Ausgabe:** ohne Blockfall, „Vier gewinnt“ heißt „Viererkette“ (Marken- und Nachbau-Risiko).
+
+### midnox Zoo
+- **Titel:** midnox Zoo – Bau deinen eigenen Tierpark
+- **Kurzbeschreibung:** Gehege bauen, Tiere pflegen, Besucher glücklich machen: Vom kleinen Streichelzoo zur Zoo-Legende mit Elefanten, Pandas, Aquarium und Delfinarium.
+- **Beschreibung:**
+  Du startest mit einem kleinen Gelände, 15.000 € und ein paar Ziegen – und baust daraus den beliebtesten Zoo des Landes.
+  21 Tierarten von Ziege bis Panda, dazu Schmetterlings- und Reptilienhaus, Aquarium und Delfinarium. Gehege ausbauen, Nachwuchs bekommen, Tierpfleger und Hausmeister einstellen.
+  Besucher laufen echt durch deinen Park: Sie wollen Eis, Getränke, Souvenirs, Toiletten und saubere Wege. Du legst die Preise fest, kaufst Gelände dazu, nimmst Kredite auf und schaltest Werbung vom Flyer bis zum Fernsehspot.
+  24 Ziele führen dich vom ersten Gehege bis zur Zoo-Legende mit fünf Sternen. Am Fernseher mit der Fernbedienung, auf dem Tablet per Antippen.
+  Gratis: 7 Tierarten mit allen Ständen, Deko und Geländekauf. Die Vollversion schaltet alle 21 Tierarten und die 4 Häuser frei – einmal kaufen, keine Werbung, kein Abo.
+- **In-App-Item:** „Vollversion“ – Alle 21 Tierarten, Schmetterlings- und Reptilienhaus, Aquarium und Delfinarium. – 3,99 €
+- **Inhalte/Daten:** keine; die App sendet keine Daten (Spielstand nur auf dem Gerät). Zielgruppe: alle Altersgruppen.
+- **Geräte:** Fire TV und Fire-Tablets.
 
 ## Datenschutzerklärung (Vorlage, z. B. midnox.de/datenschutz-apps)
 

@@ -32,6 +32,8 @@ SYNTH = '''<div style="position:absolute;inset:0;background:linear-gradient(#0b0
 ARC_WORD = '<div class="w1" style="text-shadow:0 0 4vh #a855f7">midnox <i style="background:linear-gradient(90deg,#22d3ee,#e879f9,#fb7185);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 2vh #e879f9)">ARCADE</i></div>'
 
 THEME = {
+  'zoo': dict(bg='linear-gradient(#25174f,#1d2a4a 45%,#1a4d2e)', em='', short='Zoo', zoo=True,
+              word='<div class="w1" style="text-shadow:0 0 3vh #a855f788">midnox <i style="color:#ec4899">Zoo</i></div>'),
   'leitstelle': dict(bg='radial-gradient(130% 130% at 30% 30%,#1b1d4a,#090a1c 70%)', em=LST, short='Leitstelle',
                      word='<div class="w1">midnox</div><div style="font-weight:500;color:#60a5fa">Leitstelle</div>'),
   'arcade': dict(bg='#0b0620', em='', short='', word=ARC_WORD, synth=True),
@@ -45,6 +47,16 @@ def page(app, kind):
     t = THEME[app]
     base = f"""<html><head><style>html,body{{margin:0;width:100vw;height:100vh;overflow:hidden;background:{t['bg']};font-family:{SANS};color:#fff}}
       .w1{{font-weight:900;letter-spacing:-.02em}} .w2{{font-weight:900}} svg{{display:block;width:100%;height:100%}}</style></head><body>"""
+    if t.get('zoo'):
+        an = '<span>🦒</span><span>🐘</span><span>🦁</span><span>🐧</span><span>🐼</span>'
+        if kind == 'banner':
+            lay = (f'<div style="position:absolute;left:0;right:0;top:16vh;text-align:center;font-size:17vh">{t["word"]}</div>'
+                   f'<div style="position:absolute;left:0;right:0;bottom:12vh;display:flex;justify-content:center;gap:4vw;font-size:18vh">{an}</div>')
+        elif kind == 'icon':
+            lay = '<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:66vh;padding-bottom:6vh">🦁</div><div style="position:absolute;left:0;right:0;bottom:6vh;text-align:center;font-size:14vh;font-weight:900;color:#fff">Zoo</div>'
+        else:
+            lay = '<div style="position:absolute;left:0;right:0;bottom:6vh;display:flex;justify-content:space-around;font-size:20vh;opacity:.18">' + an + '</div>'
+        return base + lay + '</body></html>'
     if t.get('synth'):
         if kind == 'bg':
             return base + SYNTH + '<div style="position:absolute;inset:0;background:#0b062088"></div></body></html>'

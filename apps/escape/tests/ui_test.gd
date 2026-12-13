@@ -123,7 +123,10 @@ func run() -> void:
 	check(scene.chapter_page==1 and scene.actions.size()==10,"second page")
 	scene.show_chapters("title",2)
 	await layout(scene)
-	check(scene.chapter_page==2 and scene.actions.size()==3,"third page")
+	check(scene.chapter_page==2 and scene.actions.size()==10,"third page")
+	scene.show_chapters("title",3)
+	await layout(scene)
+	check(scene.chapter_page==3 and scene.actions.size()==4,"fourth page")
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
@@ -140,13 +143,15 @@ func run() -> void:
 						for val in h.solution:
 							for b in scene.actions:
 								if b.text==str(val):b.pressed.emit();break
-					"code":
+					"code","word":
 						for val in str(h.solution):
 							for b in scene.actions:
 								if b.text==val:b.pressed.emit();break
-					"dials","switches","grid","matrix":
+					"dials","switches","grid","matrix","nonogram":
 						for i in range(h.solution.size()):
 							for n in range(int(h.solution[i])):scene.challenge_buttons[i].pressed.emit()
+					"lightsout":
+						for n in h.press_plan:scene.challenge_buttons[int(n)].pressed.emit()
 					"choice":
 						for b in scene.actions:
 							if b.text==str(h.solution):b.pressed.emit();break
@@ -172,7 +177,7 @@ func run() -> void:
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==15,"all fifteen completions")
+	check(scene.model.completion_count()==23,"all twenty-three completions")
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

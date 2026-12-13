@@ -52,7 +52,7 @@ func _initialize() -> void:
 	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
-	check(loaded.catalog.rooms.size()==15,"fifteen rooms")
+	check(loaded.catalog.rooms.size()==23,"twenty-three rooms")
 	check(loaded.select_room("library"),"open library")
 	check(not loaded.interact("exit").ok,"early exit blocked")
 	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
@@ -76,7 +76,8 @@ func _initialize() -> void:
 			for req in h.requires:check(seen.has(req),"acyclic prerequisites "+str(h.id))
 			seen[h.id]=true
 			check(h.hints.size()>=3,"progressive hints")
-			if r.get("expert_pack",false):check(r.hotspots.size()==7,"expert steps")
+			if r.get("master_pack",false):check(r.hotspots.size()==9,"master steps")
+			elif r.get("expert_pack",false):check(r.hotspots.size()==7,"expert steps")
 			var q=restored.interact(str(h.id))
 			check(q.ok,"reachable "+str(h.id))
 			if h.type=="puzzle":
@@ -84,9 +85,9 @@ func _initialize() -> void:
 				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
 		check(restored.progress()==r.goals.size() and restored.w.door,"complete "+str(r.id))
 		check(restored.status_for(str(r.id))=="Gelöst","solved status")
-	check(restored.completion_count()>=14,"completion tracked")
+	check(restored.completion_count()>=22,"completion tracked")
 	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
-	check(restored.completion_count()>=14,"completed persisted")
+	check(restored.completion_count()>=22,"completed persisted")
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")

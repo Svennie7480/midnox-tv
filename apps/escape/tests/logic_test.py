@@ -100,3 +100,130 @@ ring=[2]
 for step in [3,-2,4,-1,3]:ring.append((ring[-1]-1+step)%6+1)
 expect("vault","ring",list(map(str,ring)));expect("vault","exit",f"{sum(ring[::2])*sum(ring[1::2]):04d}")
 print("LOGIC: PASS – independently derived unique puzzle answers for eight hard rooms")
+
+# Master pack: independently reconstruct grids and all multi-stage answers.
+import re
+from collections import Counter
+masters=[r for r in data["rooms"] if r.get("master_pack")]
+assert len(masters)==8 and all(len(r["hotspots"])==9 for r in masters)
+boards={}
+def runs(row):
+    return [len(s) for s in ''.join(map(str,row)).split('0') if s] or [0]
+def solve_six(board):
+    if 0 not in board:return [board[:]]
+    opts=[]
+    for i,v in enumerate(board):
+        if v:continue
+        r,c=divmod(i,6)
+        used=set(board[r*6:r*6+6]+board[c::6]+[board[rr*6+cc] for rr in range(r//2*2,r//2*2+2) for cc in range(c//3*3,c//3*3+3)])
+        opts.append((set(range(1,7))-used,i))
+    choices,i=min(opts,key=lambda x:len(x[0]))
+    out=[]
+    for n in choices:
+        board[i]=n
+        out+=solve_six(board)
+        if len(out)>1:break
+    board[i]=0
+    return out
+masks=[]
+for i in range(16):
+    r,c=divmod(i,4)
+    masks.append(sum(1<<j for j in range(16) if abs(j//4-r)+abs(j%4-c)<=1))
+reachable={0}
+for mask in masks:reachable |= {v^mask for v in reachable}
+assert 0 in reachable and len(reachable)>1 # Multiple equivalent press plans are allowed.
+for r in masters:
+    for h in r["hotspots"]:
+        mode=h.get("mode")
+        if mode=="matrix":
+            cells=h["cells"]
+            solved=solve_six(cells[:])
+            assert len(solved)==1,(r["id"],h["id"])
+            b=solved[0];boards[(r["id"],h["id"])]=b
+            expect(r["id"],h["id"],[v for v,c in zip(b,cells) if not c])
+        elif mode=="nonogram":
+            patterns=list(it.product([0,1],repeat=5))
+            lines=[[p for p in patterns if runs(p)==v or (runs(p)==[0] and not v)] for v in h["rows"]]
+            sols=[list(it.chain.from_iterable(bs)) for bs in it.product(*lines) if all(runs(col)==v or (runs(col)==[0] and not v) for col,v in zip(zip(*bs),h["cols"]))]
+            assert len(sols)==1,(r["id"],h["id"])
+            expect(r["id"],h["id"],sols[0]);boards[(r["id"],h["id"])]=sols[0]
+        elif mode=="lightsout":
+            state=sum(v<<i for i,v in enumerate(h["initial"]))
+            assert state!=0
+            assert state in reachable
+            for i in h["press_plan"]:state^=masks[i]
+            assert state==0 and h["solution"]==[0]*16
+
+def letter_sum(s):return sum(ord(c)-64 for c in s)
+def weighted(order,values):return sum(i*values[x] for i,x in enumerate(order,1))
+r=rooms["cipherarchive"]
+ct=re.search(r"Telegramm lautet ([A-Z]+)",r["a"]["text"])[1]
+key='NACHT'
+w1=''.join(chr((ord(c)-ord(key[i%len(key)]))%26+65) for i,c in enumerate(ct))
+ct2=re.search(r"Geheimtext lautet ([A-Z]+)",r["c"]["text"])[1]
+cols={j:ct2[i*2:i*2+2] for i,j in enumerate([3,1,4,2])}
+w2=''.join(cols[j][i] for i in range(2) for j in range(1,5))
+combined=''.join(a+b for a,b in zip(w1[1::2],w2[::2]))+w2[6]
+for st,ans in [('d',w1),('e',w2),('g',combined)]:expect("cipherarchive",st,ans)
+a,b=letter_sum(combined[::2]),letter_sum(combined[1::2])
+expect("cipherarchive","h",f"{a:02d}{b:02d}")
+expect("cipherarchive","exit",f"{a*b+letter_sum(w1)+letter_sum(w2):06d}")
+orbit=[o for o in it.permutations("MKSVJN") if o.index("K")==o.index("M")+1 and o.index("V")==o.index("S")+1 and o.index("S")>o.index("K") and o.index("J")==o.index("V")+1 and o[-1]=="N"]
+assert len(orbit)==1
+cycle=[n for n in range(100,700) if (n%7,n%9,n%11)==(3,5,8)]
+assert len(cycle)==1
+v=weighted(orbit[0],dict(zip("MKSVJN",[4,7,2,9,5,8])))
+expect("planetarium","d",list(orbit[0]));expect("planetarium","e",str(cycle[0]));expect("planetarium","h",str(v));expect("planetarium","exit",f"{v*cycle[0]:06d}")
+colors=[o for o in it.permutations(["Blau","Bernstein","Rubin","Jade"]) if o.index("Rubin")==o.index("Blau")+2 and o.index("Jade")>o.index("Rubin") and abs(o.index("Bernstein")-o.index("Blau"))==1]
+assert len(colors)==1
+expect("glassstudio","e",list(colors[0]))
+windows=[boards[("glassstudio",s)] for s in ["d","g"]]
+counts2=[n for b in windows for n in (sum(b[i] for i in range(25) if i%5 in (1,3)),sum(b[i] for i in range(25) if i//5 in (0,2,4)))]
+expect("glassstudio","h","".join(f"{n:02d}" for n in counts2))
+cv={"Blau":3,"Bernstein":7,"Rubin":9,"Jade":5}
+expect("glassstudio","exit",f"{sum(i*v for i,v in enumerate(counts2,1))*sum(map(sum,windows))+cv[colors[0][0]]+cv[colors[0][-1]]:05d}")
+crypt=[(a,b,c,d) for a,b,c,d in it.permutations(range(10),4) if a and b and c and a-b==3 and 11*(a+b)==101*c+10*d]
+assert len(crypt)==1
+cryptnum="".join(map(str,crypt[0]))
+diag=lambda board,anti=False:sum(board[i*6+(5-i if anti else i)] for i in range(6))
+da,db=diag(boards[("mathstudy","d")]),diag(boards[("mathstudy","g")],True)
+expect("mathstudy","e",cryptnum);expect("mathstudy","h",f"{da:02d}{db:02d}");expect("mathstudy","exit",f"{int(cryptnum)+da*db:06d}")
+mastermind=rooms["mineralvault"]
+records=re.findall(r"(\d{5}): (\d) exakt, (\d) falsch platziert",mastermind["a"]["text"]+" "+mastermind["b"]["text"])
+def match_guess(candidate,guess,exact,misplaced):
+    e=sum(a==b for a,b in zip(candidate,guess))
+    return e==int(exact) and len(set(candidate)&set(guess))-e==int(misplaced)
+safes=[s for s in it.permutations("0123456789",5) if all(match_guess(s,*record) for record in records)]
+assert len(safes)==1
+safe=''.join(safes[0]);expect("mineralvault","d",safe)
+orders=[o for o in it.permutations("ACJORS") if o.index("R")==o.index("A")+3 and o.index("J")==o.index("C")+1 and o.index("S")<o.index("A") and o.index("O")==o.index("R")+1 and o[2]=="C"]
+assert len(orders)==1
+o=orders[0];expect("mineralvault","e",list(o))
+truth=[int(x) for x in [o.index("R")>o.index("J"),o[2]=="A",o[-1]=="O",len(safe)==4,int(safe[0])+int(safe[-1])==7,safe[1]<safe[2]]]
+expect("mineralvault","g",truth)
+v=weighted(o,dict(zip("ACJORS",[7,2,5,3,8,4])));t=sum(i*x for i,x in enumerate(truth,1))
+expect("mineralvault","h",f"{v:03d}{t:02d}");expect("mineralvault","exit",f"{int(safe)+v*t:06d}")
+r=rooms["lighthouse"]
+edges={a:int(v) for a,v in re.findall(r"([A-H]{2})(\d+)",r["a"]["text"])}
+def routes(path,cost):
+    if path[-1]=="H":
+        return [(cost,path)] if "D" in path and "F" in path and path.index("D")<path.index("F") else []
+    return [v for edge,c in edges.items() if edge[0]==path[-1] and edge[1] not in path for v in routes(path+edge[1],cost+c)]
+ways=sorted(routes("A",0));assert ways[0][0]<ways[1][0]
+cost,path=ways[0]
+signal,alphabet=r["c"]["text"].split("\n")
+morse={code:letter for letter,code in re.findall(r"([A-Z])=([.-]+)",alphabet)}
+word=''.join(morse[s.strip()] for s in signal.removeprefix("Signal: ").split("/"))
+expect("lighthouse","d",list(path));expect("lighthouse","e",word)
+expect("lighthouse","h",f"{cost:03d}{letter_sum(word):03d}");expect("lighthouse","exit",f"{cost*letter_sum(word)+letter_sum(path):06d}")
+orders=[o for o in it.permutations("PQRSTU") if o[0]=="R" and o.index("P")==o.index("R")+1 and o[4]=="S" and o.index("U")==o.index("Q")+1 and o.index("T")>o.index("U")]
+assert len(orders)==1
+o=orders[0];expect("temple","e",list(o))
+a,b,c=sum(boards[("temple","d")]),diag(boards[("temple","g")]),weighted(o,dict(zip("PQRSTU",[3,8,2,4,6,7])))
+expect("temple","h",f"{a:02d}{b:02d}{c:03d}");expect("temple","exit",f"{a*b*c:07d}")
+bits=[v for v in it.product((0,1),repeat=6) if sum(v)==3 and v[0]!=v[1] and v[1]==v[2] and v[2]!=v[3] and v[4]==v[0] and v[5]!=v[4] and sum(i*x for i,x in enumerate(v,1))%2==0]
+assert len(bits)==1
+v=bits[0];expect("quantumlab","d",list(v))
+a=int(''.join(map(str,v)),2);b=diag(boards[("quantumlab","e")],True)
+expect("quantumlab","h",f"{a:03d}{b:03d}");expect("quantumlab","exit",f"{a*b+sum(i*x for i,x in enumerate(v,1)):06d}")
+print("MASTER LOGIC: PASS – eight master chapters, unique boards, independently derived chained answers")

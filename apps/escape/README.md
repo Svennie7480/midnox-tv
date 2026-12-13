@@ -1,8 +1,14 @@
-# MIDNOX Escape — Beta 0.4.0
+# MIDNOX Escape — Beta 0.5.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
-15 Kapitel: sieben bisherige Räume mit je fünf Stationen plus acht neue schwere und Expertenräume mit je sieben Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+23 Kapitel: sieben Räume mit je fünf Stationen, acht schwere Räume mit je sieben Stationen und acht Meisterräume mit je neun Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.5.0 – Meisterklasse
+- Acht neue Räume mit neun Stationen: Chiffrenarchiv, Planetarium, Glasatelier, Mathematikzimmer, Mineraltresor, Leuchtturm, Wächtertempel und Quantenlabor. Insgesamt 23 Kapitel, 163 Prüfstationen.
+- Verzweigte, voneinander abhängige Rätsel mit Vigenère- und Transpositionschiffren, Morsealphabet, modularer Arithmetik, 5×5-Nonogrammen, 6×6-Sudoku, 4×4-Lights-Out, Mastermind, Logik und Wegoptimierung.
+- Alphabet-Eingabe mit TV-Fernbedienung, Notizbuch mit gelösten Wörtern, Codes und Rasterzeilen, vier Kapitelseiten; falsche Prüfungen löschen die Eingabe nicht.
+- Unabhängige Logiktests, vollständige Modell- und UI-Durchläufe aller Kapitel. Save-Schema bleibt 3.
 
 ## Beta 0.4.0 – Expertenkapitel
 - Acht neue Räume: Uhrwerkstatt, Detektivsalon, Stellwerk, Musikzimmer, Hotel-Suite, Tiefseestation, Alchemistenlabor, Tresorkammer. 15 Räume und 91 Prüfstationen insgesamt.
@@ -25,7 +31,7 @@
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
 - Save-Schema 3, Migration von 0, 1 und 2; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
-- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 15 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 14 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
+- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 23 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 22 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline
 `tools/build_android.sh midnox` oder `tools/build_android.sh amazon`. Godot-Release-Export direkt aus dem Quellcode, TV-Launcher-Metadaten im eben exportierten Paket, zipalign, Signatur und Zertifikats-/Manifest-Prüfung. Keine APK oder Signaturdatei eines anderen Spiels.

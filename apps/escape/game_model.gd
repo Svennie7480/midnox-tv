@@ -93,7 +93,7 @@ func stage_interact(h:Dictionary) -> Dictionary:
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
-	if h.mode in ["dials","switches","grid","matrix"]:
+	if h.mode in ["dials","switches","grid","matrix","nonogram","lightsout"]:
 		if answer.size()!=solution.size():return false
 		for i in range(solution.size()):
 			if typeof(answer[i]) not in [TYPE_INT,TYPE_FLOAT]:return false
@@ -229,6 +229,38 @@ func inventory() -> Array[String]:
 	if w.focus:items.append("Messwerte")
 	return items
 
+# Master puzzles may reuse whole solved boards in later calculations.
+# Only record verified results; never expose an unsolved answer.
+func solved_record(h:Dictionary) -> String:
+	var mode=str(h.get("mode",""))
+	if mode in ["word","code"]:return "Gelöste Eingabe: "+str(h.solution)
+	if mode=="sequence":
+		var words:Array[String]=[]
+		for v in h.solution:words.append(str(v))
+		return "Gelöste Reihenfolge: "+" · ".join(words)
+	if mode=="switches":
+		var words:Array[String]=[]
+		for i in range(h.solution.size()):
+			if int(h.solution[i])==1:words.append(str(h.options[i]))
+		return "Aktive Schalter: "+" · ".join(words)
+	if mode in ["matrix","nonogram"]:
+		var n=int(h.get("size",5))
+		var board:Array=h.solution.duplicate()
+		if mode=="matrix":
+			board=h.cells.duplicate()
+			var j=0
+			for i in range(board.size()):
+				if int(board[i])==0:
+					board[i]=h.solution[j]
+					j+=1
+		var lines:Array[String]=[]
+		for y in range(n):
+			var line=""
+			for x in range(n):line+=str(int(board[y*n+x]))
+			lines.append(line)
+		return "Zeilen von oben"+(" (1 = markiert)" if mode=="nonogram" else "")+": "+(" / ".join(lines))
+	return ""
+
 func journal_entries() -> Array[Dictionary]:
 	var entries:Array[Dictionary]=[]
 	if is_legacy():
@@ -245,7 +277,11 @@ func journal_entries() -> Array[Dictionary]:
 	else:
 		for h in room.hotspots:
 			if goal_done(str(h.id)) and not bool(h.get("final",false)):
-				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":str(h.get("text",h.get("success","Gelöst!")))})
+				var note=str(h.get("text",h.get("success","Gelöst!")))
+				if room.get("master_pack",false) and h.get("type","")=="puzzle":
+					var record=solved_record(h)
+					if not record.is_empty():note+="\n\n"+record
+				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":note})
 	return entries
 
 func tick(sec:int=1) -> void:

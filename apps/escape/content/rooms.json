@@ -3632,6 +3632,3040 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cipherarchive",
+      "title": "Das Archiv der Chiffren",
+      "short_title": "Chiffrenarchiv",
+      "difficulty": "Meister",
+      "intro": "Zwei verschlüsselte Nachrichten müssen unabhängig entschlüsselt werden. Erst ihre Verbindung ermöglicht die letzten Prüfungen.",
+      "summary": "Zwei verschlüsselte Nachrichten müssen unabhängig entschlüsselt werden. Erst ihre Verbindung ermöglicht die letzten Prüfungen.",
+      "victory": "Der letzte Buchstabenriegel öffnet das Archiv.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "cipherarchive",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Funktext",
+          "goal": "Untersuche Funktelegramm.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Funktelegramm.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Das Telegramm lautet BRCRXY. Es benutzt Vigenère: A=0, B=1 … Z=25. Ziehe vom Zahlenwert jedes Geheimtextbuchstabens den jeweiligen Schlüsselwert ab, modulo 26.",
+          "item": "Funktelegramm",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Schlüsselblatt",
+          "goal": "Untersuche Schlüsselblatt.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Schlüsselblatt.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Das Schlüsselwort besteht aus den Anfangsbuchstaben von Nebel, Atlas, Chronik, Horizont, Tiger. Wiederhole den Schlüssel, bis er genauso lang ist wie die Nachricht.",
+          "item": "Schlüsselblatt",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Faltbrief",
+          "goal": "Untersuche Faltbrief.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Faltbrief.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Der zweite Geheimtext lautet HESTANCT. Er kam aus einem Raster mit zwei Zeilen und vier Spalten. Die Spalten wurden von oben nach unten in der Reihenfolge 3, 1, 4, 2 ausgelesen. Rekonstruiere und lies die Zeilen.",
+          "item": "Faltbrief",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Chiffrierwerk",
+          "goal": "Entschlüssle Chiffriermaschine.",
+          "hints": [
+            "Der Schlüssel ist fünf Buchstaben lang.",
+            "Schlüssel NACHT. Subtrahiere die Buchstabenwerte, wiederhole N.",
+            "Das Wort ist ORAKEL."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Entschlüssle das sechsstellige Funktelegramm.",
+          "mode": "word",
+          "solution": "ORAKEL",
+          "success": "Die erste authentifizierte Nachricht wurde gespeichert.",
+          "item": "Chiffrierwerk",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Faltcode",
+          "goal": "Entschlüssle Faltcode.",
+          "hints": [
+            "Je zwei Geheimtextbuchstaben bilden eine Spalte.",
+            "Fülle Spalte 3, dann 1, dann 4, dann 2.",
+            "Das Wort ist SCHATTEN."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Rekonstruiere den Faltbrief als acht Buchstaben.",
+          "mode": "word",
+          "solution": "SCHATTEN",
+          "success": "Die zweite Nachricht ist authentifiziert.",
+          "item": "Faltcode",
+          "requires": [
+            "c"
+          ],
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Kombiregel",
+          "goal": "Untersuche Kombinationsregel.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Kombinationsregel.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Nimm aus der ersten Nachricht Buchstaben 2, 4, 6 und aus der zweiten 1, 3, 5, 7. Wechsle ab, beginnend mit der ersten, und hänge den letzten übrigen Buchstaben der zweiten an.",
+          "item": "Kombiregel",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Buchstaben",
+          "goal": "Entschlüssle Buchstabenriegel.",
+          "hints": [
+            "Die erste Nachricht liefert drei, die zweite vier Zeichen.",
+            "Wechsle ab und hänge das letzte Zeichen der zweiten Nachricht an.",
+            "Das Wort ist RSKHLTE."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Bilde die sieben Buchstaben nach der Kombinationsregel.",
+          "mode": "word",
+          "solution": "RSKHLTE",
+          "success": "Der Prüfschlüssel ist gespeichert: Verwende A=1 bis Z=26. Addiere die Werte des Prüfschlüssels an ungeraden und an geraden Positionen getrennt.",
+          "item": "Buchstaben",
+          "requires": [
+            "f"
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Prüfnummer",
+          "goal": "Entschlüssle Prüfnummer.",
+          "hints": [
+            "Diesmal gilt A=1, nicht A=0.",
+            "Summiere Positionen 1,3,5,7 und separat 2,4,6.",
+            "Der Code ist 4647."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib die zwei zweistelligen Summen ein.",
+          "mode": "code",
+          "solution": "4647",
+          "success": "Die Tür erwartet das Produkt dieser beiden Summen, plus die Buchstabenwerte beider ursprünglicher Nachrichten. Sechs Stellen mit führenden Nullen.",
+          "item": "Prüfnummer",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Archivtür",
+          "goal": "Entschlüssle Archivtür.",
+          "hints": [
+            "Nutze beide Prüfsummen und die beiden Originalwörter.",
+            "Multipliziere erst die Summen, addiere dann die Werte beider Wörter.",
+            "Der Code ist 002314."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Berechne den sechsstelligen kombinierten Code.",
+          "mode": "code",
+          "solution": "002314",
+          "success": "Das Archiv ist offen.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Funktelegramm.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Funktelegramm.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Schlüsselblatt.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Schlüsselblatt.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Faltbrief.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Faltbrief.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Chiffrierwerk.",
+          "hints": [
+            "Der Schlüssel ist fünf Buchstaben lang.",
+            "Schlüssel NACHT. Subtrahiere die Buchstabenwerte, wiederhole N.",
+            "Das Wort ist ORAKEL."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Faltcode.",
+          "hints": [
+            "Je zwei Geheimtextbuchstaben bilden eine Spalte.",
+            "Fülle Spalte 3, dann 1, dann 4, dann 2.",
+            "Das Wort ist SCHATTEN."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Kombiregel.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Kombinationsregel.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Buchstaben.",
+          "hints": [
+            "Die erste Nachricht liefert drei, die zweite vier Zeichen.",
+            "Wechsle ab und hänge das letzte Zeichen der zweiten Nachricht an.",
+            "Das Wort ist RSKHLTE."
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Prüfnummer.",
+          "hints": [
+            "Diesmal gilt A=1, nicht A=0.",
+            "Summiere Positionen 1,3,5,7 und separat 2,4,6.",
+            "Der Code ist 4647."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Archivtür.",
+          "hints": [
+            "Nutze beide Prüfsummen und die beiden Originalwörter.",
+            "Multipliziere erst die Summen, addiere dann die Werte beider Wörter.",
+            "Der Code ist 002314."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planetarium",
+      "title": "Der Takt der Planeten",
+      "short_title": "Planetarium",
+      "difficulty": "Meister",
+      "intro": "Sechs Himmelskörper müssen geordnet und ein gemeinsamer Zyklus berechnet werden.",
+      "summary": "Sechs Himmelskörper müssen geordnet und ein gemeinsamer Zyklus berechnet werden.",
+      "victory": "Die Himmelsmaschine findet ihren Gleichlauf. Der Ausgang erscheint.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "planetarium",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Orbitskizze",
+          "goal": "Untersuche Orbitskizze.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Orbitskizze.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Sechs Bahnen heißen M, K, S, V, J, N. K folgt direkt auf M. V folgt direkt auf S. S steht hinter K. J folgt direkt auf V. N steht hinter J und belegt Platz 6.",
+          "item": "Orbitskizze",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Periodenblatt",
+          "goal": "Untersuche Periodenblatt.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Periodenblatt.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Der Zyklus liegt zwischen 100 und 699. Bei Teilung durch 7 bleibt Rest 3, durch 9 Rest 5, durch 11 Rest 8. Alle drei Bedingungen müssen gleichzeitig erfüllt sein.",
+          "item": "Periodenblatt",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Sternwerte",
+          "goal": "Untersuche Sternwerte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Sternwerte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "M=4, K=7, S=2, V=9, J=5, N=8. Später multipliziert man den Wert jedes Körpers mit seinem Platz (1 bis 6).",
+          "item": "Sternwerte",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Orbitmodell",
+          "goal": "Entschlüssle Orbitmodell.",
+          "hints": [
+            "Suche die direkt benachbarten Paare.",
+            "M-K, S-V und J-N müssen passend zusammengesetzt werden.",
+            "M / K / S / V / J / N"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ordne die sechs Bahnen von innen nach außen.",
+          "mode": "sequence",
+          "solution": [
+            "M",
+            "K",
+            "S",
+            "V",
+            "J",
+            "N"
+          ],
+          "success": "Das Orbitmodell ist richtig ausgerichtet.",
+          "item": "Orbitmodell",
+          "requires": [
+            "a"
+          ],
+          "options": [
+            "N",
+            "V",
+            "J",
+            "K",
+            "S",
+            "M"
+          ],
+          "unique": true,
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Zykluswerk",
+          "goal": "Entschlüssle Zykluswerk.",
+          "hints": [
+            "Schreibe zuerst Zahlen 3 modulo 7 auf.",
+            "Prüfe davon die Zahlen mit Rest 5 bei 9, dann Rest 8 bei 11.",
+            "Der Code ist 437."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Finde die dreistellige Zahl, die alle Restbedingungen erfüllt.",
+          "mode": "code",
+          "solution": "437",
+          "success": "Der Zyklus ist registriert.",
+          "item": "Zykluswerk",
+          "requires": [
+            "b"
+          ],
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Lichtprotokoll",
+          "goal": "Untersuche Lichtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Lichtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Bei der Lichttafel kippt ein Druck das gewählte Feld und alle direkt angrenzenden Felder. Diagonalen zählen nicht. Alle Lampen müssen aus sein.",
+          "item": "Lichtprotokoll",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Sternenlicht",
+          "goal": "Entschlüssle Sternenlicht.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: A1, C1, B2, D2, A3, C3, B4, D4"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Schalte alle Lampen aus. OK kippt das Feld und seine orthogonalen Nachbarn.",
+          "mode": "lightsout",
+          "solution": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "success": "Berechne jetzt die gewichtete Summe der sechs Sternwerte.",
+          "item": "Sternenlicht",
+          "requires": [
+            "f"
+          ],
+          "initial": [
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "press_plan": [
+            0,
+            2,
+            5,
+            7,
+            8,
+            10,
+            13,
+            15
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Werteskala",
+          "goal": "Entschlüssle Werteskala.",
+          "hints": [
+            "Nutze die Ordnung aus dem Orbitmodell.",
+            "Jeden Sternwert mit seiner Position multiplizieren.",
+            "Der Code ist 133."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Addiere Sternwert × Platz über alle sechs Positionen.",
+          "mode": "code",
+          "solution": "133",
+          "success": "Multipliziere die gewichtete Summe mit dem Zyklus. Notiere das Produkt sechsstellig.",
+          "item": "Werteskala",
+          "requires": [
+            "g",
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Sternentor",
+          "goal": "Entschlüssle Sternentor.",
+          "hints": [
+            "Kombiniere die Prüfergebnisse von Zyklus und Werteskala.",
+            "Multipliziere beide Zahlen.",
+            "Der Code ist 058121."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib das sechsstellige Produkt ein.",
+          "mode": "code",
+          "solution": "058121",
+          "success": "Die Himmelsmaschine entriegelt die Tür.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Orbitskizze.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Orbitskizze.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Periodenblatt.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Periodenblatt.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Sternwerte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Sternwerte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Orbitmodell.",
+          "hints": [
+            "Suche die direkt benachbarten Paare.",
+            "M-K, S-V und J-N müssen passend zusammengesetzt werden.",
+            "M / K / S / V / J / N"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Zykluswerk.",
+          "hints": [
+            "Schreibe zuerst Zahlen 3 modulo 7 auf.",
+            "Prüfe davon die Zahlen mit Rest 5 bei 9, dann Rest 8 bei 11.",
+            "Der Code ist 437."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Lichtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Lichtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Sternenlicht.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: A1, C1, B2, D2, A3, C3, B4, D4"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Werteskala.",
+          "hints": [
+            "Nutze die Ordnung aus dem Orbitmodell.",
+            "Jeden Sternwert mit seiner Position multiplizieren.",
+            "Der Code ist 133."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Sternentor.",
+          "hints": [
+            "Kombiniere die Prüfergebnisse von Zyklus und Werteskala.",
+            "Multipliziere beide Zahlen.",
+            "Der Code ist 058121."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glassstudio",
+      "title": "Das zersplitterte Licht",
+      "short_title": "Glasatelier",
+      "difficulty": "Meister",
+      "intro": "Die Restauratorin hat zwei beschädigte Fenster als Logikbilder hinterlassen.",
+      "summary": "Die Restauratorin hat zwei beschädigte Fenster als Logikbilder hinterlassen.",
+      "victory": "Beide Fenster strahlen wieder und der Schließmechanismus löst sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "glassstudio",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Glasregeln",
+          "goal": "Untersuche Glasregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Glasregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Ein Nonogramm zeigt zusammenhängende Gruppen gefüllter Zellen. Zahlen links geben die Gruppen je Zeile an, oben die je Spalte. Zwischen zwei Gruppen liegt mindestens ein leeres Feld. Die Reihenfolge bleibt gleich.",
+          "item": "Glasregeln",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Farbregister",
+          "goal": "Untersuche Farbregister.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Farbregister.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Vier Tafeln stehen von links nach rechts. Rubin liegt genau zwei Plätze rechts von Blau. Jade steht rechts von Rubin. Bernstein liegt unmittelbar neben Blau. Jede Farbe kommt einmal vor.",
+          "item": "Farbregister",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Wertkarte",
+          "goal": "Untersuche Wertkarte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wertkarte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Blau=3, Bernstein=7, Rubin=9, Jade=5. Die Werte bleiben auch nach dem Restaurieren unverändert.",
+          "item": "Wertkarte",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Glasraster",
+          "goal": "Entschlüssle Glasraster.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 01100 / 10110 / 10001 / 10101 / 11100"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Fülle das 5×5-Bild passend zu den Zahlen am Rand.",
+          "mode": "nonogram",
+          "solution": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "success": "Das linke Fenster ist rekonstruiert.",
+          "item": "Glasraster",
+          "requires": [
+            "a"
+          ],
+          "rows": [
+            [
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              3
+            ]
+          ],
+          "cols": [
+            [
+              4
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Farbtafeln",
+          "goal": "Entschlüssle Farbtafeln.",
+          "hints": [
+            "Blau und Rubin haben Abstand zwei.",
+            "Jade muss noch rechts von Rubin Platz finden.",
+            "Blau / Bernstein / Rubin / Jade"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ordne die vier Glastafeln nach den Bedingungen.",
+          "mode": "sequence",
+          "solution": [
+            "Blau",
+            "Bernstein",
+            "Rubin",
+            "Jade"
+          ],
+          "success": "Die Farbtafeln sind eingesetzt.",
+          "item": "Farbtafeln",
+          "requires": [
+            "b"
+          ],
+          "options": [
+            "Rubin",
+            "Blau",
+            "Jade",
+            "Bernstein"
+          ],
+          "unique": true,
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Mosaikplan",
+          "goal": "Untersuche Mosaikplan.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Mosaikplan.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Das zweite Fenster besitzt eigene Zeilen- und Spaltenhinweise. Beide Bilder werden für den Ausgang gebraucht. Halte die Anzahl ihrer markierten Felder fest.",
+          "item": "Mosaikplan",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Mosaikfenster",
+          "goal": "Entschlüssle Mosaikfenster.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 10001 / 01110 / 10101 / 11101 / 11100"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Fülle das 5×5-Bild passend zu den Zahlen am Rand.",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "success": "Berechne für jedes Fenster die Anzahl der markierten Felder in Spalten 2 und 4 zusammen, dann die in Zeilen 1, 3 und 5 zusammen. Verwende die vier Ergebnisse als je zweistellige Felder.",
+          "item": "Mosaikfenster",
+          "requires": [
+            "f"
+          ],
+          "rows": [
+            [
+              1,
+              1
+            ],
+            [
+              3
+            ],
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3
+            ]
+          ],
+          "cols": [
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              4
+            ],
+            [
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Mosaikzähler",
+          "goal": "Entschlüssle Mosaikzählwerk.",
+          "hints": [
+            "Aus jedem Fenster brauchst du zwei Zählwerte.",
+            "Zuerst Spalten 2+4, dann Zeilen 1+3+5.",
+            "Der Code ist 03070408."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib die vier zweistelligen Zählwerte links, dann rechts ein.",
+          "mode": "code",
+          "solution": "03070408",
+          "success": "Multipliziere die vier Zählwerte jeweils mit ihrem Platz 1 bis 4, addiere die Produkte. Multipliziere diese Summe mit der Gesamtzahl der markierten Felder beider Fenster. Addiere zuletzt den Farbwert der ersten und letzten Tafel.",
+          "item": "Mosaikzähler",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Ateliertür",
+          "goal": "Entschlüssle Ateliertür.",
+          "hints": [
+            "Die vier Zählwerte werden gewichtet; danach wird mit beiden Fensterflächen multipliziert.",
+            "Addiere den Farbwert der ersten und letzten Tafel.",
+            "Der Code ist 01716."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib das fünfstellige Endergebnis ein.",
+          "mode": "code",
+          "solution": "01716",
+          "success": "Das Licht fällt durch das restaurierte Fenster.",
+          "item": "",
+          "requires": [
+            "h",
+            "c"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Glasregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Glasregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Farbregister.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Farbregister.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Wertkarte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wertkarte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Glasraster.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 01100 / 10110 / 10001 / 10101 / 11100"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Farbtafeln.",
+          "hints": [
+            "Blau und Rubin haben Abstand zwei.",
+            "Jade muss noch rechts von Rubin Platz finden.",
+            "Blau / Bernstein / Rubin / Jade"
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Mosaikplan.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Mosaikplan.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Mosaikfenster.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 10001 / 01110 / 10101 / 11101 / 11100"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Mosaikzähler.",
+          "hints": [
+            "Aus jedem Fenster brauchst du zwei Zählwerte.",
+            "Zuerst Spalten 2+4, dann Zeilen 1+3+5.",
+            "Der Code ist 03070408."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Ateliertür.",
+          "hints": [
+            "Die vier Zählwerte werden gewichtet; danach wird mit beiden Fensterflächen multipliziert.",
+            "Addiere den Farbwert der ersten und letzten Tafel.",
+            "Der Code ist 01716."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mathstudy",
+      "title": "Das Paradoxon des Professors",
+      "short_title": "Mathematikzimmer",
+      "difficulty": "Meister",
+      "intro": "Zwei Zahlenmatrizen und eine Buchstabenrechnung verbergen eine gemeinsame Prüfsumme.",
+      "summary": "Zwei Zahlenmatrizen und eine Buchstabenrechnung verbergen eine gemeinsame Prüfsumme.",
+      "victory": "Die letzte Gleichung stimmt. Die Tür des Professors öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "mathstudy",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Matrixregeln",
+          "goal": "Untersuche Matrixregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Die 6×6-Matrix enthält 1 bis 6 jeweils genau einmal in jeder Zeile, Spalte und jedem 2×3-Block. Die Trennlinien kennzeichnen die Blöcke.",
+          "item": "Matrixregeln",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Buchstaben",
+          "goal": "Untersuche Buchstabenrechnung.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Buchstabenrechnung.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "AB + BA = CDC. Jeder Buchstabe ist genau eine Ziffer, verschiedene Buchstaben sind verschieden. A, B und C sind nicht null. A ist größer als B.",
+          "item": "Buchstaben",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Randnotiz",
+          "goal": "Untersuche Randnotiz.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Randnotiz.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Zusätzlich gilt A−B=3. Gib die vier Ziffern anschließend in der Reihenfolge A B C D ein.",
+          "item": "Randnotiz",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Zahlenmatrix",
+          "goal": "Entschlüssle Zahlenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 264135 / 135264 / 641352 / 352641 / 413526 / 526413"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ergänze jede Zeile, Spalte und jeden 2×3-Block mit 1 bis 6.",
+          "mode": "matrix",
+          "solution": [
+            2,
+            6,
+            4,
+            5,
+            1,
+            3,
+            2,
+            4,
+            6,
+            4,
+            1,
+            3,
+            5,
+            2,
+            2,
+            6,
+            4,
+            1,
+            2,
+            6,
+            5,
+            6,
+            1,
+            3
+          ],
+          "success": "Die erste Matrix ist vollständig.",
+          "item": "Zahlenmatrix",
+          "requires": [
+            "a"
+          ],
+          "cells": [
+            0,
+            0,
+            0,
+            1,
+            3,
+            0,
+            0,
+            0,
+            5,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            5,
+            0,
+            0,
+            0,
+            1,
+            4,
+            0,
+            3,
+            5,
+            0,
+            0,
+            0,
+            2,
+            0,
+            4,
+            0,
+            0
+          ],
+          "size": 6,
+          "block_rows": 2,
+          "block_cols": 3,
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Rechenriegel",
+          "goal": "Entschlüssle Rechenriegel.",
+          "hints": [
+            "Schreibe AB und BA als 10A+B und 10B+A.",
+            "Die Summe ist 11×(A+B). Nutze den Abstand 3.",
+            "Der Code ist 7412."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Löse die Buchstabenrechnung.",
+          "mode": "code",
+          "solution": "7412",
+          "success": "Die Buchstabenrechnung ist bestätigt.",
+          "item": "Rechenriegel",
+          "requires": [
+            "b",
+            "c"
+          ],
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Gegenbeweis",
+          "goal": "Untersuche Gegenbeweis.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Gegenbeweis.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Eine zweite 6×6-Matrix ist zu lösen. Am Ende summiere die Hauptdiagonale der ersten (links oben nach rechts unten), dann die Nebendiagonale der zweiten (rechts oben nach links unten).",
+          "item": "Gegenbeweis",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Gegenmatrix",
+          "goal": "Entschlüssle Gegenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 216534 / 534216 / 165342 / 342165 / 653421 / 421653"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ergänze jede Zeile, Spalte und jeden 2×3-Block mit 1 bis 6.",
+          "mode": "matrix",
+          "solution": [
+            2,
+            1,
+            5,
+            3,
+            4,
+            4,
+            2,
+            1,
+            6,
+            1,
+            3,
+            4,
+            2,
+            3,
+            4,
+            6,
+            5,
+            6,
+            5,
+            4,
+            4,
+            2,
+            1,
+            5
+          ],
+          "success": "Die Gegenmatrix ist vollständig.",
+          "item": "Gegenmatrix",
+          "requires": [
+            "f"
+          ],
+          "cells": [
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            5,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            2,
+            1,
+            0,
+            0,
+            0,
+            6,
+            0,
+            3
+          ],
+          "size": 6,
+          "block_rows": 2,
+          "block_cols": 3,
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Diagonalen",
+          "goal": "Entschlüssle Diagonalschloss.",
+          "hints": [
+            "Aus jeder Matrix ist nur eine Diagonale nötig.",
+            "Addiere die sechs Zahlen jeder Diagonale.",
+            "Der Code ist 1719."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib beide Diagonalsummen je zweistellig ein.",
+          "mode": "code",
+          "solution": "1719",
+          "success": "Die letzte Tür erwartet die vierstellige Buchstabenrechnung als Zahl plus das Produkt der beiden Diagonalsummen. Schreibe das Ergebnis sechsstellig.",
+          "item": "Diagonalen",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Paradoxon",
+          "goal": "Entschlüssle Paradoxon.",
+          "hints": [
+            "Verwende die beiden unabhängig gelösten Rätsel.",
+            "Multipliziere erst die Diagonalsummen.",
+            "Der Code ist 007735."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Addiere die Buchstabenzahl und das Produkt der Diagonalsummen.",
+          "mode": "code",
+          "solution": "007735",
+          "success": "Das Paradoxon ist aufgelöst.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Matrixregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Buchstaben.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Buchstabenrechnung.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Randnotiz.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Randnotiz.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Zahlenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 264135 / 135264 / 641352 / 352641 / 413526 / 526413"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Rechenriegel.",
+          "hints": [
+            "Schreibe AB und BA als 10A+B und 10B+A.",
+            "Die Summe ist 11×(A+B). Nutze den Abstand 3.",
+            "Der Code ist 7412."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Gegenbeweis.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Gegenbeweis.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Gegenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 216534 / 534216 / 165342 / 342165 / 653421 / 421653"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Diagonalen.",
+          "hints": [
+            "Aus jeder Matrix ist nur eine Diagonale nötig.",
+            "Addiere die sechs Zahlen jeder Diagonale.",
+            "Der Code ist 1719."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Paradoxon.",
+          "hints": [
+            "Verwende die beiden unabhängig gelösten Rätsel.",
+            "Multipliziere erst die Diagonalsummen.",
+            "Der Code ist 007735."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mineralvault",
+      "title": "Das Kabinett der Edelsteine",
+      "short_title": "Mineraltresor",
+      "difficulty": "Meister",
+      "intro": "Ein fünfstelliger Tresorcode und sechs widersprüchliche Aussagen über Edelsteine müssen abgeglichen werden.",
+      "summary": "Ein fünfstelliger Tresorcode und sechs widersprüchliche Aussagen über Edelsteine müssen abgeglichen werden.",
+      "victory": "Die letzte Vitrine öffnet sich, der Weg aus der Kammer ist frei.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "mineralvault",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Testliste I",
+          "goal": "Untersuche Testliste I.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Testliste I.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Fünf verschiedene Ziffern. Exakt = richtige Ziffer und Position, falsch platziert = richtiges Zeichen an anderer Position. Nicht genannte Ziffern fehlen.\n09167: 2 exakt, 0 falsch platziert.\n89163: 3 exakt, 1 falsch platziert.",
+          "item": "Testliste I",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Testliste II",
+          "goal": "Untersuche Testliste II.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Testliste II.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Weitere exakt gezählte Versuche für denselben Code:\n42963: 3 exakt, 0 falsch platziert.",
+          "item": "Testliste II",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Steinregister",
+          "goal": "Untersuche Steinregister.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Steinregister.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Sechs Abkürzungen: A=7, C=2, J=5, O=3, R=8, S=4. R liegt drei Plätze rechts von A. J folgt direkt auf C, S liegt links von A, O direkt rechts von R. C liegt auf Platz 3.",
+          "item": "Steinregister",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Edelsteinsafe",
+          "goal": "Entschlüssle Edelsteinsafe.",
+          "hints": [
+            "Betrachte alle exakten und falsch platzierten Ziffern gleichzeitig.",
+            "Zeichne eine Tabelle möglicher Positionen.",
+            "Der Code ist 48163."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Finde den einzigen fünfstelligen Code, der alle Tests erfüllt.",
+          "mode": "code",
+          "solution": "48163",
+          "success": "Der Safe bestätigt den Code.",
+          "item": "Edelsteinsafe",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Vitrinenreihe",
+          "goal": "Entschlüssle Vitrinenreihe.",
+          "hints": [
+            "C steht auf Platz 3, J auf Platz 4.",
+            "R braucht rechts noch Platz für O.",
+            "S / A / C / J / R / O"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ordne die sechs Steine entsprechend den Bedingungen.",
+          "mode": "sequence",
+          "solution": [
+            "S",
+            "A",
+            "C",
+            "J",
+            "R",
+            "O"
+          ],
+          "success": "Die Vitrinen sind korrekt geordnet.",
+          "item": "Vitrinenreihe",
+          "requires": [
+            "c"
+          ],
+          "options": [
+            "O",
+            "A",
+            "S",
+            "J",
+            "R",
+            "C"
+          ],
+          "unique": true,
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Wahrheitsliste",
+          "goal": "Untersuche Wahrheitsliste.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wahrheitsliste.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Schalter A: R liegt nach J. B: A liegt auf Platz 3. C: O liegt auf Platz 6. D: Der Safe hatte 4 Ziffern. E: Erste plus letzte Safeziffer ist 7. F: Zweite Safeziffer kleiner als dritte.",
+          "item": "Wahrheitsliste",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Wahrheitsfeld",
+          "goal": "Entschlüssle Wahrheitsfeld.",
+          "hints": [
+            "Die Aussagen beziehen sich auf beide bereits gelösten Rätsel.",
+            "Lies die Positionen und die echten Codeziffern ab.",
+            "Wahr: A, C, E"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere genau die wahren Aussagen A bis F.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Berechne die Summe aus Steinwert×Platz (3 Stellen). Addiere separat die Platznummern aller wahren Aussagen (2 Stellen).",
+          "item": "Wahrheitsfeld",
+          "requires": [
+            "f"
+          ],
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F"
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Mineralprüfer",
+          "goal": "Entschlüssle Mineralprüfer.",
+          "hints": [
+            "Gewichte alle sechs Steine, nicht nur die wahren Aussagen.",
+            "Addiere nur die Platznummern der wahren Schalter.",
+            "Der Code ist 10209."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib beide Summen hintereinander ein.",
+          "mode": "code",
+          "solution": "10209",
+          "success": "Der Ausgang verlangt den fünfstelligen Safe-Code als Zahl, plus das Produkt der beiden Prüfsummen. Sechsstellig notiert.",
+          "item": "Mineralprüfer",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Mineraltor",
+          "goal": "Entschlüssle Mineraltor.",
+          "hints": [
+            "Nutze den Code des ersten Safes und die zwei Summen.",
+            "Multipliziere die Summen, addiere den Safecode.",
+            "Der Code ist 049081."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib den sechsstelligen Ausgangscode ein.",
+          "mode": "code",
+          "solution": "049081",
+          "success": "Die Vitrinen öffnen den Ausgang.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Testliste I.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Testliste I.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Testliste II.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Testliste II.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Steinregister.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Steinregister.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Edelsteinsafe.",
+          "hints": [
+            "Betrachte alle exakten und falsch platzierten Ziffern gleichzeitig.",
+            "Zeichne eine Tabelle möglicher Positionen.",
+            "Der Code ist 48163."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Vitrinenreihe.",
+          "hints": [
+            "C steht auf Platz 3, J auf Platz 4.",
+            "R braucht rechts noch Platz für O.",
+            "S / A / C / J / R / O"
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Wahrheitsliste.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wahrheitsliste.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Wahrheitsfeld.",
+          "hints": [
+            "Die Aussagen beziehen sich auf beide bereits gelösten Rätsel.",
+            "Lies die Positionen und die echten Codeziffern ab.",
+            "Wahr: A, C, E"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Mineralprüfer.",
+          "hints": [
+            "Gewichte alle sechs Steine, nicht nur die wahren Aussagen.",
+            "Addiere nur die Platznummern der wahren Schalter.",
+            "Der Code ist 10209."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Mineraltor.",
+          "hints": [
+            "Nutze den Code des ersten Safes und die zwei Summen.",
+            "Multipliziere die Summen, addiere den Safecode.",
+            "Der Code ist 049081."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lighthouse",
+      "title": "Der letzte Lichtstrahl",
+      "short_title": "Leuchtturm",
+      "difficulty": "Meister",
+      "intro": "Der Wärter hat eine Route und ein Signal verschlüsselt. Das Licht muss danach in einen sicheren Zustand gebracht werden.",
+      "summary": "Der Wärter hat eine Route und ein Signal verschlüsselt. Das Licht muss danach in einen sicheren Zustand gebracht werden.",
+      "victory": "Der Turm sendet wieder sein Licht aus. Die Luke öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "lighthouse",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Revierkarte",
+          "goal": "Untersuche Revierkarte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Revierkarte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Gerichtete Wege und Kosten: AB4, AC2, AD6, CB1, CD4, BE4, BD2, DE2, DF5, DG7, EF1, EG5, FG2, FH7, GH2, CG10. Keine anderen Verbindungen.",
+          "item": "Revierkarte",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Wärterbefehl",
+          "goal": "Untersuche Wärterbefehl.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wärterbefehl.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Finde von A nach H den kürzesten Weg. D muss vor F durchfahren werden; beide sind Pflicht. Jede Station darf maximal einmal vorkommen.",
+          "item": "Wärterbefehl",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Signalbuch",
+          "goal": "Untersuche Signalbuch.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Signalbuch.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Signal: .-.. / . / ..- / -.-. / .... / - / . / -.\nMorsealphabet: A=.-, C=-.-., E=., F=..-., H=...., L=.-.., N=-., R=.-., S=..., T=-, U=..-",
+          "item": "Signalbuch",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Routenpult",
+          "goal": "Entschlüssle Routensteuerung.",
+          "hints": [
+            "D und F sind Pflicht, die direkten Verbindungen sind nicht immer billiger.",
+            "Vergleiche Wege über C, B, D und E.",
+            "A / C / B / D / E / F / G / H"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Wähle den kürzesten zulässigen Weg von A nach H.",
+          "mode": "sequence",
+          "solution": [
+            "A",
+            "C",
+            "B",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H"
+          ],
+          "success": "Die Route ist eingestellt.",
+          "item": "Routenpult",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "options": [
+            "A",
+            "H",
+            "C",
+            "F",
+            "B",
+            "D",
+            "E",
+            "G"
+          ],
+          "unique": true,
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Decoder",
+          "goal": "Entschlüssle Signaldecoder.",
+          "hints": [
+            "Schrägstriche trennen Morsezeichen.",
+            "Nutze das Alphabet im Signalbuch.",
+            "Das Wort ist LEUCHTEN."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Entschlüssle das achtstellige Signal.",
+          "mode": "word",
+          "solution": "LEUCHTEN",
+          "success": "Das Signal ist verstanden.",
+          "item": "Decoder",
+          "requires": [
+            "c"
+          ],
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Lichtregel",
+          "goal": "Untersuche Leuchtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Leuchtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "An der Tafel kippt jeder Druck gleichzeitig das Feld und die vier direkt angrenzenden Felder. Stelle alle Lampen auf aus.",
+          "item": "Leuchtprotokoll",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Lichttafel",
+          "goal": "Entschlüssle Lichttafel.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: B1, C1, A2, B2, D2, B3, A4, C4"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Schalte alle Lampen aus. OK kippt das Feld und seine orthogonalen Nachbarn.",
+          "mode": "lightsout",
+          "solution": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "success": "Addiere zunächst die Kosten der Route. Addiere anschließend A=1 bis Z=26 der Buchstaben des Signalworts. Schreibe beide Ergebnisse je dreistellig.",
+          "item": "Lichttafel",
+          "requires": [
+            "f"
+          ],
+          "initial": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "press_plan": [
+            1,
+            2,
+            4,
+            5,
+            7,
+            9,
+            12,
+            14
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Signalprüfung",
+          "goal": "Entschlüssle Signalprüfung.",
+          "hints": [
+            "Nutze die Kantengewichte, nicht die Zahl der Stationen.",
+            "Zähle die Buchstabenwerte des Signalworts.",
+            "Der Code ist 012088."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib die beiden Summen je dreistellig ein.",
+          "mode": "code",
+          "solution": "012088",
+          "success": "Multipliziere Routenkosten und Buchstabenwert des Signals. Addiere die Buchstabenwerte aller besuchten Stationen (A=1). Sechsstellig.",
+          "item": "Signalprüfung",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Turmluke",
+          "goal": "Entschlüssle Turmluke.",
+          "hints": [
+            "Kombiniere die Route und das entschlüsselte Signalwort.",
+            "Multipliziere die Summen und addiere die Stationswerte.",
+            "Der Code ist 001092."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Berechne den sechsstelligen Signalcode.",
+          "mode": "code",
+          "solution": "001092",
+          "success": "Der Leuchtturm ist wieder frei.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Revierkarte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Revierkarte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Wärterbefehl.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wärterbefehl.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Signalbuch.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Signalbuch.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Routenpult.",
+          "hints": [
+            "D und F sind Pflicht, die direkten Verbindungen sind nicht immer billiger.",
+            "Vergleiche Wege über C, B, D und E.",
+            "A / C / B / D / E / F / G / H"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Decoder.",
+          "hints": [
+            "Schrägstriche trennen Morsezeichen.",
+            "Nutze das Alphabet im Signalbuch.",
+            "Das Wort ist LEUCHTEN."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Leuchtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Leuchtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Lichttafel.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: B1, C1, A2, B2, D2, B3, A4, C4"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Signalprüfung.",
+          "hints": [
+            "Nutze die Kantengewichte, nicht die Zahl der Stationen.",
+            "Zähle die Buchstabenwerte des Signalworts.",
+            "Der Code ist 012088."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Turmluke.",
+          "hints": [
+            "Kombiniere die Route und das entschlüsselte Signalwort.",
+            "Multipliziere die Summen und addiere die Stationswerte.",
+            "Der Code ist 001092."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple",
+      "title": "Das Siegel der sechs Wächter",
+      "short_title": "Wächtertempel",
+      "difficulty": "Meister",
+      "intro": "Ein altes, fiktives Tempelsiegel verknüpft drei verschiedene Logiksysteme.",
+      "summary": "Ein altes, fiktives Tempelsiegel verknüpft drei verschiedene Logiksysteme.",
+      "victory": "Die Steinmechanik akzeptiert den Beweis. Der Tempelausgang ist frei.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "temple",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Mosaikregeln",
+          "goal": "Untersuche Mosaikregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Mosaikregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Ein Zahlenbild enthält zusammenhängende Blöcke markierter Felder. Hinweise am Rand nennen die Blockgrößen; zwischen mehreren Blöcken liegt mindestens ein leeres Feld.",
+          "item": "Mosaikregeln",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Wächtertafel",
+          "goal": "Untersuche Wächtertabelle.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wächtertabelle.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Sechs Zeichen P Q R S T U. P steht direkt hinter R, S auf Platz 5. U steht direkt hinter Q. T liegt hinter U. R liegt vor S, R steht ganz links.",
+          "item": "Wächtertafel",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Wächterwerte",
+          "goal": "Untersuche Wächterwerte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wächterwerte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Zeichenwerte: P=3, Q=8, R=2, S=4, T=6, U=7. Jeder Wert wird später mit dem Platz seines Wächters multipliziert.",
+          "item": "Wächterwerte",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Tempelmosaik",
+          "goal": "Entschlüssle Tempelmosaik.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 11000 / 10111 / 01010 / 00010 / 00110"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Fülle das 5×5-Bild passend zu den Zahlen am Rand.",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          "success": "Das Mosaik wurde rekonstruiert.",
+          "item": "Tempelmosaik",
+          "requires": [
+            "a"
+          ],
+          "rows": [
+            [
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "cols": [
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              4
+            ],
+            [
+              1
+            ]
+          ],
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Wächterreihe",
+          "goal": "Entschlüssle Wächterreihe.",
+          "hints": [
+            "R beginnt, P folgt direkt.",
+            "S ist Platz 5; prüfe die Positionen von Q-U und T.",
+            "R / P / Q / U / S / T"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ordne alle sechs Symbole nach der Wächtertabelle.",
+          "mode": "sequence",
+          "solution": [
+            "R",
+            "P",
+            "Q",
+            "U",
+            "S",
+            "T"
+          ],
+          "success": "Die Wächter stehen richtig.",
+          "item": "Wächterreihe",
+          "requires": [
+            "b"
+          ],
+          "options": [
+            "U",
+            "P",
+            "S",
+            "R",
+            "Q",
+            "T"
+          ],
+          "unique": true,
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Inschrift",
+          "goal": "Untersuche Matrixinschrift.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixinschrift.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Löse die 6×6-Matrix: jede Zeile, Spalte und jeder 2×3-Block enthält 1–6 genau einmal. Die Hauptdiagonale wird später addiert.",
+          "item": "Matrixinschrift",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Steinmatrix",
+          "goal": "Entschlüssle Steinmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 162345 / 345162 / 623451 / 451623 / 234516 / 516234"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ergänze jede Zeile, Spalte und jeden 2×3-Block mit 1 bis 6.",
+          "mode": "matrix",
+          "solution": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            5,
+            1,
+            6,
+            3,
+            4,
+            5,
+            4,
+            5,
+            1,
+            6,
+            2,
+            2,
+            3,
+            5,
+            1,
+            6,
+            5,
+            1,
+            4
+          ],
+          "success": "Die Steinmatrix ist vollständig.",
+          "item": "Steinmatrix",
+          "requires": [
+            "f"
+          ],
+          "cells": [
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            3,
+            4,
+            0,
+            0,
+            0,
+            2,
+            6,
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            2,
+            3,
+            0
+          ],
+          "size": 6,
+          "block_rows": 2,
+          "block_cols": 3,
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Siegelzähler",
+          "goal": "Entschlüssle Siegelzähler.",
+          "hints": [
+            "Zähle das Mosaik, dann die sechs Zahlen der Hauptdiagonale.",
+            "Addiere Zeichenwert × Position über alle Wächter.",
+            "Der Code ist 1119116."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Markierte Mosaikfelder (2), Diagonalsumme (2), Wächterwerte × Platz (3).",
+          "mode": "code",
+          "solution": "1119116",
+          "success": "Multipliziere die drei Zählwerte miteinander. Das Ergebnis wird siebenstellig notiert.",
+          "item": "Siegelzähler",
+          "requires": [
+            "g",
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Tempeltor",
+          "goal": "Entschlüssle Tempeltor.",
+          "hints": [
+            "Verwende alle drei Zählwerte.",
+            "Multipliziere sie.",
+            "Der Code ist 0024244."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib das siebenstellige Produkt ein.",
+          "mode": "code",
+          "solution": "0024244",
+          "success": "Das Siegel löst sich.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Mosaikregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Mosaikregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Wächtertafel.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wächtertabelle.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Wächterwerte.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Wächterwerte.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Tempelmosaik.",
+          "hints": [
+            "Zahlen sind zusammenhängende Blöcke. Zwischen Blöcken liegt mindestens ein leeres Feld.",
+            "Beginne bei Zeilen oder Spalten mit den wenigsten Möglichkeiten.",
+            "Zeilen: 11000 / 10111 / 01010 / 00010 / 00110"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Wächterreihe.",
+          "hints": [
+            "R beginnt, P folgt direkt.",
+            "S ist Platz 5; prüfe die Positionen von Q-U und T.",
+            "R / P / Q / U / S / T"
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Matrixinschrift.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixinschrift.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Steinmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 162345 / 345162 / 623451 / 451623 / 234516 / 516234"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Siegelzähler.",
+          "hints": [
+            "Zähle das Mosaik, dann die sechs Zahlen der Hauptdiagonale.",
+            "Addiere Zeichenwert × Position über alle Wächter.",
+            "Der Code ist 1119116."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Tempeltor.",
+          "hints": [
+            "Verwende alle drei Zählwerte.",
+            "Multipliziere sie.",
+            "Der Code ist 0024244."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quantumlab",
+      "title": "Das Quantenparadoxon",
+      "short_title": "Quantenlabor",
+      "difficulty": "Meister",
+      "intro": "Das fiktive Logiklabor verlangt eine konsistente Schaltung, eine Zahlenmatrix und einen letzten Schlüsselnachweis.",
+      "summary": "Das fiktive Logiklabor verlangt eine konsistente Schaltung, eine Zahlenmatrix und einen letzten Schlüsselnachweis.",
+      "victory": "Die Prüfanlage bestätigt den konsistenten Zustand; die Tür gleitet auf.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "master_pack": true,
+      "art": "quantumlab",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Logikprotokoll",
+          "goal": "Untersuche Logikprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Logikprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Genau drei der sechs Bits A–F sind 1. A und B sind verschieden; B und C gleich. C und D sind verschieden. E und A sind gleich. F und E verschieden.",
+          "item": "Logikprotokoll",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.7
+        },
+        {
+          "id": "b",
+          "label": "Paritätsregel",
+          "goal": "Untersuche Paritätsregel.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Paritätsregel.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Die Summe der Positionsnummern aller aktiven Bits (A=1 … F=6) ist gerade. Alle übrigen Logikbedingungen gelten gleichzeitig.",
+          "item": "Paritätsregel",
+          "requires": [],
+          "x": 0.27,
+          "y": 0.48
+        },
+        {
+          "id": "c",
+          "label": "Matrixregeln",
+          "goal": "Untersuche Matrixregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Zahlen 1–6 je einmal in jeder Zeile, Spalte und jedem 2×3-Block. Am Ende ist die Nebendiagonale von rechts oben nach links unten wichtig.",
+          "item": "Matrixregeln",
+          "requires": [],
+          "x": 0.33,
+          "y": 0.7
+        },
+        {
+          "id": "d",
+          "label": "Logikregister",
+          "goal": "Entschlüssle Logikregister.",
+          "hints": [
+            "Die Paarbedingungen lassen nur zwei gegensätzliche Muster.",
+            "Vergleiche die Positionssummen 10 und 11.",
+            "Aktiv: A, D, E"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere die einzig konsistenten Bits.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          "success": "Die Bits sind registriert.",
+          "item": "Logikregister",
+          "requires": [
+            "a",
+            "b"
+          ],
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F"
+          ],
+          "x": 0.46,
+          "y": 0.42
+        },
+        {
+          "id": "e",
+          "label": "Quantenfeld",
+          "goal": "Entschlüssle Quantenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 362154 / 154362 / 621543 / 543621 / 215436 / 436215"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Ergänze jede Zeile, Spalte und jeden 2×3-Block mit 1 bis 6.",
+          "mode": "matrix",
+          "solution": [
+            6,
+            2,
+            1,
+            5,
+            4,
+            1,
+            3,
+            2,
+            6,
+            2,
+            1,
+            5,
+            4,
+            5,
+            2,
+            1,
+            2,
+            1,
+            4,
+            3,
+            6,
+            3,
+            2,
+            5
+          ],
+          "success": "Die Matrix ist gültig.",
+          "item": "Quantenmatrix",
+          "requires": [
+            "c"
+          ],
+          "cells": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            4,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            4,
+            3,
+            6,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0,
+            0,
+            4,
+            0,
+            6,
+            0,
+            1,
+            0
+          ],
+          "size": 6,
+          "block_rows": 2,
+          "block_cols": 3,
+          "x": 0.57,
+          "y": 0.64
+        },
+        {
+          "id": "f",
+          "label": "Lichtprotokoll",
+          "goal": "Untersuche Lichtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Lichtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ],
+          "type": "clue",
+          "description": "Eine Informationsquelle.",
+          "action": "Lesen",
+          "text": "Stelle die Lichtschaltung auf null. Jeder Druck kippt das gewählte Feld und seine direkt angrenzenden vier Nachbarn.",
+          "item": "Lichtprotokoll",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.64,
+          "y": 0.39
+        },
+        {
+          "id": "g",
+          "label": "Nullschaltung",
+          "goal": "Entschlüssle Nullschaltung.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: A1, B1, D1, C2, A3, C3, A4, D4"
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Schalte alle Lampen aus. OK kippt das Feld und seine orthogonalen Nachbarn.",
+          "mode": "lightsout",
+          "solution": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "success": "Lies die sechs Bits als Binärzahl mit Stellenwerten 32,16,8,4,2,1. Addiere die Nebendiagonale der Matrix. Schreibe Binärwert und Summe je dreistellig.",
+          "item": "Nullschaltung",
+          "requires": [
+            "f"
+          ],
+          "initial": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          "press_plan": [
+            0,
+            1,
+            3,
+            6,
+            8,
+            10,
+            12,
+            15
+          ],
+          "x": 0.7,
+          "y": 0.63
+        },
+        {
+          "id": "h",
+          "label": "Prüfwert",
+          "goal": "Entschlüssle Quantenprüfer.",
+          "hints": [
+            "A hat Wert 32, F hat Wert 1.",
+            "Addiere die sechs Matrixfelder der Nebendiagonale.",
+            "Der Code ist 038023."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib den Binärwert und die Diagonalsumme je dreistellig ein.",
+          "mode": "code",
+          "solution": "038023",
+          "success": "Die letzte Prüfung ist das Produkt aus Binärwert und Diagonalsumme plus Positionssumme der aktiven Bits. Sechsstellig.",
+          "item": "Quantenprüfung",
+          "requires": [
+            "g"
+          ],
+          "x": 0.78,
+          "y": 0.48
+        },
+        {
+          "id": "exit",
+          "label": "Quantenriegel",
+          "goal": "Entschlüssle Quantenriegel.",
+          "hints": [
+            "Multipliziere die beiden zuletzt gelösten Werte.",
+            "Addiere die Positionssumme der aktiven Bits.",
+            "Der Code ist 000884."
+          ],
+          "type": "puzzle",
+          "description": "Ein anspruchsvoller Mechanismus.",
+          "action": "Untersuchen",
+          "instruction": "Gib den sechsstelligen Prüfwert ein.",
+          "mode": "code",
+          "solution": "000884",
+          "success": "Das Logiksystem ist zufrieden.",
+          "item": "",
+          "requires": [
+            "h"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Untersuche Logikprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Logikprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche Paritätsregel.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Paritätsregel.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Untersuche Matrixregeln.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Matrixregeln.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Entschlüssle Logikregister.",
+          "hints": [
+            "Die Paarbedingungen lassen nur zwei gegensätzliche Muster.",
+            "Vergleiche die Positionssummen 10 und 11.",
+            "Aktiv: A, D, E"
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Entschlüssle Quantenmatrix.",
+          "hints": [
+            "Prüfe, welche Zahl in Zeilen und Spalten fehlt.",
+            "Kombiniere die erlaubten Werte mit den 2×3-Blöcken.",
+            "Zeilen: 362154 / 154362 / 621543 / 543621 / 215436 / 436215"
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Untersuche Lichtprotokoll.",
+          "hints": [
+            "Ein Gegenstand könnte ein Teil der Lösung sein.",
+            "Lies Lichtprotokoll.",
+            "Vergleiche ihn mit den anderen Notizen."
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Entschlüssle Nullschaltung.",
+          "hints": [
+            "Arbeite zeilenweise. Jede Entscheidung wirkt auf die nächste Zeile.",
+            "Probiere mögliche Schaltmuster der obersten Zeile; darunter sind die nötigen Schalter festgelegt.",
+            "Drücke: A1, B1, D1, C2, A3, C3, A4, D4"
+          ]
+        },
+        {
+          "id": "h",
+          "title": "Entschlüssle Quantenprüfung.",
+          "hints": [
+            "A hat Wert 32, F hat Wert 1.",
+            "Addiere die sechs Matrixfelder der Nebendiagonale.",
+            "Der Code ist 038023."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle Quantenriegel.",
+          "hints": [
+            "Multipliziere die beiden zuletzt gelösten Werte.",
+            "Addiere die Positionssumme der aktiven Bits.",
+            "Der Code ist 000884."
+          ]
+        }
+      ]
     }
   ]
 }

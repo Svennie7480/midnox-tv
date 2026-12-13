@@ -8,14 +8,16 @@
 #  - targetSdkVersion 36 (Amazon-Pflicht für Fire OS 14/16), minSdk bleibt 22
 #  - Amazon Appstore SDK + de.midnox.shop.Shop (Vollversion per In-App-Kauf)
 #  - Touch-Bedienung für Fire-Tablets (web/touch.js in tv.html; das Quiz kann Touch schon selbst)
+#  - Apps ohne eigenen Shop-Aufruf (Führerschein, Netz): Aufruf wird vor setContentView(web) eingesetzt,
+#    Gratis/Vollversion-Logik aus web/pro-<app>.js in die index.html gehängt
 #  - assets/shop.json (SKU) und, falls vorhanden, keys/<app>.pem als AppstoreAuthenticationKey.pem
 set -e
 cd "$(dirname "$0")"; HERE=$(pwd)
 SDK=${ANDROID_HOME:-$HOME/sdk}; B=$SDK/build-tools/35.0.0; J=$SDK/platforms/android-36/android.jar
 IAP_VER=3.0.9; IAP_JAR=$HERE/lib/amazon-appstore-sdk-$IAP_VER.jar
 
-if [ "$1" = "alle" ]; then for a in party krimi karten quiz; do sh "$HERE/build.sh" $a; done; exit 0; fi
-APP=$1; [ -n "$APP" ] && [ -d "../$APP" ] || { echo "Aufruf: sh build.sh party|krimi|karten|quiz|alle"; exit 1; }
+if [ "$1" = "alle" ]; then for a in $(grep -v "^#" apps.conf | cut -d"|" -f1); do sh "$HERE/build.sh" $a; done; exit 0; fi
+APP=$1; [ -n "$APP" ] && [ -d "../$APP" ] || { echo "Aufruf: sh build.sh <app aus apps.conf>|alle"; exit 1; }
 LINE=$(grep "^$APP|" apps.conf) || { echo "$APP fehlt in apps.conf"; exit 1; }
 SKU=$(echo "$LINE" | cut -d'|' -f2); PRICE=$(echo "$LINE" | cut -d'|' -f3); VC=$(echo "$LINE" | cut -d'|' -f4); VN=$(echo "$LINE" | cut -d'|' -f5)
 
@@ -26,7 +28,18 @@ if [ ! -f "$IAP_JAR" ]; then mkdir -p lib; curl -sSfL -o "$IAP_JAR" "https://rep
 W=$HERE/work/$APP; rm -rf "$W"; mkdir -p "$W"
 cp -r ../$APP/AndroidManifest.xml ../$APP/res ../$APP/assets ../$APP/src "$W/"
 cp -r src/de "$W/src/"
-printf '{"sku":"%s","price":"%s"}\n' "$SKU" "$PRICE" > "$W/assets/shop.json"
+LB=$(echo "$LINE" | cut -d'|' -f6); [ "$LB" = "16:9" ] && LB=true || LB=false   # 16:9-Rahmen auf 16:10-Tablets
+printf '{"sku":"%s","price":"%s","letterbox":%s}\n' "$SKU" "$PRICE" "$LB" > "$W/assets/shop.json"
+# Shop-Aufruf einsetzen, falls die App ihn nicht selbst (per Reflection) macht
+if ! grep -rq "de.midnox.shop.Shop" "$W/src/de/midnox/$APP" 2>/dev/null; then
+  F=$(grep -rl "setContentView(web);" "$W/src" | head -1); [ -n "$F" ] || { echo "kein setContentView(web) gefunden"; exit 1; }
+  sed -i '0,/setContentView(web);/s//try { de.midnox.shop.Shop.attach(this, web); } catch (Throwable t) {}\n        setContentView(web);/' "$F"
+fi
+# Gratis/Vollversion-Logik für Apps, deren Store-Ausgabe keine hat
+if [ -f web/pro-$APP.js ]; then
+  IX=$(find "$W/assets" -name index.html | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+  cp web/pro-$APP.js "$(dirname "$IX")/pro.js"; sed -i 's#</body>#<script src="pro.js"></script>\n</body>#' "$IX"
+fi
 # Tablets: Touch-Bedienung in die WebView-Spiele einhängen (Fire TV merkt davon nichts)
 if [ -f "$W/assets/tv.html" ]; then cp web/touch.js "$W/assets/touch.js"; sed -i 's#</body>#<script src="/touch.js"></script>\n</body>#' "$W/assets/tv.html"; fi
 if [ -f keys/$APP.pem ]; then cp keys/$APP.pem "$W/assets/AppstoreAuthenticationKey.pem"; else echo "WARNUNG: keys/$APP.pem fehlt – vor dem Hochladen aus der Developer Console holen!"; fi

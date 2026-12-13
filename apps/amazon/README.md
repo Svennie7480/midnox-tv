@@ -1,4 +1,4 @@
-# midnox Partyspiele im Amazon Appstore (Fire OS)
+# midnox-Apps im Amazon Appstore (Fire OS)
 
 Die Amazon-Ausgabe wird aus **demselben Quellcode** gebaut wie die midnox-Store-Ausgabe.
 Die midnox-Store-Apps bleiben unverändert und komplett frei. Die Amazon-Ausgabe unterscheidet sich so:
@@ -12,6 +12,8 @@ Die midnox-Store-Apps bleiben unverändert und komplett frei. Die Amazon-Ausgabe
 
 So funktioniert die Sperre: Die Klasse `de.midnox.shop.Shop` (Amazon Appstore SDK 3.0.9) gibt es nur in der Amazon-Ausgabe.
 Die Apps binden sie per Reflection ein. Fehlt sie (midnox Store), ist alles freigeschaltet.
+Führerschein und Netz haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
+`web/pro-<app>.js` (Gratis/Vollversion-Logik) in die `index.html`. Die Store-Ausgabe bleibt dadurch Byte für Byte gleich.
 
 ## Was gratis ist und was die Vollversion bringt
 
@@ -21,6 +23,8 @@ Die Apps binden sie per Reflection ein. Fehlt sie (midnox Store), ist alles frei
 | midnox Krimi-Abend | „Mord im Hotel Seeblick“ (Dinner) + „Vorhang“ (Detektiv) | alle 15 Fälle – `de.midnox.krimi.vollversion` | 4,99 € |
 | midnox Kartentisch | Texas Hold’em | Mau-Mau + Blackjack – `de.midnox.karten.vollversion` | 2,99 € |
 | midnox Quiz | alles, Party bis 3 Handys | Party bis 12 Handys – `de.midnox.quiz.vollversion` | 2,99 € |
+| midnox Führerschein | Gefahrenlehre, Vorfahrt, Verkehrszeichen + 1 Prüfungssimulation | alle 12 Themen, unbegrenzt Prüfungen – `de.midnox.fahrschule.vollversion` | 3,99 € |
+| midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
 
@@ -46,7 +50,7 @@ Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim S
 - **Quiz:** Die Screenshots fehlen noch. Das Quiz zeichnet nativ und lässt sich nur auf dem Gerät abfotografieren:
   `adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png`
 
-Grafiken neu erzeugen: `python3 listing/assets.py`
+Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 listing/assets2.py` (Führerschein, Netz)
 
 ---
 
@@ -103,6 +107,30 @@ Grafiken neu erzeugen: `python3 listing/assets.py`
 - **Hinweis:** Der Spielmodus heißt in der App „Die Million“. In Store-Texten nicht mit „Wer wird Millionär“ werben (Marke von RTL/Sony).
 
 ---
+
+### midnox Führerschein
+- **Titel:** midnox Führerschein – Theorie Klasse B üben
+- **Kurzbeschreibung:** Übungsfragen zu allen Themen der Theorieprüfung Klasse B – mit gezeichneten Verkehrsszenen, allen Verkehrszeichen und Prüfungssimulation. Am Fernseher mit der Fernbedienung oder auf dem Tablet.
+- **Beschreibung:**
+  Lerne für die theoretische Führerscheinprüfung Klasse B – bequem auf dem Sofa oder unterwegs auf dem Tablet.
+  Über 600 Übungsfragen zu allen 12 Themen von Gefahrenlehre über Vorfahrt bis Technik, dazu Kreuzungen mit Vorfahrt-Reihenfolge, Rechenaufgaben (Anhalteweg, Abstand) und alle Verkehrszeichen zum Nachschlagen.
+  Karteikasten-Prinzip: Falsche Fragen kommen öfter, sichere seltener. Prüfungssimulation mit 30 Fragen und Fehlerpunkten wie in der echten Prüfung, Prüfungsreife-Anzeige, Tagesziel, Lernserie, gemerkte Fragen und Sprachausgabe.
+  Hinweis: Die Fragen sind selbst geschrieben und gezeichnet – es ist nicht der amtliche Fragenkatalog der Prüforganisationen.
+  Gratis: Gefahrenlehre, Vorfahrt, Verkehrszeichen und eine Prüfungssimulation. Die Vollversion schaltet alle Themen und beliebig viele Prüfungen frei – einmal kaufen, keine Werbung, kein Abo.
+- **In-App-Item:** „Vollversion“ – Alle 12 Themen und unbegrenzt Prüfungssimulationen. – 3,99 €
+- **Inhalte/Daten:** keine Gewalt usw.; keine personenbezogenen Daten. Die Sprachausgabe lädt Audiodateien von midnox.de (nur Abruf, keine Konten).
+
+### midnox Netz
+- **Titel:** midnox Netz – Bau das Busnetz deiner Stadt
+- **Kurzbeschreibung:** Verbinde Haltestellen mit farbigen Buslinien, bevor die Stadt überläuft – 28 Städte von Timmendorfer Strand bis Venedig, Kampagne, Tageschallenge und Online-Rangliste.
+- **Beschreibung:**
+  Haltestellen tauchen auf, Fahrgäste wollen zu ihrer Form (●, ▲, ■ …) – und du baust mit farbigen Buslinien das Netz, das alle ans Ziel bringt. Über Flüsse brauchst du Brücken, jede Woche gibt es Verstärkung: neue Linien, Gelenkbusse, Umsteigeknoten.
+  22 echte Städte von sehr leicht bis extrem – Lübeck, Hamburg, Kiel, Köln, München, Berlin, Amsterdam, Venedig und viele mehr – plus 6 Spezialkarten wie Weihnachtsdorf, Atlantis und Mondbasis.
+  Kampagne mit 23 Aufträgen und bis zu drei Sternen, Ereignisse wie Fußballspiel und Weihnachtsmarkt, Wetter, Tag und Nacht, Betriebshof mit E-Bus, Doppeldecker und Stadtbahn, Kreativmodus ohne Game Over, Erfolge, tägliche Challenge mit Online-Bestenliste und Mitspielen per Handy.
+  Am Fernseher komplett mit der Fernbedienung spielbar, auf dem Tablet per Antippen und Ziehen.
+  Gratis: die ersten 5 Städte mit ihren Kampagnen-Aufträgen, Tageschallenge und Rangliste. Die Vollversion schaltet alle Städte, die ganze Kampagne und den Kreativmodus frei – einmal kaufen, keine Werbung, kein Abo.
+- **In-App-Item:** „Vollversion“ – Alle 28 Städte, die ganze Kampagne und der Kreativmodus. – 3,99 €
+- **Inhalte/Daten:** keine Gewalt usw.; Online-Rangliste: selbst gewählter Spielername und Punkte gehen an midnox.de (wie beim Quiz).
 
 ## Datenschutzerklärung (Vorlage, z. B. midnox.de/datenschutz-apps)
 

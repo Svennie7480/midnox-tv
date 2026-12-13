@@ -44,7 +44,7 @@ public final class Shop implements PurchasingListener {
     final SharedPreferences prefs;
     String sku = "vollversion", fallbackPrice = "", userId = "";
     String price = "";
-    boolean pro;
+    boolean pro, letterbox;
     Runnable onChange;
 
     private Shop(Activity a, WebView w) {
@@ -53,7 +53,7 @@ public final class Shop implements PurchasingListener {
         try (InputStream in = a.getAssets().open("shop.json")) {
             byte[] b = new byte[in.available()]; int n = in.read(b);
             JSONObject j = new JSONObject(new String(b, 0, Math.max(0, n), "UTF-8"));
-            sku = j.optString("sku", sku); fallbackPrice = j.optString("price", "");
+            sku = j.optString("sku", sku); fallbackPrice = j.optString("price", ""); letterbox = j.optBoolean("letterbox", false);
         } catch (Exception e) { Log.w(TAG, "shop.json fehlt", e); }
         pro = prefs.getBoolean("pro_" + sku, false);    // zuletzt bekannter Stand (offline nutzbar)
         price = fallbackPrice;
@@ -83,8 +83,8 @@ public final class Shop implements PurchasingListener {
 
     public static void attach(Activity a, WebView w) {
         if (me != null) return;
-        letterbox(a);
         me = new Shop(a, w);
+        if (me.letterbox) letterbox(a);
         if (w != null) w.addJavascriptInterface(new Js(), "Shop");
         try {
             PurchasingService.registerListener(a.getApplicationContext(), me);

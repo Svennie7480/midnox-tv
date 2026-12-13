@@ -12,7 +12,7 @@ Die midnox-Store-Apps bleiben unverändert und komplett frei. Die Amazon-Ausgabe
 
 So funktioniert die Sperre: Die Klasse `de.midnox.shop.Shop` (Amazon Appstore SDK 3.0.9) gibt es nur in der Amazon-Ausgabe.
 Die Apps binden sie per Reflection ein. Fehlt sie (midnox Store), ist alles freigeschaltet.
-Führerschein, Netz, Leitstelle, Arcade und Zoo haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
+Führerschein, Netz, Leitstelle, Arcade, Zoo und Pfote haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
 `web/pro-<app>.js` (Gratis/Vollversion-Logik) in die `index.html`. Die Store-Ausgabe bleibt dadurch Byte für Byte gleich.
 
 ## Was gratis ist und was die Vollversion bringt
@@ -27,6 +27,7 @@ Führerschein, Netz, Leitstelle, Arcade und Zoo haben in ihrem Quellcode gar kei
 | midnox Leitstelle | Lübeck mit allen Schichten | Hannover, Hamburg, München, Berlin – `de.midnox.leitstelle.vollversion` | 3,99 € |
 | midnox Arcade | Neon Snake, Mauerbrecher, Memory-Duell, Minenfeld, Sudoku, Patience | alle 26 Spiele – `de.midnox.arcade.vollversion` | 2,99 € |
 | midnox Zoo | Ziegen, Hirsche, Kängurus, Papageien, Pinguine, Eulen, Zebras + alle Stände, Deko, Gelände | alle 21 Tierarten und die 4 Häuser – `de.midnox.zoo.vollversion` | 3,99 € |
+| midnox Pfote | Hund und Katze mit allen Spielen und Zubehör | Ente, Fuchs, Hase + Krone, Waldhütte, Strand, Weltall – `de.midnox.pfote.vollversion` | 1,99 € |
 | midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
@@ -175,6 +176,29 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 - **In-App-Item:** „Vollversion“ – Alle 21 Tierarten, Schmetterlings- und Reptilienhaus, Aquarium und Delfinarium. – 3,99 €
 - **Inhalte/Daten:** keine; die App sendet keine Daten (Spielstand nur auf dem Gerät). Zielgruppe: alle Altersgruppen.
 - **Geräte:** Fire TV und Fire-Tablets.
+
+### midnox Pfote
+- **Titel:** midnox Pfote – Dein Haustier auf dem Fernseher
+- **Kurzbeschreibung:** Adoptiere Hund, Katze, Ente, Fuchs oder Hase: füttern, streicheln, waschen, Tricks üben, Minispiele spielen und Zubehör kaufen – dein Tier lebt in Echtzeit weiter.
+- **Beschreibung:**
+  Such dir dein Haustier aus, gib ihm einen Namen – und kümmere dich um es. Hunger, Laune, Energie, Sauberkeit, Gesundheit und Liebe wollen im Blick behalten werden, auch wenn der Fernseher aus ist: Dein Tier lebt in Echtzeit weiter.
+  Füttern (Napf, Obst, Leckerli, Kuchen …), streicheln, waschen, aufräumen, schlafen legen. Tricks wie Sitz, Pfote, Rolle und Tanzen per Pfeilfolge einüben.
+  Minispiele: Leckerli-Regen (Achtung, Schokolade und Zwiebeln sind giftig für Tiere!) und Stöckchen werfen. Mit verdienten Münzen kaufst du Mützen, Brillen, Kopfhörer und neue Zimmer.
+  Für Kinder und Erwachsene, ohne Werbung, ohne Internet. Am Fernseher mit der Fernbedienung, auf dem Tablet per Antippen.
+  Gratis: Hund und Katze mit allen Spielen und dem normalen Zubehör. Die Vollversion bringt Ente, Fuchs und Hase sowie Krone, Waldhütte, Strand und Weltall – einmal kaufen, kein Abo.
+- **In-App-Item:** „Vollversion“ – Ente, Fuchs und Hase sowie Krone, Waldhütte, Strand und Weltall. – 1,99 €
+- **Inhalte/Daten:** keine; sendet keine Daten. Zielgruppe: alle Altersgruppen (bei Kinder-Zielgruppe gelten Amazons Kinder-Regeln für In-App-Käufe – Kauf nur über Amazons eigene Kindersicherung).
+- **Geräte:** Fire TV und Fire-Tablets.
+
+## Nicht für den Verkauf geeignet
+- **Hitster, Musik-Quiz:** Hörproben über die Deezer-Schnittstelle, die nur nicht-kommerziell genutzt werden darf.
+- **Retro:** Snes9x darf nicht kommerziell vertrieben werden.
+- **Preise:** lebt von eingesammelten Händler-Angeboten.
+- **Live:** IPTV-Player lehnt Amazon in der Regel ab.
+- **Maus:** braucht einen Bedienungshilfen-Dienst, den Amazon nur eng zulässt.
+- **Rezepte:** übernimmt Rezepte von Chefkoch & Co. – Grauzone.
+- **Tools:** Speedtest und IP-Abfrage über Cloudflare/ipinfo ohne Vertrag; „Aufräumen/Beschleunigen“-Apps sieht Amazon kritisch.
+- **Infoscreen:** rechtlich möglich, aber als Geschäftskunden-Dienst mit Hosting auf midnox.de (AGB, Auftragsverarbeitung, laufende Serverkosten) – nicht per Einmalkauf.
 
 ## Datenschutzerklärung (Vorlage, z. B. midnox.de/datenschutz-apps)
 

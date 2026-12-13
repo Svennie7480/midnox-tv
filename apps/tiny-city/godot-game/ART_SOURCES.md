@@ -70,3 +70,6 @@ tools/make_outdoor_audio.py.
 
 ### 0.9 village life
 Original generated plant, cemetery, resident (two elder and two additional adult appearances with paired walking poses), and insect artwork packed by `tools/pack_village.py` into `art/village_atlas.webp`. All artwork is original to MIDNOX Tiny City; no third-party game assets are included. Transparent crops and foot-contact pivots are stored in `art/sprites.json`.
+
+### 0.10 landscape & construction
+Built-in image generation produced three original 3×3 isometric hand-painted sprite sheets (upgraded homes/caves/communal cooking and well; upgraded workshop/market/cemetery/school/lab; decorations and small vegetation) plus a seamless soft, muted painted-grass texture. All assets use original art, no existing game's imagery. The source prompts specify separate transparent sprites, muted warm earth colors, no detached shadows or base platforms, and natural material detail. Technical sprite crops/foot-contact pivots are packed into `art/landscape_atlas.webp` by `tools/pack_landscape.py`; grass is resized and edge-blended by `tools/pack_meadow.py` into `art/meadow_detail.webp`.

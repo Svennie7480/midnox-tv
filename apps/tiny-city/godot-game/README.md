@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.9.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.10.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -116,3 +116,11 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - 15 claimable quests with rewards, 8 extra achievements, 8 extra plants and 4 insect species with animated poses and nature effects.
 - Natural lifespan can be toggled in the settings. The previous save schema/package and signing identity are retained. Old worlds acquire village profiles on load; residents receive a grace period before aging can cause deaths.
 - Verified by model and headless scene/control self-tests; real Fire TV/Tablet rendering and installation still need a device test.
+
+## Beta 0.10.0 – Landscape & construction
+- Rounded, multi-band riverbanks: interpolated shore curves join adjacent water cells. The logical map and old worlds remain unchanged. Muted original detailed meadow texture, ferns, reed clusters, mossy stones.
+- 11 upgradable building types (nine with three tiers, school/lab with two): housing capacity, production throughput/storage and garden harvest/regrowth actually improve. Six new decorations including a restful bench and glowing lantern; residents near decorated homes get a mood bonus. Cemetery upgrades preserve all records. Expanded markets offer fair 2-for-2 or 1-for-1 trades.
+- A gentle 180-second visual cycle, warm dusk, moonlit night, lantern/campfire glow and fireflies; it does not alter the existing 12-second simulation day. Settings allow fixed day or fixed night.
+- 18 total quests (three added) and four new achievements. Upgrade costs/era gates apply in discovery mode; free building still bypasses those costs.
+- Upgrade through selected building > Gebäude ausbauen; decorate through an empty field > Dorf dekorieren. Same package/signature, original save format and migration defaults retained.
+- Model and scene self-tests include all 15 shoreline configurations at four camera rotations, actual production/harvest/housing effects, cemetery and old-save migration. Physical Fire TV and tablet visual/install/performance test remains outstanding.

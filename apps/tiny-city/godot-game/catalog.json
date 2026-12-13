@@ -354,6 +354,64 @@
         "Stein": 3
       },
       "color": "#9d9a86"
+    },
+    "sitzbank": {
+      "name": "Holzbank",
+      "era": 0,
+      "cost": {
+        "Holz": 2
+      },
+      "color": "#987450",
+      "decor": true
+    },
+    "laterne": {
+      "name": "Leuchtende Laterne",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Stein": 1
+      },
+      "color": "#e6c581",
+      "decor": true
+    },
+    "blumenkasten": {
+      "name": "Blumenkasten",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Früchte": 1
+      },
+      "color": "#bd9c63",
+      "decor": true
+    },
+    "holzstapel": {
+      "name": "Holzstapel",
+      "era": 0,
+      "cost": {
+        "Holz": 2
+      },
+      "color": "#8b6744",
+      "decor": true
+    },
+    "vogeltraenke": {
+      "name": "Vogeltränke",
+      "era": 0,
+      "cost": {
+        "Stein": 2,
+        "Wasser": 1
+      },
+      "color": "#a9b4ac",
+      "decor": true
+    },
+    "blumenbeet": {
+      "name": "Blumenbeet",
+      "era": 0,
+      "cost": {
+        "Stein": 2,
+        "Früchte": 1
+      },
+      "color": "#a4b66b",
+      "decor": true
     }
   },
   "FACILITIES": {
@@ -468,7 +526,11 @@
     "gedenken": "In liebevoller Erinnerung",
     "friedhof": "Ein Ort der Ruhe",
     "insekt": "Kleine Krabbler",
-    "aufgabe": "Ein Ziel erreicht"
+    "aufgabe": "Ein Ziel erreicht",
+    "ausbau": "Ein Zuhause wächst",
+    "dorfkunst": "Ein schöner Ort",
+    "ruhen": "Eine kleine Pause",
+    "licht": "Ein Licht in der Dunkelheit"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -712,6 +774,266 @@
       "reward": {
         "Münzen": 3
       }
+    },
+    {
+      "id": "q16",
+      "title": "Ein Dorf wächst",
+      "description": "Baue ein Gebäude auf Stufe 2 aus.",
+      "kind": "ach",
+      "key": "ausbau",
+      "target": 1,
+      "reward": {
+        "Holz": 4,
+        "Stein": 3
+      }
+    },
+    {
+      "id": "q17",
+      "title": "Ein liebevoller Ort",
+      "description": "Baue drei verschiedene Dekorationen.",
+      "kind": "decor",
+      "key": "",
+      "target": 3,
+      "reward": {
+        "Früchte": 4,
+        "Holz": 3
+      }
+    },
+    {
+      "id": "q18",
+      "title": "Ein Licht im Dunkeln",
+      "description": "Errichte eine Laterne.",
+      "kind": "build",
+      "key": "laterne",
+      "target": 1,
+      "reward": {
+        "Stein": 2
+      }
     }
-  ]
+  ],
+  "UPGRADES": {
+    "huette": [
+      {
+        "name": "Gemütliche Familienhütte",
+        "cost": {
+          "Holz": 5,
+          "Stein": 3
+        },
+        "art": "huette_2",
+        "era": 0,
+        "benefit": "2 zusätzliche Schlafplätze"
+      },
+      {
+        "name": "Große Fachwerkhütte",
+        "cost": {
+          "Holz": 9,
+          "Stein": 5
+        },
+        "art": "huette_3",
+        "era": 1,
+        "benefit": "4 zusätzliche Schlafplätze insgesamt"
+      }
+    ],
+    "hoehle": [
+      {
+        "name": "Eingerichtete Wohnhöhle",
+        "cost": {
+          "Holz": 4,
+          "Stein": 3
+        },
+        "art": "hoehle_2",
+        "era": 0,
+        "benefit": "2 zusätzliche Schlafplätze"
+      },
+      {
+        "name": "Höhlenheim mit Vorbau",
+        "cost": {
+          "Holz": 7,
+          "Stein": 6
+        },
+        "art": "hoehle_3",
+        "era": 0,
+        "benefit": "4 zusätzliche Schlafplätze insgesamt"
+      }
+    ],
+    "haus": [
+      {
+        "name": "Steinhaus mit Blumenkästen",
+        "cost": {
+          "Holz": 6,
+          "Stein": 6
+        },
+        "art": "haus_2",
+        "era": 1,
+        "benefit": "2 zusätzliche Schlafplätze"
+      },
+      {
+        "name": "Landhaus mit Obergeschoss",
+        "cost": {
+          "Holz": 10,
+          "Stein": 9
+        },
+        "art": "haus_3",
+        "era": 3,
+        "benefit": "4 zusätzliche Schlafplätze insgesamt"
+      }
+    ],
+    "lager": [
+      {
+        "name": "Überdachte Kochstelle",
+        "cost": {
+          "Holz": 4,
+          "Stein": 3
+        },
+        "art": "lager_2",
+        "era": 0,
+        "benefit": "Mehr Mahlzeiten, kürzere Produktion"
+      },
+      {
+        "name": "Gemeinschaftsküche",
+        "cost": {
+          "Holz": 8,
+          "Stein": 5
+        },
+        "art": "lager_3",
+        "era": 1,
+        "benefit": "Noch mehr Mahlzeiten und Lagerplatz"
+      }
+    ],
+    "garten": [
+      {
+        "name": "Großer Nutzgarten",
+        "cost": {
+          "Holz": 4,
+          "Stein": 2
+        },
+        "art": "",
+        "era": 0,
+        "benefit": "Mehr Ernte, kürzere Wachstumszeit"
+      },
+      {
+        "name": "Liebevoller Bauerngarten",
+        "cost": {
+          "Holz": 7,
+          "Stein": 4
+        },
+        "art": "",
+        "era": 1,
+        "benefit": "Noch mehr Ernte und schnelleres Wachstum"
+      }
+    ],
+    "brunnen": [
+      {
+        "name": "Überdachter Ziehbrunnen",
+        "cost": {
+          "Holz": 4,
+          "Stein": 5
+        },
+        "art": "brunnen_2",
+        "era": 3,
+        "benefit": "Mehr Wasser und Lagerplatz"
+      },
+      {
+        "name": "Steinerne Zisterne",
+        "cost": {
+          "Holz": 5,
+          "Stein": 9
+        },
+        "art": "brunnen_3",
+        "era": 3,
+        "benefit": "Noch mehr Wasser, kürzere Wartezeit"
+      }
+    ],
+    "werkstatt": [
+      {
+        "name": "Handwerksbetrieb",
+        "cost": {
+          "Holz": 6,
+          "Stein": 5
+        },
+        "art": "werkstatt_2",
+        "era": 2,
+        "benefit": "Mehr Werkzeuge und Lagerplatz"
+      },
+      {
+        "name": "Große Schmiedewerkstatt",
+        "cost": {
+          "Holz": 8,
+          "Stein": 8,
+          "Metall": 2
+        },
+        "art": "werkstatt_3",
+        "era": 3,
+        "benefit": "Schnellere und ergiebigere Werkzeugproduktion"
+      }
+    ],
+    "markt": [
+      {
+        "name": "Dorfmarkt mit Ständen",
+        "cost": {
+          "Holz": 5,
+          "Stein": 4
+        },
+        "art": "markt_2",
+        "era": 1,
+        "benefit": "Tausch 2 gegen 2 statt 3 gegen 2"
+      },
+      {
+        "name": "Markthalle",
+        "cost": {
+          "Holz": 8,
+          "Stein": 7
+        },
+        "art": "markt_3",
+        "era": 3,
+        "benefit": "Tausch auch einzelner Rohstoffe: 1 gegen 1"
+      }
+    ],
+    "friedhof": [
+      {
+        "name": "Dorfgedenkstätte",
+        "cost": {
+          "Holz": 3,
+          "Stein": 5
+        },
+        "art": "friedhof_2",
+        "era": 0,
+        "benefit": "Blumen und Einfriedung; Ruheplatz für Bewohner"
+      },
+      {
+        "name": "Gedenkgarten",
+        "cost": {
+          "Holz": 5,
+          "Stein": 7
+        },
+        "art": "friedhof_3",
+        "era": 0,
+        "benefit": "Mehr Erholung in der Nähe, alle Grabdaten bleiben"
+      }
+    ],
+    "schule": [
+      {
+        "name": "Dorfschule mit Anbau",
+        "cost": {
+          "Holz": 6,
+          "Stein": 7
+        },
+        "art": "schule_2",
+        "era": 4,
+        "benefit": "Mehr Wissen und Lagerplatz"
+      }
+    ],
+    "labor": [
+      {
+        "name": "Forschungszentrum",
+        "cost": {
+          "Stein": 7,
+          "Metall": 4
+        },
+        "art": "labor_2",
+        "era": 7,
+        "benefit": "Mehr Wissen und Lagerplatz"
+      }
+    ]
+  }
 }

@@ -21,6 +21,7 @@ var on_title := true
 var start_mode := "discover"
 var start_era := 0
 var trade_from := ""
+var trade_site:Variant=null
 var back_button: Button
 var last_back_ms := -1000
 var chatter_timer := 19.0
@@ -51,7 +52,9 @@ func back_action() -> void:
 	elif menu=="Familienmitglieder":
 		family_menu()
 	elif menu=="Tausch: erhalten":
-		trade_menu()
+		trade_menu(trade_site)
+	elif menu=="Tageslicht":
+		settings_menu()
 	elif menu=="Errungenschaften":
 		progress_menu()
 	elif menu=="Lizenzen":
@@ -276,7 +279,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.9"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.10"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -373,6 +376,7 @@ func tile_menu() -> void:
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
 	elif b!="":
+		if city.data.UPGRADES.has(b): add_button("Gebäude ausbauen",upgrade_menu)
 		if city.HOUSING.has(b):
 			add_button("Als Zuhause wählen",func():act(city.home_here(cursor)))
 			add_button("Familie & Beziehung",family_menu)
@@ -382,8 +386,9 @@ func tile_menu() -> void:
 			add_button("Produktion ein / aus",func():act(city.facility_toggle(cursor)))
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
 		if b=="friedhof": add_button("Gräber ansehen",func():cemetery_menu(city.key(cursor)))
-		if b=="markt": add_button("Tauschen",trade_menu)
+		if b=="markt": add_button("Tauschen",func():trade_menu(cursor))
 		if b=="lager": add_button("Fisch braten",func():act(city.cook_fish(cursor)))
+		if b=="sitzbank": add_button("Auf der Bank ausruhen",func():act(city.rest_bench(cursor)))
 		if b=="garten":
 			add_button("Gemüse ernten",func():act(city.garden_harvest(cursor)))
 			add_button("Beet gießen",func():act(city.garden_water(cursor)))
@@ -395,6 +400,7 @@ func tile_menu() -> void:
 	if b=="" and not city.w.plants.has(k) and not has_animal and city.ground(cursor)!="cave":
 		if not has_fence:
 			add_button("Bauen",build_menu)
+			if city.tile_free(cursor): add_button("Dorf dekorieren",decoration_menu)
 			add_button("Pflanzen",plant_menu)
 		add_button("Tiere",animal_menu)
 		if city.creative() and not has_fence: add_button("Gelände ändern",land_menu)
@@ -463,10 +469,42 @@ func build_menu() -> void:
 	for k in city.data.BUILD:
 		if k=="hoehle": continue
 		var d=city.data.BUILD[k]
+		if d.get("decor",false): continue
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
 		add_button(d.name+" · "+city.cost_text(d.cost),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r))
 	focus_first()
+func decoration_menu() -> void:
+	submenu("Dorf dekorieren")
+	status.text="Kleine Details verschönern das Dorf. Bewohner erholen sich in der Nähe ihres Zuhauses."
+	for k in city.data.BUILD:
+		var d:Dictionary=city.data.BUILD[k]
+		if not d.get("decor",false): continue
+		add_button(d.name+" · "+city.cost_text(d.cost),func():var r=city.place(k,cursor);act(r);if_ok_tile(r))
+	focus_first()
+
+func upgrade_menu() -> void:
+	submenu("Gebäudeausbau")
+	var b=city.building(cursor)
+	if b=="": open_menu();return
+	var level=city.building_level(cursor)
+	var max_level=1+city.data.UPGRADES.get(b,[]).size()
+	var next=city.upgrade_next(cursor)
+	field.text=city.building_name(cursor)
+	status.text="Stufe %d/%d"%[level,max_level]
+	if next.is_empty():
+		status.text+=" · vollständig ausgebaut."
+	else:
+		status.text+="\nNächste Stufe: "+str(next.name)+"\n"+str(next.benefit)+"\nKosten: "+city.cost_text(next.cost)
+		if not city.creative() and int(city.w.era)<int(next.era):
+			status.text+="\nAb "+str(city.data.ERAS[int(next.era)])
+		add_button("Jetzt ausbauen",func():
+			var r=city.upgrade_building(cursor)
+			act(r)
+			if r.ok: upgrade_menu())
+	add_button("Gebäude nutzen",open_menu)
+	focus_first()
+
 func if_ok_tile(r: Dictionary) -> void:
 	if r.ok: open_menu()
 	hint.text=r.message
@@ -634,17 +672,19 @@ func progress_menu() -> void:
 	add_button("Aufgaben",quest_menu)
 	add_button("Errungenschaften",achievement_menu)
 	focus_first()
-func trade_menu() -> void:
+func trade_menu(market:Variant=null) -> void:
+	trade_site=market
 	submenu("Tausch: abgeben")
-	status.text="3 Einheiten gegen 2 andere."
+	var terms=city.trade_terms(trade_site)
+	status.text="%d Einheiten gegen %d andere."%terms
 	for r in city.data.RES:
 		add_button(r,func():trade_from=r;trade_to_menu())
 	focus_first()
 func trade_to_menu() -> void:
 	submenu("Tausch: erhalten")
-	status.text="3 "+trade_from+" abgeben"
+	status.text="%d %s abgeben"%[city.trade_terms(trade_site)[0],trade_from]
 	for r in city.data.RES:
-		if r!=trade_from: add_button(r,func():act(city.trade(trade_from,r)))
+		if r!=trade_from: add_button(r,func():act(city.trade(trade_from,r,trade_site)))
 	focus_first()
 func achievement_menu() -> void:
 	submenu("Errungenschaften")
@@ -654,6 +694,7 @@ func achievement_menu() -> void:
 	focus_first()
 func settings_menu() -> void:
 	submenu("Einstellungen")
+	add_button("Tag-Nacht-Wechsel · "+({"auto":"automatisch","day":"nur Tag","night":"nur Nacht"}.get(city.w.light_mode,"automatisch")),daylight_menu)
 	add_button("Blickrichtung drehen",func():world.rotation_steps=(world.rotation_steps+1)%4;world.recenter(cursor,false))
 	add_button("Näher heran",func():zoom_by(.14))
 	add_button("Weiter heraus",func():zoom_by(-.14))
@@ -687,6 +728,17 @@ func settings_menu() -> void:
 	add_button("Hauptmenü",func():save();show_title())
 	focus_first()
 
+func daylight_menu() -> void:
+	submenu("Tageslicht")
+	status.text="Die Beleuchtung wechselt sanft in etwa drei Minuten. Ernten, Alter und Spielregeln bleiben unverändert."
+	for entry in [["auto","Automatischer Tag-Nacht-Wechsel"],["day","Immer Tag"],["night","Immer Nacht"]]:
+		add_button(("✓ " if city.w.light_mode==entry[0] else "")+entry[1],func():
+			city.w.light_mode=entry[0]
+			save()
+			daylight_menu()
+			update_labels())
+	focus_first()
+
 func license_menu() -> void:
 	submenu("Lizenzen")
 	status.text="Godot Engine 4.7.2 · MIT. Originale Tiny City-Illustrationen, Musik und Geräusche."
@@ -704,7 +756,7 @@ func show_license(path: String) -> void:
 
 func update_labels() -> void:
 	if on_title: return
-	era_label.text="MIDNOX  ·  TINY CITY     /     "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
+	era_label.text="MIDNOX  ·  TINY CITY     /     "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+" · "+city.sky_label()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
 	var pieces=PackedStringArray()
 	for r in ["Holz","Stein","Früchte","Fische","Metall","Wissen","Waren","Münzen"]:
 		pieces.append(r+" "+("∞" if city.creative() else str(int(city.w.res[r]))))
@@ -721,7 +773,7 @@ func update_labels() -> void:
 	var t=city.tile(cursor)
 	var b=city.building(cursor)
 	var g=city.ground(cursor)
-	field.text=city.data.BUILD[b].name if b!="" else {"wood":"Wald","rock":"Felsen","wild":"Wildwiese","grass":"Wiese","water":"Wasser","cave":"Natürliche Höhle"}[g]
+	field.text=city.building_name(cursor) if b!="" else {"wood":"Wald","rock":"Felsen","wild":"Wildwiese","grass":"Wiese","water":"Wasser","cave":"Natürliche Höhle"}[g]
 	status.text="Feld %d, %d · %d Bewohner"%[cursor.x,cursor.y,int(city.w.people)]
 	if b!="" and city.HOUSING.has(b):
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
@@ -745,9 +797,15 @@ func update_labels() -> void:
 		field.text=city.data.ANIMALS[a.type].name
 		status.text="Vertrauen %d/3 · Gen. %d\n%s\n%s"%[int(a.trust),int(a.generation),city.animal_status(cursor),city.data.ANIMALS[a.type].job]
 	elif t.has("facility"):
-		var d=city.data.FACILITIES[b]
+		var d=city.facility_spec(t)
 		var f=t.facility
-		status.text="%s → %d %s\nLager %d/30 · %s"%[city.cost_text(d.input),int(d.amount),d.output,int(f.stock),("%ds"%int(f.remaining) if f.remaining>0 else "wartet auf Material") if f.active else "pausiert"]
+		status.text="%s → %d %s\nLager %d/%d · %s"%[city.cost_text(d.input),int(d.amount),d.output,int(f.stock),int(d.capacity),("%ds"%int(f.remaining) if f.remaining>0 else "wartet auf Material") if f.active else "pausiert"]
+	if b!="" and city.data.UPGRADES.has(b):
+		status.text+="\nAusbaustufe %d/%d"%[city.building_level(cursor),1+city.data.UPGRADES[b].size()]
+	if b!="" and city.data.BUILD[b].get("decor",false): 
+		status.text="Dekoration · schenkt Bewohnern in der Nähe Wohlbefinden."
+		if b=="laterne": status.text="Laterne · leuchtet bei Nacht."
+		if b=="sitzbank": status.text="Holzbank · Erholung und gute Stimmung."
 
 func _process(dt: float) -> void:
 	if city.w.is_empty() or on_title: return
@@ -980,8 +1038,44 @@ func run_selftest() -> void:
 	grave_details(int(city.w.graves[0].uid))
 	assert(menu=="Grab" and status.text.contains("Altersschwäche"))
 	quest_menu()
-	assert(menu=="Aufgaben" and actions.get_child_count()==15)
+	assert(menu=="Aufgaben" and actions.get_child_count()==city.data.QUESTS.size())
 	quest_detail("q12")
 	assert(menu=="Aufgabe" and status.text.contains("Belohnung"))
 	print("PASS resident selection, job selection, deceased profile, grave book and quest UI.")
+	# Validate every marching-squares mask including connected diagonal channels.
+	for rot in range(4):
+		world.rotation_steps=rot
+		for mask in range(1,16):
+			for threshold in [.28,.36,.43,.49,.59]:
+				var poly=world.shore_polygon(Vector2i.ZERO,mask,threshold)
+				assert(poly.size()>=3 and Geometry2D.triangulate_polygon(poly).size()>0)
+	world.rotation_steps=0
+	city.new_world("creative",0,2070)
+	cursor=Vector2i.ZERO
+	assert(city.place("huette",cursor).ok)
+	sync_world(true)
+	upgrade_menu()
+	assert(menu=="Gebäudeausbau" and status.text.contains("Nächste Stufe"))
+	assert(city.upgrade_building(cursor).ok)
+	world.refresh()
+	assert(world.object_entries.any(func(e):return e.tile==cursor and e.kind=="huette_2"))
+	upgrade_menu()
+	assert(field.text==city.building_name(cursor) and status.text.contains("Stufe 2/3"))
+	cursor=Vector2i(3,0)
+	assert(city.landscape(cursor,"grass").ok)
+	sync_world(true)
+	decoration_menu()
+	assert(actions.get_child_count()==6)
+	assert(city.place("laterne",cursor).ok)
+	world.refresh()
+	assert(world.object_entries.any(func(e):return e.tile==cursor and e.kind=="laterne"))
+	city.w.light_mode="night"
+	world._process(1.0)
+	assert(world.night_strength>.95 and world.actors.self_modulate!=Color.WHITE)
+	assert(world.light_layer!=null and world.glow_tex!=null)
+	daylight_menu()
+	assert(menu=="Tageslicht" and actions.get_child_count()==3)
+	for name_v in world.LANDSCAPE_NAMES:
+		assert(world.textures[name_v]!=null and world.sprite_meta.static.has(name_v))
+	print("PASS all 15 shoreline cases in four rotations, upgrade/decoration/lighting menus and original artwork.")
 	get_tree().quit()

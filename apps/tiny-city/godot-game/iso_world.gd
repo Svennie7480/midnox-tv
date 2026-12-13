@@ -7,7 +7,10 @@ const H := 58.0
 const RADIUS := 16
 const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart","couple_early","couple_late"]
 const VILLAGE_NAMES := ["erdbeere","heidelbeere","himbeere","sonnenblume","kuerbis","lavendel","pilze","minze","friedhof","elder_man","elder_woman","human_var_man","human_var_woman","schmetterling","libelle","marienkaefer","heuschrecke"]
+const LANDSCAPE_NAMES := ["huette_2","huette_3","hoehle_2","hoehle_3","haus_2","haus_3","lager_2","lager_3","brunnen_2","brunnen_3","werkstatt_2","werkstatt_3","markt_2","markt_3","friedhof_2","friedhof_3","schule_2","labor_2","sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","farn","ufergras","moossteine"]
 const HEIGHTS := {
+	"huette_2":110.0,"huette_3":119.0,"hoehle_2":111.0,"hoehle_3":117.0,"haus_2":119.0,"haus_3":135.0,"lager_2":88.0,"lager_3":100.0,"brunnen_2":98.0,"brunnen_3":102.0,"werkstatt_2":123.0,"werkstatt_3":132.0,"markt_2":100.0,"markt_3":112.0,"friedhof_2":61.0,"friedhof_3":78.0,"schule_2":126.0,"labor_2":136.0,
+	"sitzbank":33.0,"laterne":63.0,"blumenkasten":32.0,"holzstapel":29.0,"vogeltraenke":32.0,"blumenbeet":25.0,"farn":26.0,"ufergras":39.0,"moossteine":17.0,
 	"erdbeere":31.0,"heidelbeere":49.0,"himbeere":56.0,"sonnenblume":69.0,"kuerbis":38.0,"lavendel":52.0,"pilze":27.0,"minze":36.0,"friedhof":61.0,"elder_man":59.0,"elder_woman":59.0,"human_var_man":61.0,"human_var_woman":61.0,"schmetterling":21.0,"libelle":16.0,"marienkaefer":11.0,"heuschrecke":14.0,
 	"oak":142.0,"pine":150.0,"birch":133.0,"rock":66.0,"blume":43.0,"apfel":139.0,"birne":139.0,"beere":69.0,"weizen":63.0,
 	"huette":101.0,"lager":78.0,"garten":65.0,"bruecke":65.0,"haus":112.0,"markt":104.0,"werkstatt":118.0,"brunnen":98.0,"schule":121.0,"burg":151.0,"fabrik":145.0,"labor":125.0,"buero":133.0,"kuppel":129.0,"pfad":45.0,
@@ -22,6 +25,11 @@ var terrain_tex: Texture2D
 var walk_tex: Texture2D
 var wild_tex: Texture2D
 var village_tex: Texture2D
+var landscape_tex: Texture2D
+var shoreline_cells: Array[Dictionary] = []
+var light_layer: AtmosphereLayer
+var glow_tex: GradientTexture2D
+var night_strength := 0.0
 var highlight_resident := ""
 var sprite_meta: Dictionary
 var person_idle := 0.0
@@ -55,6 +63,7 @@ var person_step := 0.0
 
 func reset_living() -> void:
 	walk_tracks.clear()
+	night_strength=model.night_amount() if model!=null and not model.w.is_empty() else 0.0
 	romance_clock=-1.0
 	chatter_clock=-1.0
 
@@ -154,6 +163,11 @@ class ActorLayer extends Node2D:
 	func _draw() -> void:
 		if host != null: host.draw_actors(self)
 
+class AtmosphereLayer extends Node2D:
+	var host:Node2D
+	func _draw() -> void:
+		if host!=null: host.draw_lights(self)
+
 func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	for n in NAMES:
@@ -168,12 +182,31 @@ func _ready() -> void:
 		textures[k]=wild_tex
 	village_tex=load("res://art/village_atlas.webp") as Texture2D
 	for k in VILLAGE_NAMES: textures[k]=village_tex
+	landscape_tex=load("res://art/landscape_atlas.webp") as Texture2D
+	assert(landscape_tex!=null)
+	for k in LANDSCAPE_NAMES: textures[k]=landscape_tex
 	# Noise texture is continuous and independent of the tile colors.
-	terrain_tex=preload("res://art/meadow.webp")
+	terrain_tex=load("res://art/meadow_detail.webp") as Texture2D
 	actors=ActorLayer.new()
 	actors.host=self
 	actors.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(actors)
+	light_layer=AtmosphereLayer.new()
+	light_layer.host=self
+	var glow_material=CanvasItemMaterial.new()
+	glow_material.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
+	light_layer.material=glow_material
+	glow_tex=GradientTexture2D.new()
+	glow_tex.width=96
+	glow_tex.height=96
+	glow_tex.fill=GradientTexture2D.FILL_RADIAL
+	glow_tex.fill_from=Vector2(.5,.5)
+	glow_tex.fill_to=Vector2(1.0,.5)
+	var grad=Gradient.new()
+	grad.offsets=PackedFloat32Array([0.0,.23,.58,1.0])
+	grad.colors=PackedColorArray([Color(1,.68,.28,.65),Color(1,.64,.24,.41),Color(.95,.48,.13,.11),Color(1,.42,.1,0)])
+	glow_tex.gradient=grad
+	add_child(light_layer)
 	initialized=true
 
 func bind_model(m: RefCounted) -> void:
@@ -235,6 +268,8 @@ func refresh() -> void:
 	visible_tiles.clear()
 	object_entries.clear()
 	water_points.clear()
+	shoreline_cells.clear()
+	var shore_set={}
 	for y in range(selected.y-RADIUS,selected.y+RADIUS+1):
 		for x in range(selected.x-RADIUS,selected.x+RADIUS+1):
 			var t=Vector2i(x,y)
@@ -250,11 +285,13 @@ func refresh() -> void:
 			var row={"tile":t,"point":p,"ground":ground,"build":build,"r":rand1}
 			rows.append(row)
 			visible_tiles[t]=row
-			if ground=="water": water_points.append(p)
+			if ground=="water":
+				water_points.append(p)
+				for off in [Vector2i.ZERO,Vector2i(-1,0),Vector2i(0,-1),Vector2i(-1,-1)]: shore_set[t+off]=true
 			var kind=""
 			var scale_v=1.0
 			if build!="":
-				kind=build
+				kind=model.building_art(t)
 			elif not plant.is_empty():
 				kind=plant.type
 				scale_v=.53+.47*float(plant.growth)/100.0
@@ -272,6 +309,25 @@ func refresh() -> void:
 			if kind!="" and kind not in ["pfad","garten"]:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
+			# Small botanical details are scenery only, never invisible obstacles or floating shadows.
+			if kind=="" and ground=="grass" and build=="":
+				var shore=false
+				for d in model.DIRECTIONS:
+					if model.ground(t+d)=="water": shore=true;break
+				var deco=""
+				if shore and rand1<.48: deco="ufergras"
+				elif rand1<.12: deco="farn"
+				elif rand1<.22: deco="moossteine"
+				if deco!="":
+					var q=p+Vector2((rand2-.5)*24,(rand1-.5)*15)*zoom
+					object_entries.append({"tile":t,"kind":deco,"point":q,"scale":.72+rand2*.48,"actor":false,"r":rand1})
+	# The shoreline is built from water/land samples at cell centres, not hard tile diamonds.
+	for cell in shore_set:
+		var mask=0
+		for i in range(4):
+			var dir=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i(1,1),Vector2i.DOWN][i]
+			if model.ground(cell+dir)=="water": mask|=1<<i
+		if mask!=0: shoreline_cells.append({"cell":cell,"mask":mask})
 	# All villagers have individual profiles and independent positions.
 	for id in model.w.residents:
 		if id=="founder": continue
@@ -318,6 +374,7 @@ func refresh() -> void:
 	object_entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	queue_redraw()
 	actors.queue_redraw()
+	light_layer.queue_redraw()
 
 func ellipse(c: CanvasItem,p: Vector2,rx: float,ry: float,col: Color,segments: int=20) -> void:
 	var points=PackedVector2Array()
@@ -334,6 +391,7 @@ func garden_point(t:Vector2i,offset:Vector2) -> Vector2:
 	return project(Vector2(t)+offset)
 
 func garden_surface(t:Vector2i) -> void:
+	var level:int=model.building_level(t)
 	var soil=PackedVector2Array()
 	for d in [Vector2(-.44,-.44),Vector2(.44,-.44),Vector2(.44,.44),Vector2(-.44,.44)]:
 		soil.append(garden_point(t,d))
@@ -348,15 +406,17 @@ func garden_surface(t:Vector2i) -> void:
 		var q=garden_point(t,Vector2(dx,dy))
 		ellipse(self,q,1.8*zoom,.6*zoom,Color(.31,.21,.15,.3),8)
 	var ripe:bool=model.garden_ready(t)
-	for row in range(3):
-		var x=-.26+row*.26
+	var rows_n=3 if level==1 else 4
+	var cols_n=3 if level==1 else (4 if level==2 else 5)
+	for row in range(rows_n):
+		var x=lerpf(-.29,.29,float(row)/float(rows_n-1))
 		var a=garden_point(t,Vector2(x,-.36))
 		var b=garden_point(t,Vector2(x,.36))
 		draw_line(a,b,Color("#573f31"),5.2*zoom,true)
 		draw_line(a-Vector2(0,1.3)*zoom,b-Vector2(0,1.3)*zoom,Color("#ad8258"),2.8*zoom,true)
-		for col in range(3):
-			var root=garden_point(t,Vector2(x,-.27+col*.27))
-			var size_v=(1.0 if ripe else .55)*zoom
+		for col in range(cols_n):
+			var root=garden_point(t,Vector2(x,lerpf(-.28,.28,float(col)/float(cols_n-1))))
+			var size_v=(1.0 if ripe else .55)*zoom*(1.0 if level==1 else .82)
 			# Small concentric irregular leaf clusters, rooted on the bed.
 			if row==1:
 				ellipse(self,root,2.9*size_v,2.1*size_v,Color("#c58d49"),10)
@@ -371,22 +431,66 @@ func garden_surface(t:Vector2i) -> void:
 					ellipse(self,q-Vector2(.4,.65)*size_v,2.2*size_v,1.5*size_v,Color("#8baa55"),8)
 				ellipse(self,root-Vector2(0,2)*size_v,2.0*size_v,1.1*size_v,Color("#b3bd6d"),8)
 
+	if level>1:
+		for i in range(8):
+			var v=lerpf(-.42,.42,float(i)/7.0)
+			for off in [Vector2(v,-.43),Vector2(v,.43),Vector2(-.43,v),Vector2(.43,v)]:
+				var q=garden_point(t,off)
+				ellipse(self,q,3.8*zoom,2.1*zoom,Color("#79765e"),9)
+				ellipse(self,q-Vector2(.6,1.0)*zoom,2.8*zoom,1.3*zoom,Color("#bdb39b"),9)
+	if level==3:
+		for i in range(4):
+			var q=garden_point(t,Vector2(-.37,lerpf(-.3,.3,float(i)/3.0)))
+			draw_line(q,q-Vector2(0,9)*zoom,Color("#8d704b"),2.2*zoom,true)
+			ellipse(self,q-Vector2(0,8)*zoom,3.4*zoom,2.8*zoom,Color("#8a9d51"),9)
+
+# A marching-squares shoreline, with quadratic curves at exposed corners.
+# Each patch shares exact edge crossing points with its neighbour. A diagonal
+# river bend is connected; dry islands remain dry. Rendered water never changes
+# the logical tile used for building, fishing, or save files.
+func shore_polygon(cell:Vector2i,mask:int,threshold:float) -> PackedVector2Array:
+	var result=PackedVector2Array()
+	if mask==0: return result
+	var corners=[Vector2.ZERO,Vector2.RIGHT,Vector2(1,1),Vector2.DOWN]
+	for j in range(4):
+		if (mask&(1<<j))==0: continue
+		var a:Vector2=corners[j]
+		result.append(project(Vector2(cell)+a))
+		var next=(j+1)%4
+		if (mask&(1<<next))!=0: continue
+		var exit_point=a.lerp(corners[next],1.0-threshold)
+		result.append(project(Vector2(cell)+exit_point))
+		var lands=1
+		var end=(next+1)%4
+		while (mask&(1<<end))==0:
+			lands+=1
+			end=(end+1)%4
+		var entry:Vector2=Vector2(corners[(end+3)%4]).lerp(corners[end],threshold)
+		if lands==2:
+			result.append(project(Vector2(cell)+entry))
+		else:
+			var control=Vector2(.5,.5)
+			for i in range(1,9):
+				var f=float(i)/8.0
+				var q=exit_point.lerp(control,f).lerp(control.lerp(entry,f),f)
+				result.append(project(Vector2(cell)+q))
+	return result
 
 func _draw() -> void:
 	if not initialized: return
 	# Continuous meadow with a soft painterly texture; no tile checkerboard.
 	draw_rect(Rect2(-240,-200,1760,1120),grass)
 	var phase=project_delta(Vector2(selected))
-	var off=Vector2(fposmod(phase.x,512.0),fposmod(phase.y,512.0))
-	for j in range(-1,4):
-		for i in range(-1,4):
-			draw_texture_rect(terrain_tex,Rect2(Vector2(i,j)*512.0-off,Vector2(512.0,512.0)),false)
-	# Sand banks first, then water. The small overlap unifies adjacent cells.
-	for p in water_points:
-		draw_colored_polygon(diamond(p,1.16),Color("#c4bf95"))
-		ellipse(self,p,W*.47*zoom,H*.29*zoom,Color("#c4bf95"),16)
-	for p in water_points:
-		draw_colored_polygon(diamond(p,1.025),Color("#739b99"))
+	var tile_size=512.0*zoom
+	var off=Vector2(fposmod(phase.x,tile_size),fposmod(phase.y,tile_size))
+	for j in range(-2,ceili(1120.0/tile_size)+2):
+		for i in range(-2,ceili(1760.0/tile_size)+2):
+			draw_texture_rect(terrain_tex,Rect2(Vector2(i,j)*tile_size-off,Vector2.ONE*tile_size),false)
+	# Overlapping rounded strips: damp grass, pale sand, shallow and deeper water.
+	for band in [[.28,Color("#aab18b")],[.36,Color("#c8bda0")],[.43,Color("#9caf9d")],[.49,Color("#85a9a4")],[.59,Color("#749996")]]:
+		for cell in shoreline_cells:
+			var poly=shore_polygon(cell.cell,int(cell.mask),float(band[0]))
+			if poly.size()>=3: draw_colored_polygon(poly,band[1])
 	for row in rows:
 		var p: Vector2=row.point
 		var t: Vector2i=row.tile
@@ -399,6 +503,11 @@ func _draw() -> void:
 				for k in range(3):
 					var loc=q+Vector2((k-1)*5,0)*zoom
 					draw_line(loc,loc+Vector2(-2+k,-5-k%2)*zoom,Color(0.29,0.39,0.24,.40),1.2*zoom,true)
+		if row.build=="" and row.ground in ["grass","wild"] and r>.63:
+			var q=p+Vector2((model.rand_at(t,65)-.5)*34,(r-.8)*21)*zoom
+			for i in range(3):
+				var color=Color(.86,.86,.59,.20) if i==0 else Color(.48,.60,.34,.19)
+				ellipse(self,q+Vector2((i-1)*4,2-i)*zoom,2.0*zoom,1.0*zoom,color,8)
 		if row.build=="garten": garden_surface(t)
 		if row.build=="pfad":
 			ellipse(self,p,15*zoom,9*zoom,path_color)
@@ -523,13 +632,13 @@ func draw_actors(c: CanvasItem) -> void:
 			lift=((11.0 if kind in ["schmetterling","libelle"] else 16.0)+sin(clock*2.0+r*TAU)*2.0)*zoom
 			walking=true
 			step=clock*(19.0 if kind=="biene" else 12.0)+r*TAU
-		if kind=="lager":
+		if kind in ["lager","lager_2","lager_3"]:
 			var flicker=.92+.08*sin(clock*4.1)
 			ellipse(c,p+Vector2(0,-20)*zoom,19*zoom,10*zoom,Color(.96,.63,.27,.15*flicker),16)
 		if e.get("id","")!="" and e.get("id","")==highlight_resident:
 			c.draw_arc(p-Vector2(0,1)*zoom,15*zoom,0,TAU,28,Color("#f6e3a1"),2*zoom,true)
 		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face,lift)
-		if kind in ["fabrik","werkstatt","lager"]:
+		if kind in ["fabrik","werkstatt","lager","werkstatt_2","werkstatt_3","lager_2","lager_3"]:
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
 				for j in range(3):
@@ -593,6 +702,40 @@ func draw_actors(c: CanvasItem) -> void:
 			var q=p+Vector2(cos(a)*20*f,sin(a)*9*f-35*f)*zoom
 			c.draw_circle(q,(2.8-f*1.5)*zoom,tint,true)
 
+func draw_lights(c:CanvasItem) -> void:
+	if not initialized or model==null or model.w.is_empty() or night_strength<.015: return
+	var count=0
+	for e in object_entries:
+		if e.actor: continue
+		var kind:String=e.kind
+		var h=float(HEIGHTS.get(kind,0))*zoom*float(e.scale)
+		var p:Vector2=e.point
+		if kind in ["laterne","lager","lager_2","lager_3"]:
+			var at=p-Vector2(0,h*.72 if kind=="laterne" else h*.37)
+			var radius=(65.0 if kind=="laterne" else 80.0)*zoom
+			var flicker=.92+.08*sin(clock*4.1+float(e.r)*TAU)
+			c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,.92,.7,night_strength*flicker*.80))
+			if kind=="laterne": c.draw_circle(at,2.5*zoom,Color(1,.76,.35,night_strength*.7))
+			count+=1
+		elif kind in ["huette_2","huette_3","haus","haus_2","haus_3","hoehle_2","hoehle_3","markt_3"]:
+			var at=p+Vector2(11,-h*.42)
+			var radius=36.0*zoom
+			c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,.78,.48,night_strength*.33))
+			count+=1
+		if count>=18: break
+	# A handful of tiny wandering fireflies, on the grass rather than buildings.
+	var emitted=0
+	for row in rows:
+		if row.ground not in ["grass","wild"] or row.build!="" or float(row.r)>.032: continue
+		var phase=float(row.r)*150.0
+		var p:Vector2=row.point+Vector2(12*sin(clock*.75+phase),-14+5*cos(clock*.8+phase))*zoom
+		var pulse=maxf(.0,sin(clock*1.4+phase))*night_strength
+		var r=8.0*zoom
+		c.draw_texture_rect(glow_tex,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2),false,Color(.95,1.0,.43,pulse*.63))
+		c.draw_circle(p,1.15*zoom,Color(.89,1,.56,pulse*.8))
+		emitted+=1
+		if emitted>=18: break
+
 func feedback(kind: String,t: Vector2i) -> void:
 	effect_kind=kind
 	effect_tile=t
@@ -603,6 +746,13 @@ func _process(dt: float) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	clock+=dt
 	effect_time+=dt
+	night_strength=lerpf(night_strength,float(model.night_amount()),minf(1.0,dt*1.7))
+	var tint=Color.WHITE.lerp(Color("#7786ad"),night_strength)
+	# Warm evening light before moonlight. Only the world is tinted, not the HUD.
+	var dusk=sin(night_strength*PI)*.19
+	tint=tint.lerp(Color("#e6ba91"),dusk)
+	self_modulate=tint
+	actors.self_modulate=tint
 	if romantic() and not model.w.family.partner: romance_clock=-1.0
 	if romantic():
 		romance_clock+=dt
@@ -650,3 +800,4 @@ func _process(dt: float) -> void:
 	if frame_timer>=.067:
 		frame_timer=0.0
 		actors.queue_redraw()
+		light_layer.queue_redraw()

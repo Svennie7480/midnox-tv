@@ -1,0 +1,51 @@
+name: Publish signed MIDNOX Tiny City 2D Beta 0.10.0
+on:
+  push:
+    branches: ['release/tiny-city-2d-0.10.0']
+    paths: ['tiny-city-publish-10/**', '.github/workflows/tiny-city-landscape-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-tiny-city-2d-0.10.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct and verify existing release-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tiny-city"
+          curl --fail --location --retry 3 --connect-timeout 30 https://raw.githubusercontent.com/Svennie7480/midnox-tv/a3a6dbb60b4ad36f7e8601a96d47c38f3135da32/release/midnox-tiny-city-3d.apk -o "$RUNNER_TEMP/tiny-city/previous.apk"
+          python3 tiny-city-publish-10/reconstruct.py "$RUNNER_TEMP/tiny-city/previous.apk" "$RUNNER_TEMP/tiny-city/midnox-tiny-city-3d.apk"
+      - name: Update only the APK and existing catalog entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/tiny-city-store" origin/main
+          python3 tiny-city-publish-10/publish_store.py "$RUNNER_TEMP/tiny-city-store" "$RUNNER_TEMP/tiny-city/midnox-tiny-city-3d.apk"
+          cd "$RUNNER_TEMP/tiny-city-store"
+          git add -- store.json
+          git add -f -- release/midnox-tiny-city-3d.apk
+          if git diff --cached --quiet; then
+            echo 'Already published'
+          else
+            git commit -m 'Publish MIDNOX Tiny City landscape beta 0.10.0'
+          fi
+          apk_commit=$(git rev-parse HEAD)
+          python3 "$GITHUB_WORKSPACE/tiny-city-publish-10/pin_store.py" store.json "$apk_commit"
+          git add store.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Pin MIDNOX Tiny City 0.10.0 to immutable signed APK'
+          fi
+          git push origin HEAD:main
+
+
+

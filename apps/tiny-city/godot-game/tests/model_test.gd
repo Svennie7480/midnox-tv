@@ -239,4 +239,73 @@ func _initialize() -> void:
 	assert(v.save_game("user://village-legacy-test.json")==OK)
 	assert(restored.load_game("user://village-legacy-test.json") and restored.w.residents.has("founder") and restored.w.day==v.w.day)
 	print("PASS resident work, conversations, quests, plants/insects, death, succession, grave records and save migration.")
+	# The upgrade retains the existing house identity, occupants and grave records.
+	var landscape=MODEL.new()
+	landscape.new_world("discover",0,2070)
+	landscape.w.aging_enabled=false
+	landscape.w.res.Holz=100
+	landscape.w.res.Stein=100
+	landscape.w.res.Früchte=100
+	landscape.w.res.Wasser=100
+	var loc=Vector2i.ZERO
+	assert(landscape.place("huette",loc).ok)
+	assert(landscape.learn("werkzeug").ok and landscape.learn("feuer").ok)
+	assert(landscape.meet_partner().ok)
+	var old_house=landscape.w.family.home
+	assert(landscape.housing_capacity(loc)==3 and landscape.upgrade_building(loc).ok)
+	assert(landscape.building(loc)=="huette" and landscape.building_level(loc)==2)
+	assert(landscape.housing_capacity(loc)==5 and landscape.housing_occupancy(loc)==2 and landscape.w.family.home==old_house)
+	assert(not landscape.upgrade_building(loc).ok) # Next tier requires the next era.
+	assert(landscape.quest_claim("q16").ok)
+	landscape.w.mode="creative"
+	assert(landscape.upgrade_building(loc).ok and landscape.housing_capacity(loc)==7)
+	assert(not landscape.upgrade_building(loc).ok)
+	var garden2=Vector2i(11,11)
+	assert(landscape.landscape(garden2,"grass").ok and landscape.place("garten",garden2).ok)
+	assert(landscape.upgrade_building(garden2).ok and landscape.upgrade_building(garden2).ok)
+	for n in range(8): landscape.tick()
+	var previous_fruit=int(landscape.w.res.Früchte)
+	assert(landscape.garden_harvest(garden2).ok and int(landscape.w.res.Früchte)==previous_fruit+7)
+	var fire2=Vector2i(12,11)
+	assert(landscape.landscape(fire2,"grass").ok and landscape.place("lager",fire2).ok and landscape.facility_toggle(fire2).ok)
+	landscape.tick()
+	assert(int(landscape.tile(fire2).facility.remaining)==2)
+	assert(landscape.upgrade_building(fire2).ok)
+	for n in range(2): landscape.tick()
+	assert(landscape.tile(fire2).facility.stock==3) # batch already underway remains unchanged
+	for n in range(2): landscape.tick()
+	assert(landscape.tile(fire2).facility.stock==8)
+	assert(landscape.facility_spec(landscape.tile(fire2)).capacity==45)
+	var market2=Vector2i(13,11)
+	assert(landscape.landscape(market2,"grass").ok and landscape.place("markt",market2).ok)
+	assert(landscape.upgrade_building(market2).ok and landscape.trade_terms(market2)==[2,2])
+	assert(landscape.upgrade_building(market2).ok and landscape.trade_terms(market2)==[1,1])
+	landscape.w.mode="discover"
+	landscape.w.res.Holz=5
+	landscape.w.res.Stein=5
+	assert(landscape.trade("Holz","Stein",market2).ok and landscape.w.res.Holz==4 and landscape.w.res.Stein==6)
+	landscape.w.mode="creative"
+	for j in range(3):
+		var spot=Vector2i(18+j,11)
+		assert(landscape.landscape(spot,"grass").ok and landscape.place(["sitzbank","laterne","blumenkasten"][j],spot).ok)
+	landscape.w.residents.founder.energy=40
+	assert(landscape.rest_bench(Vector2i(18,11)).ok and landscape.w.residents.founder.energy==60)
+	assert(not landscape.rest_bench(Vector2i(18,11)).ok and landscape.quest_claim("q17").ok and landscape.quest_claim("q18").ok)
+	var graveyard=Vector2i(20,13)
+	assert(landscape.landscape(graveyard,"grass").ok and landscape.place("friedhof",graveyard).ok)
+	landscape.w.residents.partner.death_day=int(landscape.w.day)
+	landscape.w.aging_enabled=true
+	assert(landscape.resident_day() and landscape.cemetery_count(graveyard)==1)
+	assert(landscape.upgrade_building(graveyard).ok and landscape.cemetery_count(graveyard)==1)
+	landscape.w.light_mode="night"
+	assert(landscape.sky_label()=="Nacht" and landscape.night_amount()==1.0)
+	assert(landscape.save_game("user://landscape-test.json")==OK)
+	var loaded=MODEL.new()
+	assert(loaded.load_game("user://landscape-test.json") and loaded.w.light_mode=="night" and loaded.building_level(loc)==3 and loaded.cemetery_count(graveyard)==1)
+	landscape.w.erase("sky_clock")
+	landscape.w.erase("light_mode")
+	landscape.tile(loc).erase("level")
+	assert(landscape.save_game("user://landscape-legacy-test.json")==OK)
+	assert(loaded.load_game("user://landscape-legacy-test.json") and loaded.w.light_mode=="auto" and loaded.building_level(loc)==1)
+	print("PASS upgrades, occupancy, cost/era gates, upgraded harvesting and production batches, fair market, decoration quests, memorial preservation, lighting and migration.")
 	quit()

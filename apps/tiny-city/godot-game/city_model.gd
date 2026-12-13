@@ -23,6 +23,9 @@ func init_outdoors() -> void:
 	if not w.has("wildlife_enabled"): w.wildlife_enabled=true
 	if not w.has("wildlife"): w.wildlife={}
 	if not w.has("wildlife_next"): w.wildlife_next=int(w.tick)+24
+	if not w.has("sky_clock"): w.sky_clock=0
+	if not w.has("light_mode"): w.light_mode="auto"
+	if not w.has("last_rest_day"): w.last_rest_day=-1
 
 func fishing_bank(p: Vector2i) -> Variant:
 	if ground(p)!="water": return p if ground(p) in ["grass","wild"] and building(p)=="" and not w.plants.has(key(p)) and not w.fences.has(key(p)) else null
@@ -86,9 +89,10 @@ func scoop_water(p: Vector2i) -> Dictionary:
 func cook_fish(p: Vector2i) -> Dictionary:
 	if building(p)!="lager": return result(false,"Wähle dein Lagerfeuer.")
 	if not pay({"Fische":1}): return result(false,"Fange zuerst einen Fisch.")
-	add("Mahlzeiten",2)
+	var n=1+building_level(p)
+	add("Mahlzeiten",n)
 	award("fischmahl")
-	return result(true,"Fisch gebraten · +2 Mahlzeiten.","fire")
+	return result(true,"Fisch gebraten · +%d Mahlzeiten."%n,"fire")
 
 func garden_ready(p: Vector2i) -> bool:
 	return building(p)=="garten" and int(w.tick)>=int(tile(p).get("garden_ready",0))
@@ -106,9 +110,9 @@ func garden_water(p: Vector2i) -> Dictionary:
 func garden_harvest(p: Vector2i) -> Dictionary:
 	if not garden_ready(p): return result(false,"Das Gemüse wächst noch.")
 	var t=tile(p)
-	var n=5 if t.get("garden_watered",false) else 3
+	var n=(5 if t.get("garden_watered",false) else 3)+2*(building_level(p)-1)
 	add("Früchte",n)
-	t.garden_ready=int(w.tick)+12
+	t.garden_ready=int(w.tick)+12-2*(building_level(p)-1)
 	t.garden_watered=false
 	award("garten_ernte")
 	return result(true,"Gemüse geerntet · +%d Früchte."%n,"harvest")
@@ -589,7 +593,7 @@ func insect_allowed(kind:String,p:Vector2i) -> bool:
 	if not data.INSECTS.has(kind): return false
 	if kind=="libelle":
 		return fishing_water(p)!=null or ground(p)=="water"
-	return ground(p) in ["grass","wild"] and building(p) in ["","garten"]
+	return ground(p) in ["grass","wild"] and building(p) in ["","garten","blumenbeet","blumenkasten","vogeltraenke"]
 
 func attract_insect(kind:String,p:Vector2i) -> Dictionary:
 	if not insect_allowed(kind,p): return result(false,"Wähle ein passendes Feld: Blumen/Wiese bzw. Wasser für Libellen.")
@@ -619,7 +623,7 @@ func insect_tick() -> bool:
 	for y in range(-4,5):
 		for x in range(-4,5):
 			var p=center+Vector2i(x,y)
-			if not w.insects.has(key(p)) and (w.plants.has(key(p)) or ground(p) in ["wild","water"]): choices.append(p)
+			if not w.insects.has(key(p)) and (w.plants.has(key(p)) or ground(p) in ["wild","water"] or building(p) in ["blumenbeet","blumenkasten","vogeltraenke"]): choices.append(p)
 	if choices.is_empty(): return false
 	var p=choices[int(rand_at(center,int(w.tick)+721)*choices.size())%choices.size()]
 	var variants=["schmetterling","marienkaefer","heuschrecke"]
@@ -639,6 +643,12 @@ func quest_value(q:Dictionary) -> int:
 			for p in w.plants.values(): kinds[p.type]=true
 			return kinds.size()
 		"insects": return w.insects.size()
+		"decor":
+			var kinds={}
+			for t in w.tiles.values():
+				var b=str(t.get("build",""))
+				if data.BUILD.get(b,{}).get("decor",false): kinds[b]=true
+			return kinds.size()
 		"graves": return w.graves.size()
 	return 0
 
@@ -669,7 +679,8 @@ func update_population() -> void:
 	w.people=w.residents.size()
 
 func housing_capacity(p: Vector2i) -> int:
-	return int(HOUSING.get(building(p),0))
+	var capacity=int(HOUSING.get(building(p),0))
+	return capacity+2*(building_level(p)-1) if capacity>0 else 0
 
 func housing_occupancy(p: Vector2i) -> int:
 	var k=key(p)
@@ -820,6 +831,100 @@ func ground(p: Vector2i) -> String:
 	return "wood" if r<.16 else "rock" if r<.23 else "wild" if r<.30 else "grass"
 func tile(p: Vector2i) -> Dictionary: return w.tiles.get(key(p),{})
 func building(p: Vector2i) -> String: return str(tile(p).get("build",""))
+func building_level(p:Vector2i) -> int:
+	var b=building(p)
+	if b=="": return 1
+	return clampi(int(tile(p).get("level",1)),1,1+data.UPGRADES.get(b,[]).size())
+
+func upgrade_next(p:Vector2i) -> Dictionary:
+	var levels:Array=data.UPGRADES.get(building(p),[])
+	var idx=building_level(p)-1
+	return levels[idx] if idx<levels.size() else {}
+
+func building_name(p:Vector2i) -> String:
+	var b=building(p)
+	if b=="": return ""
+	var level=building_level(p)
+	return data.BUILD[b].name if level==1 else str(data.UPGRADES[b][level-2].name)
+
+func building_art(p:Vector2i) -> String:
+	var b=building(p)
+	var level=building_level(p)
+	if b=="" or level==1: return b
+	var art:String=data.UPGRADES[b][level-2].art
+	return b if art=="" else art
+
+func upgrade_building(p:Vector2i) -> Dictionary:
+	var next=upgrade_next(p)
+	if next.is_empty(): return result(false,"Dieses Gebäude ist bereits vollständig ausgebaut oder hat keine Ausbaustufe.")
+	if not creative() and int(w.era)<int(next.era): return result(false,"Der Ausbau ist ab "+str(data.ERAS[int(next.era)])+" möglich.")
+	if not pay(next.cost): return result(false,"Es fehlen "+cost_text(next.cost)+".")
+	var t=tile(p)
+	var old_level=building_level(p)
+	if t.has("facility") and int(t.facility.remaining)>0 and not t.facility.has("batch_amount"):
+		t.facility.batch_amount=facility_spec(t).amount
+	t.level=old_level+1
+	award("ausbau")
+	return result(true,building_name(p)+" · "+next.benefit,"build")
+
+func facility_spec(t:Dictionary) -> Dictionary:
+	var base:Dictionary=data.FACILITIES[t.build]
+	var level=clampi(int(t.get("level",1)),1,1+data.UPGRADES.get(t.build,[]).size())
+	var f=base.duplicate()
+	f.amount=int(base.amount)+(level-1)*ceili(float(base.amount)*.5)
+	f.duration=maxi(2,int(base.duration)-level+1)
+	f.capacity=30+15*(level-1)
+	return f
+
+func trade_terms(market:Variant=null) -> Array[int]:
+	if market!=null and building(market)=="markt":
+		match building_level(market):
+			2: return [2,2]
+			3: return [1,1]
+	return [3,2]
+
+func rest_bench(p:Vector2i) -> Dictionary:
+	if building(p)!="sitzbank": return result(false,"Wähle eine Holzbank.")
+	if int(w.last_rest_day)==int(w.day): return result(false,"Du hast heute bereits eine Pause gemacht.")
+	w.last_rest_day=int(w.day)
+	var r:Dictionary=w.residents.founder
+	r.energy=mini(100,int(r.energy)+20)
+	r.mood=mini(100,int(r.mood)+12)
+	award("ruhen")
+	return result(true,"Eine gemütliche Pause · Energie und Stimmung erholt.","collect")
+
+func comfort_day() -> void:
+	for id in w.residents:
+		var home=resident_home(id)
+		if home=="": continue
+		var center=pos(home)
+		var bonus=0
+		for y in range(-2,3):
+			for x in range(-2,3):
+				var q=center+Vector2i(x,y)
+				var b=building(q)
+				if data.BUILD.get(b,{}).get("decor",false): bonus+=1
+				if b=="friedhof" and building_level(q)>1: bonus+=building_level(q)-1
+		if bonus>0: w.residents[id].mood=mini(100,int(w.residents[id].mood)+mini(4,bonus))
+
+# The lighting cycle is intentionally much longer than a game day.
+# This keeps the relaxing visual phase independent of the aging simulation.
+func sky_phase() -> float:
+	if w.light_mode=="day": return 0.0
+	if w.light_mode=="night": return 135.0
+	return fposmod(float(w.sky_clock),180.0)
+
+func sky_label() -> String:
+	var t=sky_phase()
+	return "Tag" if t<90.0 else ("Abend" if t<115.0 else ("Nacht" if t<150.0 else "Morgen"))
+
+func night_amount() -> float:
+	var t=sky_phase()
+	if t<90.0: return 0.0
+	if t<115.0: return smoothstep(90.0,115.0,t)
+	if t<150.0: return 1.0
+	return 1.0-smoothstep(150.0,180.0,t)
+
 func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and animal_key_at(p)=="" and ground(p) not in ["wood","rock","cave"]
 func result(success: bool, msg: String, sound: String="click") -> Dictionary: return {"ok":success,"message":msg,"sound":sound}
 func add(r: String, n: int) -> void:
@@ -857,6 +962,8 @@ func place(k: String,p: Vector2i) -> Dictionary:
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if k=="friedhof": assign_graves();award("friedhof")
+	if b.get("decor",false): award("dorfkunst")
+	if k=="laterne": award("licht")
 	if data.FACILITIES.has(k): w.tiles[key(p)].facility={"active":false,"remaining":0,"stock":0}
 	if HOUSING.has(k):
 		mark("heim","heim")
@@ -1015,12 +1122,13 @@ func collect(p: Vector2i) -> Dictionary:
 	add(r,n)
 	t.facility.stock=0
 	return result(true,"+%d %s aus dem Lager."%[n,r],"collect")
-func trade(a: String,b: String) -> Dictionary:
+func trade(a: String,b: String,market:Variant=null) -> Dictionary:
 	if a==b: return result(false,"Zwei verschiedene Rohstoffe auswählen.")
-	if not pay({a:3}): return result(false,"3 "+a+" nötig.")
-	add(b,2)
+	var terms=trade_terms(market)
+	if not pay({a:terms[0]}): return result(false,"%d %s nötig."%[terms[0],a])
+	add(b,terms[1])
 	mark("handel","tausch")
-	return result(true,"3 %s gegen 2 %s getauscht."%[a,b],"collect")
+	return result(true,"%d %s gegen %d %s getauscht."%[terms[0],a,terms[1],b],"collect")
 func research() -> Dictionary:
 	if not creative() and w.era<4: return result(false,"Forschung ab Antike.")
 	if not pay({"Holz":2,"Stein":2}): return result(false,"2 Holz und 2 Stein nötig.")
@@ -1060,6 +1168,7 @@ func nearby(p: Vector2i,k: String,r: int) -> bool:
 	return false
 func tick() -> bool:
 	w.tick=int(w.tick)+1
+	w.sky_clock=(int(w.sky_clock)+1)%180
 	var changed=false
 	var day_changed=int(w.tick)%12==0
 	if day_changed:
@@ -1067,6 +1176,7 @@ func tick() -> bool:
 		if w.job: add("Münzen",3)
 		if family_day(): changed=true
 		if resident_day(): changed=true
+		comfort_day()
 	if move_animals(day_changed): changed=true
 	if wildlife_tick(): changed=true
 	if resident_work(): changed=true
@@ -1075,13 +1185,15 @@ func tick() -> bool:
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue
 		var f=t.facility
-		var d=data.FACILITIES[t.build]
+		var d=facility_spec(t)
 		if f.remaining==0:
-			if f.stock+d.amount>30 or not pay(d.input): continue
+			if f.stock+d.amount>d.capacity or not pay(d.input): continue
 			f.remaining=int(d.duration)
+			f.batch_amount=int(d.amount)
 		f.remaining=int(f.remaining)-1
 		if f.remaining==0:
-			f.stock=int(f.stock)+int(d.amount)
+			f.stock=int(f.stock)+int(f.get("batch_amount",d.amount))
+			f.erase("batch_amount")
 			if d.output=="Wissen": mark("forschung","forschung")
 	for k in w.plants.keys():
 		var a=w.plants[k]

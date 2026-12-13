@@ -452,9 +452,9 @@
       "name": "midnox Escape (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.escape",
-      "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.2.0/midnox-escape.apk",
-      "version": "0.2.0",
-      "desc": "Escape Room für Fire TV und Tablet. Löse die Geheimnisse der verschlossenen Sternwarte: untersuche Gegenstände, knacke Schlösser, kombiniere Hinweise und entkomme. Mit Atmosphäre, Soundeffekten, Inventar, Hilfen und automatischem Spielstand. Kostenlos und ohne Zeitdruck. Beta."
+      "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.3.0/midnox-escape.apk",
+      "version": "0.3.0",
+      "desc": "Escape Room für Fire TV und Tablet mit 7 eigenständigen Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logikrätsel und sammle Hinweise. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos und ohne Zeitdruck. Beta."
     }
   ]
 }

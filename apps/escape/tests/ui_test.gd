@@ -113,6 +113,49 @@ func run() -> void:
 	scene.back()
 	scene.interact("cabinet")
 	await layout(scene)
+	scene.show_title()
+	await layout(scene)
+	scene.show_chapters("title")
+	await layout(scene)
+	check(scene.screen_kind=="chapters" and scene.actions.size()==8,"seven room buttons and back")
+	for r in scene.model.catalog.rooms:
+		if r.kind=="legacy":continue
+		scene.open_chapter(str(r.id))
+		check(scene.screen_kind=="room","room opened "+str(r.id))
+		await layout(scene)
+		for h in r.hotspots:
+			scene.interact(str(h.id))
+			await layout(scene)
+			if h.type=="puzzle":
+				check(scene.modal_kind=="challenge","puzzle view "+str(h.id))
+				# Exercise the actual controls used by the Fire TV remote.
+				match h.mode:
+					"sequence":
+						for val in h.solution:
+							for b in scene.actions:
+								if b.text==str(val):b.pressed.emit();break
+					"code":
+						for val in str(h.solution):
+							for b in scene.actions:
+								if b.text==val:b.pressed.emit();break
+					"dials","switches":
+						for i in range(h.solution.size()):
+							for n in range(int(h.solution[i])):scene.challenge_buttons[i].pressed.emit()
+					"choice":
+						for b in scene.actions:
+							if b.text==str(h.solution):b.pressed.emit();break
+				if h.mode!="choice":
+					for b in scene.actions:
+						if b.text=="Prüfen":b.pressed.emit();break
+				check(scene.model.goal_done(str(h.id)),"solved via controls "+str(h.id))
+				await layout(scene)
+			if scene.screen_kind=="modal":
+				scene.back()
+				await layout(scene)
+		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
+		scene.show_chapters("win")
+		await layout(scene)
+	check(scene.model.completion_count()==7,"all seven completions")
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

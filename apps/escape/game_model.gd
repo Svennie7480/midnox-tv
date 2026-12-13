@@ -1,13 +1,15 @@
 class_name EscapeModel
 extends RefCounted
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const SAVE_PATH := "user://escape-save.json"
 const EDITION_PATH := "res://edition.json"
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/rooms.json"))
 var edition: String = "midnox"
 var room: Dictionary
 var w: Dictionary = {}
+var room_states: Dictionary = {}
+var completed: Dictionary = {}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
@@ -27,9 +29,96 @@ func new_game(room_id:String="observatory") -> bool:
 	for r in catalog.rooms:
 		if r.id==room_id and is_unlocked(r):
 			room=r
-			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled}
+			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{}}
+			w.last_hotspot=str(room.hotspots[0].id)
 			return true
 	return false
+
+func is_legacy() -> bool:
+	return str(room.get("kind","legacy"))=="legacy"
+
+func room_by_id(id:String) -> Dictionary:
+	for r in catalog.rooms:
+		if r.id==id:return r
+	return {}
+
+func stash_room() -> void:
+	if w.is_empty():return
+	room_states[str(w.room)]=w.duplicate(true)
+	if w.door:completed[str(w.room)]=true
+
+func select_room(id:String) -> bool:
+	var r=room_by_id(id)
+	if r.is_empty() or not is_unlocked(r):return false
+	if str(w.room)==id:return true
+	stash_room()
+	var saved:Variant=room_states.get(id,{})
+	if not new_game(id):return false
+	if saved is Dictionary:restore_state(saved)
+	return true
+
+func completion_count() -> int:
+	var count=0
+	for r in catalog.rooms:
+		if is_unlocked(r) and bool(completed.get(r.id,false)):count+=1
+	return count
+
+func status_for(id:String) -> String:
+	var state:Dictionary=w if str(w.room)==id else room_states.get(id,{})
+	if bool(state.get("door",false)):return "Gelöst"
+	if bool(state.get("note",false)) or not state.get("solved",{}).is_empty():return "Fortsetzen"
+	if bool(completed.get(id,false)):return "Gelöst"
+	return "Neu"
+
+func prerequisites_met(h:Dictionary) -> bool:
+	for id in h.get("requires",[]):
+		if not bool(w.solved.get(id,false)):return false
+	return true
+
+func stage_interact(h:Dictionary) -> Dictionary:
+	if not prerequisites_met(h):
+		var missing:Array[String]=[]
+		for id in h.get("requires",[]):
+			if not bool(w.solved.get(id,false)):
+				missing.append(str(hotspot(str(id)).get("label","Hinweis")))
+		return result(false,"Untersuche zuerst: "+", ".join(missing)+".","stage_locked","fail")
+	var solved=bool(w.solved.get(h.id,false))
+	if h.type=="clue":
+		w.solved[h.id]=true
+		return result(true,"Hinweis gefunden." if not solved else "Hinweis erneut gelesen.","stage_detail","find" if not solved else "click")
+	if solved:
+		return result(true,"Bereits gelöst.","win" if bool(h.get("final",false)) else "stage_detail","click")
+	return result(true,"Löse das Rätsel.","challenge","click")
+
+func answer_matches(h:Dictionary,answer:Variant) -> bool:
+	var solution:Variant=h.solution
+	if typeof(answer)!=typeof(solution):return false
+	if h.mode in ["dials","switches"]:
+		if answer.size()!=solution.size():return false
+		for i in range(solution.size()):
+			if typeof(answer[i]) not in [TYPE_INT,TYPE_FLOAT]:return false
+			if float(answer[i])!=float(solution[i]):return false
+		return true
+	return answer==solution
+
+func solve_stage(id:String,answer:Variant) -> Dictionary:
+	var h=hotspot(id)
+	if is_legacy() or h.is_empty() or h.get("type","")!="puzzle":
+		return result(false,"Kein Rätsel.","stage_locked","fail")
+	w.last_hotspot=id
+	if not prerequisites_met(h):
+		return stage_interact(h)
+	if bool(w.solved.get(id,false)):return stage_interact(h)
+	if not answer_matches(h,answer):
+		w.attempts=int(w.attempts)+1
+		return result(false,"Noch nicht richtig. Überprüfe deine Hinweise.","challenge","fail")
+	w.solved[id]=true
+	if bool(h.get("final",false)):
+		w.door=true
+		completed[str(w.room)]=true
+		return result(true,"Geschafft! Du bist entkommen.","win","win")
+	var item=str(h.get("item",""))
+	return result(true,"Rätsel gelöst!"+(" · + "+item if not item.is_empty() else ""),"stage_detail","unlock")
 
 func result(ok:bool,message:String,view:String="",sound:String="click") -> Dictionary:
 	return {"ok":ok,"message":message,"view":view,"sound":sound}
@@ -43,6 +132,7 @@ func interact(id:String) -> Dictionary:
 	var h=hotspot(id)
 	if h.is_empty():return result(false,"Hier gibt es nichts zu untersuchen.","","fail")
 	w.last_hotspot=id
+	if not is_legacy():return stage_interact(h)
 	match id:
 		"note":
 			var first=not w.note
@@ -101,17 +191,21 @@ func solve_door(code:String) -> Dictionary:
 		w.attempts=int(w.attempts)+1
 		return result(false,"Falsche Kombination. Die Tür bleibt geschlossen.","door","fail")
 	w.door=true
+	completed[str(w.room)]=true
 	return result(true,"Geschafft! Du bist entkommen.","win","win")
+
+func goal_done(id:String) -> bool:
+	return bool(w.get(id,false)) if is_legacy() else bool(w.solved.get(id,false))
 
 func goal() -> Dictionary:
 	for g in room.goals:
-		if not bool(w.get(g.id,false)):return g
+		if not goal_done(str(g.id)):return g
 	return {}
 
 func progress() -> int:
 	var n=0
 	for g in room.goals:
-		if bool(w.get(g.id,false)):n+=1
+		if goal_done(str(g.id)):n+=1
 	return n
 
 func hint_text() -> String:
@@ -124,6 +218,11 @@ func hint_text() -> String:
 
 func inventory() -> Array[String]:
 	var items:Array[String]=[]
+	if not is_legacy():
+		for h in room.hotspots:
+			if bool(w.solved.get(h.id,false)) and not str(h.get("item","")).is_empty():
+				items.append(str(h.item))
+		return items
 	if w.note:items.append("Brief")
 	if w.chest:items.append("Messingschlüssel"+(" (benutzt)" if w.cabinet else ""))
 	if w.cabinet:items.append("Linse"+(" (eingesetzt)" if w.lens_installed else ""))
@@ -144,9 +243,41 @@ func save_game(path:String=SAVE_PATH) -> Error:
 	w.effects=effects_enabled
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if f==null:return FileAccess.get_open_error()
-	f.store_string(JSON.stringify(w))
+	stash_room()
+	var payload=w.duplicate(true)
+	payload.room_states=room_states
+	payload.completed=completed
+	f.store_string(JSON.stringify(payload))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
+
+func restore_state(v:Dictionary) -> void:
+	for k in w:
+		if v.has(k):w[k]=v[k]
+	for flag in ["note","chest","cabinet","lens_installed","focus","door","audio"]:w[flag]=bool(w.get(flag,false))
+	if not w.solved is Dictionary:w.solved={}
+	if is_legacy():
+		if not w.chest:w.cabinet=false
+		if not w.cabinet:w.lens_installed=false
+		if not w.lens_installed:w.focus=false
+		if not w.focus:w.door=false
+	else:
+		var valid:Dictionary={}
+		for h in room.hotspots:
+			if bool(w.solved.get(h.id,false)):
+				var allowed=true
+				for id in h.get("requires",[]):
+					if not bool(valid.get(id,false)):allowed=false
+				if allowed:valid[h.id]=true
+		w.solved=valid
+		w.door=false
+		for h in room.hotspots:
+			if bool(h.get("final",false)) and bool(w.solved.get(h.id,false)):w.door=true
+	for k in ["hints","attempts","elapsed"]:w[k]=maxi(0,int(w.get(k,0)))
+	if not w.hint_stage is Dictionary:w.hint_stage={}
+	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot=str(room.hotspots[0].id)
+	w.version=SAVE_VERSION
+	if w.door:completed[str(w.room)]=true
 
 func load_game(path:String=SAVE_PATH) -> bool:
 	if not FileAccess.file_exists(path):return false
@@ -154,23 +285,23 @@ func load_game(path:String=SAVE_PATH) -> bool:
 	if not v is Dictionary:return false
 	var version=int(v.get("version",0))
 	if version<0 or version>SAVE_VERSION:return false
-	# v0 development saves use the same flag names, but lacked statistics and audio.
-	# Unknown future schemas are never silently overwritten by load.
+	# v0–v2 stored the active room only. Preserve it when migrating.
 	if not new_game(str(v.get("room","observatory"))):return false
-	for k in w:
-		if v.has(k):w[k]=v[k]
-	for flag in ["note","chest","cabinet","lens_installed","focus","door","audio"]:w[flag]=bool(w.get(flag,false))
-	if not w.chest:w.cabinet=false
-	if not w.cabinet:w.lens_installed=false
-	if not w.lens_installed:w.focus=false
-	if not w.focus:w.door=false
-	for k in ["hints","attempts","elapsed"]:w[k]=maxi(0,int(w.get(k,0)))
-	if not w.hint_stage is Dictionary:w.hint_stage={}
-	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot="note"
-	w.version=SAVE_VERSION
+	room_states={}
+	completed={}
+	if v.get("room_states",{}) is Dictionary:
+		for id in v.get("room_states",{}):
+			var state:Variant=v.room_states[id]
+			if not room_by_id(str(id)).is_empty() and state is Dictionary and str(state.get("room",""))==str(id):
+				room_states[id]=state.duplicate(true)
+	if v.get("completed",{}) is Dictionary:
+		for id in v.get("completed",{}):
+			if not room_by_id(str(id)).is_empty() and bool(v.completed[id]):completed[id]=true
+	restore_state(v)
 	music_enabled=bool(v.get("music",w.audio))
 	effects_enabled=bool(v.get("effects",w.audio))
 	audio_enabled=music_enabled or effects_enabled
 	w.music=music_enabled
 	w.effects=effects_enabled
+	stash_room()
 	return true

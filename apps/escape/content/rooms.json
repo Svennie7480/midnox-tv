@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "rooms": [
     {
       "id": "observatory",
@@ -175,7 +175,1255 @@
           ]
         }
       ],
-      "victory": "Der letzte Riegel springt zurück. Frische Nachtluft strömt herein. Du hast das Geheimnis der Sternwarte gelüftet!"
+      "victory": "Der letzte Riegel springt zurück. Frische Nachtluft strömt herein. Du hast das Geheimnis der Sternwarte gelüftet!",
+      "short_title": "Sternwarte",
+      "art": "room",
+      "difficulty": "Leicht",
+      "summary": "Sterne, ein alter Brief und ein rätselhaftes Fernrohr.",
+      "kind": "legacy"
+    },
+    {
+      "id": "library",
+      "title": "Das Geheimnis der Bibliothek",
+      "short_title": "Bibliothek",
+      "art": "library",
+      "kind": "puzzles",
+      "difficulty": "Mittel",
+      "intro": "Der alte Archivar ist verschwunden. In der Bibliothek verbirgt sich ein geheimer Ausgang.",
+      "summary": "Der alte Archivar ist verschwunden. In der Bibliothek verbirgt sich ein geheimer Ausgang.",
+      "victory": "Ein Bücherregal gleitet lautlos zur Seite. Dahinter liegt der geheime Gang der Archivare.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "journal",
+          "label": "Schreibtisch",
+          "x": 0.23,
+          "y": 0.72,
+          "type": "clue",
+          "description": "Auf dem Tisch liegt das Tagebuch des Archivars.",
+          "action": "Lesen",
+          "goal": "Lies das Tagebuch.",
+          "hints": [
+            "Sieh am Schreibtisch nach.",
+            "Das Tagebuch beschreibt vier Bücher.",
+            "Lies die dort genannten Hinweise."
+          ],
+          "text": "Vier Bücher gehören auf das Geheimregal. Der Atlas steht vor dem Roman. Die Chronik steht direkt hinter dem Atlas. Der Gedichtband kommt als Letztes.\n\n– Archivar Leon",
+          "item": "Tagebuch",
+          "requires": []
+        },
+        {
+          "id": "shelf",
+          "label": "Geheimregal",
+          "x": 0.1,
+          "y": 0.38,
+          "type": "puzzle",
+          "description": "Vier Bücher lassen sich verschieben.",
+          "action": "Untersuchen",
+          "goal": "Ordne die vier Bücher.",
+          "hints": [
+            "Das Tagebuch erklärt die Reihenfolge.",
+            "Atlas und Chronik stehen nebeneinander.",
+            "Atlas, Chronik, Roman, Gedichte."
+          ],
+          "instruction": "Wähle alle vier Bücher in der richtigen Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "Atlas",
+            "Chronik",
+            "Roman",
+            "Gedichte"
+          ],
+          "success": "Ein Verzeichnis fällt aus dem Regal. Es enthält Hinweise zum Schrank.",
+          "item": "Verzeichnis",
+          "requires": [
+            "journal"
+          ],
+          "options": [
+            "Roman",
+            "Gedichte",
+            "Atlas",
+            "Chronik"
+          ],
+          "unique": true
+        },
+        {
+          "id": "index",
+          "label": "Verzeichnis",
+          "x": 0.33,
+          "y": 0.68,
+          "type": "clue",
+          "description": "Die Karte beschreibt ein altes Schrankschloss.",
+          "action": "Lesen",
+          "goal": "Lies das Verzeichnis.",
+          "hints": [
+            "Ordne erst die Bücher.",
+            "Das Verzeichnis liegt im Regal.",
+            "Lies die Anweisungen zum Schrankschloss."
+          ],
+          "text": "Das Verzeichnis nennt drei Merkmale des verborgenen Fachs: Eichenholz, ein runder Griff und die oberste Schublade.",
+          "item": "Schranknotiz",
+          "requires": [
+            "shelf"
+          ]
+        },
+        {
+          "id": "cabinet",
+          "label": "Archivschrank",
+          "x": 0.56,
+          "y": 0.46,
+          "type": "puzzle",
+          "description": "Drei bewegliche Einstellräder sichern das Fach.",
+          "action": "Untersuchen",
+          "goal": "Öffne den Archivschrank.",
+          "hints": [
+            "Die Schranknotiz nennt alle drei Merkmale.",
+            "Holz, Griff und Schublade müssen passen.",
+            "Eiche, Rund, Oben."
+          ],
+          "instruction": "Stelle Holz, Griff und Schublade richtig ein.",
+          "mode": "dials",
+          "solution": [
+            1,
+            2,
+            0
+          ],
+          "success": "Im Fach liegt ein Zettel: Der Jahrescode ist die Summe von 120, 340 und 215.",
+          "item": "Jahreszettel",
+          "requires": [
+            "index"
+          ],
+          "dials": [
+            {
+              "label": "Holz",
+              "options": [
+                "Birke",
+                "Eiche",
+                "Buche"
+              ]
+            },
+            {
+              "label": "Griff",
+              "options": [
+                "Eckig",
+                "Oval",
+                "Rund"
+              ]
+            },
+            {
+              "label": "Schublade",
+              "options": [
+                "Oben",
+                "Mitte",
+                "Unten"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Geheimtür",
+          "x": 0.91,
+          "y": 0.49,
+          "type": "puzzle",
+          "description": "Eine Zahlentastatur öffnet den geheimen Gang.",
+          "action": "Untersuchen",
+          "goal": "Berechne den Türcode.",
+          "hints": [
+            "Im Schrank liegt der Jahreszettel.",
+            "Addiere die drei Zahlen des Zettels.",
+            "120 + 340 + 215 = 675."
+          ],
+          "instruction": "Gib den dreistelligen Jahrescode ein.",
+          "mode": "code",
+          "solution": "675",
+          "success": "Die Geheimtür ist offen!",
+          "item": "",
+          "requires": [
+            "cabinet"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "journal",
+          "title": "Lies das Tagebuch.",
+          "hints": [
+            "Sieh am Schreibtisch nach.",
+            "Das Tagebuch beschreibt vier Bücher.",
+            "Lies die dort genannten Hinweise."
+          ]
+        },
+        {
+          "id": "shelf",
+          "title": "Ordne die vier Bücher.",
+          "hints": [
+            "Das Tagebuch erklärt die Reihenfolge.",
+            "Atlas und Chronik stehen nebeneinander.",
+            "Atlas, Chronik, Roman, Gedichte."
+          ]
+        },
+        {
+          "id": "index",
+          "title": "Lies das Verzeichnis.",
+          "hints": [
+            "Ordne erst die Bücher.",
+            "Das Verzeichnis liegt im Regal.",
+            "Lies die Anweisungen zum Schrankschloss."
+          ]
+        },
+        {
+          "id": "cabinet",
+          "title": "Öffne den Archivschrank.",
+          "hints": [
+            "Die Schranknotiz nennt alle drei Merkmale.",
+            "Holz, Griff und Schublade müssen passen.",
+            "Eiche, Rund, Oben."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne den Türcode.",
+          "hints": [
+            "Im Schrank liegt der Jahreszettel.",
+            "Addiere die drei Zahlen des Zettels.",
+            "120 + 340 + 215 = 675."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "greenhouse",
+      "title": "Das vergessene Gewächshaus",
+      "short_title": "Gewächshaus",
+      "art": "greenhouse",
+      "kind": "puzzles",
+      "difficulty": "Mittel",
+      "intro": "Die Glastür ist verriegelt. Nur die richtige Pflanzenpflege aktiviert den alten Öffnungsmechanismus.",
+      "summary": "Die Glastür ist verriegelt. Nur die richtige Pflanzenpflege aktiviert den alten Öffnungsmechanismus.",
+      "victory": "Wasser rauscht durch die Anlage, die Glastür fährt auf. Die Pflanzen sind gerettet.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "notes",
+          "label": "Pflanztisch",
+          "x": 0.2,
+          "y": 0.69,
+          "type": "clue",
+          "description": "Ein botanisches Pflegebuch liegt zwischen den Töpfen.",
+          "action": "Lesen",
+          "goal": "Lies das Pflegebuch.",
+          "hints": [
+            "Auf dem Pflanztisch liegt ein Heft.",
+            "Die Pflanzen haben verschiedene Bedürfnisse.",
+            "Die Angaben stehen im Pflegebuch."
+          ],
+          "text": "Farn liebt Schatten. Die Orchidee braucht Halbschatten. Der Kaktus braucht Sonne. Im Steuerkasten darf nur Licht und Wasser aktiviert sein.",
+          "item": "Pflegebuch",
+          "requires": []
+        },
+        {
+          "id": "lighting",
+          "label": "Pflanzenlampen",
+          "x": 0.22,
+          "y": 0.38,
+          "type": "puzzle",
+          "description": "Drei Lampen können eingestellt werden.",
+          "action": "Untersuchen",
+          "goal": "Stelle die Pflanzenlampen ein.",
+          "hints": [
+            "Lies das Pflegebuch.",
+            "Jede Pflanze braucht anderes Licht.",
+            "Farn: Schatten, Orchidee: Halbschatten, Kaktus: Sonne."
+          ],
+          "instruction": "Wähle für jede Pflanze die passende Beleuchtung.",
+          "mode": "dials",
+          "solution": [
+            2,
+            1,
+            0
+          ],
+          "success": "Die Lampen laufen. Eine kleine Anzeige nennt das nächste Ziel: Kontrollkasten öffnen.",
+          "item": "Lichtsignal",
+          "requires": [
+            "notes"
+          ],
+          "dials": [
+            {
+              "label": "Farn",
+              "options": [
+                "Sonne",
+                "Halbschatten",
+                "Schatten"
+              ]
+            },
+            {
+              "label": "Orchidee",
+              "options": [
+                "Sonne",
+                "Halbschatten",
+                "Schatten"
+              ]
+            },
+            {
+              "label": "Kaktus",
+              "options": [
+                "Sonne",
+                "Halbschatten",
+                "Schatten"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "switch",
+          "label": "Kontrollkasten",
+          "x": 0.6,
+          "y": 0.55,
+          "type": "puzzle",
+          "description": "Vier Schalter steuern die Anlage.",
+          "action": "Untersuchen",
+          "goal": "Aktiviere die richtige Versorgung.",
+          "hints": [
+            "Im Pflegebuch steht, welche Versorgung aktiv sein muss.",
+            "Nur Wasser und Licht dürfen an sein.",
+            "Licht AN, Wasser AN, Lüfter AUS, Heizung AUS."
+          ],
+          "instruction": "Schalte nur die benötigten Systeme an.",
+          "mode": "switches",
+          "solution": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "success": "Der Kasten öffnet sich. Im Inneren liegt der Wartungsplan.",
+          "item": "Wartungsplan",
+          "requires": [
+            "lighting"
+          ],
+          "options": [
+            "Licht",
+            "Wasser",
+            "Lüfter",
+            "Heizung"
+          ]
+        },
+        {
+          "id": "plan",
+          "label": "Wartungsplan",
+          "x": 0.69,
+          "y": 0.53,
+          "type": "clue",
+          "description": "Eine Zeichnung zeigt die Bewässerungsventile.",
+          "action": "Lesen",
+          "goal": "Lies die Ventilreihenfolge.",
+          "hints": [
+            "Der Kontrollkasten enthält einen Plan.",
+            "Die Ventile werden von der Wurzel zur Blüte geöffnet.",
+            "Die drei Pflanzenteile stehen auf dem Plan."
+          ],
+          "text": "Öffne die Ventile von unten nach oben: Wurzel, Stängel, Blüte. Blatt bleibt geschlossen.",
+          "item": "Ventilfolge",
+          "requires": [
+            "switch"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Glas-Ausgang",
+          "x": 0.9,
+          "y": 0.47,
+          "type": "puzzle",
+          "description": "Vier Ventilsymbole verriegeln die Glastür.",
+          "action": "Untersuchen",
+          "goal": "Öffne die richtigen Ventile.",
+          "hints": [
+            "Der Wartungsplan zeigt die Reihenfolge.",
+            "Beginne unten an der Wurzel.",
+            "Wurzel, Stängel, Blüte."
+          ],
+          "instruction": "Wähle die drei Pflanzenteile in der richtigen Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "Wurzel",
+            "Stängel",
+            "Blüte"
+          ],
+          "success": "Der Öffnungsmechanismus reagiert.",
+          "item": "",
+          "requires": [
+            "plan"
+          ],
+          "options": [
+            "Blatt",
+            "Stängel",
+            "Blüte",
+            "Wurzel"
+          ],
+          "unique": true,
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "notes",
+          "title": "Lies das Pflegebuch.",
+          "hints": [
+            "Auf dem Pflanztisch liegt ein Heft.",
+            "Die Pflanzen haben verschiedene Bedürfnisse.",
+            "Die Angaben stehen im Pflegebuch."
+          ]
+        },
+        {
+          "id": "lighting",
+          "title": "Stelle die Pflanzenlampen ein.",
+          "hints": [
+            "Lies das Pflegebuch.",
+            "Jede Pflanze braucht anderes Licht.",
+            "Farn: Schatten, Orchidee: Halbschatten, Kaktus: Sonne."
+          ]
+        },
+        {
+          "id": "switch",
+          "title": "Aktiviere die richtige Versorgung.",
+          "hints": [
+            "Im Pflegebuch steht, welche Versorgung aktiv sein muss.",
+            "Nur Wasser und Licht dürfen an sein.",
+            "Licht AN, Wasser AN, Lüfter AUS, Heizung AUS."
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "Lies die Ventilreihenfolge.",
+          "hints": [
+            "Der Kontrollkasten enthält einen Plan.",
+            "Die Ventile werden von der Wurzel zur Blüte geöffnet.",
+            "Die drei Pflanzenteile stehen auf dem Plan."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Öffne die richtigen Ventile.",
+          "hints": [
+            "Der Wartungsplan zeigt die Reihenfolge.",
+            "Beginne unten an der Wurzel.",
+            "Wurzel, Stängel, Blüte."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pirate",
+      "title": "Die Kabine des Kapitäns",
+      "short_title": "Kapitänskabine",
+      "art": "pirate",
+      "kind": "puzzles",
+      "difficulty": "Mittel",
+      "intro": "Das Schiff liegt im Nebel. Der Kapitän hat einen Fluchtweg in seinen Seekarten versteckt.",
+      "summary": "Das Schiff liegt im Nebel. Der Kapitän hat einen Fluchtweg in seinen Seekarten versteckt.",
+      "victory": "Das Schott öffnet sich. Du trittst aufs Deck und siehst den ersten Streifen Morgenlicht.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "map",
+          "label": "Seekarte",
+          "x": 0.21,
+          "y": 0.78,
+          "type": "clue",
+          "description": "Eine Karte liegt ausgebreitet auf dem Schreibtisch.",
+          "action": "Lesen",
+          "goal": "Untersuche die Seekarte.",
+          "hints": [
+            "Auf dem Schreibtisch liegt die Seekarte.",
+            "Windrichtungen sind wichtig.",
+            "Lies die Randnotiz der Karte."
+          ],
+          "text": "Der Kurs führt zuerst dorthin, wo die Sonne aufgeht. Danach nach Süden, zuletzt dorthin, wo sie untergeht. Der Norden wird nicht gebraucht.",
+          "item": "Seekarte",
+          "requires": []
+        },
+        {
+          "id": "compass",
+          "label": "Kompass",
+          "x": 0.17,
+          "y": 0.71,
+          "type": "puzzle",
+          "description": "Drei Richtungen lassen sich speichern.",
+          "action": "Untersuchen",
+          "goal": "Stelle den Kurs ein.",
+          "hints": [
+            "Die Sonne geht im Osten auf.",
+            "Nach Osten folgt Süden.",
+            "Osten, Süden, Westen."
+          ],
+          "instruction": "Wähle drei Himmelsrichtungen in der richtigen Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "Osten",
+            "Süden",
+            "Westen"
+          ],
+          "success": "Der Kompass springt auf. Darunter steht: Die Truhe kennt das Gewicht der Ladung.",
+          "item": "Kompassmarke",
+          "requires": [
+            "map"
+          ],
+          "options": [
+            "Norden",
+            "Osten",
+            "Süden",
+            "Westen"
+          ],
+          "unique": true
+        },
+        {
+          "id": "cargo",
+          "label": "Ladungsliste",
+          "x": 0.25,
+          "y": 0.74,
+          "type": "clue",
+          "description": "Der Kapitän hat seine Ladung erfasst.",
+          "action": "Lesen",
+          "goal": "Lies die Ladungsliste.",
+          "hints": [
+            "Der Kompass weist auf die Ladung hin.",
+            "Drei Waren müssen gewogen werden.",
+            "Lies Stückzahl und Einzelgewicht der Waren."
+          ],
+          "text": "An Bord sind 3 Fässer zu je 20 kg, 4 Kisten zu je 15 kg und 2 Säcke zu je 10 kg. Das Gesamtgewicht ist der dreistellige Truhencode.",
+          "item": "Ladungsliste",
+          "requires": [
+            "compass"
+          ]
+        },
+        {
+          "id": "chest",
+          "label": "Schatztruhe",
+          "x": 0.6,
+          "y": 0.64,
+          "type": "puzzle",
+          "description": "Das Schloss verlangt das Gesamtgewicht.",
+          "action": "Untersuchen",
+          "goal": "Berechne das Gewicht.",
+          "hints": [
+            "Multipliziere Stückzahl mit Einzelgewicht.",
+            "60 kg + 60 kg + 20 kg.",
+            "Der Truhencode lautet 140."
+          ],
+          "instruction": "Gib das Gesamtgewicht in Kilogramm ein.",
+          "mode": "code",
+          "solution": "140",
+          "success": "In der Truhe liegt ein Schlüsselzeichen: Anker und Segel. Nur diese Schalter sollen an sein.",
+          "item": "Ankerzeichen",
+          "requires": [
+            "cargo"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Schiffsschott",
+          "x": 0.9,
+          "y": 0.49,
+          "type": "puzzle",
+          "description": "Vier Seefahrtszeichen bewegen die Türbolzen.",
+          "action": "Untersuchen",
+          "goal": "Löse die Türbolzen.",
+          "hints": [
+            "Die Truhe nennt zwei Zeichen.",
+            "Nur Anker und Segel aktivieren.",
+            "Anker und Segel AN, Welle und Fisch AUS."
+          ],
+          "instruction": "Aktiviere die beiden richtigen Zeichen.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Die Türbolzen ziehen sich zurück.",
+          "item": "",
+          "requires": [
+            "chest"
+          ],
+          "options": [
+            "Anker",
+            "Welle",
+            "Segel",
+            "Fisch"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "map",
+          "title": "Untersuche die Seekarte.",
+          "hints": [
+            "Auf dem Schreibtisch liegt die Seekarte.",
+            "Windrichtungen sind wichtig.",
+            "Lies die Randnotiz der Karte."
+          ]
+        },
+        {
+          "id": "compass",
+          "title": "Stelle den Kurs ein.",
+          "hints": [
+            "Die Sonne geht im Osten auf.",
+            "Nach Osten folgt Süden.",
+            "Osten, Süden, Westen."
+          ]
+        },
+        {
+          "id": "cargo",
+          "title": "Lies die Ladungsliste.",
+          "hints": [
+            "Der Kompass weist auf die Ladung hin.",
+            "Drei Waren müssen gewogen werden.",
+            "Lies Stückzahl und Einzelgewicht der Waren."
+          ]
+        },
+        {
+          "id": "chest",
+          "title": "Berechne das Gewicht.",
+          "hints": [
+            "Multipliziere Stückzahl mit Einzelgewicht.",
+            "60 kg + 60 kg + 20 kg.",
+            "Der Truhencode lautet 140."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Löse die Türbolzen.",
+          "hints": [
+            "Die Truhe nennt zwei Zeichen.",
+            "Nur Anker und Segel aktivieren.",
+            "Anker und Segel AN, Welle und Fisch AUS."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tomb",
+      "title": "Die Grabkammer des Pharaos",
+      "short_title": "Grabkammer",
+      "art": "tomb",
+      "kind": "puzzles",
+      "difficulty": "Knifflig",
+      "intro": "Unter der Wüste führt eine geheimnisvolle Steinplatte den Weg aus der vergessenen Grabkammer.",
+      "summary": "Unter der Wüste führt eine geheimnisvolle Steinplatte den Weg aus der vergessenen Grabkammer.",
+      "victory": "Die Steinplatte versinkt langsam im Boden. Ein warmer Lichtstrahl weist dir den Weg ins Freie.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "wall",
+          "label": "Wandreliefs",
+          "x": 0.15,
+          "y": 0.36,
+          "type": "clue",
+          "description": "Vier Tierzeichen und ein Rätsel sind in Stein gehauen.",
+          "action": "Lesen",
+          "goal": "Lies die Wandreliefs.",
+          "hints": [
+            "Betrachte die Reliefs links.",
+            "Die Tiere sind nach ihrer Lebensweise geordnet.",
+            "Lies den kurzen Vers."
+          ],
+          "text": "Ich fliege, ohne Flügel aus Stein zu brauchen. Ich schwimme im Nil, doch bin kein Fisch. Ich krieche ohne Beine. Zuletzt bewacht der Löwe das Tor.\n\nOrdne die Tiere nach dem Vers.",
+          "item": "Reliefabdruck",
+          "requires": []
+        },
+        {
+          "id": "stones",
+          "label": "Steinzeichen",
+          "x": 0.2,
+          "y": 0.74,
+          "type": "puzzle",
+          "description": "Vier gravierte Platten rasten in eine Reihe ein.",
+          "action": "Untersuchen",
+          "goal": "Ordne die Tierzeichen.",
+          "hints": [
+            "Lies den Vers an der Wand.",
+            "Vogel, Krokodil und Schlange sind beschrieben.",
+            "Falke, Krokodil, Schlange, Löwe."
+          ],
+          "instruction": "Setze die vier Tierzeichen in die richtige Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "Falke",
+            "Krokodil",
+            "Schlange",
+            "Löwe"
+          ],
+          "success": "Die Steinplatte bewegt sich und legt drei Gefäße frei.",
+          "item": "Steinmarke",
+          "requires": [
+            "wall"
+          ],
+          "options": [
+            "Löwe",
+            "Schlange",
+            "Falke",
+            "Krokodil"
+          ],
+          "unique": true
+        },
+        {
+          "id": "pottery",
+          "label": "Ritualgefäße",
+          "x": 0.23,
+          "y": 0.57,
+          "type": "clue",
+          "description": "Drei Gefäße tragen rätselhafte Markierungen.",
+          "action": "Lesen",
+          "goal": "Lies die Gefäßmarken.",
+          "hints": [
+            "Ordne zuerst die Steinzeichen.",
+            "Jedes Gefäß steht für eine Zahl.",
+            "Kreise zählen doppelt; Dreiecke zählen einfach."
+          ],
+          "text": "Der linke Krug trägt 2 Kreise und 1 Dreieck. Der mittlere trägt 1 Kreis und 3 Dreiecke. Der rechte trägt 3 Kreise. Jeder Kreis zählt 2, jedes Dreieck 1.",
+          "item": "Gefäßmarken",
+          "requires": [
+            "stones"
+          ]
+        },
+        {
+          "id": "sarcophagus",
+          "label": "Sarkophag",
+          "x": 0.55,
+          "y": 0.54,
+          "type": "puzzle",
+          "description": "Drei Zahlenräder sind in den Deckel eingelassen.",
+          "action": "Untersuchen",
+          "goal": "Entschlüssle die Gefäßzahlen.",
+          "hints": [
+            "Kreise zählen zwei, Dreiecke eins.",
+            "Links 2×2+1, Mitte 1×2+3, Rechts 3×2.",
+            "Der Zahlencode ist 556."
+          ],
+          "instruction": "Berechne die Zahlen von links nach rechts.",
+          "mode": "code",
+          "solution": "556",
+          "success": "Eine Tafel erscheint: Der tägliche Weg der Sonne beginnt am Horizont, erreicht den höchsten Punkt und endet am Horizont.",
+          "item": "Sonnentafel",
+          "requires": [
+            "pottery"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Steintor",
+          "x": 0.91,
+          "y": 0.51,
+          "type": "puzzle",
+          "description": "Drei Felder zeigen den Sonnenlauf.",
+          "action": "Untersuchen",
+          "goal": "Stelle den Sonnenlauf ein.",
+          "hints": [
+            "Die Sonnentafel beschreibt einen Tag.",
+            "Morgens, mittags, abends.",
+            "Aufgang, Zenit, Untergang."
+          ],
+          "instruction": "Wähle den Sonnenlauf für Morgen, Mittag und Abend.",
+          "mode": "dials",
+          "solution": [
+            1,
+            0,
+            2
+          ],
+          "success": "Das Siegel bricht. Der Ausgang öffnet sich.",
+          "item": "",
+          "requires": [
+            "sarcophagus"
+          ],
+          "dials": [
+            {
+              "label": "Morgen",
+              "options": [
+                "Zenit",
+                "Aufgang",
+                "Untergang"
+              ]
+            },
+            {
+              "label": "Mittag",
+              "options": [
+                "Zenit",
+                "Untergang",
+                "Aufgang"
+              ]
+            },
+            {
+              "label": "Abend",
+              "options": [
+                "Aufgang",
+                "Zenit",
+                "Untergang"
+              ]
+            }
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "wall",
+          "title": "Lies die Wandreliefs.",
+          "hints": [
+            "Betrachte die Reliefs links.",
+            "Die Tiere sind nach ihrer Lebensweise geordnet.",
+            "Lies den kurzen Vers."
+          ]
+        },
+        {
+          "id": "stones",
+          "title": "Ordne die Tierzeichen.",
+          "hints": [
+            "Lies den Vers an der Wand.",
+            "Vogel, Krokodil und Schlange sind beschrieben.",
+            "Falke, Krokodil, Schlange, Löwe."
+          ]
+        },
+        {
+          "id": "pottery",
+          "title": "Lies die Gefäßmarken.",
+          "hints": [
+            "Ordne zuerst die Steinzeichen.",
+            "Jedes Gefäß steht für eine Zahl.",
+            "Kreise zählen doppelt; Dreiecke zählen einfach."
+          ]
+        },
+        {
+          "id": "sarcophagus",
+          "title": "Entschlüssle die Gefäßzahlen.",
+          "hints": [
+            "Kreise zählen zwei, Dreiecke eins.",
+            "Links 2×2+1, Mitte 1×2+3, Rechts 3×2.",
+            "Der Zahlencode ist 556."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Stelle den Sonnenlauf ein.",
+          "hints": [
+            "Die Sonnentafel beschreibt einen Tag.",
+            "Morgens, mittags, abends.",
+            "Aufgang, Zenit, Untergang."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lodge",
+      "title": "Die eingeschneite Berghütte",
+      "short_title": "Berghütte",
+      "art": "lodge",
+      "kind": "puzzles",
+      "difficulty": "Mittel",
+      "intro": "Ein Schneesturm hat die Hütte eingeschlossen. Eine Notfallanlage kann die Tür wieder entriegeln.",
+      "summary": "Ein Schneesturm hat die Hütte eingeschlossen. Eine Notfallanlage kann die Tür wieder entriegeln.",
+      "victory": "Die Notöffnung funktioniert. Draußen ist der Sturm vorüber, und im Tal leuchten die Lichter.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "snow",
+          "label": "Wetterkarte",
+          "x": 0.2,
+          "y": 0.74,
+          "type": "clue",
+          "description": "Auf dem Tisch liegt der letzte Wetterbericht.",
+          "action": "Lesen",
+          "goal": "Lies den Wetterbericht.",
+          "hints": [
+            "Schau auf dem Tisch nach.",
+            "Die Karte nennt den Rettungskanal.",
+            "Die drei Einstellungen stehen im Bericht."
+          ],
+          "text": "Der Rettungsdienst hört auf Kanal 3. Der Modus ist Notruf, die Antenne soll nach Süden zeigen. Erst die korrekte Einstellung liefert eine Nachricht.",
+          "item": "Wetterbericht",
+          "requires": []
+        },
+        {
+          "id": "radio",
+          "label": "Notfunk",
+          "x": 0.12,
+          "y": 0.63,
+          "type": "puzzle",
+          "description": "Drei Regler bestimmen den Funkempfang.",
+          "action": "Untersuchen",
+          "goal": "Stelle das Funkgerät ein.",
+          "hints": [
+            "Die Wetterkarte nennt alle Einstellungen.",
+            "Kanal 3 und Notruf.",
+            "Kanal 3, Notruf, Süden."
+          ],
+          "instruction": "Stelle Kanal, Modus und Antenne ein.",
+          "mode": "dials",
+          "solution": [
+            2,
+            1,
+            2
+          ],
+          "success": "Der Rettungsdienst antwortet: Der Generator darf nur mit Batterie und Sicherung gestartet werden.",
+          "item": "Funkspruch",
+          "requires": [
+            "snow"
+          ],
+          "dials": [
+            {
+              "label": "Kanal",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "Modus",
+              "options": [
+                "Musik",
+                "Notruf",
+                "Test"
+              ]
+            },
+            {
+              "label": "Antenne",
+              "options": [
+                "Nord",
+                "Ost",
+                "Süd",
+                "West"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "generator",
+          "label": "Generator",
+          "x": 0.52,
+          "y": 0.61,
+          "type": "puzzle",
+          "description": "Vier Schalter sind sichtbar.",
+          "action": "Untersuchen",
+          "goal": "Starte die Notversorgung.",
+          "hints": [
+            "Der Funkspruch nennt zwei notwendige Systeme.",
+            "Nur Batterie und Sicherung aktivieren.",
+            "Batterie AN, Sicherung AN, Licht AUS, Heizung AUS."
+          ],
+          "instruction": "Aktiviere die beiden notwendigen Schalter.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Der Generator läuft. Das Hinweisschild neben der Tür leuchtet.",
+          "item": "Strom",
+          "requires": [
+            "radio"
+          ],
+          "options": [
+            "Batterie",
+            "Heizung",
+            "Sicherung",
+            "Licht"
+          ]
+        },
+        {
+          "id": "sign",
+          "label": "Notfallschild",
+          "x": 0.85,
+          "y": 0.46,
+          "type": "clue",
+          "description": "Das beleuchtete Schild zeigt drei Temperaturen.",
+          "action": "Lesen",
+          "goal": "Entschlüssle das Notfallschild.",
+          "hints": [
+            "Erst den Generator starten.",
+            "Die Differenzen werden von kalt nach warm berechnet.",
+            "Lies das Schild genau."
+          ],
+          "text": "Die Temperatur stieg von −8 °C auf −3 °C, dann auf +1 °C und zuletzt auf +8 °C. Die drei Temperaturanstiege ergeben nacheinander den Türcode.",
+          "item": "Temperaturen",
+          "requires": [
+            "generator"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Notausgang",
+          "x": 0.9,
+          "y": 0.49,
+          "type": "puzzle",
+          "description": "Das Zahlenschloss hat Notstrom.",
+          "action": "Untersuchen",
+          "goal": "Berechne die drei Temperaturanstiege.",
+          "hints": [
+            "Berechne jede Differenz einzeln.",
+            "−8 auf −3 = 5, −3 auf +1 = 4, +1 auf +8 = 7.",
+            "Der Code ist 547."
+          ],
+          "instruction": "Gib die drei Temperaturanstiege ein.",
+          "mode": "code",
+          "solution": "547",
+          "success": "Der Notausgang ist entriegelt.",
+          "item": "",
+          "requires": [
+            "sign"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "snow",
+          "title": "Lies den Wetterbericht.",
+          "hints": [
+            "Schau auf dem Tisch nach.",
+            "Die Karte nennt den Rettungskanal.",
+            "Die drei Einstellungen stehen im Bericht."
+          ]
+        },
+        {
+          "id": "radio",
+          "title": "Stelle das Funkgerät ein.",
+          "hints": [
+            "Die Wetterkarte nennt alle Einstellungen.",
+            "Kanal 3 und Notruf.",
+            "Kanal 3, Notruf, Süden."
+          ]
+        },
+        {
+          "id": "generator",
+          "title": "Starte die Notversorgung.",
+          "hints": [
+            "Der Funkspruch nennt zwei notwendige Systeme.",
+            "Nur Batterie und Sicherung aktivieren.",
+            "Batterie AN, Sicherung AN, Licht AUS, Heizung AUS."
+          ]
+        },
+        {
+          "id": "sign",
+          "title": "Entschlüssle das Notfallschild.",
+          "hints": [
+            "Erst den Generator starten.",
+            "Die Differenzen werden von kalt nach warm berechnet.",
+            "Lies das Schild genau."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne die drei Temperaturanstiege.",
+          "hints": [
+            "Berechne jede Differenz einzeln.",
+            "−8 auf −3 = 5, −3 auf +1 = 4, +1 auf +8 = 7.",
+            "Der Code ist 547."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "title": "Die einsame Raumstation",
+      "short_title": "Raumstation",
+      "art": "station",
+      "kind": "puzzles",
+      "difficulty": "Knifflig",
+      "intro": "Die automatische KI hat die Module gesperrt. Löse die Sicherheitsprüfungen, bevor du die Luftschleuse öffnest.",
+      "summary": "Die automatische KI hat die Module gesperrt. Löse die Sicherheitsprüfungen, bevor du die Luftschleuse öffnest.",
+      "victory": "Das Kontrollsystem schaltet auf sicheren Betrieb. Die Luftschleuse führt zur wartenden Rettungskapsel.",
+      "premium": true,
+      "hotspots": [
+        {
+          "id": "log",
+          "label": "Logbuch",
+          "x": 0.28,
+          "y": 0.74,
+          "type": "clue",
+          "description": "Ein Terminal zeigt das letzte Wartungsprotokoll.",
+          "action": "Lesen",
+          "goal": "Lies das Wartungsprotokoll.",
+          "hints": [
+            "Das Terminal links enthält das Protokoll.",
+            "Nur zwei Systeme dürfen aktiv sein.",
+            "Die Systemnamen stehen im Protokoll."
+          ],
+          "text": "Sicherer Modus benötigt Sauerstoff und Funk. Heizung und Labor bleiben aus. Aktiviere nur die nötigen Systeme, um die Diagnose zu entsperren.",
+          "item": "Logbuch",
+          "requires": []
+        },
+        {
+          "id": "systems",
+          "label": "Systemsteuerung",
+          "x": 0.16,
+          "y": 0.46,
+          "type": "puzzle",
+          "description": "Vier Systeme lassen sich einzeln ein- und ausschalten.",
+          "action": "Untersuchen",
+          "goal": "Aktiviere den sicheren Modus.",
+          "hints": [
+            "Lies das Wartungsprotokoll.",
+            "Sauerstoff und Funk müssen an sein.",
+            "Sauerstoff AN, Funk AN, Heizung AUS, Labor AUS."
+          ],
+          "instruction": "Stelle den sicheren Betrieb her.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Diagnose freigeschaltet. Das Terminal meldet eine beschädigte Datenfolge.",
+          "item": "Systemstatus",
+          "requires": [
+            "log"
+          ],
+          "options": [
+            "Sauerstoff",
+            "Heizung",
+            "Funk",
+            "Labor"
+          ]
+        },
+        {
+          "id": "diagnose",
+          "label": "Diagnose-Terminal",
+          "x": 0.27,
+          "y": 0.48,
+          "type": "clue",
+          "description": "Ein Datenstrom zeigt eine Zahlenreihe.",
+          "action": "Lesen",
+          "goal": "Lies die Datenfolge.",
+          "hints": [
+            "Aktiviere zuerst die Systeme.",
+            "Die Abstände wachsen regelmäßig.",
+            "Addiere +2, +4, +6 und so weiter."
+          ],
+          "text": "Die Prüfsumme ist unterbrochen: 2, 4, 8, 14, ?. Die Abstände wachsen jedes Mal um 2. Wähle die nächste Zahl.",
+          "item": "Datenfolge",
+          "requires": [
+            "systems"
+          ]
+        },
+        {
+          "id": "verify",
+          "label": "KI-Prüfung",
+          "x": 0.69,
+          "y": 0.68,
+          "type": "puzzle",
+          "description": "Vier mögliche Prüfsummen stehen zur Wahl.",
+          "action": "Untersuchen",
+          "goal": "Ergänze die Datenfolge.",
+          "hints": [
+            "Die Abstände lauten 2, 4, 6.",
+            "Der nächste Abstand ist 8.",
+            "14 + 8 = 22."
+          ],
+          "instruction": "Welche Zahl setzt die Reihe richtig fort?",
+          "mode": "choice",
+          "solution": "22",
+          "success": "KI freigegeben. Die Luftschleuse erwartet drei Schritte: Druck prüfen, Helm sichern, Schleuse öffnen.",
+          "item": "Freigabe",
+          "requires": [
+            "diagnose"
+          ],
+          "options": [
+            "18",
+            "20",
+            "22",
+            "24"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Luftschleuse",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "description": "Vier Kommandos stehen auf der Steuertafel.",
+          "action": "Untersuchen",
+          "goal": "Führe die Sicherheitsfolge aus.",
+          "hints": [
+            "Die KI nennt eine sichere Reihenfolge.",
+            "Zuerst Druck prüfen.",
+            "Druck prüfen, Helm sichern, Öffnen."
+          ],
+          "instruction": "Wähle die drei Sicherheitskommandos in der richtigen Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "Druck prüfen",
+            "Helm sichern",
+            "Öffnen"
+          ],
+          "success": "Die Schleuse gibt den Weg zur Rettungskapsel frei.",
+          "item": "",
+          "requires": [
+            "verify"
+          ],
+          "options": [
+            "Öffnen",
+            "Druck prüfen",
+            "Alarm testen",
+            "Helm sichern"
+          ],
+          "unique": true,
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "log",
+          "title": "Lies das Wartungsprotokoll.",
+          "hints": [
+            "Das Terminal links enthält das Protokoll.",
+            "Nur zwei Systeme dürfen aktiv sein.",
+            "Die Systemnamen stehen im Protokoll."
+          ]
+        },
+        {
+          "id": "systems",
+          "title": "Aktiviere den sicheren Modus.",
+          "hints": [
+            "Lies das Wartungsprotokoll.",
+            "Sauerstoff und Funk müssen an sein.",
+            "Sauerstoff AN, Funk AN, Heizung AUS, Labor AUS."
+          ]
+        },
+        {
+          "id": "diagnose",
+          "title": "Lies die Datenfolge.",
+          "hints": [
+            "Aktiviere zuerst die Systeme.",
+            "Die Abstände wachsen regelmäßig.",
+            "Addiere +2, +4, +6 und so weiter."
+          ]
+        },
+        {
+          "id": "verify",
+          "title": "Ergänze die Datenfolge.",
+          "hints": [
+            "Die Abstände lauten 2, 4, 6.",
+            "Der nächste Abstand ist 8.",
+            "14 + 8 = 22."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Führe die Sicherheitsfolge aus.",
+          "hints": [
+            "Die KI nennt eine sichere Reihenfolge.",
+            "Zuerst Druck prüfen.",
+            "Druck prüfen, Helm sichern, Öffnen."
+          ]
+        }
+      ]
     }
   ]
 }

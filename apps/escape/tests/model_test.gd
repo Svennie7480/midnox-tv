@@ -6,7 +6,7 @@ func check(c:bool,msg:String) -> void:
 		push_error(msg)
 func _initialize() -> void:
 	var m=EscapeModel.new()
-	check(m.catalog.schema==1,"content schema")
+	check(m.catalog.schema==2,"content schema")
 	check(m.room.hotspots.size()==5,"five hotspots")
 	var ids={}
 	for h in m.room.hotspots:
@@ -41,13 +41,51 @@ func _initialize() -> void:
 	var f=FileAccess.open(temp,FileAccess.WRITE)
 	f.store_string('{"room":"observatory","note":true,"chest":true}')
 	f.close()
-	check(loaded.load_game(temp) and loaded.w.note and loaded.w.chest and loaded.w.version==2,"v0 migration")
+	check(loaded.load_game(temp) and loaded.w.note and loaded.w.chest and loaded.w.version==3,"v0 migration")
 	f=FileAccess.open(temp,FileAccess.WRITE)
 	f.store_string('{"version":1,"room":"observatory","note":true,"audio":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.note and not loaded.music_enabled and not loaded.effects_enabled,"v1 mute migration")
 	loaded.music_enabled=true
 	check(loaded.save_game(temp)==OK and loaded.load_game(temp) and loaded.music_enabled and not loaded.effects_enabled,"independent sound settings")
+	f=FileAccess.open(temp,FileAccess.WRITE)
+	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
+	f.close()
+	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
+	check(loaded.catalog.rooms.size()==7,"seven rooms")
+	check(loaded.select_room("library"),"open library")
+	check(not loaded.interact("exit").ok,"early exit blocked")
+	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
+	check(loaded.interact("journal").ok and loaded.progress()==1,"library progress")
+	check(loaded.select_room("greenhouse") and loaded.progress()==0,"independent progress")
+	check(loaded.interact("notes").ok,"greenhouse progress")
+	check(loaded.select_room("library") and loaded.progress()==1,"resume library")
+	check(loaded.save_game(temp)==OK,"save multiple rooms")
+	var restored=EscapeModel.new()
+	check(restored.load_game(temp) and restored.room.id=="library" and restored.progress()==1,"active room migration")
+	check(restored.select_room("greenhouse") and restored.progress()==1,"other room persisted")
+	check(restored.select_room("observatory") and restored.w.note,"old room retained")
+	for r in restored.catalog.rooms:
+		if r.kind=="legacy":continue
+		check(ResourceLoader.exists("res://art/"+str(r.art)+".webp"),"room illustration "+str(r.id))
+		check(restored.select_room(str(r.id)),"select "+str(r.id))
+		restored.new_game(str(r.id))
+		var seen:Dictionary={}
+		for h in r.hotspots:
+			check(not seen.has(h.id),"unique hotspot "+str(h.id))
+			for req in h.requires:check(seen.has(req),"acyclic prerequisites "+str(h.id))
+			seen[h.id]=true
+			check(h.hints.size()>=3,"progressive hints")
+			var q=restored.interact(str(h.id))
+			check(q.ok,"reachable "+str(h.id))
+			if h.type=="puzzle":
+				check(not restored.solve_stage(str(h.id),"incorrect").ok,"reject wrong answer")
+				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
+		check(restored.progress()==5 and restored.w.door,"complete "+str(r.id))
+		check(restored.status_for(str(r.id))=="Gelöst","solved status")
+	check(restored.completion_count()>=6,"completion tracked")
+	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
+	check(restored.completion_count()>=6,"completed persisted")
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")

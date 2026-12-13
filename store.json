@@ -446,6 +446,15 @@
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-preise.apk",
       "version": "1.0",
       "desc": "Angebote aller Märkte an einem Ort in Glas-Optik: Top-Deals, Suche mit Filter nach Händler und Kategorie, Merkliste, Preisverlauf und Vergleich mit anderen Märkten. Preisalarm mit Benachrichtigung, sobald ein gesuchtes Produkt unter deinem Wunschpreis im Angebot ist. Läuft auf Handy, Tablet und Fire TV (Fernbedienung). Ohne eigenen Server startet die App im Demo-Modus mit Beispieldaten; die echten Angebote liefert dein eigener midnox-Preise-Server."
+    },
+    {
+      "id": "midnox-escape",
+      "name": "midnox Escape (Beta)",
+      "cat": "midnox",
+      "pkg": "de.midnox.escape",
+      "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.1.0/midnox-escape.apk",
+      "version": "0.1.0",
+      "desc": "Escape Room für Fire TV und Tablet. Löse die Geheimnisse der verschlossenen Sternwarte: untersuche Gegenstände, knacke Schlösser, kombiniere Hinweise und entkomme. Mit Atmosphäre, Soundeffekten, Inventar, Hilfen und automatischem Spielstand. Kostenlos und ohne Zeitdruck. Beta."
     }
   ]
 }

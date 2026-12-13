@@ -482,7 +482,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.19"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.20"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false

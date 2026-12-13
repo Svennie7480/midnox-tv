@@ -17,7 +17,7 @@ func check() -> void:
 	game.cursor=p
 	game.sync_world(true)
 	game.open_menu()
-	assert(game.world.object_entries.filter(func(e):return e.kind=="crop_emmer").size()==4)
+	assert(game.world.object_entries.filter(func(e):return e.kind=="crop_emmer").size()==24)
 	game.field_menu()
 	assert(game.actions.get_child_count()>=5)
 	game.tech_menu()

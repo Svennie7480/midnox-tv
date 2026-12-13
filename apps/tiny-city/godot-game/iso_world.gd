@@ -349,7 +349,13 @@ func refresh() -> void:
 			elif ground=="wild":
 				kind="blume"
 				scale_v=.70+rand2*.26
-			if kind!="" and kind not in ["pfad","garten"]:
+			if kind.begins_with("crop_"):
+				# Ein volles Feld: mehrere Pflanzen entlang der Furchen statt einer einzelnen
+				for cj in range(2):
+					for ck in range(3):
+						var off=Vector2(lerpf(-.22,.22,float(cj)),lerpf(-.3,.3,float(ck)/2.0))+Vector2(model.rand_at(t,1200+cj*3+ck)-.5,model.rand_at(t,1210+cj*3+ck)-.5)*.06
+						object_entries.append({"tile":t,"kind":kind,"point":project(Vector2(t)+off)+Vector2(0,4)*zoom,"scale":scale_v*(.62+model.rand_at(t,1220+cj*3+ck)*.12),"actor":false,"r":rand1})
+			elif kind!="" and kind not in ["pfad","garten"]:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
 			# Small botanical details are scenery only, never invisible obstacles or floating shadows.
@@ -439,58 +445,150 @@ func garden_point(t:Vector2i,offset:Vector2) -> Vector2:
 	return project(Vector2(t)+offset)
 
 func garden_surface(t:Vector2i) -> void:
+	# Hochbeet aus Holzbrettern: Schatten, Bretter mit Maserung, Eckpfosten, krümelige Erde, gemischte Pflanzen.
 	var level:int=model.building_level(t)
-	var soil=PackedVector2Array()
-	for d in [Vector2(-.44,-.44),Vector2(.44,-.44),Vector2(.44,.44),Vector2(-.44,.44)]:
-		soil.append(garden_point(t,d))
-	draw_colored_polygon(soil,Color("#70513b"))
-	var inset=PackedVector2Array()
-	for d in [Vector2(-.39,-.39),Vector2(.39,-.39),Vector2(.39,.39),Vector2(-.39,.39)]: inset.append(garden_point(t,d))
-	draw_colored_polygon(inset,Color("#96704e") if not model.tile(t).get("garden_watered",false) else Color("#76543f"))
-	# Earth flecks stay within the soil footprint.
-	for i in range(24):
-		var dx=(model.rand_at(t,601+i*2)-.5)*.75
-		var dy=(model.rand_at(t,602+i*2)-.5)*.75
-		var q=garden_point(t,Vector2(dx,dy))
-		ellipse(self,q,1.8*zoom,.6*zoom,Color(.31,.21,.15,.3),8)
+	var wet:bool=model.tile(t).get("garden_watered",false)
 	var ripe:bool=model.garden_ready(t)
-	var rows_n=3 if level==1 else 4
-	var cols_n=3 if level==1 else (4 if level==2 else 5)
+	var h:=6.0*zoom
+	var up:=Vector2(0,-h)
+	var e:=.40
+	var c0=garden_point(t,Vector2(-e,-e)); var c1=garden_point(t,Vector2(e,-e))
+	var c2=garden_point(t,Vector2(e,e)); var c3=garden_point(t,Vector2(-e,e))
+	# weicher Schatten
+	var sh=PackedVector2Array([c0+Vector2(3,4)*zoom,c1+Vector2(5,3)*zoom,c2+Vector2(4,6)*zoom,c3+Vector2(2,5)*zoom])
+	draw_colored_polygon(sh,Color(.12,.16,.08,.22))
+	# Vorderseiten der Bretter (die beiden unteren Kanten), dunkleres Holz
+	draw_colored_polygon(PackedVector2Array([c3,c2,c2+up,c3+up]),Color("#6e4c2e"))
+	draw_colored_polygon(PackedVector2Array([c2,c1,c1+up,c2+up]),Color("#5d3f26"))
+	for k in range(1,3):
+		var f=float(k)/3.0
+		draw_line(c3.lerp(c2,0)+up*f,c2+up*f,Color(.25,.16,.09,.35),1.0*zoom,true)
+		draw_line(c2+up*f,c1+up*f,Color(.22,.14,.08,.35),1.0*zoom,true)
+	# Erde (leicht erhöht), feucht dunkler
+	var i0=garden_point(t,Vector2(-e+.05,-e+.05))+up; var i1=garden_point(t,Vector2(e-.05,-e+.05))+up
+	var i2=garden_point(t,Vector2(e-.05,e-.05))+up; var i3=garden_point(t,Vector2(-e+.05,e-.05))+up
+	draw_colored_polygon(PackedVector2Array([i0,i1,i2,i3]),Color("#5a3d2a") if wet else Color("#7a573b"))
+	var ctr=(i0+i2)*.5
+	ellipse(self,ctr,16*zoom,8*zoom,Color("#6b4a33") if wet else Color("#8d6746"),14)
+	for i in range(30):
+		var q=garden_point(t,Vector2((model.rand_at(t,601+i*2)-.5)*.66,(model.rand_at(t,602+i*2)-.5)*.66))+up
+		var light=model.rand_at(t,640+i)>.55
+		ellipse(self,q,(1.4+model.rand_at(t,670+i))*zoom,.7*zoom,Color(.63,.47,.32,.55) if light else Color(.27,.18,.12,.45),7)
+	if wet:
+		for i in range(5):
+			var q=garden_point(t,Vector2((model.rand_at(t,700+i)-.5)*.6,(model.rand_at(t,710+i)-.5)*.6))+up
+			ellipse(self,q,1.6*zoom,.6*zoom,Color(.85,.92,1,.5),6)
+	# Oberkanten der Bretter, helles Holz mit Maserung
+	var rim:=PackedVector2Array([c0+up,c1+up,c2+up,c3+up,c0+up])
+	draw_polyline(rim,Color("#4a321e"),4.6*zoom,true)
+	draw_polyline(rim,Color("#b08455"),3.0*zoom,true)
+	draw_polyline(PackedVector2Array([c3+up+Vector2(0,-.8)*zoom,c2+up+Vector2(0,-.8)*zoom,c1+up+Vector2(0,-.8)*zoom]),Color(1,.9,.7,.35),1.0*zoom,true)
+	# Eckpfosten
+	for q in [c0,c1,c2,c3]:
+		draw_line(q+Vector2(0,1)*zoom,q+up+Vector2(0,-3)*zoom,Color("#4f3520"),4.2*zoom,true)
+		draw_line(q+up+Vector2(-.6,-3)*zoom,q+Vector2(-.6,0)*zoom,Color("#9c7347"),1.6*zoom,true)
+	# Pflanzen: Reihen mit Kohl, Möhren und Salat
+	var rows_n:int=3 if level==1 else 4
+	var cols_n:int=3 if level==1 else (4 if level==2 else 5)
+	var grow:float=1.0 if ripe else .62
 	for row in range(rows_n):
-		var x=lerpf(-.29,.29,float(row)/float(rows_n-1))
-		var a=garden_point(t,Vector2(x,-.36))
-		var b=garden_point(t,Vector2(x,.36))
-		draw_line(a,b,Color("#573f31"),5.2*zoom,true)
-		draw_line(a-Vector2(0,1.3)*zoom,b-Vector2(0,1.3)*zoom,Color("#ad8258"),2.8*zoom,true)
+		var x=lerpf(-.25,.25,float(row)/float(rows_n-1))
+		var kind:int=(row+int(model.rand_at(t,690)*3.0))%3
 		for col in range(cols_n):
-			var root=garden_point(t,Vector2(x,lerpf(-.28,.28,float(col)/float(cols_n-1))))
-			var size_v=(1.0 if ripe else .55)*zoom*(1.0 if level==1 else .82)
-			# Small concentric irregular leaf clusters, rooted on the bed.
-			if row==1:
-				ellipse(self,root,2.9*size_v,2.1*size_v,Color("#c58d49"),10)
-				for k in range(3):
-					var tip=root+Vector2((k-1)*2.7,-5.0-absf(float(k-1)))*size_v
-					draw_line(root,tip,Color("#5e783b"),1.7*size_v,true)
-			else:
-				for k in range(5):
-					var ang=TAU*float(k)/5.0
-					var q=root+Vector2(cos(ang)*3.3,sin(ang)*1.8-1.5)*size_v
-					ellipse(self,q,3.4*size_v,2.2*size_v,Color("#4e6c33"),9)
-					ellipse(self,q-Vector2(.4,.65)*size_v,2.2*size_v,1.5*size_v,Color("#8baa55"),8)
-				ellipse(self,root-Vector2(0,2)*size_v,2.0*size_v,1.1*size_v,Color("#b3bd6d"),8)
-
+			var root=garden_point(t,Vector2(x,lerpf(-.25,.25,float(col)/float(cols_n-1))))+up
+			var sz:float=grow*zoom*(1.0 if level==1 else .86)*(.9+model.rand_at(t,800+row*7+col)*.2)
+			ellipse(self,root+Vector2(0,1.2)*sz,4.0*sz,1.4*sz,Color(.18,.12,.08,.35),8)
+			if kind==0: cabbage(root,sz,ripe)
+			elif kind==1: carrot(root,sz,ripe)
+			else: lettuce(root,sz)
 	if level>1:
 		for i in range(8):
-			var v=lerpf(-.42,.42,float(i)/7.0)
-			for off in [Vector2(v,-.43),Vector2(v,.43),Vector2(-.43,v),Vector2(.43,v)]:
+			var v=lerpf(-.46,.46,float(i)/7.0)
+			for off in [Vector2(v,.47),Vector2(.47,v)]:
 				var q=garden_point(t,off)
-				ellipse(self,q,3.8*zoom,2.1*zoom,Color("#79765e"),9)
-				ellipse(self,q-Vector2(.6,1.0)*zoom,2.8*zoom,1.3*zoom,Color("#bdb39b"),9)
+				ellipse(self,q,3.6*zoom,2.0*zoom,Color("#7d7a62"),9)
+				ellipse(self,q-Vector2(.6,1.0)*zoom,2.6*zoom,1.2*zoom,Color("#c2b89f"),9)
 	if level==3:
 		for i in range(4):
-			var q=garden_point(t,Vector2(-.37,lerpf(-.3,.3,float(i)/3.0)))
-			draw_line(q,q-Vector2(0,9)*zoom,Color("#8d704b"),2.2*zoom,true)
-			ellipse(self,q-Vector2(0,8)*zoom,3.4*zoom,2.8*zoom,Color("#8a9d51"),9)
+			var q=garden_point(t,Vector2(-.36,lerpf(-.3,.3,float(i)/3.0)))+up
+			draw_line(q,q-Vector2(0,13)*zoom,Color("#7a5a38"),2.2*zoom,true)
+			for k in range(3): ellipse(self,q-Vector2(-1.5+k*1.5,6+k*3)*zoom,2.6*zoom,2.0*zoom,Color("#6f9045") if k%2==0 else Color("#90b058"),9)
+
+func cabbage(p:Vector2,s:float,ripe:bool) -> void:
+	for k in range(6):
+		var a=TAU*float(k)/6.0+.3
+		var q=p+Vector2(cos(a)*4.2,sin(a)*2.0-1.5)*s
+		ellipse(self,q,3.6*s,2.4*s,Color("#3f6346"),9)
+		ellipse(self,q-Vector2(.5,.8)*s,2.6*s,1.6*s,Color("#6f9a7a"),9)
+	var head=p-Vector2(0,3.2)*s
+	ellipse(self,head,(3.6 if ripe else 2.6)*s,(3.0 if ripe else 2.1)*s,Color("#9cc19a"),12)
+	ellipse(self,head-Vector2(.8,1.0)*s,1.8*s,1.2*s,Color("#d3e6c4"),10)
+	draw_line(head+Vector2(-2,1)*s,head+Vector2(1.5,-1.5)*s,Color(.35,.52,.36,.6),.8*s,true)
+
+func carrot(p:Vector2,s:float,ripe:bool) -> void:
+	if ripe:
+		ellipse(self,p-Vector2(0,.6)*s,2.0*s,1.3*s,Color("#d9772c"),9)
+		ellipse(self,p-Vector2(.5,1.0)*s,1.0*s,.6*s,Color("#f2a05a"),8)
+	for k in range(5):
+		var a=-PI*.5+(float(k)-2.0)*.38
+		var tip=p+Vector2(cos(a)*5.0,sin(a)*7.5)*s
+		draw_line(p-Vector2(0,1)*s,tip,Color("#4f7a2e"),1.0*s,true)
+		for j in range(3):
+			var q=(p-Vector2(0,1)*s).lerp(tip,.45+.2*float(j))
+			ellipse(self,q+Vector2(1.2,0)*s,1.3*s,.7*s,Color("#79a845"),7)
+			ellipse(self,q-Vector2(1.2,0)*s,1.3*s,.7*s,Color("#6a9a3c"),7)
+
+func lettuce(p:Vector2,s:float) -> void:
+	for k in range(7):
+		var a=TAU*float(k)/7.0
+		var q=p+Vector2(cos(a)*3.4,sin(a)*1.7-1.8)*s
+		ellipse(self,q,2.8*s,2.0*s,Color("#6f9e3a"),9)
+		ellipse(self,q-Vector2(.3,.6)*s,2.0*s,1.3*s,Color("#a9cf5c"),9)
+	ellipse(self,p-Vector2(0,2.6)*s,2.2*s,1.6*s,Color("#d4e98a"),10)
+
+# Acker: lebendige Erde mit plastischen Furchen, Klumpen, Steinchen und Wiesenrand.
+func field_surface(t:Vector2i,p:Vector2) -> void:
+	var f:Dictionary=model.field_at(t)
+	var wet:bool=int(f.get("moisture",0))>=50
+	draw_colored_polygon(diamond(p,1.03),Color("#6a4b35") if wet else Color("#86613f"))
+	for i in range(3):
+		var q=p+Vector2((model.rand_at(t,901+i)-.5)*40,(model.rand_at(t,911+i)-.5)*18)*zoom
+		ellipse(self,q,(12+model.rand_at(t,921+i)*10)*zoom,(5+model.rand_at(t,931+i)*4)*zoom,Color(.56,.41,.27,.35) if i%2==0 else Color(.33,.23,.15,.25),14)
+	# Furchen über die ganze Ackerfläche ausgerichtet: dunkler Graben, heller Kamm
+	for j in range(5):
+		var x=lerpf(-.4,.4,float(j)/4.0)
+		var pts=PackedVector2Array(); var top=PackedVector2Array()
+		for k in range(7):
+			var y=lerpf(-.46,.46,float(k)/6.0)
+			var wob=(model.rand_at(t,950+j*9+k)-.5)*.03
+			var q=garden_point(t,Vector2(x+wob,y))
+			pts.append(q); top.append(q-Vector2(0,1.6)*zoom)
+		draw_polyline(pts,Color("#4a3322") if not wet else Color("#3b2819"),4.4*zoom,true)
+		draw_polyline(top,Color("#b48a5e") if not wet else Color("#8d6a4a"),2.0*zoom,true)
+	for i in range(14):
+		var q=garden_point(t,Vector2((model.rand_at(t,980+i)-.5)*.86,(model.rand_at(t,995+i)-.5)*.86))
+		if model.rand_at(t,1010+i)>.8:
+			ellipse(self,q,2.2*zoom,1.3*zoom,Color("#8f8a7a"),8)
+			ellipse(self,q-Vector2(.4,.6)*zoom,1.3*zoom,.7*zoom,Color("#cfc8b2"),7)
+		else: ellipse(self,q,1.6*zoom,.8*zoom,Color(.3,.2,.13,.45),7)
+	if wet:
+		for i in range(4):
+			var q=garden_point(t,Vector2((model.rand_at(t,1030+i)-.5)*.7,(model.rand_at(t,1040+i)-.5)*.7))
+			ellipse(self,q,2.0*zoom,.7*zoom,Color(.8,.9,1,.45),6)
+	# Wiesenrand an den Außenkanten des Ackers
+	var a:Vector2i=model.plot_anchor(t)
+	for side in [Vector2i(-1,0),Vector2i(0,-1),Vector2i(1,0),Vector2i(0,1)]:
+		var nb:Vector2i=t+side
+		if model.plot_anchor(nb)==a and model.occupied_plot(nb): continue
+		for k in range(5):
+			var along=lerpf(-.4,.4,float(k)/4.0)+(model.rand_at(t,1100+k+side.x*7+side.y*13)-.5)*.1
+			var off=Vector2(side)*.47+(Vector2(0,along) if side.y==0 else Vector2(along,0))
+			var q=garden_point(t,off)
+			for b in range(4):
+				var tip=q+Vector2((b-1.5)*2.2,-5.0-float(b%2)*2.5)*zoom
+				draw_line(q,tip,Color("#55733a") if b%2==0 else Color("#7c9a4c"),1.3*zoom,true)
+			if model.rand_at(t,1150+k+side.x*5+side.y*11)>.78:
+				ellipse(self,q-Vector2(0,6)*zoom,1.8*zoom,1.5*zoom,Color("#f2e6a0") if k%2==0 else Color("#c9a6e0"),8)
 
 # A marching-squares shoreline, with quadratic curves at exposed corners.
 # Each patch shares exact edge crossing points with its neighbour. A diagonal
@@ -557,11 +655,7 @@ func _draw() -> void:
 						draw_line(q,q-Vector2(0,29)*zoom,Color("#745333"),4*zoom,true)
 						draw_line(q-Vector2(0,27)*zoom,q+Vector2(10,-30)*zoom,Color("#bb945d"),3*zoom,true)
 			elif model.building(model.plot_anchor(t))=="acker":
-				var f:Dictionary=model.field_at(t)
-				draw_colored_polygon(diamond(p,.98),Color("#805d42") if int(f.get("moisture",0))<50 else Color("#664b38"))
-				for j in range(4):
-					var x=lerpf(-.35,.35,float(j)/3.0)
-					draw_line(garden_point(t,Vector2(x,-.43)),garden_point(t,Vector2(x,.43)),Color("#9b7453"),2.4*zoom,true)
+				field_surface(t,p)
 			elif model.footprint_size(model.plot_anchor(t))>1: draw_colored_polygon(diamond(p,.98),Color(.63,.50,.34,.12))
 			continue
 		# Sparse natural details: very subtle tonal grass patches and blades.

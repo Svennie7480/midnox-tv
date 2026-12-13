@@ -168,9 +168,9 @@
       "name": "midnox Tiny City 2D (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/231fb0c8a4b6eb51939386ad66e344aa14c76a20/release/midnox-tiny-city-3d.apk",
-      "version": "0.12.0",
-      "desc": "BETA 0.12.0 – Überleben und große Bauwerke: Nahrung, Hunger und dokumentierte Todesursache; neun epochengebundene Jagdwaffen, Wildschwein, Hirsch, Auerochse, Mammut und nachtaktive Eulen, Fledermäuse, Dachse und Igel. Automatische Liebe nach Entdeckung, verbesserte Lebensdauer und unabhängige Bewohner. Steinzeit-Grabfelder aus Holz und Stein mit 8 bis 64 Grabplätzen. Neun neue Gebäude, sechs davon auf 2×2 oder 3×3 Feldern, echte Bauzeit, Bauarbeiter, Baustellenfortschritt und speicherbare Bauaufträge. Freies Bauen bleibt hungerfrei. Bestehende Signatur und Spielstandmigration; physische Gerätetests ausstehend."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk?v=0.13.0",
+      "version": "0.13.0",
+      "desc": "BETA 0.13.0 – Landwirtschaft und Forschung: 12 Feldfrüchte, 2×2-Äcker mit Saatgut, Fruchtwechsel, Bodenfruchtbarkeit, Wasser und Jahreszeiten. Regenfass, Bewässerungsgraben, Kompost, Trockenspeicher, Wassermühle und Gewächshaus; haltbare Wintervorräte. Dorfbewohner können selbstständig Felder bestellen. 54 Technologien in sechs Zweigen mit echten Boni und Voraussetzungen, 6 Aufgaben und 77 neue Errungenschaften. Originale Illustrationen, bestehende Signatur, Spielstandmigration. Fire TV und Tablet; physische Gerätetests ausstehend."
     },
     {
       "id": "midnox-pfote",

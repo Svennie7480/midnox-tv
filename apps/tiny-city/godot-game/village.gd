@@ -371,7 +371,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.16"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.17"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -619,8 +619,65 @@ func inventory_menu() -> void:
 		add_button(r+" · "+("∞" if city.creative() else str(int(city.w.res.get(r,0)))),func():hint.text=r+" in deinem Vorrat.")
 	focus_first()
 
+# Bauen: nach Zweck gruppiert, Bezahlbares zuerst, Erklärung in der Infozeile beim Ansteuern
+const BUILD_GROUPS := [
+	["Wohnen",["huette","haus","langhaus","gasthaus","gemeinschaftshaus","arkologie"]],
+	["Essen & Handwerk",["lager","garten","raeucherei","baeckerei","speicher","werkstatt","saegewerk","schule","fabrik","warenhaus","labor","kuppel","brunnen"]],
+	["Landwirtschaft",["acker","regenfass","bew_graben","kompost","trockenspeicher","wassermuehle","gewaechshaus"]],
+	["Bergbau & Metall",["meiler","kupferofen","bronzegiesserei","eisenschmiede","aufbereitung"]],
+]
+const BUILD_INFO := {
+	"pfad":"Weg – Bewohner laufen darauf schneller, das Dorf wirkt geordneter.",
+	"bruecke":"Brücke über das Wasser – verbindet beide Ufer.",
+	"markt":"Tauschmarkt – Rohstoffe gegen andere Rohstoffe tauschen.",
+	"burg":"Burgturm – Wahrzeichen und Schutz des Dorfes.",
+	"buero":"Büro & Kleiderladen – Kleidung und eine Arbeitsstelle für Bewohner.",
+	"friedhof":"Steingrabplatz – Verstorbene bekommen hier ihre letzte Ruhe.",
+	"acker":"Acker (2×2) – Feldfrüchte aussäen, gießen und ernten.",
+	"regenfass":"Regenfass – sammelt Regenwasser zum Gießen.",
+	"bew_graben":"Bewässerungsgraben – hält benachbarte Äcker feucht.",
+	"gewaechshaus":"Gewächshaus – Feldfrüchte wachsen auch im Winter.",
+}
+
+func missing_text(c: Dictionary) -> String:
+	if city.creative(): return ""
+	var parts=PackedStringArray()
+	for r in c:
+		var n=int(c[r])-int(city.w.res.get(r,0))
+		if n>0: parts.append("%d %s"%[n,r])
+	return ", ".join(parts)
+
+func build_info(k: String) -> String:
+	var d=city.data.BUILD[k]
+	var t=""
+	if city.HOUSING.has(k): t="Zuhause mit %d Schlafplätzen."%int(city.HOUSING[k])
+	elif city.data.FACILITIES.has(k):
+		var f=city.data.FACILITIES[k]
+		var inp=PackedStringArray()
+		for r in f.input: inp.append("%d %s"%[int(f.input[r]),r])
+		t=str(f.desc).trim_suffix(".")+". "+(" + ".join(inp)+" → " if not inp.is_empty() else "Liefert ")+"%d %s."%[int(f.amount),f.output]
+	else: t=BUILD_INFO.get(k,d.name)
+	if d.has("footprint"): t+="  Bauzeit %d s, %d×%d Felder."%[int(d.duration),int(d.footprint),int(d.footprint)]
+	var m=missing_text(d.cost)
+	return t+("\nKosten: "+city.cost_text(d.cost) if m=="" else "\nEs fehlen noch: "+m)
+
+func section(t: String) -> void:
+	var l=label(t.to_upper(),16)
+	l.add_theme_color_override("font_color",Color("#7a6f55"))
+	l.add_theme_constant_override("line_spacing",0)
+	actions.add_child(l)
+
+func info_button(t: String,info: String,cb: Callable,dim: bool=false) -> Button:
+	var b=add_button(t,cb)
+	if dim:
+		for cn in ["font_color","font_hover_color"]: b.add_theme_color_override(cn,Color("#9a9078"))
+	b.focus_entered.connect(func():status.text=info)
+	b.mouse_entered.connect(func():status.text=info)
+	return b
+
 func build_menu() -> void:
 	submenu("Bauen")
+	var avail=[]
 	for k in city.data.BUILD:
 		if k in ["hoehle","bergwerk"]: continue
 		var d=city.data.BUILD[k]
@@ -629,15 +686,31 @@ func build_menu() -> void:
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
 		if not city.farm_build_allowed(k): continue
-		add_button(d.name+(" · %d×%d · %ds"%[int(d.footprint),int(d.footprint),int(d.duration)] if d.has("footprint") else "")+" · "+city.cost_text(d.cost),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r))
+		avail.append(k)
+	var groups=BUILD_GROUPS.duplicate(true)
+	var used=[]
+	for g in groups: used.append_array(g[1])
+	groups.append(["Dorf & Wege",avail.filter(func(k):return k not in used)])
+	for g in groups:
+		var ks=avail.filter(func(k):return k in g[1])
+		if ks.is_empty(): continue
+		ks.sort_custom(func(a,b):return int(city.can_pay(city.data.BUILD[a].cost))>int(city.can_pay(city.data.BUILD[b].cost)))
+		if groups.size()>1: section(g[0])
+		for k in ks:
+			var d=city.data.BUILD[k]
+			var ok=city.can_pay(d.cost)
+			info_button(d.name+" · "+(city.cost_text(d.cost) if ok else "fehlt "+missing_text(d.cost)),build_info(k),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r),not ok)
+	if avail.is_empty(): status.text="Hier kann gerade nichts gebaut werden."
 	focus_first()
+
 func decoration_menu() -> void:
 	submenu("Dorf dekorieren")
 	status.text="Kleine Details verschönern das Dorf. Bewohner erholen sich in der Nähe ihres Zuhauses."
 	for k in city.data.BUILD:
 		var d:Dictionary=city.data.BUILD[k]
 		if not d.get("decor",false) or not city.light_can_build(k): continue
-		add_button(d.name+" · "+city.cost_text(d.cost),func():var r=city.place(k,cursor);act(r);if_ok_tile(r))
+		var ok=city.can_pay(d.cost)
+		info_button(d.name+" · "+(city.cost_text(d.cost) if ok else "fehlt "+missing_text(d.cost)),d.name+" – verschönert das Dorf, Bewohner erholen sich in der Nähe.\nKosten: "+city.cost_text(d.cost),func():var r=city.place(k,cursor);act(r);if_ok_tile(r),not ok)
 	focus_first()
 
 func upgrade_menu() -> void:
@@ -673,17 +746,22 @@ func if_ok_tile(r: Dictionary) -> void:
 	hint.text=r.message
 func plant_menu() -> void:
 	submenu("Pflanzen")
+	var ok=city.can_pay({"Früchte":1})
+	status.text="Saatgut kostet 1 Frucht."+("" if ok else " Du hast keine Früchte mehr – erst sammeln.")
 	for k in city.data.PLANTS:
 		var d=city.data.PLANTS[k]
 		if city.creative() or city.w.era>=d.era:
-			add_button(d.name,func():var r=city.plant(k,cursor);act(r);if_ok_tile(r))
+			info_button(d.name+" · bringt %d %s"%[int(d.base),d.fruit],"%s – wächst heran und bringt bei der Ernte etwa %d %s. Saatgut: 1 Frucht."%[d.name,int(d.base),d.fruit],func():var r=city.plant(k,cursor);act(r);if_ok_tile(r),not ok)
 	focus_first()
+
 func animal_menu() -> void:
 	submenu("Tiere anfreunden")
+	var ok=city.can_pay({"Früchte":2})
+	status.text="Anfreunden kostet 2 Früchte. Mit Zaun läuft das Tier nicht weg."
 	for k in city.data.ANIMALS:
 		var d=city.data.ANIMALS[k]
 		if city.creative() or city.w.era>=d.era:
-			add_button(d.name,func():var r=city.pet(k,cursor);act(r);if_ok_tile(r))
+			info_button(d.name+" · "+str(d.job),"%s – Aufgabe: %s, bringt %s. Anfreunden: 2 Früchte."%[d.name,d.job,d.resource],func():var r=city.pet(k,cursor);act(r);if_ok_tile(r),not ok)
 	focus_first()
 func land_menu() -> void:
 	submenu("Landschaft")

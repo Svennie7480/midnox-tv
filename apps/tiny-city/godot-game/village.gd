@@ -6,6 +6,11 @@ var cursor := Vector2i.ZERO
 var float_layer: CanvasLayer
 var xmas_timer := 3.0
 const GUIDE := preload("res://guide.gd")
+const FUN := preload("res://fun.gd")
+var fame_label: Label
+var fame_bar: ProgressBar
+var current_event := {}
+const FAME_BY_SOUND := {"chop":1,"mine":1,"harvest":2,"collect":2,"build":5,"fire":3,"catch":3,"splash":1}
 var goal_panel: PanelContainer
 var goal_title: Label
 var goal_how: Label
@@ -22,6 +27,17 @@ var relation_b:=-1
 var chronicle_page:=0
 var tick_timer := 0.0
 var music := AudioStreamPlayer.new()
+var ambience := AudioStreamPlayer.new()
+const MUSIC_DB := -11.0
+var music_mood := ""
+var last_track := ""
+const TRACKS := {
+	"tag":["res://audio/music_morgenwiese.ogg","res://audio/music_dorfleben.ogg","res://audio/meadow.ogg"],
+	"abend":["res://audio/music_abendfeuer.ogg","res://audio/music_morgenwiese.ogg"],
+	"nacht":["res://audio/music_sternennacht.ogg","res://audio/music_abendfeuer.ogg"],
+	"weihnacht_tag":["res://audio/music_jinglebells.ogg","res://audio/music_dorfleben.ogg","res://audio/music_morgenwiese.ogg"],
+	"weihnacht_nacht":["res://audio/music_stillenacht.ogg","res://audio/music_sternennacht.ogg"],
+}
 var sounds: Dictionary = {}
 var hud: Label
 var res_row: HBoxContainer
@@ -89,6 +105,8 @@ func back_action() -> void:
 		family_menu()
 	elif menu=="Tausch: erhalten":
 		trade_menu(trade_site)
+	elif menu=="Ereignis" and not current_event.is_empty():
+		choose_event(current_event.choices.back())
 	elif menu in VILLAGE_MENUS:
 		village_menu()
 	elif menu=="Tageslicht":
@@ -122,7 +140,7 @@ func back_native() -> void:
 func update_back() -> void:
 	if back_button==null: return
 	back_button.visible=not on_title or menu!="title"
-	back_button.text="‹ Hauptmenü" if world_mode and not on_title else "‹ Zurück zur Welt" if menu=="tile" and not on_title else "‹ Zurück"
+	back_button.text="‹ Hauptmenü" if world_mode and not on_title else "‹ Zurück zur Welt" if menu=="tile" and not on_title else ("‹ Ignorieren (= "+str(current_event.choices.back()[0])+")" if menu=="Ereignis" and not current_event.is_empty() else "‹ Zurück")
 	if actions.get_child_count()>0 and back_button.visible:
 		var focusable=actions.get_children().filter(func(n):return n is Button)
 		if not focusable.is_empty():
@@ -169,19 +187,63 @@ func zoom_by(amount: float) -> void:
 	world.recenter(cursor,false)
 
 func create_audio() -> void:
-	music.stream=preload("res://audio/meadow.ogg")
-	(music.stream as AudioStreamOggVorbis).loop=true
-	music.volume_db=-13.0
+	music.volume_db=MUSIC_DB
 	add_child(music)
-	if DisplayServer.get_name()!="headless": music.play()
-	var keys=["chop","mine","factory","collect","build","fire","harvest","click","splash","catch","wild","clap"]
+	music.finished.connect(next_track)
+	ambience.volume_db=-17.0
+	add_child(ambience)
+	if DisplayServer.get_name()!="headless":
+		next_track()
+		update_ambience()
+	var keys=["chop","mine","factory","collect","build","fire","harvest","click","splash","catch","wild","clap","levelup","reward","coin","event","alarm","success","fail","bonus","wolf","thunder"]
 	for i in range(1,CHATTER_COUNT+1): keys.append("chatter_"+str(i))
 	for k in keys:
 		var p=AudioStreamPlayer.new()
 		p.stream=load("res://audio/"+k+".wav")
-		p.volume_db=-11 if k.begins_with("chatter_") else -5
+		p.volume_db=-11 if k.begins_with("chatter_") else (-12 if k=="wolf" else (-3 if k in ["levelup","reward","bonus","coin"] else -5))
 		add_child(p)
 		sounds[k]=p
+
+# Musik nach Tageszeit (im Dezember mit Weihnachtsliedern), Stücke wechseln sich ab
+func current_mood() -> String:
+	if city.w.is_empty() or on_title: return "tag"
+	var night=city.night_amount()
+	var xmas=city.xmas_day()>0
+	if night>.7: return "weihnacht_nacht" if xmas else "nacht"
+	if night>.15: return "weihnacht_nacht" if xmas else "abend"
+	return "weihnacht_tag" if xmas else "tag"
+
+func next_track() -> void:
+	if DisplayServer.get_name()=="headless": return
+	music_mood=current_mood()
+	var list:Array=TRACKS[music_mood].filter(func(t):return t!=last_track)
+	if list.is_empty(): list=TRACKS[music_mood]
+	last_track=list[randi()%list.size()]
+	var st=load(last_track)
+	if st is AudioStreamOggVorbis: st.loop=false
+	music.stream=st
+	music.volume_db=MUSIC_DB
+	music.play()
+	music.stream_paused=not city.w.get("music",true) if not city.w.is_empty() else false
+
+func update_music_mood() -> void:
+	if DisplayServer.get_name()=="headless" or music.stream==null: return
+	if current_mood()!=music_mood:
+		var tw=create_tween()
+		tw.tween_property(music,"volume_db",-40.0,2.5)
+		tw.tween_callback(next_track)
+
+func update_ambience() -> void:
+	if DisplayServer.get_name()=="headless": return
+	var want:="res://audio/amb_night.ogg" if (not city.w.is_empty() and not on_title and city.night_amount()>.5) else "res://audio/amb_day.ogg"
+	var on:bool=city.w.is_empty() or city.w.get("effects",true)
+	if ambience.stream==null or ambience.stream.resource_path!=want:
+		var st=load(want)
+		if st is AudioStreamOggVorbis: st.loop=true
+		ambience.stream=st
+		if on: ambience.play()
+	if on and not ambience.playing: ambience.play()
+	if not on and ambience.playing: ambience.stop()
 
 func sfx(s: String) -> void:
 	if city.w.get("effects",true) and DisplayServer.get_name()!="headless" and sounds.has(s): sounds[s].play()
@@ -274,6 +336,21 @@ func create_ui() -> void:
 		box.add_child(n)
 		res_row.add_child(box)
 		res_slots[RES_ORDER[i]]={"box":box,"num":n}
+	var spacer=Control.new()
+	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	res_row.add_child(spacer)
+	fame_label=label("Ruhm-Stufe 1",20)
+	fame_label.add_theme_color_override("font_color",Color("#6b5a2a"))
+	res_row.add_child(fame_label)
+	fame_bar=ProgressBar.new()
+	fame_bar.show_percentage=false
+	fame_bar.custom_minimum_size=Vector2(150,14)
+	fame_bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var bg=StyleBoxFlat.new(); bg.bg_color=Color("#d9cdaa"); bg.set_corner_radius_all(7)
+	var fg=StyleBoxFlat.new(); fg.bg_color=Color("#c9a13b"); fg.set_corner_radius_all(7)
+	fame_bar.add_theme_stylebox_override("background",bg)
+	fame_bar.add_theme_stylebox_override("fill",fg)
+	res_row.add_child(fame_bar)
 	panel=PanelContainer.new()
 	ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -405,7 +482,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.18"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.19"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -440,6 +517,7 @@ func begin() -> void:
 	music.stream_paused=not city.w.music
 	save()
 	open_world()
+	if DisplayServer.get_name()!="headless": call_deferred("daily_check")
 func save() -> void:
 	if on_title: return
 	city.w.cursor=[cursor.x,cursor.y]
@@ -484,6 +562,7 @@ func act(r: Dictionary) -> void:
 		sfx(r.sound)
 		world.feedback(r.sound,cursor)
 		float_text(r.message,cursor)
+		gain_fame(int(FAME_BY_SOUND.get(r.sound,1)))
 		sync_world()
 		save()
 	update_labels()
@@ -801,6 +880,7 @@ func quick_action() -> bool:
 	elif q=="Lager abholen": r=city.collect(cursor)
 	else: r=city.gather(cursor)
 	act(r)
+	if r.ok and q in ["Baum fällen","Fels abbauen","Ernten"]: try_lucky_find()
 	tile_menu()
 	for b in actions.get_children(): b.release_focus()
 	back_button.release_focus()
@@ -846,10 +926,66 @@ func help_menu() -> void:
 		info_button(str(t[0]),str(t[1]),func():status.text=str(t[1]))
 	focus_first()
 
+func gain_fame(n: int) -> void:
+	for lv in FUN.add_fame(city,n):
+		var gift=FUN.level_reward(city,lv)
+		sfx("levelup")
+		celebrate("Ruhm-Stufe %d!"%lv)
+		hint.text="Ruhm-Stufe %d erreicht! Belohnung: %s"%[lv,gift]
+		save()
+	update_labels()
+
+func try_lucky_find() -> void:
+	var f=FUN.lucky_find(city)
+	if f.is_empty(): return
+	sfx("bonus")
+	float_text("+ Fund!",cursor)
+	celebrate(f.text)
+	hint.text="Glücksfund! "+str(f.text)+" "+str(f.gain)
+	gain_fame(3)
+
+func daily_check() -> void:
+	var d=FUN.daily_bonus(city)
+	if d.is_empty(): return
+	save()
+	sfx("reward")
+	celebrate("Tagesbonus!" if int(d.streak)<2 else "Tagesbonus – %d Tage in Folge!"%int(d.streak))
+	hint.text="Schön, dass du wieder da bist! Tagesbonus: %s%s"%[d.gain," · Komm morgen wieder, die Serie bringt mehr!" if int(d.streak)<7 else ""]
+	update_labels()
+
+func show_event(e: Dictionary) -> void:
+	if e.is_empty(): return
+	current_event=e
+	submenu("Ereignis")
+	field.text=str(e.title)
+	status.text=str(e.text)
+	sfx(str(e.sound))
+	if str(e.sound) in ["wolf","thunder"]: sfx("alarm")
+	for c in e.choices:
+		var ok=city.can_pay(c[1])
+		var t=str(c[0])+("" if ok else "  (fehlt "+missing_text(c[1])+")")
+		info_button(t,str(e.text),func():choose_event(c),not ok)
+	focus_first()
+
+func choose_event(c: Array) -> void:
+	var r=FUN.resolve(city,str(c[2]),c[1])
+	if not r.ok and str(r.message).begins_with("Dafür fehlt"):
+		hint.text=r.message; sfx("fail"); return
+	current_event={}
+	sfx(r.sound)
+	if r.ok: celebrate("Gut gemacht!" if int(r.fame)>=5 else "Geschafft")
+	city.record_event("Ereignis",str(r.message))
+	gain_fame(int(r.fame))
+	sync_world()
+	save()
+	open_world()
+	world_hint(str(r.message))
+
 func gather_here() -> void:
 	var r=city.gather(cursor)
 	act(r)
 	if r.ok:
+		try_lucky_find()
 		open_world()
 		world_hint(r.message)
 	else: hint.text=r.message
@@ -1244,7 +1380,7 @@ func settings_menu() -> void:
 	add_button("Näher heran",func():zoom_by(.14))
 	add_button("Weiter heraus",func():zoom_by(-.14))
 	add_button("Musik an / aus",func():city.w.music=not city.w.music;music.stream_paused=not city.w.music;save();hint.text="Musik "+("an" if city.w.music else "aus"))
-	add_button("Geräusche an / aus",func():city.w.effects=not city.w.effects;save();hint.text="Geräusche "+("an" if city.w.effects else "aus"))
+	add_button("Geräusche an / aus",func():city.w.effects=not city.w.effects;save();update_ambience();hint.text="Geräusche "+("an" if city.w.effects else "aus"))
 	add_button("Natürliche Vermehrung",func():city.w.nature=not city.w.nature;save();hint.text="Ausbreitung "+("an" if city.w.nature else "aus"))
 	add_button("Tiere können entlaufen: "+("an" if city.w.escape_enabled else "aus"),func():
 		city.w.escape_enabled=not city.w.escape_enabled
@@ -1319,6 +1455,10 @@ func update_labels() -> void:
 			var n=int(city.w.res[r])
 			res_slots[r].box.visible=n>0 or r in ["Holz","Stein","Früchte"]
 			res_slots[r].num.text=str(n)
+		var fi=FUN.fame_info(city)
+		fame_label.text="Ruhm-Stufe %d"%int(fi.level)
+		fame_bar.max_value=FUN.fame_need(int(fi.level))
+		fame_bar.value=int(fi.xp)
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()
 	if menu=="Nahrung & Jagd": status.text=food_status()
@@ -1411,6 +1551,12 @@ func _process(dt: float) -> void:
 	tick_timer+=dt
 	if tick_timer>=1.0:
 		tick_timer-=1.0
+		if int(city.w.tick)%5==0:
+			update_music_mood()
+			update_ambience()
+		if world_mode and current_event.is_empty() and FUN.event_due(city):
+			FUN.schedule_next(city)
+			show_event(FUN.pick_event(city))
 		var news=city.w.family.news
 		var news_id=int(city.w.news_id)
 		var had_wild=not city.w.wildlife.is_empty()

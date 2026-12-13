@@ -84,3 +84,15 @@ Beta 0.13: original AI-generated painterly isometric crop and farming prop sheet
 
 ## 0.14 original artwork
 Three built-in generated original game assets: isolated 3×2 sprite atlas of charcoal clamp kiln, clay copper furnace, bronze foundry, iron forge, timber-shored mine entrance, industrial ore workshop; isolated 4×3 atlas of flint, copper, tin, iron, coal, gold, amethyst, salt, cave mushrooms, pottery/bone relic, stalagmites, cave pool; original hand-painted cavern backdrop with unobstructed stone floor. Art direction: muted natural warm earth/slate tones, rich handcrafted painted isometric miniature detail, generous transparent padding and no detached shadow platforms on individual sprites, no labels or UI; the background has organic rock walls and warm light on the left without characters or props. The built-in ImageGen tool created the original artwork. Packed with `tools/pack_mining.py BUILDING_SHEET DEPOSIT_SHEET` into `art/mining_buildings.webp`, `art/mining_deposits.webp`; cavern background resized from the original landscape 1536×1024 to `art/cave_chamber.webp` at 960×640. All are original MIDNOX Tiny City designs.
+
+## 0.19 Musik und Geräusche
+
+- Musikstücke `audio/music_*.ogg` (Morgenwiese, Dorfleben, Abendfeuer, Sternennacht) sind eigene Kompositionen,
+  als Noten in `tools/music_gen.py` notiert und mit FluidSynth und dem Soundfont **FluidR3_GM** (MIT-Lizenz,
+  Frank Wen) gerendert.
+- Weihnachtslieder: „Jingle Bells“ (James Lord Pierpont, 1857) und „Stille Nacht“ (Franz Xaver Gruber, 1818)
+  sind gemeinfrei; Arrangement eigen, ebenfalls in `tools/music_gen.py`.
+- Effekte `levelup, reward, coin, event, alarm, success, fail, bonus` ebenso mit `tools/music_gen.py`.
+- Naturgeräusche `amb_day.ogg`, `amb_night.ogg`, `wolf.wav`, `thunder.wav` sind vollständig synthetisch
+  (`tools/ambience_gen.py`, numpy/scipy), keine fremden Aufnahmen.
+- Neu erzeugen: `python3 tools/music_gen.py` und `python3 tools/ambience_gen.py`.

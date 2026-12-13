@@ -27,6 +27,7 @@ var chatter_timer := 19.0
 const CHATTER_COUNT := 16
 var previous_chatter := 0
 var selected_animal := ""
+var selected_wild := false
 
 func back_action() -> void:
 	if on_title:
@@ -96,7 +97,7 @@ func sync_world(force: bool=false) -> void:
 func move_world(d: Vector2i) -> void:
 	cursor+=world.rotated_step(d)
 	world.recenter(cursor,true)
-	world.person_target=Vector2(cursor)+Vector2(-.18,.34)
+	world.person_target=world.standing_point(cursor)
 
 func zoom_by(amount: float) -> void:
 	world.zoom=clampf(world.zoom+amount,.74,1.48)
@@ -108,7 +109,7 @@ func create_audio() -> void:
 	music.volume_db=-13.0
 	add_child(music)
 	if DisplayServer.get_name()!="headless": music.play()
-	var keys=["chop","mine","factory","collect","build","fire","harvest","click"]
+	var keys=["chop","mine","factory","collect","build","fire","harvest","click","splash","catch","wild","clap"]
 	for i in range(1,CHATTER_COUNT+1): keys.append("chatter_"+str(i))
 	for k in keys:
 		var p=AudioStreamPlayer.new()
@@ -265,7 +266,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.7"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.8"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -319,7 +320,7 @@ func open_menu() -> void:
 	if animal!="" and city.pos(animal)!=cursor:
 		cursor=city.pos(animal)
 		sync_world()
-		world.person_target=Vector2(cursor)+Vector2(-.18,.34)
+		world.person_target=world.standing_point(cursor)
 	world_mode=false
 	menu="tile"
 	tile_menu()
@@ -343,6 +344,14 @@ func tile_menu() -> void:
 	selected_animal=city.animal_key_at(cursor)
 	var has_animal=selected_animal!=""
 	var has_fence=city.fence_at(cursor)
+	selected_wild=city.wild_near(cursor)
+	if city.fishing_water(cursor)!=null or not city.w.fishing.is_empty():
+		add_button("Angeln",fishing_menu)
+	if city.fishing_water(cursor)!=null:
+		add_button("Wasser schöpfen",func():act(city.scoop_water(cursor)))
+	if selected_wild:
+		add_button("Wildtier beobachten",func():act(city.watch_wildlife(cursor)))
+		add_button("Wildtier verscheuchen",func():act(city.scare_wildlife(cursor)))
 	if has_animal:
 		add_button("Tier trainieren",func():act(city.train(cursor)))
 		add_button("Zucht / Partner wählen",func():act(city.cross(cursor,true)))
@@ -359,6 +368,10 @@ func tile_menu() -> void:
 			add_button("Produktion ein / aus",func():act(city.facility_toggle(cursor)))
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
 		if b=="markt": add_button("Tauschen",trade_menu)
+		if b=="lager": add_button("Fisch braten",func():act(city.cook_fish(cursor)))
+		if b=="garten":
+			add_button("Gemüse ernten",func():act(city.garden_harvest(cursor)))
+			add_button("Beet gießen",func():act(city.garden_water(cursor)))
 	elif city.ground(cursor)=="cave":
 		add_button("Höhle beziehen · "+city.cost_text(city.data.BUILD.hoehle.cost),func():var r=city.place("hoehle",cursor);act(r);if_ok_tile(r))
 	elif city.ground(cursor)!="water" and not has_fence:
@@ -377,6 +390,7 @@ func tile_menu() -> void:
 	if b!="" or city.w.plants.has(k):
 		add_button("Entfernen",func():var r=city.remove(cursor);act(r);if_ok_tile(r))
 	if not city.HOUSING.has(b): add_button("Familie & Beziehung",family_menu)
+	add_button("Vorräte & Rohstoffe",inventory_menu)
 	add_button("Welt & Fortschritt",progress_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
 	update_labels()
@@ -388,6 +402,41 @@ func submenu(s: String) -> void:
 	clear_buttons()
 	field.text=s
 	status.text="Wähle eine Option."
+func fishing_menu() -> void:
+	if not city.w.fishing.is_empty() and cursor.distance_to(city.pos(city.w.fishing.water))>1.0:
+		cursor=city.pos(city.w.fishing.water)
+		sync_world()
+		world.person_target=world.standing_point(cursor)
+	submenu("Angeln")
+	status.text=city.fishing_status()
+	if not city.w.rod:
+		add_button("Angel herstellen · "+city.cost_text(city.ROD_COST),func():
+			var r=city.craft_rod()
+			act(r)
+			if r.ok: fishing_menu())
+	else:
+		add_button("Angel auswerfen",func():
+			var r=city.cast_fishing(cursor)
+			if r.ok:
+				cursor=city.pos(city.w.fishing.water)
+				sync_world()
+				world.person_target=world.standing_point(cursor)
+			act(r))
+		add_button("Fisch einholen",func():
+			var water:Vector2i=city.pos(city.w.fishing.water) if not city.w.fishing.is_empty() else cursor
+			var r=city.reel_fishing()
+			act(r)
+			if r.ok: world.feedback("catch",water))
+		add_button("Angeln beenden",func():act(city.cancel_fishing()))
+	focus_first()
+
+func inventory_menu() -> void:
+	submenu("Vorräte & Rohstoffe")
+	status.text="Alle gesammelten Dinge im Überblick."
+	for r in city.data.RES:
+		add_button(r+" · "+("∞" if city.creative() else str(int(city.w.res.get(r,0)))),func():hint.text=r+" in deinem Vorrat.")
+	focus_first()
+
 func build_menu() -> void:
 	submenu("Bauen")
 	for k in city.data.BUILD:
@@ -473,6 +522,7 @@ func progress_menu() -> void:
 	add_button("Forschung (+2 Wissen)",func():act(city.research()))
 	add_button("Kleidung besorgen",func():act(city.clothing()))
 	add_button("Bewerben",func():act(city.job()))
+	add_button("Angel herstellen · "+city.cost_text(city.ROD_COST),func():act(city.craft_rod()))
 	add_button("Nächste Epoche",func():act(city.advance()))
 	add_button("Errungenschaften",achievement_menu)
 	focus_first()
@@ -512,6 +562,14 @@ func settings_menu() -> void:
 		save()
 		settings_menu()
 		hint.text="Bewohnergeräusche "+("an" if city.w.chatter_enabled else "aus"))
+	add_button("Wildtierbesuche: "+("an" if city.w.wildlife_enabled else "aus"),func():
+		city.w.wildlife_enabled=not city.w.wildlife_enabled
+		if not city.w.wildlife_enabled: city.w.wildlife={}
+		else: city.w.wildlife_next=int(city.w.tick)+12
+		world.refresh()
+		save()
+		settings_menu()
+		hint.text="Wildtierbesuche "+("an" if city.w.wildlife_enabled else "aus"))
 	add_button("Lizenzen",license_menu)
 	add_button("Hauptmenü",func():save();show_title())
 	focus_first()
@@ -535,10 +593,11 @@ func update_labels() -> void:
 	if on_title: return
 	era_label.text="MIDNOX  ·  TINY CITY     /     "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
 	var pieces=PackedStringArray()
-	for r in ["Holz","Stein","Früchte","Metall","Wissen","Waren","Münzen"]:
+	for r in ["Holz","Stein","Früchte","Fische","Metall","Wissen","Waren","Münzen"]:
 		pieces.append(r+" "+("∞" if city.creative() else str(int(city.w.res[r]))))
 	hud.text="   ·   ".join(pieces)
 	if menu=="Familie & Beziehung": status.text=family_text()
+	if menu=="Angeln": status.text=city.fishing_status()
 	if menu!="tile": return
 	var k=city.key(cursor)
 	var p=city.w.plants.get(k,{})
@@ -550,6 +609,12 @@ func update_labels() -> void:
 	status.text="Feld %d, %d · %d Bewohner"%[cursor.x,cursor.y,int(city.w.people)]
 	if b!="" and city.HOUSING.has(b):
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
+	elif b=="garten":
+		status.text="Gemüsebeet · "+("Erntebereit" if city.garden_ready(cursor) else "Wächst noch %d s"%maxi(1,int(t.get("garden_ready",0))-int(city.w.tick)))+ (" · gegossen" if t.get("garden_watered",false) else "")
+	elif b=="lager":
+		status.text="Hier kannst du frische Fische braten. Vorrat: %d Fische."%int(city.w.res.Fische)
+	elif g=="water" and b=="":
+		status.text="Angeln oder Wasser schöpfen am erreichbaren Ufer." if city.fishing_water(cursor)!=null else "Suche eine freie Uferstelle."
 	elif g=="cave" and b=="":
 		status.text="Geschützter natürlicher Unterschlupf. Hier finden bis zu 4 Menschen Platz."
 	elif city.fence_at(cursor) and a.is_empty():
@@ -584,6 +649,9 @@ func _process(dt: float) -> void:
 		tick_timer-=1.0
 		var news=city.w.family.news
 		var news_id=int(city.w.news_id)
+		var had_wild=not city.w.wildlife.is_empty()
+		var was_bite=city.fishing_ready()
+		city.w.cursor=[cursor.x,cursor.y]
 		city.tick()
 		world.refresh()
 		if city.w.family.news!=news:
@@ -591,8 +659,8 @@ func _process(dt: float) -> void:
 			sfx("collect")
 		if news_id!=int(city.w.news_id):
 			hint.text=city.w.news
-			sfx("click")
-		if menu=="tile" and selected_animal!=city.animal_key_at(cursor):
+			sfx("wild" if not had_wild and not city.w.wildlife.is_empty() else ("splash" if not was_bite and city.fishing_ready() else "click"))
+		if menu=="tile" and (selected_animal!=city.animal_key_at(cursor) or selected_wild!=city.wild_near(cursor)):
 			tile_menu()
 			if not world_mode: focus_first()
 		update_labels()
@@ -626,7 +694,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var hit=world.actor_tile_from_screen(event.position)
 		cursor=hit if hit!=null else world.tile_from_screen(event.position)
 		world.recenter(cursor,true)
-		world.person_target=Vector2(cursor)+Vector2(-.18,.34)
+		world.person_target=world.standing_point(cursor)
 		open_menu()
 
 func _notification(what: int) -> void:
@@ -735,8 +803,33 @@ func run_selftest() -> void:
 		assert(world.frame_index(kind,PI,false)==-1)
 		for pose in world.sprite_meta.walk[kind]: assert(pose.pivot>0 and pose.pivot<1)
 	for i in range(1,CHATTER_COUNT+1): assert(sounds["chatter_"+str(i)].stream!=null)
-	print("PASS all 32 illustrated action frames, ground pivots and 16 distinct voice samples.")
+	for k in ["wolf","wildschwein","fuchs"]:
+		assert(world.textures[k]!=null and world.sprite_meta.walk[k].size()==2)
+		assert(world.sprite_meta.static[k].rect.size()==4)
+	for k in ["splash","catch","wild","clap"]: assert(sounds[k].stream!=null)
+	print("PASS all illustrated movement frames, ground pivots and voice/outdoor sounds.")
 	print("PASS animated inhabitants, walk tracks, romantic scene, animal pen, and chatter.")
 	print("PASS Android go-back, visible return, family menu, cave and family sprites.")
 	print("PASS Godot illustrated isometric scene, production, collection, gather, save, remote menu, streamed map.")
+	city.new_world("creative",0,2070)
+	cursor=Vector2i.ZERO
+	assert(city.place("garten",cursor).ok)
+	sync_world(true)
+	assert(world.visible_tiles[cursor].build=="garten" and not world.object_entries.any(func(e):return e.kind=="garten"))
+	var water=Vector2i(5,0)
+	city.w.tiles[city.key(water)]={"terrain":"water"}
+	city.w.tiles[city.key(Vector2i(4,0))]={"terrain":"grass"}
+	cursor=water
+	assert(city.craft_rod().ok and city.cast_fishing(water).ok)
+	sync_world(true)
+	fishing_menu()
+	assert(menu=="Angeln" and world.standing_point(water)!=Vector2(water))
+	for step in range(8): city.tick()
+	assert(city.reel_fishing().ok)
+	assert(city.spawn_wildlife(cursor))
+	world.refresh()
+	assert(world.walk_tracks.has("wildlife"))
+	assert(world.object_entries.any(func(e):return e.get("id","")=="wildlife"))
+	assert(city.scare_wildlife(cursor).ok)
+	print("PASS garden terrain layer, fishing interface, wildlife drawing entries.")
 	get_tree().quit()

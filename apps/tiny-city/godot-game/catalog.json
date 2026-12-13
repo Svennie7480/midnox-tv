@@ -23,7 +23,8 @@
     "Mahlzeiten",
     "Werkzeuge",
     "Waren",
-    "Wasser"
+    "Wasser",
+    "Fische"
   ],
   "PLANTS": {
     "beere": {
@@ -379,7 +380,13 @@
     "geburt": "Willkommen im Leben",
     "generation": "Aus kleinen Menschen werden große",
     "gehege": "Ein sicherer Platz",
-    "treuer_hund": "Ein Freund fürs Leben"
+    "treuer_hund": "Ein Freund fürs Leben",
+    "angel": "Die erste Angel",
+    "fisch": "Ein dicker Fang",
+    "fischmahl": "Frisch vom Feuer",
+    "garten_ernte": "Aus dem eigenen Beet",
+    "wildblick": "Wilde Begegnung",
+    "mutig": "Mut ohne Gewalt"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",

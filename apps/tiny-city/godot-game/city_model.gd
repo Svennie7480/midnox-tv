@@ -11,6 +11,195 @@ const ANIMAL_GRACE_DAYS := 8
 const OLD_ANIMAL_GRACE_DAYS := 12
 const ESCAPE_WARNING_TICKS := 5
 const FENCE_COST := {"Holz":4}
+const ROD_COST := {"Holz":2,"Stein":1}
+const WILD_NAMES := {"wolf":"Wolf","wildschwein":"Wildschwein","fuchs":"Fuchs"}
+const DIRECTIONS := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
+
+func init_outdoors() -> void:
+	for k in data.RES:
+		if not w.res.has(k): w.res[k]=0
+	if not w.has("rod"): w.rod=false
+	if not w.has("fishing"): w.fishing={}
+	if not w.has("wildlife_enabled"): w.wildlife_enabled=true
+	if not w.has("wildlife"): w.wildlife={}
+	if not w.has("wildlife_next"): w.wildlife_next=int(w.tick)+24
+
+func fishing_bank(p: Vector2i) -> Variant:
+	if ground(p)!="water": return p if ground(p) in ["grass","wild"] and building(p)=="" and not w.plants.has(key(p)) and not w.fences.has(key(p)) else null
+	for d in DIRECTIONS:
+		var q: Vector2i=p+d
+		if ground(q) in ["grass","wild"] and building(q)=="" and not w.plants.has(key(q)) and not w.fences.has(key(q)): return q
+	return null
+
+func fishing_water(p: Vector2i) -> Variant:
+	if ground(p)=="water" and fishing_bank(p)!=null and building(p)=="": return p
+	if fishing_bank(p)==null: return null
+	for d in DIRECTIONS:
+		var q: Vector2i=p+d
+		if ground(q)=="water" and building(q)=="": return q
+	return null
+
+func craft_rod() -> Dictionary:
+	if w.rod: return result(false,"Du hast bereits eine Angel.")
+	if not creative() and not w.milestones.get("werkzeug",false): return result(false,"Entdecke zuerst Steinwerkzeug.")
+	if not pay(ROD_COST): return result(false,"Für die Angel fehlen "+cost_text(ROD_COST)+".")
+	w.rod=true
+	award("angel")
+	return result(true,"Deine Angel ist fertig!","build")
+
+func cast_fishing(p: Vector2i) -> Dictionary:
+	if not w.rod: return result(false,"Stelle zuerst eine Angel her.")
+	if not w.fishing.is_empty(): return result(false,"Die Angel ist schon ausgeworfen.")
+	var target: Variant=fishing_water(p)
+	if target==null: return result(false,"Wähle eine freie Wasserstelle mit erreichbarem Ufer.")
+	w.fishing={"water":key(target),"bank":key(fishing_bank(target)),"ready":int(w.tick)+3+int(rand_at(target,int(w.tick)+151)*4)}
+	return result(true,"Die Angel ist im Wasser. Warte, bis ein Fisch anbeißt!","splash")
+
+func fishing_ready() -> bool:
+	return not w.fishing.is_empty() and int(w.tick)>=int(w.fishing.ready)
+
+func fishing_status() -> String:
+	if not w.rod: return "Noch keine Angel. Kosten: "+cost_text(ROD_COST)+"."
+	if w.fishing.is_empty(): return "Angel bereit · Wähle ein Ufer oder Wasserfeld."
+	if fishing_ready(): return "Ein Fisch hat angebissen! Jetzt einholen."
+	return "Die Pose treibt auf dem Wasser. Warte noch etwa %d s."%maxi(1,int(w.fishing.ready)-int(w.tick))
+
+func reel_fishing() -> Dictionary:
+	if w.fishing.is_empty(): return result(false,"Wirf zuerst die Angel aus.")
+	if not fishing_ready(): return result(false,"Noch kein Biss – lass die Pose ruhig treiben.")
+	var n=1+int(rand_at(pos(w.fishing.water),int(w.fishing.ready)+171)*3)
+	w.fishing={}
+	add("Fische",n)
+	award("fisch")
+	return result(true,"Petri Heil! +%d Fische gefangen."%n,"catch")
+
+func cancel_fishing() -> Dictionary:
+	if w.fishing.is_empty(): return result(false,"Die Angel ist schon eingeholt.")
+	w.fishing={}
+	return result(true,"Angel eingepackt.")
+
+func scoop_water(p: Vector2i) -> Dictionary:
+	if fishing_water(p)==null: return result(false,"Wähle eine Wasserstelle mit Ufer.")
+	add("Wasser",2)
+	return result(true,"+2 Wasser geschöpft.","splash")
+
+func cook_fish(p: Vector2i) -> Dictionary:
+	if building(p)!="lager": return result(false,"Wähle dein Lagerfeuer.")
+	if not pay({"Fische":1}): return result(false,"Fange zuerst einen Fisch.")
+	add("Mahlzeiten",2)
+	award("fischmahl")
+	return result(true,"Fisch gebraten · +2 Mahlzeiten.","fire")
+
+func garden_ready(p: Vector2i) -> bool:
+	return building(p)=="garten" and int(w.tick)>=int(tile(p).get("garden_ready",0))
+
+func garden_water(p: Vector2i) -> Dictionary:
+	if building(p)!="garten": return result(false,"Wähle ein Beet.")
+	var t=tile(p)
+	if garden_ready(p): return result(false,"Das Beet ist bereits erntereif.")
+	if t.get("garden_watered",false): return result(false,"Das Beet ist schon gegossen.")
+	if not pay({"Wasser":1}): return result(false,"Schöpfe zuerst Wasser am Fluss.")
+	t.garden_watered=true
+	t.garden_ready=maxi(int(w.tick)+1,int(t.garden_ready)-5)
+	return result(true,"Beet gegossen · wächst schneller und bringt mehr Ernte.","splash")
+
+func garden_harvest(p: Vector2i) -> Dictionary:
+	if not garden_ready(p): return result(false,"Das Gemüse wächst noch.")
+	var t=tile(p)
+	var n=5 if t.get("garden_watered",false) else 3
+	add("Früchte",n)
+	t.garden_ready=int(w.tick)+12
+	t.garden_watered=false
+	award("garten_ernte")
+	return result(true,"Gemüse geerntet · +%d Früchte."%n,"harvest")
+
+func wild_pos() -> Vector2i:
+	return pos(w.wildlife.get("pos","0,0"))
+
+func wild_near(p: Vector2i) -> bool:
+	return not w.wildlife.is_empty() and wild_pos().distance_to(p)<=7.0
+
+func watch_wildlife(p: Vector2i) -> Dictionary:
+	if not wild_near(p): return result(false,"Gerade ist kein Wildtier in der Nähe.")
+	award("wildblick")
+	return result(true,WILD_NAMES[w.wildlife.kind]+" beobachtet. Halte ein wenig Abstand!","collect")
+
+func scare_wildlife(p: Vector2i) -> Dictionary:
+	if not wild_near(p): return result(false,"Gerade ist kein Wildtier in der Nähe.")
+	if w.wildlife.retreat: return result(false,"Das Wildtier zieht sich schon zurück.")
+	w.wildlife.retreat=true
+	w.wildlife.end=int(w.tick)+5
+	award("mutig")
+	return result(true,"Du klatschst laut. "+WILD_NAMES[w.wildlife.kind]+" zieht sich zurück.","clap")
+
+func wildlife_protected(p: Vector2i) -> bool:
+	for k in w.animals:
+		if dog_loyal(w.animals[k]) and animal_position(k).distance_to(p)<=4.0: return true
+	for y in range(-3,4):
+		for x in range(-3,4):
+			if Vector2i(x,y).length()<=3.0 and building(p+Vector2i(x,y))=="lager": return true
+	return false
+
+func spawn_wildlife(center: Vector2i) -> bool:
+	if not w.wildlife_enabled or not w.wildlife.is_empty(): return false
+	var choices:Array[Vector2i]=[]
+	for y in range(-5,6):
+		for x in range(-5,6):
+			var d=Vector2i(x,y)
+			if d.length()<3.0 or d.length()>5.1: continue
+			var q=center+d
+			if walkable(q): choices.append(q)
+	if choices.is_empty(): return false
+	var tick_v=int(w.tick)
+	var q=choices[int(rand_at(center,tick_v+407)*choices.size())%choices.size()]
+	var kinds=["wolf","wildschwein","fuchs"]
+	var kind:String=kinds[int(rand_at(center,tick_v+409)*kinds.size())%kinds.size()]
+	w.wildlife={"kind":kind,"pos":key(q),"center":key(center),"born":tick_v,"end":tick_v+18,"retreat":false,"alerted":false}
+	animal_news("Achtung: "+WILD_NAMES[kind]+" nähert sich! Beobachten oder verscheuchen.")
+	return true
+
+func wildlife_tick() -> bool:
+	if not w.wildlife_enabled:
+		if not w.wildlife.is_empty():
+			w.wildlife={}
+			return true
+		return false
+	var tick_v=int(w.tick)
+	if w.wildlife.is_empty():
+		if tick_v<int(w.wildlife_next): return false
+		w.wildlife_next=tick_v+45+int(rand_at(Vector2i(int(w.cursor[0]),int(w.cursor[1])),tick_v+413)*30)
+		return spawn_wildlife(Vector2i(int(w.cursor[0]),int(w.cursor[1])))
+	var a:Dictionary=w.wildlife
+	var here=wild_pos()
+	var center=pos(a.center)
+	if tick_v>=int(a.end):
+		w.wildlife={}
+		animal_news("Das Wildtier ist wieder im Wald. Alle sind wohlauf.")
+		return true
+	if not a.retreat and tick_v-int(a.born)>=5 and not a.alerted:
+		a.alerted=true
+		if wildlife_protected(here) or wildlife_protected(center):
+			a.retreat=true
+			a.end=tick_v+5
+			animal_news("Lagerfeuer oder treuer Hund hält das Wildtier auf Abstand.")
+		elif a.kind=="fuchs":
+			animal_news("Der neugierige Fuchs schnuppert herum. Er ist harmlos.")
+		else:
+			animal_news(WILD_NAMES[a.kind]+(" grunzt und scharrt. " if a.kind=="wildschwein" else " knurrt kurz. ")+"Niemand wird verletzt!")
+	if tick_v-int(a.born)>=12 and not a.retreat:
+		a.retreat=true
+	if tick_v%2!=0: return false
+	var choices:Array[Vector2i]=[]
+	for d in DIRECTIONS:
+		var q:Vector2i=here+d
+		if walkable(q): choices.append(q)
+	if choices.is_empty(): return false
+	choices.sort_custom(func(a1,b1):return a1.distance_to(center)>b1.distance_to(center) if a.retreat else a1.distance_to(center)<b1.distance_to(center))
+	var dst:Vector2i=choices[0]
+	if not a.retreat and dst.distance_to(center)<1.2: return false
+	a.pos=key(dst)
+	return true
+
 
 func animal_position(k: String) -> Vector2i:
 	var a: Dictionary=w.animals.get(k,{})
@@ -271,6 +460,7 @@ func new_world(mode: String, era: int, seed: int = 2070) -> void:
 	w.escaped=0
 	w.news=""
 	w.news_id=0
+	init_outdoors()
 	for r in data.RES: w.res[r]=0
 	w.res.merge({"Holz":5,"Stein":4,"Früchte":5,"Metall":5 if era>=2 else 0,"Wissen":3 if era>=4 else 0},true)
 	if era>0:
@@ -333,6 +523,7 @@ func place(k: String,p: Vector2i) -> Dictionary:
 		return result(false,"Nicht der richtige freie Bauplatz.")
 	if not pay(b.cost): return result(false,"Es fehlen Rohstoffe: "+cost_text(b.cost))
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
+	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if data.FACILITIES.has(k): w.tiles[key(p)].facility={"active":false,"remaining":0,"stock":0}
 	if HOUSING.has(k):
 		mark("heim","heim")
@@ -542,6 +733,8 @@ func tick() -> bool:
 		if w.job: add("Münzen",3)
 		if family_day(): changed=true
 	if move_animals(day_changed): changed=true
+	if wildlife_tick(): changed=true
+	if fishing_ready() and int(w.fishing.ready)==int(w.tick): animal_news("Ein Fisch beißt an! Öffne Angeln und hole ihn ein.")
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue
 		var f=t.facility
@@ -608,6 +801,7 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 	if not w.has("escaped"): w.escaped=0
 	if not w.has("news"): w.news=""
 	if not w.has("news_id"): w.news_id=0
+	init_outdoors()
 	if not w.family.has("romance_at"): w.family.romance_at=-1
 	for k in w.animals:
 		if not w.animals[k].has("position"): reset_animal(w.animals[k],pos(k),OLD_ANIMAL_GRACE_DAYS)

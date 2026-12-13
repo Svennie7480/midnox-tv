@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.7.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.8.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -94,3 +94,16 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - 16 original short resident voices with varying pitch and no consecutive
   repetition. Existing independent sound control is preserved.
 - Same package, signing key and save schema as 0.6.0.
+
+## Beta 0.8.0 – Outdoors
+- Select a reachable water tile or adjacent shore, choose Angeln, craft a
+  rod (2 wood, 1 stone), cast, wait for a bite and reel in 1–3 fish. The line,
+  float and ripples are shown at the actual shoreline. No timed penalty.
+- Collect water; water growing vegetable beds to accelerate growth and get
+  extra produce. Harvest garden tiles repeatedly after regrowth. Fish can
+  be cooked into meals at campfires. All supplies can be viewed and traded.
+- Occasional wolf, boar and fox visits with illustrated animation and sounds.
+  Observe or scare them away; no resident or pet can be hurt or killed.
+  Campfires and loyal dogs repel them; visits can be disabled in Settings.
+- Ground-projected garden beds and no artificial shadows under vegetation.
+  Existing save fields and package remain unchanged.

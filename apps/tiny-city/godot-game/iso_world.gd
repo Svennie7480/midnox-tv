@@ -9,7 +9,7 @@ const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","bi
 const HEIGHTS := {
 	"oak":142.0,"pine":150.0,"birch":133.0,"rock":66.0,"blume":43.0,"apfel":139.0,"birne":139.0,"beere":69.0,"weizen":63.0,
 	"huette":101.0,"lager":78.0,"garten":65.0,"bruecke":65.0,"haus":112.0,"markt":104.0,"werkstatt":118.0,"brunnen":98.0,"schule":121.0,"burg":151.0,"fabrik":145.0,"labor":125.0,"buero":133.0,"kuppel":129.0,"pfad":45.0,
-	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0,"couple_early":63.0,"couple_late":63.0
+	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0,"couple_early":63.0,"couple_late":63.0,"wolf":47.0,"wildschwein":43.0,"fuchs":35.0
 }
 var model: RefCounted
 var selected := Vector2i.ZERO
@@ -18,6 +18,7 @@ var zoom := 1.0
 var textures: Dictionary = {}
 var terrain_tex: Texture2D
 var walk_tex: Texture2D
+var wild_tex: Texture2D
 var sprite_meta: Dictionary
 var person_idle := 0.0
 var person_offset := Vector2.ZERO
@@ -125,7 +126,10 @@ func _ready() -> void:
 		textures[n]=tex
 	sprite_meta=JSON.parse_string(FileAccess.get_file_as_string("res://art/sprites.json"))
 	walk_tex=preload("res://art/walk_atlas.webp")
-	assert(sprite_meta.walk.size()==16)
+	assert(sprite_meta.walk.size()>=16)
+	wild_tex=load("res://art/wildlife_atlas.webp") as Texture2D
+	for k in ["wolf","wildschwein","fuchs"]:
+		textures[k]=wild_tex
 	# Noise texture is continuous and independent of the tile colors.
 	terrain_tex=preload("res://art/meadow.webp")
 	actors=ActorLayer.new()
@@ -163,6 +167,13 @@ func tile_from_screen(p: Vector2) -> Vector2i:
 func rotated_step(d: Vector2i) -> Vector2i:
 	return Vector2i(unorient(Vector2(d)))
 
+func standing_point(t:Vector2i) -> Vector2:
+	if model!=null and model.ground(t)=="water":
+		var bank:Variant=model.fishing_bank(t)
+		if bank!=null:
+			return Vector2(bank)+Vector2(t-Vector2i(bank))*.27
+	return Vector2(t)+Vector2(-.18,.34)
+
 func recenter(tile: Vector2i, animate: bool=false) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	var delta=tile-selected
@@ -176,8 +187,8 @@ func recenter(tile: Vector2i, animate: bool=false) -> void:
 		position=Vector2.ZERO
 	selected=tile
 	if not animate:
-		person_tile=Vector2(selected)+Vector2(-.18,.34)
-	person_target=Vector2(selected)+Vector2(-.18,.34)
+		person_tile=standing_point(selected)
+	person_target=standing_point(selected)
 	refresh()
 
 func refresh() -> void:
@@ -220,7 +231,7 @@ func refresh() -> void:
 			elif ground=="wild":
 				kind="blume"
 				scale_v=.70+rand2*.26
-			if kind!="" and kind!="pfad":
+			if kind!="" and kind not in ["pfad","garten"]:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
 			if model.HOUSING.has(build):
@@ -251,6 +262,10 @@ func refresh() -> void:
 			var step=posmod(int(model.w.tick/2.0)+int(r*9),4)
 			goal=Vector2(t)+[Vector2(-.23,-.12),Vector2(.23,-.12),Vector2(.23,.21),Vector2(-.23,.21)][step]
 		dynamic_entry("animal:"+k,a.type,t,goal,1.0,r,1.9 if int(a.escape_at)>=0 else .76)
+	if not model.w.wildlife.is_empty():
+		var wild:Dictionary=model.w.wildlife
+		var spot:Vector2i=model.wild_pos()
+		dynamic_entry("wildlife",wild.kind,spot,Vector2(spot),1.0,.3,1.45 if wild.retreat else .87)
 	var live: Dictionary={}
 	for e in object_entries:
 		if e.has("id"): live[e.id]=true
@@ -269,6 +284,50 @@ func ellipse(c: CanvasItem,p: Vector2,rx: float,ry: float,col: Color,segments: i
 func diamond(p: Vector2,scale_v: float=1.0) -> PackedVector2Array:
 	var half=Vector2(W,H)*zoom*.5*scale_v
 	return PackedVector2Array([p+Vector2(0,-half.y),p+Vector2(half.x,0),p+Vector2(0,half.y),p+Vector2(-half.x,0)])
+# A garden occupies its actual tile surface. The soil and furrows share
+# the same projection as terrain; they are never drawn as vertical sprites.
+func garden_point(t:Vector2i,offset:Vector2) -> Vector2:
+	return project(Vector2(t)+offset)
+
+func garden_surface(t:Vector2i) -> void:
+	var soil=PackedVector2Array()
+	for d in [Vector2(-.44,-.44),Vector2(.44,-.44),Vector2(.44,.44),Vector2(-.44,.44)]:
+		soil.append(garden_point(t,d))
+	draw_colored_polygon(soil,Color("#70513b"))
+	var inset=PackedVector2Array()
+	for d in [Vector2(-.39,-.39),Vector2(.39,-.39),Vector2(.39,.39),Vector2(-.39,.39)]: inset.append(garden_point(t,d))
+	draw_colored_polygon(inset,Color("#96704e") if not model.tile(t).get("garden_watered",false) else Color("#76543f"))
+	# Earth flecks stay within the soil footprint.
+	for i in range(24):
+		var dx=(model.rand_at(t,601+i*2)-.5)*.75
+		var dy=(model.rand_at(t,602+i*2)-.5)*.75
+		var q=garden_point(t,Vector2(dx,dy))
+		ellipse(self,q,1.8*zoom,.6*zoom,Color(.31,.21,.15,.3),8)
+	var ripe:bool=model.garden_ready(t)
+	for row in range(3):
+		var x=-.26+row*.26
+		var a=garden_point(t,Vector2(x,-.36))
+		var b=garden_point(t,Vector2(x,.36))
+		draw_line(a,b,Color("#573f31"),5.2*zoom,true)
+		draw_line(a-Vector2(0,1.3)*zoom,b-Vector2(0,1.3)*zoom,Color("#ad8258"),2.8*zoom,true)
+		for col in range(3):
+			var root=garden_point(t,Vector2(x,-.27+col*.27))
+			var size_v=(1.0 if ripe else .55)*zoom
+			# Small concentric irregular leaf clusters, rooted on the bed.
+			if row==1:
+				ellipse(self,root,2.9*size_v,2.1*size_v,Color("#c58d49"),10)
+				for k in range(3):
+					var tip=root+Vector2((k-1)*2.7,-5.0-absf(float(k-1)))*size_v
+					draw_line(root,tip,Color("#5e783b"),1.7*size_v,true)
+			else:
+				for k in range(5):
+					var ang=TAU*float(k)/5.0
+					var q=root+Vector2(cos(ang)*3.3,sin(ang)*1.8-1.5)*size_v
+					ellipse(self,q,3.4*size_v,2.2*size_v,Color("#4e6c33"),9)
+					ellipse(self,q-Vector2(.4,.65)*size_v,2.2*size_v,1.5*size_v,Color("#8baa55"),8)
+				ellipse(self,root-Vector2(0,2)*size_v,2.0*size_v,1.1*size_v,Color("#b3bd6d"),8)
+
+
 func _draw() -> void:
 	if not initialized: return
 	# Continuous meadow with a soft painterly texture; no tile checkerboard.
@@ -296,6 +355,7 @@ func _draw() -> void:
 				for k in range(3):
 					var loc=q+Vector2((k-1)*5,0)*zoom
 					draw_line(loc,loc+Vector2(-2+k,-5-k%2)*zoom,Color(0.29,0.39,0.24,.40),1.2*zoom,true)
+		if row.build=="garten": garden_surface(t)
 		if row.build=="pfad":
 			ellipse(self,p,15*zoom,9*zoom,path_color)
 			var linked=false
@@ -339,7 +399,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var meta: Dictionary=sprite_meta.static[kind]
 	var frame=frame_index(kind,gait,walking)
 	if frame>=0:
-		tex=walk_tex
+		tex=wild_tex if kind in ["wolf","wildschwein","fuchs"] else walk_tex
 		meta=sprite_meta.walk[kind][frame]
 	var r: Array=meta.rect
 	var src=Rect2(float(r[0]),float(r[1]),float(r[2]),float(r[3]))
@@ -347,7 +407,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var w=h*src.size.x/src.size.y
 	# Shadows touch the visible soles, trunk, or building foundation.
 	# No remote oval on the grass below a transparent sprite margin.
-	if kind not in ["bruecke","lager","heart"]:
+	if kind in ["hund","katze","affe","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_man_late","human_woman_early","child_early","child_late","wolf","wildschwein","fuchs"]:
 		var rx=maxf(2.0*zoom,w*float(meta.contact)*.48)
 		var ry=clampf(h*.025,1.0*zoom,3.3*zoom)
 		var strength=.12 if lift==0.0 else .06
@@ -430,6 +490,35 @@ func draw_actors(c: CanvasItem) -> void:
 					var ph=fposmod(clock*.23+j*.31,1.0)
 					var rise=(float(HEIGHTS[kind])*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
+	if not model.w.fishing.is_empty():
+		var water:Vector2i=model.pos(model.w.fishing.water)
+		if visible_tiles.has(water):
+			var spot=project(Vector2(water))
+			var bite:bool=model.fishing_ready()
+			var bob=spot+Vector2(0,sin(clock*(6.0 if bite else 2.0))*(2.5 if bite else .7))*zoom
+			# Ripple/float sit on the water plane, line leads to the fisherman's hand.
+			for i in range(2):
+				var phase=fposmod(clock*.65+i*.5,1.0)
+				var points=PackedVector2Array()
+				for j in range(21):
+					var angle=TAU*float(j)/20.0
+					points.append(spot+Vector2(cos(angle),sin(angle)*.47)*(4.0+phase*13.0)*zoom)
+				c.draw_polyline(points,Color(.91,.94,.84,.55*(1.0-phase)),1.15*zoom,true)
+			c.draw_circle(bob,3.3*zoom,Color("#e9ddbc"),true)
+			c.draw_circle(bob-Vector2(0,1.9)*zoom,2.5*zoom,Color("#9f593e"),true)
+			if person_tile.distance_to(Vector2(model.pos(model.w.fishing.bank)))<.85:
+				var hand=person_pos+Vector2(9.0 if spot.x>person_pos.x else -9.0,-29.0)*zoom
+				var tip=hand.lerp(spot,.47)-Vector2(0,23.0)*zoom
+				c.draw_line(hand,tip,Color("#795234"),2.5*zoom,true)
+				c.draw_line(hand,tip,Color("#bb9560"),1.15*zoom,true)
+				c.draw_line(tip,bob,Color(.88,.85,.72,.9),1.0*zoom,true)
+	if not model.w.wildlife.is_empty() and not model.w.wildlife.retreat:
+		var wild_track:Dictionary=walk_tracks.get("wildlife",{})
+		if not wild_track.is_empty():
+			var sign_pos=project(wild_track.pos)-Vector2(0,float(HEIGHTS[model.w.wildlife.kind])+10)*zoom
+			ellipse(c,sign_pos,7*zoom,9*zoom,Color("#f1d6a2"),12)
+			c.draw_line(sign_pos-Vector2(0,5)*zoom,sign_pos+Vector2(0,1)*zoom,Color("#936542"),2*zoom,true)
+			c.draw_circle(sign_pos+Vector2(0,4.0)*zoom,1.2*zoom,Color("#936542"))
 	if romantic() and romance_clock>=1.65:
 		var hp=project(romance_spot)
 		# The embracing couple itself is sorted at its real ground contact.
@@ -472,7 +561,7 @@ func _process(dt: float) -> void:
 		romance_clock+=dt
 		if romance_clock>=6.5:
 			romance_clock=-1.0
-			person_target=Vector2(selected)+Vector2(-.18,.34)
+			person_target=standing_point(selected)
 			refresh()
 	if chatter_clock>=0.0:
 		chatter_clock+=dt
@@ -481,7 +570,11 @@ func _process(dt: float) -> void:
 		previous_target=person_target
 		person_idle=0.0
 		person_offset=Vector2.ZERO
-	if not romantic():
+	var fishing_here=not model.w.fishing.is_empty() and selected.distance_to(model.pos(model.w.fishing.water))<=1.0
+	if fishing_here and not romantic():
+		person_target=Vector2(model.pos(model.w.fishing.bank))+Vector2(model.pos(model.w.fishing.water)-model.pos(model.w.fishing.bank))*.27
+		person_offset=Vector2.ZERO
+	if not romantic() and not fishing_here:
 		person_idle+=dt
 		if person_idle>=4.0 and person_tile.distance_to(person_target+person_offset)<.02:
 			person_idle=0.0

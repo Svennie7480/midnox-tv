@@ -73,3 +73,6 @@ Original generated plant, cemetery, resident (two elder and two additional adult
 
 ### 0.10 landscape & construction
 Built-in image generation produced three original 3×3 isometric hand-painted sprite sheets (upgraded homes/caves/communal cooking and well; upgraded workshop/market/cemetery/school/lab; decorations and small vegetation) plus a seamless soft, muted painted-grass texture. All assets use original art, no existing game's imagery. The source prompts specify separate transparent sprites, muted warm earth colors, no detached shadows or base platforms, and natural material detail. Technical sprite crops/foot-contact pivots are packed into `art/landscape_atlas.webp` by `tools/pack_landscape.py`; grass is resized and edge-blended by `tools/pack_meadow.py` into `art/meadow_detail.webp`.
+
+## 0.11 original artwork
+Five separate original generated illustration sheets: early and later adult action poses (chopping, cooking, sleeping, dancing, two poses per sex), torch/oil bowl/electric lamp/travelling trader/feast table/bouquet, cave/cottage/workshop/modern interiors, and spring/summer/autumn/winter ground textures. Packed with tools/pack_life.py into actions_early.webp, actions_late.webp, life_props.webp, interiors.webp and seasons.webp. All are original assets commissioned for MIDNOX Tiny City, not taken from another game.

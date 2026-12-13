@@ -909,6 +909,386 @@
       ],
       "pivot": 0.523,
       "contact": 0.4949
+    },
+    "action_early_chop_m_0": {
+      "rect": [
+        6,
+        6,
+        119,
+        172
+      ],
+      "pivot": 0.5126,
+      "contact": 0.8908
+    },
+    "action_early_chop_m_1": {
+      "rect": [
+        190,
+        6,
+        172,
+        163
+      ],
+      "pivot": 0.5087,
+      "contact": 0.8895
+    },
+    "action_early_chop_f_0": {
+      "rect": [
+        374,
+        6,
+        68,
+        172
+      ],
+      "pivot": 0.4706,
+      "contact": 0.7941
+    },
+    "action_early_chop_f_1": {
+      "rect": [
+        558,
+        6,
+        164,
+        172
+      ],
+      "pivot": 0.5122,
+      "contact": 0.8902
+    },
+    "action_early_cook_m_0": {
+      "rect": [
+        6,
+        190,
+        172,
+        165
+      ],
+      "pivot": 0.5029,
+      "contact": 0.8081
+    },
+    "action_early_cook_m_1": {
+      "rect": [
+        190,
+        190,
+        164,
+        172
+      ],
+      "pivot": 0.503,
+      "contact": 0.811
+    },
+    "action_early_cook_f_0": {
+      "rect": [
+        374,
+        190,
+        172,
+        170
+      ],
+      "pivot": 0.4855,
+      "contact": 0.8198
+    },
+    "action_early_cook_f_1": {
+      "rect": [
+        558,
+        190,
+        160,
+        172
+      ],
+      "pivot": 0.4906,
+      "contact": 0.8063
+    },
+    "action_early_sleep_m_0": {
+      "rect": [
+        6,
+        374,
+        172,
+        122
+      ],
+      "pivot": 0.6628,
+      "contact": 0.5814
+    },
+    "action_early_sleep_m_1": {
+      "rect": [
+        190,
+        374,
+        172,
+        123
+      ],
+      "pivot": 0.6337,
+      "contact": 0.6047
+    },
+    "action_early_sleep_f_0": {
+      "rect": [
+        374,
+        374,
+        172,
+        112
+      ],
+      "pivot": 0.6483,
+      "contact": 0.5756
+    },
+    "action_early_sleep_f_1": {
+      "rect": [
+        558,
+        374,
+        172,
+        113
+      ],
+      "pivot": 0.6392,
+      "contact": 0.5821
+    },
+    "action_early_dance_m_0": {
+      "rect": [
+        6,
+        558,
+        112,
+        172
+      ],
+      "pivot": 0.3595,
+      "contact": 0.1654
+    },
+    "action_early_dance_m_1": {
+      "rect": [
+        190,
+        558,
+        157,
+        172
+      ],
+      "pivot": 0.5541,
+      "contact": 0.5096
+    },
+    "action_early_dance_f_0": {
+      "rect": [
+        374,
+        558,
+        93,
+        172
+      ],
+      "pivot": 0.3763,
+      "contact": 0.1935
+    },
+    "action_early_dance_f_1": {
+      "rect": [
+        558,
+        558,
+        155,
+        172
+      ],
+      "pivot": 0.6548,
+      "contact": 0.5742
+    },
+    "action_late_chop_m_0": {
+      "rect": [
+        6,
+        6,
+        134,
+        172
+      ],
+      "pivot": 0.4254,
+      "contact": 0.7463
+    },
+    "action_late_chop_m_1": {
+      "rect": [
+        190,
+        6,
+        172,
+        158
+      ],
+      "pivot": 0.4356,
+      "contact": 0.7899
+    },
+    "action_late_chop_f_0": {
+      "rect": [
+        374,
+        6,
+        122,
+        172
+      ],
+      "pivot": 0.4385,
+      "contact": 0.7623
+    },
+    "action_late_chop_f_1": {
+      "rect": [
+        558,
+        6,
+        172,
+        168
+      ],
+      "pivot": 0.4219,
+      "contact": 0.7623
+    },
+    "action_late_cook_m_0": {
+      "rect": [
+        6,
+        190,
+        133,
+        172
+      ],
+      "pivot": 0.4962,
+      "contact": 0.797
+    },
+    "action_late_cook_m_1": {
+      "rect": [
+        190,
+        190,
+        139,
+        172
+      ],
+      "pivot": 0.5504,
+      "contact": 0.6978
+    },
+    "action_late_cook_f_0": {
+      "rect": [
+        374,
+        190,
+        131,
+        172
+      ],
+      "pivot": 0.4924,
+      "contact": 0.8168
+    },
+    "action_late_cook_f_1": {
+      "rect": [
+        558,
+        190,
+        133,
+        172
+      ],
+      "pivot": 0.5376,
+      "contact": 0.7143
+    },
+    "action_late_sleep_m_0": {
+      "rect": [
+        6,
+        374,
+        172,
+        89
+      ],
+      "pivot": 0.5349,
+      "contact": 0.6977
+    },
+    "action_late_sleep_m_1": {
+      "rect": [
+        190,
+        374,
+        172,
+        91
+      ],
+      "pivot": 0.5498,
+      "contact": 0.6678
+    },
+    "action_late_sleep_f_0": {
+      "rect": [
+        374,
+        374,
+        172,
+        86
+      ],
+      "pivot": 0.564,
+      "contact": 0.6395
+    },
+    "action_late_sleep_f_1": {
+      "rect": [
+        558,
+        374,
+        172,
+        87
+      ],
+      "pivot": 0.5349,
+      "contact": 0.6512
+    },
+    "action_late_dance_m_0": {
+      "rect": [
+        6,
+        558,
+        100,
+        172
+      ],
+      "pivot": 0.43,
+      "contact": 0.16
+    },
+    "action_late_dance_m_1": {
+      "rect": [
+        190,
+        558,
+        142,
+        172
+      ],
+      "pivot": 0.5141,
+      "contact": 0.12
+    },
+    "action_late_dance_f_0": {
+      "rect": [
+        374,
+        558,
+        89,
+        172
+      ],
+      "pivot": 0.4551,
+      "contact": 0.2135
+    },
+    "action_late_dance_f_1": {
+      "rect": [
+        558,
+        558,
+        149,
+        172
+      ],
+      "pivot": 0.5101,
+      "contact": 0.12
+    },
+    "fackel": {
+      "rect": [
+        6,
+        6,
+        39,
+        172
+      ],
+      "pivot": 0.4744,
+      "contact": 0.3846
+    },
+    "oelschale": {
+      "rect": [
+        190,
+        6,
+        114,
+        172
+      ],
+      "pivot": 0.4781,
+      "contact": 0.7456
+    },
+    "stromlampe": {
+      "rect": [
+        374,
+        6,
+        48,
+        172
+      ],
+      "pivot": 0.5,
+      "contact": 0.4167
+    },
+    "trader": {
+      "rect": [
+        6,
+        190,
+        110,
+        172
+      ],
+      "pivot": 0.6227,
+      "contact": 0.6273
+    },
+    "festtisch": {
+      "rect": [
+        190,
+        190,
+        172,
+        147
+      ],
+      "pivot": 0.4661,
+      "contact": 0.688
+    },
+    "strauss": {
+      "rect": [
+        374,
+        190,
+        130,
+        172
+      ],
+      "pivot": 0.4615,
+      "contact": 0.2154
     }
   },
   "walk": {

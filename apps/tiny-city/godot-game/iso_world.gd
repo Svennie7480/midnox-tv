@@ -8,7 +8,9 @@ const RADIUS := 16
 const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart","couple_early","couple_late"]
 const VILLAGE_NAMES := ["erdbeere","heidelbeere","himbeere","sonnenblume","kuerbis","lavendel","pilze","minze","friedhof","elder_man","elder_woman","human_var_man","human_var_woman","schmetterling","libelle","marienkaefer","heuschrecke"]
 const LANDSCAPE_NAMES := ["huette_2","huette_3","hoehle_2","hoehle_3","haus_2","haus_3","lager_2","lager_3","brunnen_2","brunnen_3","werkstatt_2","werkstatt_3","markt_2","markt_3","friedhof_2","friedhof_3","schule_2","labor_2","sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","farn","ufergras","moossteine"]
+const LIFE_PROPS := ["fackel","oelschale","stromlampe","trader","festtisch","strauss"]
 const HEIGHTS := {
+	"fackel":56.0,"oelschale":42.0,"stromlampe":72.0,"trader":66.0,"festtisch":36.0,"strauss":20.0,
 	"huette_2":110.0,"huette_3":119.0,"hoehle_2":111.0,"hoehle_3":117.0,"haus_2":119.0,"haus_3":135.0,"lager_2":88.0,"lager_3":100.0,"brunnen_2":98.0,"brunnen_3":102.0,"werkstatt_2":123.0,"werkstatt_3":132.0,"markt_2":100.0,"markt_3":112.0,"friedhof_2":61.0,"friedhof_3":78.0,"schule_2":126.0,"labor_2":136.0,
 	"sitzbank":33.0,"laterne":63.0,"blumenkasten":32.0,"holzstapel":29.0,"vogeltraenke":32.0,"blumenbeet":25.0,"farn":26.0,"ufergras":39.0,"moossteine":17.0,
 	"erdbeere":31.0,"heidelbeere":49.0,"himbeere":56.0,"sonnenblume":69.0,"kuerbis":38.0,"lavendel":52.0,"pilze":27.0,"minze":36.0,"friedhof":61.0,"elder_man":59.0,"elder_woman":59.0,"human_var_man":61.0,"human_var_woman":61.0,"schmetterling":21.0,"libelle":16.0,"marienkaefer":11.0,"heuschrecke":14.0,
@@ -22,6 +24,7 @@ var rotation_steps := 0
 var zoom := 1.0
 var textures: Dictionary = {}
 var terrain_tex: Texture2D
+var season_tex:Texture2D
 var walk_tex: Texture2D
 var wild_tex: Texture2D
 var village_tex: Texture2D
@@ -185,6 +188,14 @@ func _ready() -> void:
 	landscape_tex=load("res://art/landscape_atlas.webp") as Texture2D
 	assert(landscape_tex!=null)
 	for k in LANDSCAPE_NAMES: textures[k]=landscape_tex
+	var props=load("res://art/life_props.webp") as Texture2D
+	for k in LIFE_PROPS: textures[k]=props
+	for age in ["early","late"]:
+		var atlas=load("res://art/actions_"+age+".webp") as Texture2D
+		for action in ["chop","cook","sleep","dance"]:
+			for sex in ["m","f"]:
+				for frame in range(2): textures["action_%s_%s_%s_%d"%[age,action,sex,frame]]=atlas
+	season_tex=load("res://art/seasons.webp") as Texture2D
 	# Noise texture is continuous and independent of the tile colors.
 	terrain_tex=load("res://art/meadow_detail.webp") as Texture2D
 	actors=ActorLayer.new()
@@ -336,6 +347,7 @@ func refresh() -> void:
 		var target:Variant=model.resident_target(id)
 		var goal=person_goal(t,int(r.uid))
 		if target!=null: goal=standing_point(target)
+		if r.job in ["ruhe","tanzen"]: goal=Vector2(t)+Vector2(.28,.28)
 		if id=="partner" and romantic(): goal=romance_spot+Vector2(.16,-.03)
 		var q=project(goal)
 		if q.x< -200 or q.x>1480 or q.y< -200 or q.y>960: continue
@@ -366,6 +378,10 @@ func refresh() -> void:
 		var wild:Dictionary=model.w.wildlife
 		var spot:Vector2i=model.wild_pos()
 		dynamic_entry("wildlife",wild.kind,spot,Vector2(spot),1.0,.3,1.45 if wild.retreat else .87)
+	if not model.w.event.is_empty():
+		var t:Vector2i=model.pos(model.w.event.place)
+		if visible_tiles.has(t):
+			object_entries.append({"tile":t,"kind":"trader" if model.w.event.kind=="haendler" else "festtisch","point":project(Vector2(t)+unorient(Vector2(.52,.23))),"scale":1.0,"actor":false,"r":.4})
 	var live: Dictionary={}
 	for e in object_entries:
 		if e.has("id"): live[e.id]=true
@@ -485,7 +501,9 @@ func _draw() -> void:
 	var off=Vector2(fposmod(phase.x,tile_size),fposmod(phase.y,tile_size))
 	for j in range(-2,ceili(1120.0/tile_size)+2):
 		for i in range(-2,ceili(1760.0/tile_size)+2):
-			draw_texture_rect(terrain_tex,Rect2(Vector2(i,j)*tile_size-off,Vector2.ONE*tile_size),false)
+			var season:int=model.season_index()
+			var region=Rect2(Vector2(season%2,floori(season/2.0))*512.0,Vector2(512,512))
+			draw_texture_rect_region(season_tex,Rect2(Vector2(i,j)*tile_size-off,Vector2.ONE*tile_size),region)
 	# Overlapping rounded strips: damp grass, pale sand, shallow and deeper water.
 	for band in [[.28,Color("#aab18b")],[.36,Color("#c8bda0")],[.43,Color("#9caf9d")],[.49,Color("#85a9a4")],[.59,Color("#749996")]]:
 		for cell in shoreline_cells:
@@ -556,7 +574,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 		meta=sprite_meta.walk[kind][frame]
 	var r: Array=meta.rect
 	var src=Rect2(float(r[0]),float(r[1]),float(r[2]),float(r[3]))
-	var h=float(HEIGHTS[kind])*zoom*sz
+	var h=height_for(kind)*zoom*sz
 	var w=h*src.size.x/src.size.y
 	# Shadows touch the visible soles, trunk, or building foundation.
 	# No remote oval on the grass below a transparent sprite margin.
@@ -570,6 +588,44 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,1.0))
 	c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h,w,h),src,tint)
 	c.draw_set_transform(Vector2.ZERO)
+
+func height_for(kind:String) -> float:
+	if not kind.begins_with("action_"): return float(HEIGHTS.get(kind,61.0))
+	if "_sleep_" in kind: return 28.0
+	if "_chop_" in kind: return 68.0
+	return 63.0
+
+func action_sprite(id:String,walking:bool) -> String:
+	if walking or not model.w.residents.has(id) or model.resident_stage(id)=="Kind": return ""
+	var r:Dictionary=model.w.residents[id]
+	var action=""
+	match r.job:
+		"holz","kochen":
+			var target:Variant=model.resident_target(id)
+			if target!=null and resident_position(id).distance_to(standing_point(target))<.8: action="chop" if r.job=="holz" else "cook"
+		"ruhe": action="sleep"
+		"tanzen": action="dance"
+	if action=="" and r.job=="frei" and model.w.event.get("kind","")=="fest" and model.w.event.get("used",false):
+		if resident_position(id).distance_to(Vector2(model.pos(model.w.event.place)))<2.5: action="dance"
+	if action=="": return ""
+	return "action_%s_%s_%s_%d"%["early" if int(model.w.era)<2 else "late",action,"f" if r.female else "m",floori(clock*(1.1 if action=="sleep" else 3.0))%2]
+
+func weather_overlay(c:CanvasItem) -> void:
+	if not model.w.weather_enabled: return
+	var weather:String=model.w.weather
+	if weather in ["wolken","nebel","gewitter"]:
+		c.draw_rect(Rect2(0,0,1280,720),Color(.60,.65,.62,.14 if weather=="nebel" else .08))
+	if weather=="nebel":
+		for j in range(4):
+			var at=Vector2(fposmod(clock*9.0+float(j)*380.0,1800.0)-200.0,150.0+j*140.0)
+			ellipse(c,at,300,55,Color(.86,.88,.84,.045),32)
+	if weather not in ["regen","gewitter","schnee"]: return
+	for j in range(65 if weather=="gewitter" else 42):
+		var x=fposmod(float(j)*173.2+clock*(19.0 if weather=="schnee" else -90.0),1280.0)
+		var y=fposmod(float(j)*71.7+clock*(42.0 if weather=="schnee" else 510.0),720.0)
+		var q=Vector2(x,y)
+		if weather=="schnee": c.draw_circle(q,1.3+float(j%3)*.45,Color(.97,.98,.96,.65),true)
+		else: c.draw_line(q,q+Vector2(-5,17),Color(.78,.88,.95,.36),1.2,true)
 
 func draw_actors(c: CanvasItem) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
@@ -637,7 +693,12 @@ func draw_actors(c: CanvasItem) -> void:
 			ellipse(c,p+Vector2(0,-20)*zoom,19*zoom,10*zoom,Color(.96,.63,.27,.15*flicker),16)
 		if e.get("id","")!="" and e.get("id","")==highlight_resident:
 			c.draw_arc(p-Vector2(0,1)*zoom,15*zoom,0,TAU,28,Color("#f6e3a1"),2*zoom,true)
-		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face,lift)
+		var art=action_sprite(str(e.get("id","")),walking)
+		var tint=Color.WHITE
+		if kind in ["oak","birch","apfel","birne","beere","heidelbeere","himbeere","erdbeere","weizen","blume","farn","ufergras"]:
+			if model.season_index()==2: tint=Color(1.0,.79,.52)
+			elif model.season_index()==3: tint=Color(.85,.88,.89)
+		sprite(c,art if art!="" else kind,p,size_v,tint,step,walking,face,lift)
 		if kind in ["fabrik","werkstatt","lager","werkstatt_2","werkstatt_3","lager_2","lager_3"]:
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
@@ -702,6 +763,8 @@ func draw_actors(c: CanvasItem) -> void:
 			var q=p+Vector2(cos(a)*20*f,sin(a)*9*f-35*f)*zoom
 			c.draw_circle(q,(2.8-f*1.5)*zoom,tint,true)
 
+	weather_overlay(c)
+
 func draw_lights(c:CanvasItem) -> void:
 	if not initialized or model==null or model.w.is_empty() or night_strength<.015: return
 	var count=0
@@ -710,12 +773,12 @@ func draw_lights(c:CanvasItem) -> void:
 		var kind:String=e.kind
 		var h=float(HEIGHTS.get(kind,0))*zoom*float(e.scale)
 		var p:Vector2=e.point
-		if kind in ["laterne","lager","lager_2","lager_3"]:
-			var at=p-Vector2(0,h*.72 if kind=="laterne" else h*.37)
-			var radius=(65.0 if kind=="laterne" else 80.0)*zoom
-			var flicker=.92+.08*sin(clock*4.1+float(e.r)*TAU)
+		if kind in ["fackel","oelschale","laterne","stromlampe","lager","lager_2","lager_3"]:
+			var at=p-Vector2(0,h*.88 if kind in LIFE_PROPS or kind=="laterne" else h*.37)
+			var radius=(49.0 if kind=="fackel" else 65.0 if kind in ["laterne","oelschale"] else 80.0)*zoom
+			var flicker=1.0 if kind=="stromlampe" else .92+.08*sin(clock*4.1+float(e.r)*TAU)
 			c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,.92,.7,night_strength*flicker*.80))
-			if kind=="laterne": c.draw_circle(at,2.5*zoom,Color(1,.76,.35,night_strength*.7))
+			if kind in ["fackel","oelschale","laterne","stromlampe"]: c.draw_circle(at,2.5*zoom,Color(1,.76,.35,night_strength*.7))
 			count+=1
 		elif kind in ["huette_2","huette_3","haus","haus_2","haus_3","hoehle_2","hoehle_3","markt_3"]:
 			var at=p+Vector2(11,-h*.42)

@@ -124,3 +124,10 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - 18 total quests (three added) and four new achievements. Upgrade costs/era gates apply in discovery mode; free building still bypasses those costs.
 - Upgrade through selected building > Gebäude ausbauen; decorate through an empty field > Dorf dekorieren. Same package/signature, original save format and migration defaults retained.
 - Model and scene self-tests include all 15 shoreline configurations at four camera rotations, actual production/harvest/housing effects, cemetery and old-save migration. Physical Fire TV and tablet visual/install/performance test remains outstanding.
+
+### Beta 0.11.0 – Dorfleben
+- Freundschaft, Geschenke, Liebesbeziehungen und Hochzeiten für alle nicht verwandten Erwachsenen; Nachwuchs von weiteren Paaren mit gemeinsamem Wohnraum und reserviertem Bett. Charakterzüge, Erfahrung, Familienstammbuch und Dorfchronik einschließlich Abschied, Geburt, Geburtstag und Errungenschaften.
+- Vier Jahreszeiten mit Bodenillustrationen, Sonnenschein, Wolken, Regen, Nebel, Schnee und Gewitterstimmung (deaktivierbar), Händlerbesuche und Dorffeste.
+- Begehbare Wohn- und Arbeitsgebäude mit vier illustrierten Innenraumtypen, Schlafen, Mahlzeit und gebäudespezifischen Tätigkeiten. Animierte Holzarbeit, Kochen, Schlafen und Tanzen in zwei Kleidungsgruppen.
+- Beleuchtung: Fackeln ab Feuerentdeckung; Ölschalen ab Bronzezeit, Öl-Laternen ab Mittelalter, Stromlampen erst in der Industriezeit. Die Epochen-Sperren gelten auch für freies Bauen. Unpassende alte Lampen werden beim Laden kostenlos ersetzt. Bestehende Paket-ID und Signatur bleiben unverändert.
+- Fire-TV-Fernbedienung und Tablet-Touch; automatisierte Modell- und Godot-Szenentests, physische Geräteprüfung noch offen.

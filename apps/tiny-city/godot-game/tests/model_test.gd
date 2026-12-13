@@ -287,7 +287,7 @@ func _initialize() -> void:
 	landscape.w.mode="creative"
 	for j in range(3):
 		var spot=Vector2i(18+j,11)
-		assert(landscape.landscape(spot,"grass").ok and landscape.place(["sitzbank","laterne","blumenkasten"][j],spot).ok)
+		assert(landscape.landscape(spot,"grass").ok and landscape.place(["sitzbank","fackel","blumenkasten"][j],spot).ok)
 	landscape.w.residents.founder.energy=40
 	assert(landscape.rest_bench(Vector2i(18,11)).ok and landscape.w.residents.founder.energy==60)
 	assert(not landscape.rest_bench(Vector2i(18,11)).ok and landscape.quest_claim("q17").ok and landscape.quest_claim("q18").ok)
@@ -308,4 +308,55 @@ func _initialize() -> void:
 	assert(landscape.save_game("user://landscape-legacy-test.json")==OK)
 	assert(loaded.load_game("user://landscape-legacy-test.json") and loaded.w.light_mode=="auto" and loaded.building_level(loc)==1)
 	print("PASS upgrades, occupancy, cost/era gates, upgraded harvesting and production batches, fair market, decoration quests, memorial preservation, lighting and migration.")
+	var social_test=MODEL.new()
+	social_test.new_world("creative",0,2070)
+	social_test.w.aging_enabled=false
+	var social_home=Vector2i.ZERO
+	assert(social_test.place("huette",social_home).ok and social_test.upgrade_building(social_home).ok)
+	assert(social_test.invite_resident(social_home).ok and social_test.invite_resident(social_home).ok)
+	var villager_a="settler:2";var villager_b="settler:3"
+	assert(social_test.w.residents.has(villager_a) and social_test.w.residents.has(villager_b))
+	assert(not social_test.social_action(villager_a,villager_b,"flirt").ok)
+	assert(social_test.social_action(villager_a,villager_b,"talk").ok and not social_test.social_action(villager_a,villager_b,"talk").ok)
+	social_test.w.day+=1
+	assert(social_test.social_action(villager_a,villager_b,"talk").ok)
+	for i in range(3):
+		social_test.w.day+=1
+		assert(social_test.social_action(villager_a,villager_b,"flirt").ok)
+	assert(social_test.social_action(villager_a,villager_b,"heirat").ok)
+	assert(social_test.social_action(villager_a,villager_b,"baby").ok)
+	assert(social_test.housing_occupancy(social_home)==4)
+	assert(not social_test.social_action(villager_a,villager_b,"baby").ok)
+	social_test.w.day+=social_test.PREGNANCY_DAYS
+	assert(social_test.life_day() and social_test.w.residents.has("settler:4"))
+	assert(social_test.w.residents["settler:4"].parents==[2,3] and social_test.related(villager_a,"settler:4"))
+	assert(social_test.housing_occupancy(social_home)==4)
+	assert(not social_test.social_action(villager_a,"settler:4","flirt").ok)
+	assert(social_test.enter_building(social_home).ok)
+	social_test.w.residents.founder.energy=30
+	assert(social_test.rest_inside(social_home).ok and int(social_test.w.residents.founder.energy)==65)
+	assert(not social_test.rest_inside(social_home).ok)
+	assert(social_test.save_game("user://life-test.json")==OK)
+	assert(loaded.load_game("user://life-test.json"))
+	assert(loaded.get_pair(villager_a,villager_b).married and loaded.related(villager_a,"settler:4") and loaded.w.chronicle.size()>=5)
+	var period_light=Vector2i(14,14)
+	assert(social_test.landscape(period_light,"grass").ok)
+	assert(not social_test.place("laterne",period_light).ok and not social_test.place("stromlampe",period_light).ok)
+	assert(social_test.place("fackel",period_light).ok)
+	social_test.tile(period_light).build="laterne"
+	assert(social_test.save_game("user://old-lamp.json")==OK and loaded.load_game("user://old-lamp.json"))
+	assert(loaded.building(period_light)=="fackel")
+	social_test.w.era=2
+	assert(social_test.light_can_build("oelschale") and not social_test.light_can_build("laterne"))
+	social_test.w.era=5
+	assert(social_test.light_can_build("laterne") and not social_test.light_can_build("stromlampe"))
+	social_test.w.era=6
+	assert(social_test.light_can_build("stromlampe"))
+	social_test.w.day=31
+	social_test.w.weather_next=31;social_test.w.event={};social_test.w.event_next=31
+	assert(social_test.life_day() and social_test.season_index()==1 and social_test.w.weather_next>31 and not social_test.w.event.is_empty())
+	assert(social_test.join_event().ok and not social_test.join_event().ok)
+	social_test.w.seasons_enabled=false
+	assert(social_test.season_index()==0)
+	print("PASS resident relationships, marriage, other-family births, genealogy, reserved beds, chronology, seasons, visiting events, indoor rest and era-gated lighting migration.")
 	quit()

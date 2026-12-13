@@ -365,14 +365,15 @@
       "decor": true
     },
     "laterne": {
-      "name": "Leuchtende Laterne",
-      "era": 0,
+      "name": "Öl-Laterne",
+      "era": 5,
       "cost": {
         "Holz": 2,
-        "Stein": 1
+        "Metall": 1
       },
       "color": "#e6c581",
-      "decor": true
+      "decor": true,
+      "period_light": true
     },
     "blumenkasten": {
       "name": "Blumenkasten",
@@ -412,6 +413,40 @@
       },
       "color": "#a4b66b",
       "decor": true
+    },
+    "fackel": {
+      "name": "Fackel",
+      "era": 0,
+      "cost": {
+        "Holz": 1
+      },
+      "need": "feuer",
+      "color": "#dfa758",
+      "decor": true,
+      "period_light": true
+    },
+    "oelschale": {
+      "name": "Ölschale auf Stein",
+      "era": 2,
+      "cost": {
+        "Stein": 2,
+        "Holz": 1
+      },
+      "need": "feuer",
+      "color": "#d6a76c",
+      "decor": true,
+      "period_light": true
+    },
+    "stromlampe": {
+      "name": "Elektrische Straßenlampe",
+      "era": 6,
+      "cost": {
+        "Metall": 2,
+        "Wissen": 1
+      },
+      "color": "#dad8ab",
+      "decor": true,
+      "period_light": true
     }
   },
   "FACILITIES": {
@@ -530,7 +565,14 @@
     "ausbau": "Ein Zuhause wächst",
     "dorfkunst": "Ein schöner Ort",
     "ruhen": "Eine kleine Pause",
-    "licht": "Ein Licht in der Dunkelheit"
+    "licht": "Ein Licht in der Dunkelheit",
+    "freundschaft": "Wahre Freundschaft",
+    "hochzeit": "Ein gemeinsames Leben",
+    "geschick": "Übung macht den Meister",
+    "fest": "Gemeinsam feiern",
+    "haendler": "Besuch aus der Ferne",
+    "innenraum": "Ein gemütliches Zuhause",
+    "jahreszeit": "Der Lauf der Jahreszeiten"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -802,12 +844,68 @@
     {
       "id": "q18",
       "title": "Ein Licht im Dunkeln",
-      "description": "Errichte eine Laterne.",
-      "kind": "build",
-      "key": "laterne",
+      "description": "Errichte eine zur Epoche passende Lichtquelle.",
+      "kind": "ach",
+      "key": "licht",
       "target": 1,
       "reward": {
         "Stein": 2
+      }
+    },
+    {
+      "id": "q19",
+      "title": "Ein guter Freund",
+      "description": "Zwei Bewohner erreichen eine Freundschaft von 50.",
+      "kind": "ach",
+      "key": "freundschaft",
+      "target": 1,
+      "reward": {
+        "Früchte": 4
+      }
+    },
+    {
+      "id": "q20",
+      "title": "Ein gemeinsames Leben",
+      "description": "Feiere eine Hochzeit.",
+      "kind": "ach",
+      "key": "hochzeit",
+      "target": 1,
+      "reward": {
+        "Holz": 5,
+        "Früchte": 5
+      }
+    },
+    {
+      "id": "q21",
+      "title": "Ein echtes Talent",
+      "description": "Ein Bewohner sammelt mindestens 3 Erfahrungspunkte in einer Tätigkeit.",
+      "kind": "ach",
+      "key": "geschick",
+      "target": 1,
+      "reward": {
+        "Stein": 4
+      }
+    },
+    {
+      "id": "q22",
+      "title": "Ein Fest für alle",
+      "description": "Nimm an einem Dorffest teil oder veranstalte eines.",
+      "kind": "ach",
+      "key": "fest",
+      "target": 1,
+      "reward": {
+        "Früchte": 4
+      }
+    },
+    {
+      "id": "q23",
+      "title": "Unter einem Dach",
+      "description": "Betritt ein Gebäude.",
+      "kind": "ach",
+      "key": "innenraum",
+      "target": 1,
+      "reward": {
+        "Holz": 3
       }
     }
   ],

@@ -3,6 +3,7 @@ const MODEL = preload("res://city_model.gd")
 const VIEW = preload("res://iso_world.gd")
 var city := MODEL.new()
 var cursor := Vector2i.ZERO
+var float_layer: CanvasLayer
 var world := VIEW.new()
 var interior := preload("res://interior_view.gd").new()
 var cave := preload("res://cave_view.gd").new()
@@ -211,9 +212,11 @@ func button_style(b: Button) -> void:
 	b.add_theme_stylebox_override("focus",focus)
 	for color_name in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 		b.add_theme_color_override(color_name,Color("#423d2e"))
-	b.add_theme_font_size_override("font_size",19)
+	b.add_theme_font_size_override("font_size",22)
 
 func create_ui() -> void:
+	float_layer=CanvasLayer.new()
+	add_child(float_layer)
 	var layer=CanvasLayer.new()
 	add_child(layer)
 	var ui=Control.new()
@@ -226,31 +229,31 @@ func create_ui() -> void:
 	header.offset_left=34
 	header.offset_right=-34
 	header.offset_top=22
-	header.offset_bottom=112
+	header.offset_bottom=122
 	header.add_theme_stylebox_override("panel",style_box("#efe6cfee",15))
 	var top=VBoxContainer.new()
 	header.add_child(top)
-	era_label=label("MIDNOX  ·  TINY CITY",21)
+	era_label=label("MIDNOX  ·  TINY CITY",23)
 	era_label.add_theme_color_override("font_color",Color("#41513b"))
 	top.add_child(era_label)
-	hud=label("",18)
+	hud=label("",21)
 	top.add_child(hud)
 	panel=PanelContainer.new()
 	ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	panel.offset_left=-376
+	panel.offset_left=-436
 	panel.offset_right=-34
-	panel.offset_top=132
+	panel.offset_top=142
 	panel.offset_bottom=-82
 	panel.add_theme_stylebox_override("panel",style_box("#f1e8d3fa",15))
 	var v=VBoxContainer.new()
 	v.add_theme_constant_override("separation",8)
 	panel.add_child(v)
-	field=label("",24)
+	field=label("",27)
 	field.add_theme_color_override("font_color",Color("#43543b"))
 	field.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(field)
-	status=label("",17)
+	status=label("",20)
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	status.custom_minimum_size.y=75
 	status.add_theme_color_override("font_color",Color("#6b604c"))
@@ -265,7 +268,7 @@ func create_ui() -> void:
 	actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.add_child(actions)
 	back_button=Button.new()
-	back_button.custom_minimum_size=Vector2(0,49)
+	back_button.custom_minimum_size=Vector2(0,54)
 	back_button.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	button_style(back_button)
 	v.add_child(back_button)
@@ -275,12 +278,29 @@ func create_ui() -> void:
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	foot.offset_left=34
 	foot.offset_right=-34
-	foot.offset_top=-64
+	foot.offset_top=-70
 	foot.offset_bottom=-22
 	foot.add_theme_stylebox_override("panel",style_box("#efe6cfef",12))
-	hint=label("",17)
+	hint=label("",20)
 	hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	foot.add_child(hint)
+
+# „+3 Holz“ steigt über dem Feld auf – Rückmeldung direkt auf der Karte statt nur unten im Text
+func float_text(msg: String,t: Vector2i) -> void:
+	var m=RegEx.create_from_string("^([+−-]\\d+ \\S+)").search(msg)
+	if m==null or DisplayServer.get_name()=="headless": return
+	var l=label(m.get_string(1),30)
+	l.add_theme_color_override("font_color",Color("#fff8e6"))
+	l.add_theme_color_override("font_outline_color",Color("#3d4a2c"))
+	l.add_theme_constant_override("outline_size",8)
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	float_layer.add_child(l)
+	var p=world.get_global_transform_with_canvas()*world.project(Vector2(t))
+	l.position=p-Vector2(l.get_minimum_size().x*.5,70)
+	var tw=l.create_tween().set_parallel(true)
+	tw.tween_property(l,"position:y",l.position.y-70,1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l,"modulate:a",0.0,1.4).set_delay(.5)
+	tw.chain().tween_callback(l.queue_free)
 
 func clear_buttons() -> void:
 	for b in actions.get_children():
@@ -292,7 +312,7 @@ func add_button(t: String,cb: Callable) -> Button:
 	b.text=t
 	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.custom_minimum_size=Vector2(0,48)
+	b.custom_minimum_size=Vector2(0,54)
 	button_style(b)
 	actions.add_child(b)
 	b.pressed.connect(cb)
@@ -322,7 +342,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.14"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.15"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -398,6 +418,7 @@ func act(r: Dictionary) -> void:
 	if r.ok:
 		sfx(r.sound)
 		world.feedback(r.sound,cursor)
+		float_text(r.message,cursor)
 		sync_world()
 		save()
 	update_labels()
@@ -1046,10 +1067,13 @@ func show_license(path: String) -> void:
 
 func update_labels() -> void:
 	if on_title: return
-	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+" · "+city.sky_label()+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
+	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
 	var pieces=PackedStringArray()
-	for r in ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]:
-		pieces.append(r+" "+("∞" if city.creative() else str(int(city.w.res[r]))))
+	if city.creative(): pieces.append("Alle Rohstoffe unbegrenzt")
+	else:
+		for r in ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]:
+			var n=int(city.w.res[r])
+			if n>0 or r in ["Holz","Stein","Früchte"]: pieces.append(r+" "+str(n))
 	hud.text="   ·   ".join(pieces)
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()

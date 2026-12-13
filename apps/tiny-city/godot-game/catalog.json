@@ -25,7 +25,8 @@
     "Waren",
     "Wasser",
     "Fische",
-    "Kräuter"
+    "Kräuter",
+    "Fleisch"
   ],
   "PLANTS": {
     "beere": {
@@ -347,7 +348,7 @@
       "color": "#878473"
     },
     "friedhof": {
-      "name": "Friedhof",
+      "name": "Steingrabplatz",
       "era": 0,
       "cost": {
         "Holz": 2,
@@ -447,6 +448,126 @@
       "color": "#dad8ab",
       "decor": true,
       "period_light": true
+    },
+    "langhaus": {
+      "name": "Sippen-Langhaus",
+      "era": 1,
+      "cost": {
+        "Holz": 18,
+        "Stein": 10
+      },
+      "color": "#b39c79",
+      "footprint": 2,
+      "duration": 24,
+      "art": "langhaus",
+      "period_build": true,
+      "beds": 14
+    },
+    "speicher": {
+      "name": "Großer Getreidespeicher",
+      "era": 2,
+      "cost": {
+        "Holz": 14,
+        "Stein": 18
+      },
+      "color": "#b39c79",
+      "footprint": 2,
+      "duration": 28,
+      "art": "speicher",
+      "period_build": true
+    },
+    "gasthaus": {
+      "name": "Gasthaus",
+      "era": 5,
+      "cost": {
+        "Holz": 18,
+        "Stein": 24,
+        "Metall": 4
+      },
+      "color": "#b39c79",
+      "footprint": 2,
+      "duration": 36,
+      "art": "gasthaus",
+      "period_build": true,
+      "beds": 20
+    },
+    "warenhaus": {
+      "name": "Industrie-Lagerhalle",
+      "era": 6,
+      "cost": {
+        "Holz": 20,
+        "Stein": 30,
+        "Metall": 14
+      },
+      "color": "#b39c79",
+      "footprint": 3,
+      "duration": 48,
+      "art": "warenhaus",
+      "period_build": true
+    },
+    "gemeinschaftshaus": {
+      "name": "Gemeinschaftszentrum",
+      "era": 7,
+      "cost": {
+        "Holz": 20,
+        "Stein": 28,
+        "Metall": 16,
+        "Wissen": 8
+      },
+      "color": "#b39c79",
+      "footprint": 3,
+      "duration": 54,
+      "art": "gemeinschaftshaus",
+      "period_build": true,
+      "beds": 36
+    },
+    "arkologie": {
+      "name": "Öko-Wohnturm",
+      "era": 8,
+      "cost": {
+        "Stein": 36,
+        "Metall": 30,
+        "Wissen": 16
+      },
+      "color": "#b39c79",
+      "footprint": 3,
+      "duration": 65,
+      "art": "arkologie",
+      "period_build": true,
+      "beds": 70
+    },
+    "raeucherei": {
+      "name": "Räucherkammer",
+      "era": 1,
+      "cost": {
+        "Holz": 8,
+        "Stein": 4
+      },
+      "color": "#c3a17a",
+      "art": "lager_3",
+      "period_build": true
+    },
+    "baeckerei": {
+      "name": "Backstube",
+      "era": 2,
+      "cost": {
+        "Holz": 6,
+        "Stein": 8
+      },
+      "color": "#c3a17a",
+      "art": "haus_2",
+      "period_build": true
+    },
+    "saegewerk": {
+      "name": "Holzwerkstatt",
+      "era": 3,
+      "cost": {
+        "Holz": 12,
+        "Stein": 8
+      },
+      "color": "#c3a17a",
+      "art": "werkstatt_2",
+      "period_build": true
     }
   },
   "FACILITIES": {
@@ -522,6 +643,65 @@
       "output": "Wissen",
       "amount": 5,
       "duration": 8
+    },
+    "speicher": {
+      "desc": "Verarbeitet Getreide zu nahrhaften Vorräten.",
+      "input": {
+        "Getreide": 2
+      },
+      "output": "Mahlzeiten",
+      "amount": 5,
+      "duration": 8
+    },
+    "gasthaus": {
+      "desc": "Küche für viele Bewohner.",
+      "input": {
+        "Fleisch": 2,
+        "Holz": 1
+      },
+      "output": "Mahlzeiten",
+      "amount": 8,
+      "duration": 8
+    },
+    "warenhaus": {
+      "desc": "Verarbeitet Rohstoffe in größeren Mengen.",
+      "input": {
+        "Holz": 3,
+        "Metall": 2
+      },
+      "output": "Waren",
+      "amount": 8,
+      "duration": 10
+    },
+    "raeucherei": {
+      "desc": "Räucherkammer",
+      "input": {
+        "Fleisch": 2,
+        "Holz": 1
+      },
+      "output": "Mahlzeiten",
+      "amount": 6,
+      "duration": 8
+    },
+    "baeckerei": {
+      "desc": "Backstube",
+      "input": {
+        "Getreide": 2,
+        "Holz": 1
+      },
+      "output": "Mahlzeiten",
+      "amount": 5,
+      "duration": 7
+    },
+    "saegewerk": {
+      "desc": "Holzwerkstatt",
+      "input": {
+        "Holz": 3,
+        "Stein": 1
+      },
+      "output": "Werkzeuge",
+      "amount": 5,
+      "duration": 8
     }
   },
   "ACH": {
@@ -572,7 +752,15 @@
     "fest": "Gemeinsam feiern",
     "haendler": "Besuch aus der Ferne",
     "innenraum": "Ein gemütliches Zuhause",
-    "jahreszeit": "Der Lauf der Jahreszeiten"
+    "jahreszeit": "Der Lauf der Jahreszeiten",
+    "jagd": "Erste erfolgreiche Jagd",
+    "nachtwild": "Ein Freund der Nacht",
+    "grossbau": "Ein großes Bauwerk",
+    "bauarbeit": "Ein fleißiger Baumeister",
+    "liebeswissen": "Die Sprache der Liebe",
+    "fleischmahl": "Ein warmes Festmahl",
+    "versorgung": "Das Dorf ist satt",
+    "friedhofgross": "Ein großer Ort der Erinnerung"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -907,6 +1095,74 @@
       "reward": {
         "Holz": 3
       }
+    },
+    {
+      "id": "q24",
+      "title": "Erste Jagd",
+      "description": "Jage ein zugelassenes großes Wildtier.",
+      "kind": "ach",
+      "key": "jagd",
+      "target": 1,
+      "reward": {
+        "Holz": 5,
+        "Fleisch": 2
+      }
+    },
+    {
+      "id": "q25",
+      "title": "Nachts im Wald",
+      "description": "Beobachte ein nachtaktives Tier.",
+      "kind": "ach",
+      "key": "nachtwild",
+      "target": 1,
+      "reward": {
+        "Früchte": 4
+      }
+    },
+    {
+      "id": "q26",
+      "title": "Ein großes Bauprojekt",
+      "description": "Stelle ein mehrfeldriges Gebäude fertig.",
+      "kind": "ach",
+      "key": "grossbau",
+      "target": 1,
+      "reward": {
+        "Stein": 10,
+        "Holz": 10
+      }
+    },
+    {
+      "id": "q27",
+      "title": "Die Sprache der Liebe",
+      "description": "Entdecke Liebe und aktiviere eigenständige Beziehungen.",
+      "kind": "ach",
+      "key": "liebeswissen",
+      "target": 1,
+      "reward": {
+        "Früchte": 5
+      }
+    },
+    {
+      "id": "q28",
+      "title": "Gemeinsam satt",
+      "description": "Versorge alle Bewohner an einem Versorgungstag.",
+      "kind": "ach",
+      "key": "versorgung",
+      "target": 1,
+      "reward": {
+        "Früchte": 6
+      }
+    },
+    {
+      "id": "q29",
+      "title": "Ahnenhain",
+      "description": "Baue einen großen Gedenkhain.",
+      "kind": "ach",
+      "key": "friedhofgross",
+      "target": 1,
+      "reward": {
+        "Stein": 8
+      }
     }
   ],
   "UPGRADES": {
@@ -1089,24 +1345,36 @@
     ],
     "friedhof": [
       {
-        "name": "Dorfgedenkstätte",
+        "name": "Gräberfeld aus Holz und Stein",
         "cost": {
           "Holz": 3,
           "Stein": 5
         },
-        "art": "friedhof_2",
+        "art": "grabfeld_2",
         "era": 0,
-        "benefit": "Blumen und Einfriedung; Ruheplatz für Bewohner"
+        "benefit": "16 Grabplätze"
       },
       {
-        "name": "Gedenkgarten",
+        "name": "Großer Gedenkhain",
         "cost": {
           "Holz": 5,
           "Stein": 7
         },
-        "art": "friedhof_3",
+        "art": "grabfeld_3",
         "era": 0,
-        "benefit": "Mehr Erholung in der Nähe, alle Grabdaten bleiben"
+        "benefit": "32 Grabplätze"
+      },
+      {
+        "name": "Ausgedehnter Ahnenhain",
+        "cost": {
+          "Holz": 14,
+          "Stein": 18
+        },
+        "art": "grabfeld_3",
+        "era": 0,
+        "benefit": "64 Grabplätze; Erweiterung braucht 3×3 Felder",
+        "duration": 30,
+        "footprint": 3
       }
     ],
     "schule": [
@@ -1131,6 +1399,199 @@
         "art": "labor_2",
         "era": 7,
         "benefit": "Mehr Wissen und Lagerplatz"
+      }
+    ],
+    "langhaus": [
+      {
+        "name": "Sippen-Langhaus · erweitert",
+        "cost": {
+          "Holz": 9,
+          "Stein": 5
+        },
+        "art": "langhaus",
+        "era": 1,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 12
+      },
+      {
+        "name": "Sippen-Langhaus · erweitert II",
+        "cost": {
+          "Holz": 18,
+          "Stein": 10
+        },
+        "art": "langhaus",
+        "era": 1,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 24
+      }
+    ],
+    "speicher": [
+      {
+        "name": "Großer Getreidespeicher · erweitert",
+        "cost": {
+          "Holz": 7,
+          "Stein": 9
+        },
+        "art": "speicher",
+        "era": 2,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 14
+      },
+      {
+        "name": "Großer Getreidespeicher · erweitert II",
+        "cost": {
+          "Holz": 14,
+          "Stein": 18
+        },
+        "art": "speicher",
+        "era": 2,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 28
+      }
+    ],
+    "gasthaus": [
+      {
+        "name": "Gasthaus · erweitert",
+        "cost": {
+          "Holz": 9,
+          "Stein": 12,
+          "Metall": 2
+        },
+        "art": "gasthaus",
+        "era": 5,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 18
+      },
+      {
+        "name": "Gasthaus · erweitert II",
+        "cost": {
+          "Holz": 18,
+          "Stein": 24,
+          "Metall": 4
+        },
+        "art": "gasthaus",
+        "era": 5,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 36
+      }
+    ],
+    "warenhaus": [
+      {
+        "name": "Industrie-Lagerhalle · erweitert",
+        "cost": {
+          "Holz": 10,
+          "Stein": 15,
+          "Metall": 7
+        },
+        "art": "warenhaus",
+        "era": 6,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 24
+      },
+      {
+        "name": "Industrie-Lagerhalle · erweitert II",
+        "cost": {
+          "Holz": 20,
+          "Stein": 30,
+          "Metall": 14
+        },
+        "art": "warenhaus",
+        "era": 6,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 48
+      }
+    ],
+    "gemeinschaftshaus": [
+      {
+        "name": "Gemeinschaftszentrum · erweitert",
+        "cost": {
+          "Holz": 10,
+          "Stein": 14,
+          "Metall": 8,
+          "Wissen": 4
+        },
+        "art": "gemeinschaftshaus",
+        "era": 7,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 27
+      },
+      {
+        "name": "Gemeinschaftszentrum · erweitert II",
+        "cost": {
+          "Holz": 20,
+          "Stein": 28,
+          "Metall": 16,
+          "Wissen": 8
+        },
+        "art": "gemeinschaftshaus",
+        "era": 7,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 54
+      }
+    ],
+    "arkologie": [
+      {
+        "name": "Öko-Wohnturm · erweitert",
+        "cost": {
+          "Stein": 18,
+          "Metall": 15,
+          "Wissen": 8
+        },
+        "art": "arkologie",
+        "era": 8,
+        "benefit": "Mehr Wohnraum und Lagerleistung",
+        "duration": 32
+      },
+      {
+        "name": "Öko-Wohnturm · erweitert II",
+        "cost": {
+          "Stein": 36,
+          "Metall": 30,
+          "Wissen": 16
+        },
+        "art": "arkologie",
+        "era": 8,
+        "benefit": "Noch mehr Wohnraum und Lagerleistung",
+        "duration": 65
+      }
+    ],
+    "raeucherei": [
+      {
+        "name": "Räucherkammer mit Anbau",
+        "cost": {
+          "Holz": 8,
+          "Stein": 10
+        },
+        "art": "lager_3",
+        "era": 1,
+        "benefit": "Mehr Ertrag und Lagerplatz",
+        "duration": 14
+      }
+    ],
+    "baeckerei": [
+      {
+        "name": "Backstube mit Anbau",
+        "cost": {
+          "Holz": 8,
+          "Stein": 10
+        },
+        "art": "haus_2",
+        "era": 2,
+        "benefit": "Mehr Ertrag und Lagerplatz",
+        "duration": 14
+      }
+    ],
+    "saegewerk": [
+      {
+        "name": "Holzwerkstatt mit Anbau",
+        "cost": {
+          "Holz": 8,
+          "Stein": 10
+        },
+        "art": "werkstatt_2",
+        "era": 3,
+        "benefit": "Mehr Ertrag und Lagerplatz",
+        "duration": 14
       }
     ]
   }

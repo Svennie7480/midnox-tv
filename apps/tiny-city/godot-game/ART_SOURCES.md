@@ -76,3 +76,6 @@ Built-in image generation produced three original 3×3 isometric hand-painted sp
 
 ## 0.11 original artwork
 Five separate original generated illustration sheets: early and later adult action poses (chopping, cooking, sleeping, dancing, two poses per sex), torch/oil bowl/electric lamp/travelling trader/feast table/bouquet, cave/cottage/workshop/modern interiors, and spring/summer/autumn/winter ground textures. Packed with tools/pack_life.py into actions_early.webp, actions_late.webp, life_props.webp, interiors.webp and seasons.webp. All are original assets commissioned for MIDNOX Tiny City, not taken from another game.
+
+## 0.12 original artwork
+Two generated transparent illustration sheets packed by tools/pack_survival.py into art/large_buildings.webp and art/night_wildlife.webp: stone/earth burial sites at three levels, neolithic longhouse, bronze-age granary, medieval inn, industrial warehouse, modern community centre, eco-arcology; tawny owl perched and in flight, bat in two phases, badger, hedgehog, red deer, aurochs, mammoth. No modern metal in the prehistoric grave artwork. Original built-in generated game illustrations, not copied from other games.

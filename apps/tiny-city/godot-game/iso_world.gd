@@ -9,7 +9,12 @@ const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","bi
 const VILLAGE_NAMES := ["erdbeere","heidelbeere","himbeere","sonnenblume","kuerbis","lavendel","pilze","minze","friedhof","elder_man","elder_woman","human_var_man","human_var_woman","schmetterling","libelle","marienkaefer","heuschrecke"]
 const LANDSCAPE_NAMES := ["huette_2","huette_3","hoehle_2","hoehle_3","haus_2","haus_3","lager_2","lager_3","brunnen_2","brunnen_3","werkstatt_2","werkstatt_3","markt_2","markt_3","friedhof_2","friedhof_3","schule_2","labor_2","sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","farn","ufergras","moossteine"]
 const LIFE_PROPS := ["fackel","oelschale","stromlampe","trader","festtisch","strauss"]
+const LARGE_NAMES := ["grabfeld_1","grabfeld_2","grabfeld_3","langhaus","speicher","gasthaus","warenhaus","gemeinschaftshaus","arkologie"]
+const NIGHT_NAMES := ["eule","eule_flug","fledermaus","fledermaus_2","dachs","igel","hirsch","auerochse","mammut"]
 const HEIGHTS := {
+	"grabfeld_1":60.0,"grabfeld_2":70.0,"grabfeld_3":82.0,
+	"langhaus":130.0,"speicher":145.0,"gasthaus":155.0,"warenhaus":160.0,"gemeinschaftshaus":158.0,"arkologie":220.0,
+	"eule":31.0,"eule_flug":35.0,"fledermaus":21.0,"fledermaus_2":21.0,"dachs":30.0,"igel":18.0,"hirsch":70.0,"auerochse":77.0,"mammut":98.0,
 	"fackel":56.0,"oelschale":42.0,"stromlampe":72.0,"trader":66.0,"festtisch":36.0,"strauss":20.0,
 	"huette_2":110.0,"huette_3":119.0,"hoehle_2":111.0,"hoehle_3":117.0,"haus_2":119.0,"haus_3":135.0,"lager_2":88.0,"lager_3":100.0,"brunnen_2":98.0,"brunnen_3":102.0,"werkstatt_2":123.0,"werkstatt_3":132.0,"markt_2":100.0,"markt_3":112.0,"friedhof_2":61.0,"friedhof_3":78.0,"schule_2":126.0,"labor_2":136.0,
 	"sitzbank":33.0,"laterne":63.0,"blumenkasten":32.0,"holzstapel":29.0,"vogeltraenke":32.0,"blumenbeet":25.0,"farn":26.0,"ufergras":39.0,"moossteine":17.0,
@@ -188,6 +193,10 @@ func _ready() -> void:
 	landscape_tex=load("res://art/landscape_atlas.webp") as Texture2D
 	assert(landscape_tex!=null)
 	for k in LANDSCAPE_NAMES: textures[k]=landscape_tex
+	var large=load("res://art/large_buildings.webp") as Texture2D
+	for k in LARGE_NAMES: textures[k]=large
+	var night=load("res://art/night_wildlife.webp") as Texture2D
+	for k in NIGHT_NAMES: textures[k]=night
 	var props=load("res://art/life_props.webp") as Texture2D
 	for k in LIFE_PROPS: textures[k]=props
 	for age in ["early","late"]:
@@ -250,6 +259,10 @@ func rotated_step(d: Vector2i) -> Vector2i:
 	return Vector2i(unorient(Vector2(d)))
 
 func standing_point(t:Vector2i) -> Vector2:
+	if model!=null and model.occupied_plot(t):
+		var a:Vector2i=model.plot_anchor(t)
+		for d in [Vector2i(-1,0),Vector2i(0,-1)]:
+			if model.walkable(a+d): return Vector2(a+d)+Vector2(.2,.2)
 	if model!=null and model.ground(t)=="water":
 		var bank:Variant=model.fishing_bank(t)
 		if bank!=null:
@@ -303,6 +316,12 @@ func refresh() -> void:
 			var scale_v=1.0
 			if build!="":
 				kind=model.building_art(t)
+				var foot:int=model.footprint_size(t)
+				if foot>1:
+					p=project(Vector2(t)+Vector2.ONE*float(foot-1)*.5)+Vector2(0,12.0*foot*zoom)
+					scale_v=1.45 if foot==2 else 2.05
+				elif build=="friedhof": scale_v=[1.2,1.4,1.65,2.05][model.building_level(t)-1]
+			elif model.occupied_plot(t): pass
 			elif not plant.is_empty():
 				kind=plant.type
 				scale_v=.53+.47*float(plant.growth)/100.0
@@ -321,7 +340,7 @@ func refresh() -> void:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
 			# Small botanical details are scenery only, never invisible obstacles or floating shadows.
-			if kind=="" and ground=="grass" and build=="":
+			if kind=="" and ground=="grass" and build=="" and not model.occupied_plot(t):
 				var shore=false
 				for d in model.DIRECTIONS:
 					if model.ground(t+d)=="water": shore=true;break
@@ -514,6 +533,18 @@ func _draw() -> void:
 		var t: Vector2i=row.tile
 		var r: float=row.r
 		if row.ground=="water": continue
+		if model.occupied_plot(t):
+			var site:Dictionary=model.construction_at(t)
+			if not site.is_empty():
+				draw_colored_polygon(diamond(p,.94),Color(.64,.44,.24,.42))
+				draw_polyline(PackedVector2Array([p+Vector2(-W*.42,0)*zoom,p+Vector2(0,H*.42)*zoom,p+Vector2(W*.42,0)*zoom]),Color("#9c794b"),2.0*zoom,true)
+				if model.plot_anchor(t)==t:
+					for j in range(3):
+						var q=p+Vector2((j-1)*14,-5)*zoom
+						draw_line(q,q-Vector2(0,29)*zoom,Color("#745333"),4*zoom,true)
+						draw_line(q-Vector2(0,27)*zoom,q+Vector2(10,-30)*zoom,Color("#bb945d"),3*zoom,true)
+			elif model.footprint_size(model.plot_anchor(t))>1: draw_colored_polygon(diamond(p,.98),Color(.63,.50,.34,.12))
+			continue
 		# Sparse natural details: very subtle tonal grass patches and blades.
 		if r<.56 and row.build=="":
 			var q=p+Vector2((r-.26)*36,(model.rand_at(t,34)-.5)*22)*zoom
@@ -684,7 +715,7 @@ func draw_actors(c: CanvasItem) -> void:
 			step=track.step
 			face=track.face
 		var lift=0.0
-		if e.actor and kind in ["biene","vogel","schmetterling","libelle"]:
+		if e.actor and kind in ["biene","vogel","schmetterling","libelle","eule","fledermaus"]:
 			lift=((11.0 if kind in ["schmetterling","libelle"] else 16.0)+sin(clock*2.0+r*TAU)*2.0)*zoom
 			walking=true
 			step=clock*(19.0 if kind=="biene" else 12.0)+r*TAU
@@ -694,17 +725,21 @@ func draw_actors(c: CanvasItem) -> void:
 		if e.get("id","")!="" and e.get("id","")==highlight_resident:
 			c.draw_arc(p-Vector2(0,1)*zoom,15*zoom,0,TAU,28,Color("#f6e3a1"),2*zoom,true)
 		var art=action_sprite(str(e.get("id","")),walking)
+		if kind=="eule":
+			if walking: art="eule_flug";lift=20*zoom
+			else: lift=0.0
+		if kind=="fledermaus" and floori(clock*6.0)%2==1: art="fledermaus_2"
 		var tint=Color.WHITE
 		if kind in ["oak","birch","apfel","birne","beere","heidelbeere","himbeere","erdbeere","weizen","blume","farn","ufergras"]:
 			if model.season_index()==2: tint=Color(1.0,.79,.52)
 			elif model.season_index()==3: tint=Color(.85,.88,.89)
 		sprite(c,art if art!="" else kind,p,size_v,tint,step,walking,face,lift)
-		if kind in ["fabrik","werkstatt","lager","werkstatt_2","werkstatt_3","lager_2","lager_3"]:
+		if not e.actor and model.tile(e.tile).has("facility"):
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
 				for j in range(3):
 					var ph=fposmod(clock*.23+j*.31,1.0)
-					var rise=(float(HEIGHTS[kind])*.66+ph*42)*zoom
+					var rise=(float(HEIGHTS.get(kind,90.0))*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
 	if not model.w.fishing.is_empty():
 		var water:Vector2i=model.pos(model.w.fishing.water)
@@ -728,7 +763,7 @@ func draw_actors(c: CanvasItem) -> void:
 				c.draw_line(hand,tip,Color("#795234"),2.5*zoom,true)
 				c.draw_line(hand,tip,Color("#bb9560"),1.15*zoom,true)
 				c.draw_line(tip,bob,Color(.88,.85,.72,.9),1.0*zoom,true)
-	if not model.w.wildlife.is_empty() and not model.w.wildlife.retreat:
+	if not model.w.wildlife.is_empty() and not model.w.wildlife.retreat and model.w.wildlife.kind in ["wolf","wildschwein"]:
 		var wild_track:Dictionary=walk_tracks.get("wildlife",{})
 		if not wild_track.is_empty():
 			var sign_pos=project(wild_track.pos)-Vector2(0,float(HEIGHTS[model.w.wildlife.kind])+10)*zoom
@@ -763,6 +798,15 @@ func draw_actors(c: CanvasItem) -> void:
 			var q=p+Vector2(cos(a)*20*f,sin(a)*9*f-35*f)*zoom
 			c.draw_circle(q,(2.8-f*1.5)*zoom,tint,true)
 
+	# A progress bar is anchored at each visible site, not the player.
+	for k in model.w.construction:
+		var tile:Vector2i=model.pos(k)
+		if not visible_tiles.has(tile): continue
+		var site:Dictionary=model.w.construction[k]
+		var v=1.0-clampf(float(int(site.until)-int(model.w.tick))/maxf(1.0,float(site.duration)),0,1)
+		var q=project(Vector2(tile))-Vector2(22,35)*zoom
+		c.draw_rect(Rect2(q,Vector2(44,5)*zoom),Color("#66513b"))
+		c.draw_rect(Rect2(q,Vector2(44*v,5)*zoom),Color("#d8c178"))
 	weather_overlay(c)
 
 func draw_lights(c:CanvasItem) -> void:

@@ -4,7 +4,7 @@ extends RefCounted
 const CATALOG_FILE = "res://catalog.json"
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_FILE))
 var w: Dictionary = {}
-const HOUSING := {"huette":3,"haus":5,"hoehle":4}
+const HOUSING := {"huette":3,"haus":5,"hoehle":4,"langhaus":14,"gasthaus":20,"gemeinschaftshaus":36,"arkologie":70}
 const CHILD_GROW_DAYS := 10
 const PREGNANCY_DAYS := 3
 const ANIMAL_GRACE_DAYS := 8
@@ -12,7 +12,21 @@ const OLD_ANIMAL_GRACE_DAYS := 12
 const ESCAPE_WARNING_TICKS := 5
 const FENCE_COST := {"Holz":4}
 const ROD_COST := {"Holz":2,"Stein":1}
-const WILD_NAMES := {"wolf":"Wolf","wildschwein":"Wildschwein","fuchs":"Fuchs"}
+const WILD_NAMES := {"wolf":"Wolf","wildschwein":"Wildschwein","fuchs":"Fuchs","eule":"Eule","fledermaus":"Fledermaus","dachs":"Dachs","igel":"Igel","hirsch":"Hirsch","auerochse":"Auerochse","mammut":"Mammut"}
+const NIGHT_WILD := ["eule","fledermaus","dachs","igel"]
+const GAME_MEAT := {"wildschwein":5,"hirsch":8,"auerochse":14,"mammut":24}
+const GAME_POWER := {"wildschwein":1,"hirsch":1,"auerochse":1,"mammut":1}
+const WEAPONS := [
+	{"name":"Steinzeitspeer","era":0,"power":1,"cost":{"Holz":2,"Stein":1}},
+	{"name":"Jagdbogen","era":1,"power":2,"cost":{"Holz":4,"Wolle":1}},
+	{"name":"Bronze-Jagdwaffe","era":2,"power":3,"cost":{"Holz":2,"Metall":2}},
+	{"name":"Eisen-Jagdwaffe","era":3,"power":4,"cost":{"Metall":3,"Holz":1}},
+	{"name":"Verstärkter Jagdbogen","era":4,"power":5,"cost":{"Holz":5,"Werkzeuge":2}},
+	{"name":"Jagdarmbrust","era":5,"power":6,"cost":{"Holz":5,"Metall":4}},
+	{"name":"Jagdgewehr","era":6,"power":7,"cost":{"Metall":6,"Werkzeuge":3}},
+	{"name":"Modernes Jagdgewehr","era":7,"power":8,"cost":{"Metall":7,"Wissen":3}},
+	{"name":"Zukunfts-Jagdgerät","era":8,"power":9,"cost":{"Metall":8,"Wissen":6}}]
+
 const DIRECTIONS := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 
 func init_outdoors() -> void:
@@ -26,6 +40,15 @@ func init_outdoors() -> void:
 	if not w.has("sky_clock"): w.sky_clock=0
 	if not w.has("light_mode"): w.light_mode="auto"
 	if not w.has("last_rest_day"): w.last_rest_day=-1
+	if not w.has("construction"): w.construction={}
+	if not w.has("footprints"): w.footprints={}
+	if not w.has("weapons"): w.weapons=[]
+	if not w.has("hunt_weapon"): w.hunt_weapon=-1
+	if not w.has("hunger_enabled"): w.hunger_enabled=not creative()
+	if not w.has("food_next"): w.food_next=int(w.day)+6
+	if not w.has("auto_love"): w.auto_love=true
+	if not w.has("last_night"): w.last_night=false
+	if not w.has("wildlife_next"): w.wildlife_next=int(w.tick)+12
 
 func fishing_bank(p: Vector2i) -> Variant:
 	if ground(p)!="water": return p if ground(p) in ["grass","wild"] and building(p)=="" and not w.plants.has(key(p)) and not w.fences.has(key(p)) else null
@@ -126,6 +149,7 @@ func wild_near(p: Vector2i) -> bool:
 func watch_wildlife(p: Vector2i) -> Dictionary:
 	if not wild_near(p): return result(false,"Gerade ist kein Wildtier in der Nähe.")
 	award("wildblick")
+	if w.wildlife.kind in NIGHT_WILD: award("nachtwild")
 	return result(true,WILD_NAMES[w.wildlife.kind]+" beobachtet. Halte ein wenig Abstand!","collect")
 
 func scare_wildlife(p: Vector2i) -> Dictionary:
@@ -156,10 +180,11 @@ func spawn_wildlife(center: Vector2i) -> bool:
 	if choices.is_empty(): return false
 	var tick_v=int(w.tick)
 	var q=choices[int(rand_at(center,tick_v+407)*choices.size())%choices.size()]
-	var kinds=["wolf","wildschwein","fuchs"]
+	var kinds=["eule","fledermaus","dachs","igel"] if sky_label()=="Nacht" else ["wolf","wildschwein","fuchs","hirsch","auerochse"]
+	if sky_label()!="Nacht" and int(w.era)==0: kinds.append("mammut")
 	var kind:String=kinds[int(rand_at(center,tick_v+409)*kinds.size())%kinds.size()]
 	w.wildlife={"kind":kind,"pos":key(q),"center":key(center),"born":tick_v,"end":tick_v+18,"retreat":false,"alerted":false}
-	animal_news("Achtung: "+WILD_NAMES[kind]+" nähert sich! Beobachten oder verscheuchen.")
+	animal_news(WILD_NAMES[kind]+" ist in der Nähe! "+("Jagd möglich." if GAME_MEAT.has(kind) else "Beobachten oder verscheuchen."))
 	return true
 
 func wildlife_tick() -> bool:
@@ -169,9 +194,17 @@ func wildlife_tick() -> bool:
 			return true
 		return false
 	var tick_v=int(w.tick)
+	var is_night=sky_label()=="Nacht"
+	if is_night!=bool(w.last_night):
+		w.last_night=is_night
+		w.wildlife_next=tick_v+1
+	if not w.wildlife.is_empty() and ((w.wildlife.kind in NIGHT_WILD and not is_night) or (w.wildlife.kind not in NIGHT_WILD and is_night)):
+		w.wildlife={}
+		w.wildlife_next=tick_v+1
+		return true
 	if w.wildlife.is_empty():
 		if tick_v<int(w.wildlife_next): return false
-		w.wildlife_next=tick_v+45+int(rand_at(Vector2i(int(w.cursor[0]),int(w.cursor[1])),tick_v+413)*30)
+		w.wildlife_next=tick_v+(18 if sky_label()=="Nacht" else 28)+int(rand_at(Vector2i(int(w.cursor[0]),int(w.cursor[1])),tick_v+413)*15)
 		return spawn_wildlife(Vector2i(int(w.cursor[0]),int(w.cursor[1])))
 	var a:Dictionary=w.wildlife
 	var here=wild_pos()
@@ -182,12 +215,12 @@ func wildlife_tick() -> bool:
 		return true
 	if not a.retreat and tick_v-int(a.born)>=5 and not a.alerted:
 		a.alerted=true
-		if wildlife_protected(here) or wildlife_protected(center):
+		if a.kind in ["wolf","fuchs"] and (wildlife_protected(here) or wildlife_protected(center)):
 			a.retreat=true
 			a.end=tick_v+5
 			animal_news("Lagerfeuer oder treuer Hund hält das Wildtier auf Abstand.")
-		elif a.kind=="fuchs":
-			animal_news("Der neugierige Fuchs schnuppert herum. Er ist harmlos.")
+		elif a.kind in NIGHT_WILD or a.kind in ["fuchs","hirsch","auerochse","mammut"]:
+			animal_news(WILD_NAMES[a.kind]+" streift friedlich umher.")
 		else:
 			animal_news(WILD_NAMES[a.kind]+(" grunzt und scharrt. " if a.kind=="wildschwein" else " knurrt kurz. ")+"Niemand wird verletzt!")
 	if tick_v-int(a.born)>=12 and not a.retreat:
@@ -254,6 +287,7 @@ func animal_status(p: Vector2i) -> String:
 	return "Eingewöhnung: %d Tage · ungesichert"%days if days>0 else "Ungesichert · kann entlaufen!"
 
 func build_fence(p: Vector2i) -> Dictionary:
+	if occupied_plot(p): return result(false,"Dieses Feld gehört zu einem Bauwerk.")
 	var home=fence_location(p)
 	var k=key(home)
 	if w.fences.has(k): return result(false,"Hier steht schon ein Gehege.")
@@ -279,7 +313,7 @@ func remove_fence(p: Vector2i) -> Dictionary:
 
 func walkable(p: Vector2i,own: String="") -> bool:
 	var k=key(p)
-	if ground(p) not in ["grass","wild"] or building(p)!="" or w.plants.has(k): return false
+	if occupied_plot(p) or ground(p) not in ["grass","wild"] or building(p)!="" or w.plants.has(k): return false
 	if w.fences.has(k) and k!=own: return false
 	var animal=animal_key_at(p)
 	return animal=="" or animal==own
@@ -338,13 +372,13 @@ func move_animals(day_changed: bool) -> bool:
 
 # Resident identity is independent from the family's household slots.
 const ELDER_AGE := 55
-const JOBS := {"frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen"}
+const JOBS := {"frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen","jagd":"Jagen","sammeln":"Nahrung sammeln","wasser":"Wasser holen","bau":"Bauarbeiter","pflege":"Dorfbewohner versorgen"}
 
 func new_resident(name_v:String,female_v:bool,born_v:int,variant:int,home_v:String="") -> Dictionary:
 	var uid=int(w.next_resident)
 	w.next_resident=uid+1
-	var life=83+posmod(uid*17+int(w.seed),22)
-	return {"uid":uid,"name":name_v,"female":female_v,"born":born_v,"death_day":maxi(int(w.day)+25,born_v+life),"variant":variant,"home":home_v,"job":"frei","energy":100,"mood":75,"target":"","finish":0,"next_job":int(w.tick)+4,"last_work":"","last_talk":-1,"last_job":"Freizeit"}
+	var life=90+posmod(uid*17+int(w.seed),12)
+	return {"uid":uid,"name":name_v,"female":female_v,"born":born_v,"death_day":maxi(int(w.day)+25,born_v+life),"variant":variant,"home":home_v,"job":"frei","energy":100,"mood":75,"target":"","finish":0,"next_job":int(w.tick)+4,"last_work":"","last_talk":-1,"last_job":"Freizeit","hunger":0,"camp":key(Vector2i(int(w.cursor[0]),int(w.cursor[1]))+Vector2i(uid%3-1,(uid/3)%3-1))}
 
 func init_residents() -> void:
 	init_life()
@@ -398,12 +432,12 @@ func resident_home(id:String) -> String:
 func resident_anchor(id:String) -> Vector2i:
 	var home=resident_home(id)
 	if home!="": return pos(home)
-	return Vector2i(int(w.cursor[0]),int(w.cursor[1]))
+	return pos(str(w.residents[id].get("camp","0,0")))
 
 func resident_status(id:String) -> String:
 	if not w.residents.has(id): return "Dieser Bewohner lebt nicht mehr."
 	var r:Dictionary=w.residents[id]
-	return "%s · %d Spieltage · %s\n%s · Energie %d%% · Stimmung %d%%\n%s"%[resident_stage(id),resident_age(id),str(r.get("trait","ruhig")).capitalize(),JOBS.get(r.job,"Freizeit"),int(r.energy),int(r.mood),str(r.last_work) if r.last_work!="" else "Bereit"]
+	return "%s · %d Spieltage · %s\n%s · Energie %d%% · Stimmung %d%%\n%s"%[resident_stage(id),resident_age(id),str(r.get("trait","ruhig")).capitalize(),JOBS.get(r.job,"Freizeit"),int(r.energy),int(r.mood),str(r.last_work) if r.last_work!="" else "Bereit"]+"\nHunger %d%%"%int(r.get("hunger",0))
 
 func invite_resident(p:Vector2i) -> Dictionary:
 	if housing_capacity(p)<=housing_occupancy(p): return result(false,"Wähle ein Wohnhaus mit freiem Schlafplatz.")
@@ -422,10 +456,11 @@ func invite_resident(p:Vector2i) -> Dictionary:
 func resident_job(id:String,job_v:String) -> Dictionary:
 	if not w.residents.has(id) or not JOBS.has(job_v): return result(false,"Bewohner nicht verfügbar.")
 	if resident_age(id)<CHILD_GROW_DAYS and job_v not in ["frei","ruhe","spielen","tanzen"]: return result(false,"Kinder dürfen spielen und sich ausruhen.")
+	if job_v=="jagd" and int(w.hunt_weapon)<0: return result(false,"Stelle zuerst eine Jagdwaffe her.")
 	if job_v=="fisch" and not w.rod: return result(false,"Stelle zuerst eine Angel her.")
 	var r:Dictionary=w.residents[id]
 	r.job=job_v
-	if job_v in ["holz","stein","ernte","fisch","kochen"]: r.last_job=JOBS[job_v]
+	if job_v not in ["frei","ruhe","spielen","tanzen"]: r.last_job=JOBS[job_v]
 	r.target=""
 	r.finish=0
 	r.next_job=int(w.tick)+1
@@ -446,8 +481,9 @@ func resident_talk(id:String) -> Dictionary:
 func resident_feed(id:String) -> Dictionary:
 	if not w.residents.has(id): return result(false,"Bewohner nicht verfügbar.")
 	var r:Dictionary=w.residents[id]
-	if int(r.energy)>=100 and int(r.mood)>=100: return result(false,"Bereits satt und zufrieden.")
-	if not pay({"Mahlzeiten":1}): return result(false,"Bereite zuerst eine Mahlzeit zu.")
+	if int(r.energy)>=100 and int(r.mood)>=100 and int(r.get("hunger",0))==0: return result(false,"Bereits satt und zufrieden.")
+	if not consume_food(): return result(false,"Keine Nahrung im Vorrat. Sammle, angle oder koche.")
+	r.hunger=maxi(0,int(r.get("hunger",0))-50)
 	r.energy=mini(100,int(r.energy)+30)
 	r.mood=mini(100,int(r.mood)+10)
 	r.last_work="Hat eine leckere Mahlzeit gegessen."
@@ -459,6 +495,14 @@ func resident_target(id:String) -> Variant:
 
 func find_work(id:String,job_v:String) -> Variant:
 	var center=resident_anchor(id)
+	if job_v=="jagd":
+		if not w.wildlife.is_empty() and GAME_MEAT.has(w.wildlife.kind) and wild_pos().distance_to(center)<=8: return wild_pos()
+		return null
+	if job_v=="bau":
+		for k in w.construction:
+			if center.distance_to(pos(k))<=12: return pos(k)
+		return null
+	if job_v=="pflege": return center
 	for radius in range(0,5):
 		for y in range(-radius,radius+1):
 			for x in range(-radius,radius+1):
@@ -469,7 +513,11 @@ func find_work(id:String,job_v:String) -> Variant:
 				if job_v=="ernte":
 					if garden_ready(p) or int(w.plants.get(key(p),{}).get("growth",0))>=100: return p
 				if job_v=="fisch" and ground(p)=="water" and fishing_water(p)!=null: return p
-				if job_v=="kochen" and building(p)=="lager" and (creative() or can_pay({"Früchte":2,"Holz":1})): return p
+				if job_v=="kochen" and building(p) in ["lager","gasthaus","raeucherei","baeckerei"] and (creative() or can_pay({"Früchte":2,"Holz":1}) or can_pay({"Fleisch":1,"Holz":1}) or can_pay({"Fische":1})): return p
+				if job_v=="wasser" and fishing_water(p)!=null: return p
+				if job_v=="sammeln" and ground(p)=="wild" and building(p)=="" and not occupied_plot(p): return p
+				if job_v=="sammeln" and garden_ready(p): return p
+				if job_v=="sammeln" and int(w.plants.get(key(p),{}).get("growth",0))>=100 and data.PLANTS[w.plants[key(p)].type].fruit in ["Früchte","Getreide"]: return p
 	return null
 
 func resident_work() -> bool:
@@ -513,7 +561,21 @@ func resident_work() -> bool:
 					award("fisch")
 					res=result(true,"1 Fisch gefangen.")
 			"kochen":
-				if building(p)=="lager": res=cook_simple(p)
+				if building(p) in ["lager","gasthaus","raeucherei","baeckerei"]:
+					res=cook_meat(p) if can_pay({"Fleisch":1,"Holz":1}) and int(w.res.Fleisch)>0 else (cook_fish(p) if int(w.res.Fische)>0 and building(p)=="lager" else cook_simple(p))
+			"jagd":
+				if not w.wildlife.is_empty(): res=hunt_wildlife(wild_pos())
+			"sammeln":
+				if garden_ready(p): res=garden_harvest(p)
+				elif w.plants.has(key(p)): res=harvest(p)
+				elif ground(p)=="wild" and building(p)=="": res=gather(p)
+			"wasser": res=scoop_water(p)
+			"bau": res=help_construction(p)
+			"pflege":
+				var hungry=""
+				for rid in w.residents:
+					if int(w.residents[rid].get("hunger",0))>0 and (hungry=="" or int(w.residents[rid].hunger)>int(w.residents[hungry].hunger)): hungry=rid
+				if hungry!="": res=resident_feed(hungry)
 		r.last_work=res.message
 		r.target=""
 		r.next_job=int(w.tick)+7
@@ -528,6 +590,9 @@ func resident_work() -> bool:
 			changed=true
 	return changed
 
+func cemetery_capacity(p:Vector2i) -> int:
+	return [8,16,32,64][clampi(building_level(p)-1,0,3)] if building(p)=="friedhof" else 0
+
 func cemetery_count(p:Vector2i) -> int:
 	return w.graves.filter(func(g):return g.cemetery==key(p)).size()
 
@@ -537,36 +602,40 @@ func assign_graves() -> void:
 		if w.tiles[k].get("build","")=="friedhof": cemeteries.append(k)
 	if cemeteries.is_empty(): return
 	for g in w.graves:
-		if g.cemetery=="": g.cemetery=cemeteries[0]
+		if g.cemetery!="": continue
+		for c in cemeteries:
+			if cemetery_count(pos(c))<cemetery_capacity(pos(c)):
+				g.cemetery=c
+				break
 
-func bury_resident(id:String) -> void:
+func bury_resident(id:String,cause:String="Altersschwäche") -> void:
 	var r:Dictionary=w.residents[id]
-	w.graves.append({"uid":r.uid,"name":r.name,"female":r.female,"born":r.born,"died":int(w.day),"age":resident_age(id),"cause":"Altersschwäche","job":r.last_job,"cemetery":""})
+	w.graves.append({"uid":r.uid,"name":r.name,"female":r.female,"born":r.born,"died":int(w.day),"age":resident_age(id),"cause":cause,"job":r.last_job,"cemetery":""})
 	assign_graves()
 	remember_profile(r,int(w.day))
-	record_event("Abschied",r.name+" ist in Frieden verstorben.")
+	record_event("Abschied",r.name+" ist verstorben · "+cause+".")
 	for pair in w.social_pairs.values():
 		if int(r.uid) in pair.uids: pair.due=-1
 	award("gedenken")
-	w.family.news=r.name+" ist friedlich im hohen Alter verstorben. Das Dorf erinnert sich."
+	w.family.news=r.name+" ist verstorben · "+cause+". Das Dorf erinnert sich."
 	w.residents.erase(id)
 
-func resident_death(id:String) -> void:
+func resident_death(id:String,cause:String="Altersschwäche") -> void:
 	if not w.residents.has(id): return
 	var f:Dictionary=w.family
 	var name_v:String=w.residents[id].name
-	bury_resident(id)
+	bury_resident(id,cause)
 	if id=="partner":
 		f.partner=false
 		f.bond=0
 		f.due=-1
 	elif id=="founder":
 		var successor=""
-		if f.partner and w.residents.has("partner") and int(w.residents.partner.death_day)>int(w.day):
+		if f.partner and w.residents.has("partner") and int(w.residents.partner.death_day)>int(w.day) and int(w.residents.partner.get("hunger",0))<100:
 			successor="partner"
 		else:
 			for rid in w.residents:
-				if resident_age(rid)>=CHILD_GROW_DAYS and int(w.residents[rid].death_day)>int(w.day):
+				if resident_age(rid)>=CHILD_GROW_DAYS and int(w.residents[rid].death_day)>int(w.day) and int(w.residents[rid].get("hunger",0))<100:
 					successor=rid
 					break
 		# A surviving partner/child/settler takes over. If no adults are left,
@@ -596,11 +665,13 @@ func resident_death(id:String) -> void:
 	update_population()
 
 func resident_day() -> bool:
-	if not w.aging_enabled: return false
 	var changed=false
 	for id in w.residents.keys():
 		if not w.residents.has(id): continue
-		if int(w.day)>=int(w.residents[id].death_day):
+		if int(w.residents[id].get("hunger",0))>=100 and w.hunger_enabled and not creative():
+			resident_death(id,"Nahrungsmangel")
+			changed=true
+		elif w.aging_enabled and int(w.day)>=int(w.residents[id].death_day):
 			resident_death(id)
 			changed=true
 	return changed
@@ -684,7 +755,7 @@ func quest_claim(id:String) -> Dictionary:
 const TRAITS := ["fleißig","gesellig","ruhig","naturverbunden","kreativ"]
 const SEASONS := ["Frühling","Sommer","Herbst","Winter"]
 const WEATHER_NAMES := {"sonne":"Sonnig","regen":"Regen","nebel":"Nebel","schnee":"Schnee","gewitter":"Gewitter","wolken":"Bewölkt"}
-const INDOOR_TYPES := ["hoehle","huette","haus","lager","werkstatt","schule","labor","fabrik","buero","burg","kuppel"]
+const INDOOR_TYPES := ["hoehle","huette","haus","lager","werkstatt","schule","labor","fabrik","buero","burg","kuppel","langhaus","speicher","gasthaus","warenhaus","gemeinschaftshaus","arkologie","raeucherei","baeckerei","saegewerk"]
 func init_life() -> void:
 	if not w.has("social_pairs"): w.social_pairs={}
 	if not w.has("lineage"): w.lineage={}
@@ -717,6 +788,8 @@ func ensure_profile(id:String) -> void:
 	var r:Dictionary=w.residents[id]
 	if not r.has("trait"): r.trait=TRAITS[posmod(int(r.uid)*7+int(w.seed),TRAITS.size())]
 	if not r.has("skills"): r.skills={}
+	if not r.has("hunger"): r.hunger=0
+	if not r.has("camp"): r.camp=key(Vector2i(int(w.cursor[0]),int(w.cursor[1]))+Vector2i(int(r.uid)%3-1,int(int(r.uid)/3.0)%3-1))
 	if not r.has("parents"):
 		r.parents=[]
 		# Known old children are related to the existing household; do not
@@ -826,6 +899,7 @@ func social_action(a:String,b:String,action:String) -> Dictionary:
 		if resident_age(a)>=ELDER_AGE or resident_age(b)>=ELDER_AGE or ra.female==rb.female: return result(false,"Dieses Paar kann keinen leiblichen Nachwuchs bekommen.")
 		if (a=="founder" and b=="partner") or (a=="partner" and b=="founder"): return plan_baby()
 		if int(pair.due)>=0: return result(false,"Das Paar erwartet bereits Nachwuchs.")
+		if not creative() and w.hunger_enabled and (int(ra.hunger)>0 or int(rb.hunger)>0): return result(false,"Die Eltern brauchen erst Nahrung.")
 		var home=resident_home(a)
 		if home=="" or home!=resident_home(b) or housing_capacity(pos(home))<=housing_occupancy(pos(home)): return result(false,"Gemeinsames Zuhause mit einem zusätzlichen freien Bett nötig.")
 		if not creative() and not w.milestones.get("feuer",false): return result(false,"Zuerst Feuer entdecken.")
@@ -876,6 +950,7 @@ func inherit_family(child:String,parents:Array) -> void:
 	var a:Dictionary=w.residents[parents[0]]
 	var b:Dictionary=w.residents[parents[1]]
 	r.parents=[int(a.uid),int(b.uid)]
+	r.death_day=maxi(int(r.death_day),maxi(int(a.death_day),int(b.death_day))+10)
 	r.trait=a.trait if int(r.uid)%2==0 else b.trait
 	remember_profile(r)
 
@@ -915,7 +990,7 @@ func rest_inside(p:Vector2i) -> Dictionary:
 	return result(true,"Gut ausgeruht · Energie und Stimmung erholt.","collect")
 
 func cook_simple(p:Vector2i) -> Dictionary:
-	if building(p)!="lager": return result(false,"Wähle eine Feuerstelle oder Küche.")
+	if building(p) not in ["lager","gasthaus","raeucherei","baeckerei"]: return result(false,"Wähle eine Feuerstelle oder Küche.")
 	if not pay({"Früchte":2,"Holz":1}): return result(false,"2 Früchte und 1 Holz nötig.")
 	var amount=2+building_level(p)
 	add("Mahlzeiten",amount)
@@ -1035,7 +1110,7 @@ func update_population() -> void:
 
 func housing_capacity(p: Vector2i) -> int:
 	var capacity=int(HOUSING.get(building(p),0))
-	return capacity+2*(building_level(p)-1) if capacity>0 else 0
+	return capacity+maxi(2,capacity/3)*(building_level(p)-1) if capacity>0 else 0
 
 func housing_occupancy(p: Vector2i) -> int:
 	var k=key(p)
@@ -1112,6 +1187,7 @@ func plan_baby() -> Dictionary:
 	if resident_age("founder")>=ELDER_AGE or resident_age("partner")>=ELDER_AGE: return result(false,"Die beiden sind im Seniorenalter.")
 	if f.home=="" or housing_capacity(pos(f.home))-housing_occupancy(pos(f.home))<1: return result(false,"Ein zusätzlicher Schlafplatz im gemeinsamen Zuhause fehlt.")
 	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig.")
+	if not creative() and w.hunger_enabled and (int(w.residents.founder.hunger)>0 or int(w.residents.partner.hunger)>0): return result(false,"Die Eltern brauchen erst Nahrung.")
 	if not pay({"Früchte":5,"Holz":2}): return result(false,"5 Früchte und 2 Holz für Vorräte und ein Kinderbett nötig.")
 	f.due=int(w.day)+PREGNANCY_DAYS
 	f.romance_at=int(w.tick)
@@ -1222,7 +1298,8 @@ func building_name(p:Vector2i) -> String:
 func building_art(p:Vector2i) -> String:
 	var b=building(p)
 	var level=building_level(p)
-	if b=="" or level==1: return b
+	if b=="friedhof": return ["grabfeld_1","grabfeld_2","grabfeld_3","grabfeld_3"][level-1]
+	if b=="" or level==1: return str(data.BUILD.get(b,{}).get("art",b))
 	var art:String=data.UPGRADES[b][level-2].art
 	return b if art=="" else art
 
@@ -1230,12 +1307,18 @@ func upgrade_building(p:Vector2i) -> Dictionary:
 	var next=upgrade_next(p)
 	if next.is_empty(): return result(false,"Dieses Gebäude ist bereits vollständig ausgebaut oder hat keine Ausbaustufe.")
 	if not creative() and int(w.era)<int(next.era): return result(false,"Der Ausbau ist ab "+str(data.ERAS[int(next.era)])+" möglich.")
+	if w.construction.has(key(p)): return result(false,"Der Ausbau läuft bereits.")
+	if int(next.get("duration",0))>0:
+		return begin_construction(building(p),p,next,true)
 	if not pay(next.cost): return result(false,"Es fehlen "+cost_text(next.cost)+".")
 	var t=tile(p)
 	var old_level=building_level(p)
 	if t.has("facility") and int(t.facility.remaining)>0 and not t.facility.has("batch_amount"):
 		t.facility.batch_amount=facility_spec(t).amount
 	t.level=old_level+1
+	if building(p)=="friedhof":
+		assign_graves()
+		if t.level>=3: award("friedhofgross")
 	record_event("Ausbau",building_name(p)+" ist fertiggestellt.")
 	award("ausbau")
 	return result(true,building_name(p)+" · "+next.benefit,"build")
@@ -1298,7 +1381,7 @@ func night_amount() -> float:
 	if t<150.0: return 1.0
 	return 1.0-smoothstep(150.0,180.0,t)
 
-func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and animal_key_at(p)=="" and ground(p) not in ["wood","rock","cave"]
+func tile_free(p: Vector2i) -> bool: return not occupied_plot(p) and ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and animal_key_at(p)=="" and ground(p) not in ["wood","rock","cave"]
 func result(success: bool, msg: String, sound: String="click") -> Dictionary: return {"ok":success,"message":msg,"sound":sound}
 func add(r: String, n: int) -> void:
 	w.res[r]=int(w.res.get(r,0))+n
@@ -1327,14 +1410,19 @@ func mark(k: String, a: String="") -> void:
 	if a!="": award(a)
 func place(k: String,p: Vector2i) -> Dictionary:
 	var b=data.BUILD[k]
-	if b.get("period_light",false) and int(w.era)<int(b.era): return result(false,"Diese Lichtquelle ist erst ab "+str(data.ERAS[int(b.era)])+" verfügbar.")
+	if (b.get("period_light",false) or b.get("period_build",false)) and int(w.era)<int(b.era): return result(false,"Diese Lichtquelle ist erst ab "+str(data.ERAS[int(b.era)])+" verfügbar.")
 	if w.fences.has(key(p)): return result(false,"Entferne zuerst den Zaun.")
 	if not creative() and (w.era<b.era or (b.has("need") and not w.milestones.get(b.need,false))): return result(false,"Dafür fehlt noch eine Entdeckung.")
 	if k=="hoehle":
 		if ground(p)!="cave" or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Suche einen natürlichen Höhleneingang.")
 	elif (not tile_free(p) and not (ground(p)=="water" and b.get("water",false) and building(p)=="")) or ((ground(p)=="water")!=bool(b.get("water",false))):
 		return result(false,"Nicht der richtige freie Bauplatz.")
+	if int(b.get("duration",0))>0: return begin_construction(k,p,b,false)
 	if not pay(b.cost): return result(false,"Es fehlen Rohstoffe: "+cost_text(b.cost))
+	return finish_place(k,p)
+
+func finish_place(k:String,p:Vector2i) -> Dictionary:
+	var b:Dictionary=data.BUILD[k]
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if k=="friedhof": assign_graves();award("friedhof")
@@ -1349,7 +1437,7 @@ func place(k: String,p: Vector2i) -> Dictionary:
 	return result(true,b.name+(" bezogen!" if k=="hoehle" else " gebaut!"),"build")
 func gather(p: Vector2i) -> Dictionary:
 	if w.plants.has(key(p)): return harvest(p)
-	if building(p)!="" or ground(p) in ["water","cave"]: return result(false,"Hier kannst du nichts sammeln.")
+	if occupied_plot(p) or building(p)!="" or ground(p) in ["water","cave"]: return result(false,"Hier kannst du nichts sammeln.")
 	var g=ground(p)
 	var r="Holz" if g=="wood" else "Stein" if g=="rock" else "Früchte"
 	var n=3 if g!="grass" else 1
@@ -1358,6 +1446,7 @@ func gather(p: Vector2i) -> Dictionary:
 	return result(true,"+%d %s gesammelt."%[n,r],"chop" if g=="wood" else "mine" if g=="rock" else "harvest")
 func remove(p: Vector2i) -> Dictionary:
 	var t=tile(p)
+	if w.construction.has(key(p)): return cancel_construction(p)
 	if animal_key_at(p)!="": return result(false,"Tiere werden nicht entfernt.")
 	if w.plants.erase(key(p)): return result(true,"Pflanze entfernt.")
 	if t.has("build"):
@@ -1366,10 +1455,12 @@ func remove(p: Vector2i) -> Dictionary:
 		if t.has("facility"):
 			add(data.FACILITIES[t.build].output,int(t.facility.stock))
 		w.tiles[key(p)]={"terrain":t.terrain}
+		for cell in w.footprints.keys():
+			if w.footprints[cell]==key(p): w.footprints.erase(cell)
 		return result(true,"Gebäude entfernt.")
 	return result(false,"Hier steht nichts.")
 func landscape(p: Vector2i,g: String) -> Dictionary:
-	if not creative() or building(p)!="" or w.plants.has(key(p)) or animal_key_at(p)!="" or w.fences.has(key(p)): return result(false,"Bitte ein freies Feld wählen.")
+	if occupied_plot(p) or not creative() or building(p)!="" or w.plants.has(key(p)) or animal_key_at(p)!="" or w.fences.has(key(p)): return result(false,"Bitte ein freies Feld wählen.")
 	w.tiles[key(p)]={"terrain":g}
 	return result(true,"Landschaft gestaltet.")
 func learn(k: String) -> Dictionary:
@@ -1389,6 +1480,7 @@ func learn(k: String) -> Dictionary:
 		mark(k)
 	return result(true, data.TASK[k]+" – geschafft!", "fire" if k=="feuer" else "collect")
 func plant(k: String,p: Vector2i,initial: bool=false,mature: bool=false,traits: Dictionary={}) -> Dictionary:
+	if occupied_plot(p): return result(false,"Dieses Feld ist bebaut oder reserviert.")
 	var d=data.PLANTS[k]
 	if not initial and not creative() and w.era<d.era: return result(false,"Noch nicht entdeckt.")
 	if not tile_free(p) or w.fences.has(key(p)): return result(false,"Du brauchst freie Erde ohne Zaun.")
@@ -1407,6 +1499,7 @@ func harvest(p: Vector2i) -> Dictionary:
 	mark("ernten","ernten")
 	return result(true,"+%d %s geerntet."%[n,d.fruit],"harvest")
 func pet(k: String,p: Vector2i) -> Dictionary:
+	if occupied_plot(p): return result(false,"Dieses Feld ist bebaut oder reserviert.")
 	var d=data.ANIMALS[k]
 	if not creative() and w.era<d.era: return result(false,"Tier erst in späterer Epoche.")
 	if not tile_free(p): return result(false,"Suche ein freies Landfeld.")
@@ -1550,11 +1643,14 @@ func tick() -> bool:
 	var day_changed=int(w.tick)%12==0
 	if day_changed:
 		w.day=int(w.day)+1
+		if food_day(): changed=true
 		if w.job: add("Münzen",3)
 		if family_day(): changed=true
 		if life_day(): changed=true
+		if auto_relationship_day(): changed=true
 		if resident_day(): changed=true
 		comfort_day()
+	if construction_tick(): changed=true
 	if move_animals(day_changed): changed=true
 	if wildlife_tick(): changed=true
 	if resident_work(): changed=true
@@ -1631,8 +1727,233 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 	init_outdoors()
 	init_residents()
 	migrate_lighting()
+	migrate_lifespans()
+	assign_graves()
 	if not w.family.has("romance_at"): w.family.romance_at=-1
 	for k in w.animals:
 		if not w.animals[k].has("position"): reset_animal(w.animals[k],pos(k),OLD_ANIMAL_GRACE_DAYS)
 	update_population()
 	return true
+
+# Survival and construction are saved separately from the original small-building rules.
+func food_stock() -> int:
+	var total=0
+	for k in ["Mahlzeiten","Früchte","Getreide","Fische","Honig"]: total+=int(w.res.get(k,0))
+	for t in w.tiles.values():
+		if t.has("facility") and data.FACILITIES[t.build].output=="Mahlzeiten": total+=int(t.facility.stock)
+	return total
+
+func consume_food() -> bool:
+	if creative(): return true
+	for k in ["Mahlzeiten","Fische","Früchte","Getreide","Honig"]:
+		if int(w.res.get(k,0))>0:
+			add(k,-1)
+			return true
+	# Anyone can eat a finished meal directly from the communal kitchen.
+	for t in w.tiles.values():
+		if t.has("facility") and data.FACILITIES[t.build].output=="Mahlzeiten" and int(t.facility.stock)>0:
+			t.facility.stock=int(t.facility.stock)-1
+			return true
+	return false
+
+func food_day() -> bool:
+	if creative() or not w.hunger_enabled or int(w.day)<int(w.food_next): return false
+	w.food_next=int(w.day)+3
+	var missing=0
+	# Children and hungry inhabitants are served first; stock is shared.
+	var ids=w.residents.keys()
+	ids.sort_custom(func(a,b):return int(w.residents[a].hunger)+(100 if resident_stage(a)=="Kind" else 0)>int(w.residents[b].hunger)+(100 if resident_stage(b)=="Kind" else 0))
+	for id in ids:
+		var r:Dictionary=w.residents[id]
+		if consume_food():
+			r.hunger=maxi(0,int(r.hunger)-40)
+			r.energy=mini(100,int(r.energy)+8)
+		else:
+			r.hunger=mini(100,int(r.hunger)+25)
+			r.energy=maxi(10,int(r.energy)-12)
+			r.mood=maxi(0,int(r.mood)-8)
+			missing+=1
+	if missing>0: animal_news("Nahrung fehlt für %d Bewohner! Jagd, Ernte, Angeln oder Kochen helfen."%missing)
+	else: award("versorgung")
+	return true
+
+func cook_meat(p:Vector2i) -> Dictionary:
+	if building(p) not in ["lager","gasthaus","raeucherei","baeckerei"]: return result(false,"Wähle eine Küche oder Kochstelle.")
+	if not pay({"Fleisch":1,"Holz":1}): return result(false,"1 Fleisch und 1 Holz nötig.")
+	var n=3+building_level(p)
+	add("Mahlzeiten",n)
+	award("fleischmahl")
+	return result(true,"Fleisch zubereitet · +%d Mahlzeiten."%n,"fire")
+
+func weapon_name() -> String:
+	var index=int(w.hunt_weapon)
+	return str(WEAPONS[index].name) if index>=0 and index<WEAPONS.size() else "Keine Jagdwaffe"
+
+func craft_weapon(index:int) -> Dictionary:
+	if index<0 or index>=WEAPONS.size(): return result(false,"Unbekannte Jagdwaffe.")
+	var d:Dictionary=WEAPONS[index]
+	if int(w.era)<int(d.era): return result(false,"Erst in "+str(data.ERAS[d.era])+" verfügbar.")
+	if not creative() and not w.milestones.get("werkzeug",false): return result(false,"Entdecke zuerst Steinwerkzeug.")
+	if index in w.weapons:
+		w.hunt_weapon=index
+		return result(true,weapon_name()+" ausgerüstet.")
+	if not pay(d.cost): return result(false,"Es fehlen "+cost_text(d.cost)+".")
+	w.weapons.append(index)
+	w.hunt_weapon=index
+	return result(true,weapon_name()+" hergestellt.","build")
+
+func hunt_wildlife(p:Vector2i) -> Dictionary:
+	if not wild_near(p): return result(false,"In deiner Nähe ist kein Wildtier.")
+	var kind:String=w.wildlife.kind
+	if not GAME_MEAT.has(kind): return result(false,"Dieses Tier wird nur beobachtet oder verscheucht.")
+	var index=int(w.hunt_weapon)
+	if index<0 or index>=WEAPONS.size(): return result(false,"Stelle im Jagdmenü eine Jagdwaffe her.")
+	if int(WEAPONS[index].power)<int(GAME_POWER[kind]): return result(false,"Für dieses große Wild ist eine stärkere Jagdwaffe nötig.")
+	if kind in ["auerochse","mammut"] and not creative() and adult_workers()<2: return result(false,"Für dieses große Wild brauchst du zwei erwachsene Dorfbewohner.")
+	var meat=int(GAME_MEAT[kind])
+	w.wildlife={}
+	w.wildlife_next=int(w.tick)+12
+	add("Fleisch",meat)
+	award("jagd")
+	record_event("Jagd",str(WILD_NAMES[kind])+" · "+str(meat)+" Fleisch für das Dorf.")
+	return result(true,"Erfolgreiche Jagd · +%d Fleisch. An der Kochstelle zubereiten."%meat,"collect")
+
+func discover_love() -> Dictionary:
+	if w.milestones.get("liebeswissen",false): return result(false,"Die Sprache der Liebe ist bereits bekannt.")
+	if not creative() and not w.milestones.get("feuer",false): return result(false,"Entdecke zuerst Feuer und ein gemeinsames Zuhause.")
+	if not pay({"Früchte":2}): return result(false,"2 Früchte für gemeinsame Zeit nötig.")
+	mark("liebeswissen","liebeswissen")
+	w.auto_love=true
+	return result(true,"Liebe entdeckt. Erwachsene können nun eigenständig Beziehungen und Familien aufbauen.","collect")
+
+func auto_relationship_day() -> bool:
+	if not w.auto_love or not w.milestones.get("liebeswissen",false): return false
+	var ids=w.residents.keys()
+	var changed=false
+	var inspected=0
+	var today=int(w.day)
+	var surplus=creative() or food_stock()>=int(w.people)+5
+	for i in range(ids.size()):
+		for j in range(i+1,ids.size()):
+			inspected+=1
+			if inspected>300: return changed
+			var a:String=ids[(i+today)%ids.size()]
+			var b:String=ids[(j+today)%ids.size()]
+			if not w.residents.has(a) or not w.residents.has(b): continue
+			if resident_age(a)<CHILD_GROW_DAYS or resident_age(b)<CHILD_GROW_DAYS or related(a,b): continue
+			if resident_age(a)>=ELDER_AGE or resident_age(b)>=ELDER_AGE: continue
+			var ra:Dictionary=w.residents[a]
+			var rb:Dictionary=w.residents[b]
+			if int(ra.get("hunger",0))>0 or int(rb.get("hunger",0))>0 or int(ra.mood)<40 or int(rb.mood)<40: continue
+			if resident_home(a)=="" or resident_home(b)=="" or resident_anchor(a).distance_to(resident_anchor(b))>3.5: continue
+			var pa=romantic_partner(a);var pb=romantic_partner(b)
+			if (pa!="" and pa!=b) or (pb!="" and pb!=a): continue
+			var pair=get_pair(a,b,true)
+			if int(pair.get("auto_day",-1))==today: continue
+			pair.auto_day=today
+			var legacy=a in ["founder","partner"] and b in ["founder","partner"] and w.family.partner
+			if int(pair.friend)<30:
+				pair.friend=mini(100,int(pair.friend)+8)
+				changed=true
+			elif int(pair.love)<75 and int(pair.last)!=today:
+				changed=social_action(a,b,"flirt").ok or changed
+			elif not pair.married and surplus:
+				changed=social_action(a,b,"heirat").ok or changed
+			elif pair.married and surplus and ra.female!=rb.female and today-int(pair.get("last_baby",-99))>=8:
+				if (legacy and int(w.family.due)>=0) or int(pair.due)>=0: continue
+				var result_v=social_action(a,b,"baby")
+				if result_v.ok:
+					pair.last_baby=today
+					changed=true
+			if changed and not creative(): surplus=food_stock()>=int(w.people)+5
+	return changed
+
+func migrate_lifespans() -> void:
+	if w.get("age_fix_12",false): return
+	w.age_fix_12=true
+	# Keep all deceased records; only correct living children's natural lifespan
+	# when they would otherwise have died before a still-living parent.
+	for r in w.residents.values():
+		for uid in r.get("parents",[]):
+			var id=id_for_uid(int(uid))
+			if id!="": r.death_day=maxi(int(r.death_day),int(w.residents[id].death_day)+10)
+
+func occupied_plot(p:Vector2i) -> bool: return w.footprints.has(key(p))
+func plot_anchor(p:Vector2i) -> Vector2i:
+	return pos(str(w.footprints.get(key(p),key(p))))
+func construction_at(p:Vector2i) -> Dictionary:
+	return w.construction.get(key(plot_anchor(p)),{})
+func footprint_size(p:Vector2i) -> int:
+	var t=tile(p)
+	return maxi(1,int(t.get("footprint",1)))
+
+func begin_construction(k:String,p:Vector2i,spec:Dictionary,upgrade:bool) -> Dictionary:
+	var anchor=key(p)
+	if w.construction.has(anchor): return result(false,"Dort läuft bereits ein Bauprojekt.")
+	var old_size=footprint_size(p) if upgrade else 1
+	var size=maxi(old_size,int(spec.get("footprint",old_size)))
+	var cells=[]
+	for y in range(size):
+		for x in range(size):
+			var q=p+Vector2i(x,y)
+			var qk=key(q)
+			if qk==anchor and upgrade: continue
+			if w.footprints.get(qk,"")==anchor: continue
+			if not tile_free(q) or w.fences.has(qk): return result(false,"Das Bauwerk braucht %d×%d freie Wiesenfelder nach rechts und unten auf der Karte."%[size,size])
+			cells.append(qk)
+	if not pay(spec.cost): return result(false,"Es fehlen "+cost_text(spec.cost)+".")
+	for k2 in cells: w.footprints[k2]=anchor
+	w.footprints[anchor]=anchor
+	var duration:int=int(spec.get("duration",20))
+	w.construction[anchor]={"kind":k,"until":int(w.tick)+duration,"duration":duration,"size":size,"upgrade":upgrade,"cost":spec.cost.duplicate(),"new_cells":cells,"old_size":old_size}
+	record_event("Baubeginn",str(spec.name)+" wird gebaut.")
+	return result(true,"Baustelle angelegt · %d×%d Felder · etwa %d s."%[size,size,duration],"build")
+
+func construction_status(p:Vector2i) -> String:
+	var site=construction_at(p)
+	if site.is_empty(): return ""
+	return "%s · %d×%d Felder\nNoch %d s · %d%% fertig"%[str(data.BUILD[site.kind].name),int(site.size),int(site.size),maxi(0,int(site.until)-int(w.tick)),clampi(100-int(100.0*maxi(0,int(site.until)-int(w.tick))/maxi(1,int(site.duration))),0,100)]
+
+func cancel_construction(p:Vector2i) -> Dictionary:
+	var a=key(plot_anchor(p))
+	var site:Dictionary=w.construction.get(a,{})
+	if site.is_empty(): return result(false,"Keine Baustelle.")
+	for c in site.new_cells: w.footprints.erase(c)
+	if not site.upgrade or int(site.old_size)==1: w.footprints.erase(a)
+	if not creative():
+		for r in site.cost: add(r,int(site.cost[r]))
+	w.construction.erase(a)
+	return result(true,"Bauauftrag abgebrochen. Rohstoffe zurückgegeben.")
+
+func help_construction(p:Vector2i) -> Dictionary:
+	var site=construction_at(p)
+	if site.is_empty(): return result(false,"Keine Baustelle mehr.")
+	site.until=maxi(int(w.tick)+1,int(site.until)-5)
+	award("bauarbeit")
+	return result(true,"Bauarbeit spart 5 Sekunden.","build")
+
+func construction_tick() -> bool:
+	var changed=false
+	for a in w.construction.keys():
+		var site:Dictionary=w.construction[a]
+		if int(w.tick)<int(site.until): continue
+		var p=pos(a)
+		w.construction.erase(a)
+		if site.upgrade:
+			var t=tile(p)
+			var old_level=building_level(p)
+			if t.has("facility") and int(t.facility.remaining)>0 and not t.facility.has("batch_amount"): t.facility.batch_amount=facility_spec(t).amount
+			t.level=old_level+1
+			award("ausbau")
+			record_event("Ausbau",building_name(p)+" ist fertig.")
+		else:
+			finish_place(site.kind,p)
+		tile(p).footprint=int(site.size)
+		if int(site.size)==1: w.footprints.erase(a)
+		if site.kind=="friedhof":
+			assign_graves()
+			award("friedhofgross")
+		if int(site.size)>1: award("grossbau")
+		animal_news(building_name(p)+" ist fertiggestellt!")
+		changed=true
+	return changed

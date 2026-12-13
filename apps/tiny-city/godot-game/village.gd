@@ -33,6 +33,8 @@ const CHATTER_COUNT := 16
 var previous_chatter := 0
 var selected_animal := ""
 var selected_wild := false
+var selected_site := false
+var last_founder_uid := -1
 var selected_resident := ""
 var selected_resident_uid := -1
 var selected_grave := -1
@@ -297,7 +299,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.11"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.12"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -322,6 +324,7 @@ func new_game() -> void:
 	begin()
 func begin() -> void:
 	on_title=false
+	last_founder_uid=int(city.w.residents.founder.uid)
 	world.reset_living()
 	chatter_timer=19.0
 	cursor=Vector2i(int(city.w.cursor[0]),int(city.w.cursor[1]))
@@ -350,6 +353,10 @@ func open_world() -> void:
 func open_menu() -> void:
 	interior.hide()
 	world.show()
+	# Select a large plot by its stable anchor.
+	if city.occupied_plot(cursor):
+		cursor=city.plot_anchor(cursor)
+		sync_world()
 	# Select a walking animal by its stable pen/home location.
 	var animal=city.animal_key_at(cursor)
 	if animal!="" and city.pos(animal)!=cursor:
@@ -381,6 +388,17 @@ func tile_menu() -> void:
 	var has_animal=selected_animal!=""
 	var has_fence=city.fence_at(cursor)
 	selected_wild=city.wild_near(cursor)
+	selected_site=not city.construction_at(cursor).is_empty()
+	if city.occupied_plot(cursor) and city.plot_anchor(cursor)!=cursor:
+		add_button("Großes Gebäude / Baustelle öffnen",open_menu)
+		add_button("Baustellenübersicht",construction_menu)
+		update_labels();update_back();return
+	if selected_site:
+		add_button("Beim Bau helfen · 5 s schneller",func():act(city.help_construction(cursor)))
+		add_button("Bauauftrag abbrechen",func():var r=city.cancel_construction(cursor);act(r);if_ok_tile(r))
+		add_button("Baustellenübersicht",construction_menu)
+		add_button("Dorfbewohner",resident_list_menu)
+		update_labels();update_back();return
 	for id in world.resident_ids_near(cursor):
 		add_button("Bewohner: "+str(city.w.residents[id].name),func():resident_menu(id))
 	if city.fishing_water(cursor)!=null or not city.w.fishing.is_empty():
@@ -389,6 +407,9 @@ func tile_menu() -> void:
 		add_button("Wasser schöpfen",func():act(city.scoop_water(cursor)))
 	if selected_wild:
 		add_button("Wildtier beobachten",func():act(city.watch_wildlife(cursor)))
+		if city.GAME_MEAT.has(city.w.wildlife.kind):
+			add_button("Jagen · "+city.weapon_name(),func():var r=city.hunt_wildlife(cursor);act(r);if_ok_tile(r))
+			add_button("Jagdwaffen herstellen",weapon_menu)
 		add_button("Wildtier verscheuchen",func():act(city.scare_wildlife(cursor)))
 	if has_animal:
 		add_button("Tier trainieren",func():act(city.train(cursor)))
@@ -410,6 +431,9 @@ func tile_menu() -> void:
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
 		if b=="friedhof": add_button("Gräber ansehen",func():cemetery_menu(city.key(cursor)))
 		if b=="markt": add_button("Tauschen",func():trade_menu(cursor))
+		if b in ["lager","gasthaus","raeucherei","baeckerei"]:
+			add_button("Fleisch zubereiten",func():act(city.cook_meat(cursor)))
+			add_button("Pflanzliche Mahlzeit kochen",func():act(city.cook_simple(cursor)))
 		if b=="lager": add_button("Fisch braten",func():act(city.cook_fish(cursor)))
 		if b=="sitzbank": add_button("Auf der Bank ausruhen",func():act(city.rest_bench(cursor)))
 		if b=="garten":
@@ -441,6 +465,8 @@ func tile_menu() -> void:
 	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
 	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
 	add_button("Gedenkbuch",cemetery_menu)
+	add_button("Nahrung & Jagd",food_menu)
+	add_button("Baustellenübersicht",construction_menu)
 	add_button("Vorräte & Rohstoffe",inventory_menu)
 	add_button("Welt & Fortschritt",progress_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
@@ -498,9 +524,10 @@ func build_menu() -> void:
 		if k=="hoehle": continue
 		var d=city.data.BUILD[k]
 		if d.get("decor",false): continue
+		if d.get("period_build",false) and int(city.w.era)<int(d.era): continue
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
-		add_button(d.name+" · "+city.cost_text(d.cost),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r))
+		add_button(d.name+(" · %d×%d · %ds"%[int(d.footprint),int(d.footprint),int(d.duration)] if d.has("footprint") else "")+" · "+city.cost_text(d.cost),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r))
 	focus_first()
 func decoration_menu() -> void:
 	submenu("Dorf dekorieren")
@@ -520,16 +547,22 @@ func upgrade_menu() -> void:
 	var next=city.upgrade_next(cursor)
 	field.text=city.building_name(cursor)
 	status.text="Stufe %d/%d"%[level,max_level]
-	if next.is_empty():
+	if not city.construction_at(cursor).is_empty():
+		status.text=city.construction_status(cursor)
+		add_button("Zur Baustelle",open_menu)
+	elif next.is_empty():
 		status.text+=" · vollständig ausgebaut."
 	else:
 		status.text+="\nNächste Stufe: "+str(next.name)+"\n"+str(next.benefit)+"\nKosten: "+city.cost_text(next.cost)
+		if int(next.get("duration",0))>0: status.text+="\nBauzeit: %d s"%int(next.duration)
 		if not city.creative() and int(city.w.era)<int(next.era):
 			status.text+="\nAb "+str(city.data.ERAS[int(next.era)])
 		add_button("Jetzt ausbauen",func():
 			var r=city.upgrade_building(cursor)
 			act(r)
-			if r.ok: upgrade_menu())
+			if r.ok:
+				if not city.construction_at(cursor).is_empty(): open_menu()
+				else: upgrade_menu())
 	add_button("Gebäude nutzen",open_menu)
 	focus_first()
 
@@ -569,6 +602,7 @@ func family_menu() -> void:
 			sync_world(true)
 			save()
 			open_world())
+	add_button("Liebe entdecken / erforschen",func():act(city.discover_love()))
 	add_button("Beziehungen im Dorf",func():relationship_list(int(city.w.residents.founder.uid)))
 	add_button("Familienmitglieder",family_members_menu)
 	focus_first()
@@ -623,7 +657,7 @@ func resident_menu(id:String) -> void:
 	add_button("Beziehungen",func():relationship_list(uid))
 	add_button("Fähigkeiten",func():skill_menu(uid))
 	add_button("Stammbaum",func():lineage_menu(uid))
-	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","fisch","kochen","tanzen","ruhe","frei"]
+	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","sammeln","wasser","fisch","jagd","kochen","bau","pflege","tanzen","ruhe","frei"]
 	for job_v in jobs:
 		add_button(city.JOBS[job_v],func():
 			if resident_current(): act(city.resident_job(id,job_v)))
@@ -681,7 +715,7 @@ func skill_menu(uid:int) -> void:
 	var r:Dictionary=city.w.residents[id]
 	field.text=str(r.name)+" · Fähigkeiten"
 	status.text="Charakter: "+str(r.trait)+"\nÜbung bringt Erfahrung und spart Energie."
-	for job in ["holz","stein","ernte","fisch","kochen"]:
+	for job in ["holz","stein","ernte","sammeln","wasser","fisch","jagd","kochen","bau","pflege"]:
 		add_button(city.JOBS[job]+" · "+str(int(r.skills.get(job,0)))+"/30",func():act(city.resident_job(id,job));skill_menu(uid))
 	focus_first()
 
@@ -748,7 +782,8 @@ func enter_interior() -> void:
 	if city.HOUSING.has(city.building(cursor)):
 		add_button("Zum Bett · schlafen",func():interior.move_to(Vector2(280,510),"sleep");act(city.rest_inside(cursor)))
 	add_button("Zum Tisch · Mahlzeit essen",func():interior.move_to(Vector2(650,525));act(city.resident_feed("founder")))
-	if city.building(cursor)=="lager":
+	if city.building(cursor) in ["lager","gasthaus","raeucherei","baeckerei"]:
+		add_button("Fleisch zubereiten",func():interior.move_to(Vector2(680,490),"cook");act(city.cook_meat(cursor)))
 		add_button("Kochen",func():interior.move_to(Vector2(680,490),"cook");act(city.cook_simple(cursor)))
 		add_button("Fisch braten",func():interior.move_to(Vector2(680,490),"cook");act(city.cook_fish(cursor)))
 	if city.tile(cursor).has("facility"):
@@ -764,9 +799,45 @@ func leave_interior() -> void:
 	world.show()
 	open_menu()
 
+func food_status() -> String:
+	var hungry=0
+	for r in city.w.residents.values():
+		if int(r.get("hunger",0))>0: hungry+=1
+	return "Essbare Vorräte: "+("∞" if city.creative() else str(city.food_stock()))+" · Fleisch: "+str(int(city.w.res.Fleisch))+" (roh)\n%d Bewohner · %d hungrig"%[int(city.w.people),hungry]+("\nNächste Versorgung in %d Spieltagen"%maxi(0,int(city.w.food_next)-int(city.w.day)) if city.w.hunger_enabled and not city.creative() else "\nHunger deaktiviert.")
+
+func food_menu() -> void:
+	submenu("Nahrung & Jagd")
+	status.text=food_status()
+	add_button("Jagdwaffen · "+city.weapon_name(),weapon_menu)
+	if not city.w.wildlife.is_empty():
+		add_button("Wildtier auf Karte zeigen",func():cursor=city.wild_pos();sync_world(true);open_menu())
+		if city.GAME_MEAT.has(city.w.wildlife.kind): add_button("Wildtier jagen",func():act(city.hunt_wildlife(cursor)))
+	add_button("Bewohner mit Nahrung versorgen",resident_list_menu)
+	add_button("Baustellenübersicht",construction_menu)
+	add_button("Vorräte",inventory_menu)
+	focus_first()
+
+func weapon_menu() -> void:
+	submenu("Jagdwaffen")
+	status.text="Ausgerüstet: "+city.weapon_name()+"\nWaffen dienen ausschließlich der Wildjagd. Neue Epochen schalten bessere Werkzeuge frei."
+	for i in range(city.WEAPONS.size()):
+		var d:Dictionary=city.WEAPONS[i]
+		if int(d.era)>int(city.w.era): continue
+		add_button(str(d.name)+(" · ausrüsten" if i in city.w.weapons else " · "+city.cost_text(d.cost)),func():act(city.craft_weapon(i));weapon_menu())
+	focus_first()
+
+func construction_menu() -> void:
+	submenu("Baustellen")
+	status.text="%d laufende Bauprojekte · Bauarbeiter verkürzen die Bauzeit."%city.w.construction.size()
+	for k in city.w.construction:
+		var site:Dictionary=city.w.construction[k]
+		add_button(str(city.data.BUILD[site.kind].name)+" · "+str(maxi(0,int(site.until)-int(city.w.tick)))+" s",func():cursor=city.pos(k);sync_world(true);open_menu())
+	add_button("Dorfbewohner als Bauarbeiter einsetzen",resident_list_menu)
+	focus_first()
+
 func cemetery_menu(tile_key:String="") -> void:
 	submenu("Gedenkbuch")
-	status.text="%d Verstorbene · Geburts- und Todestage bleiben erhalten."%city.w.graves.size()
+	status.text="%d Verstorbene · davon %d noch ohne Grabplatz."%[city.w.graves.size(),city.w.graves.filter(func(g):return g.cemetery=="").size()]
 	if city.w.graves.is_empty(): status.text="Noch keine Grabinschriften. Hier bewahrst du die Geschichten deines Dorfes."
 	for g in city.w.graves:
 		if tile_key!="" and g.cemetery!=tile_key: continue
@@ -824,6 +895,8 @@ func progress_menu() -> void:
 	status.text="Nächste Epoche: "+("bereit" if rem.is_empty() else ", ".join(rem))
 	for k in ["werkzeug","feuer","metall"]:
 		add_button(city.data.TASK[k],func():act(city.learn(k)))
+	add_button("Liebe erforschen",func():act(city.discover_love()))
+	add_button("Jagdwaffen",weapon_menu)
 	add_button("Rohstoffe tauschen",trade_menu)
 	add_button("Forschung (+2 Wissen)",func():act(city.research()))
 	add_button("Kleidung besorgen",func():act(city.clothing()))
@@ -886,6 +959,14 @@ func settings_menu() -> void:
 		save()
 		settings_menu()
 		hint.text="Wildtierbesuche "+("an" if city.w.wildlife_enabled else "aus"))
+	add_button("Hunger / Verhungern: "+("an" if city.w.hunger_enabled and not city.creative() else "aus"),func():
+		if city.creative(): hint.text="Freies Bauen hat keinen tödlichen Hunger.";return
+		city.w.hunger_enabled=not city.w.hunger_enabled
+		city.w.food_next=int(city.w.day)+3
+		if not city.w.hunger_enabled:
+			for r in city.w.residents.values(): r.hunger=0
+		save();settings_menu())
+	add_button("Automatische Liebe: "+("an" if city.w.auto_love else "aus"),func():city.w.auto_love=not city.w.auto_love;save();settings_menu())
 	add_button("Natürliche Lebensdauer: "+("an" if city.w.aging_enabled else "aus"),func():
 		city.w.aging_enabled=not city.w.aging_enabled
 		if city.w.aging_enabled:
@@ -925,15 +1006,24 @@ func update_labels() -> void:
 	if on_title: return
 	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+" · "+city.sky_label()+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
 	var pieces=PackedStringArray()
-	for r in ["Holz","Stein","Früchte","Fische","Metall","Wissen","Waren","Münzen"]:
+	for r in ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]:
 		pieces.append(r+" "+("∞" if city.creative() else str(int(city.w.res[r]))))
 	hud.text="   ·   ".join(pieces)
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()
+	if menu=="Nahrung & Jagd": status.text=food_status()
+	if menu=="Baustellen": status.text="%d laufende Bauprojekte · Bauarbeiter verkürzen die Bauzeit."%city.w.construction.size()
 	if menu=="Bewohner":
 		status.text=city.resident_status(selected_resident) if resident_current() else "Dieser Bewohner ist verstorben. Das Gedenkbuch bewahrt seine Geschichte."
 		if not resident_current(): world.highlight_resident=""
 	if menu!="tile": return
+	if not city.construction_at(cursor).is_empty():
+		field.text="Baustelle"
+		status.text=city.construction_status(cursor)
+		return
+	if city.occupied_plot(cursor) and city.plot_anchor(cursor)!=cursor:
+		field.text=city.building_name(city.plot_anchor(cursor));status.text="Teil eines großen Bauwerks · OK zum Öffnen."
+		return
 	var k=city.key(cursor)
 	var p=city.w.plants.get(k,{})
 	var a=city.animal_at(cursor)
@@ -945,7 +1035,7 @@ func update_labels() -> void:
 	if b!="" and city.HOUSING.has(b):
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
 	elif b=="friedhof":
-		status.text="%d Gräber · Ort der Erinnerung"%city.cemetery_count(cursor)
+		status.text="%d/%d Gräber · Ort der Erinnerung"%[city.cemetery_count(cursor),city.cemetery_capacity(cursor)]
 	elif b=="garten":
 		status.text="Gemüsebeet · "+("Erntebereit" if city.garden_ready(cursor) else "Wächst noch %d s"%maxi(1,int(t.get("garden_ready",0))-int(city.w.tick)))+ (" · gegossen" if t.get("garden_watered",false) else "")
 	elif b=="lager":
@@ -996,6 +1086,12 @@ func _process(dt: float) -> void:
 		var was_bite=city.fishing_ready()
 		city.w.cursor=[cursor.x,cursor.y]
 		city.tick()
+		var uid=int(city.w.residents.founder.uid)
+		if last_founder_uid>=0 and uid!=last_founder_uid:
+			world.reset_living()
+			world.recenter(Vector2i(city.resident_anchor("founder")),false)
+			cursor=city.resident_anchor("founder")
+		last_founder_uid=uid
 		world.refresh()
 		if city.w.family.news!=news:
 			hint.text=city.w.family.news
@@ -1003,7 +1099,7 @@ func _process(dt: float) -> void:
 		if news_id!=int(city.w.news_id):
 			hint.text=city.w.news
 			sfx("wild" if not had_wild and not city.w.wildlife.is_empty() else ("splash" if not was_bite and city.fishing_ready() else "click"))
-		if menu=="tile" and (selected_animal!=city.animal_key_at(cursor) or selected_wild!=city.wild_near(cursor)):
+		if menu=="tile" and (selected_animal!=city.animal_key_at(cursor) or selected_wild!=city.wild_near(cursor) or selected_site!= (not city.construction_at(cursor).is_empty())):
 			tile_menu()
 			if not world_mode: focus_first()
 		update_labels()
@@ -1269,4 +1365,24 @@ func run_selftest() -> void:
 	event_menu()
 	assert(menu=="Dorfereignisse")
 	print("PASS interior entry/exit, new actor frames, relationships, chronicle and events menus.")
+	for name_v in world.LARGE_NAMES+world.NIGHT_NAMES:
+		assert(world.textures[name_v]!=null and world.sprite_meta.static.has(name_v))
+	city.new_world("creative",1,2070)
+	cursor=Vector2i(30,30)
+	for y in range(2):
+		for x in range(2): assert(city.landscape(cursor+Vector2i(x,y),"grass").ok)
+	assert(city.place("langhaus",cursor).ok)
+	sync_world(true)
+	open_menu()
+	assert(selected_site and status.text.contains("Noch"))
+	construction_menu()
+	assert(menu=="Baustellen" and actions.get_child_count()>=2)
+	weapon_menu()
+	assert(menu=="Jagdwaffen" and actions.get_child_count()==2)
+	food_menu()
+	assert(menu=="Nahrung & Jagd")
+	for t in range(25): city.tick()
+	world.refresh()
+	assert(world.object_entries.any(func(e):return e.kind=="langhaus"))
+	print("PASS multi-tile construction UI, food and weapon menus and new original wildlife and building sprites.")
 	get_tree().quit()

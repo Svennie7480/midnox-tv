@@ -17,6 +17,7 @@ func _initialize() -> void:
 	for i in range(8): assert(c.advance().ok)
 	assert(c.w.era==8)
 	for k in c.data.BUILD:
+		if c.data.BUILD[k].get("period_build",false): continue
 		p=Vector2i(40+int(c.data.BUILD[k].era)*4,40+int(c.data.BUILD[k].era))
 		while not c.tile_free(p) or c.building(p)!="": p.y+=1
 		if c.data.BUILD[k].get("water",false): assert(c.landscape(p,"water").ok)
@@ -56,6 +57,7 @@ func _initialize() -> void:
 	# Family prerequisites and household capacity, including old-save migration.
 	var f=MODEL.new()
 	f.new_world("discover",0,2070)
+	f.w.hunger_enabled=false
 	assert(not f.meet_partner().ok and not f.plan_baby().ok)
 	var cave=Vector2i(2,1)
 	assert(f.ground(cave)=="cave" and f.place("hoehle",cave).ok)
@@ -144,6 +146,7 @@ func _initialize() -> void:
 	# Outdoor activities are additive and preserve old worlds.
 	var outdoor=MODEL.new()
 	outdoor.new_world("discover",0,1070)
+	outdoor.w.hunger_enabled=false
 	assert(not outdoor.craft_rod().ok)
 	assert(outdoor.learn("werkzeug").ok)
 	assert(outdoor.craft_rod().ok and outdoor.w.rod)
@@ -359,4 +362,68 @@ func _initialize() -> void:
 	social_test.w.seasons_enabled=false
 	assert(social_test.season_index()==0)
 	print("PASS resident relationships, marriage, other-family births, genealogy, reserved beds, chronology, seasons, visiting events, indoor rest and era-gated lighting migration.")
+	# New survival and construction rules tested independently of old economy.
+	var survival=MODEL.new()
+	survival.new_world("discover",0,2070)
+	assert(survival.w.hunger_enabled)
+	assert(survival.learn("werkzeug").ok)
+	assert(survival.craft_weapon(0).ok and not survival.craft_weapon(1).ok)
+	survival.w.wildlife={"kind":"hirsch","pos":"0,0","center":"0,0","born":0,"end":20,"retreat":false,"alerted":false}
+	assert(survival.hunt_wildlife(Vector2i.ZERO).ok and int(survival.w.res.Fleisch)==8)
+	survival.w.res.Holz=100;survival.w.res.Stein=100;survival.w.milestones.feuer=true
+	assert(survival.place("lager",Vector2i.ZERO).ok and survival.cook_meat(Vector2i.ZERO).ok and int(survival.w.res.Mahlzeiten)==4)
+	survival.w.light_mode="night";survival.w.wildlife={}
+	assert(survival.spawn_wildlife(Vector2i.ZERO) and survival.w.wildlife.kind in survival.NIGHT_WILD)
+	assert(survival.watch_wildlife(Vector2i.ZERO).ok and not survival.hunt_wildlife(Vector2i.ZERO).ok)
+	survival.w.light_mode="day";survival.wildlife_tick()
+	assert(survival.w.wildlife.is_empty())
+	for ration in ["Mahlzeiten","Früchte","Getreide","Fische","Honig"]: survival.w.res[ration]=0
+	survival.w.aging_enabled=false
+	var first_id=int(survival.w.residents.founder.uid)
+	for x in range(4):
+		survival.w.day=int(survival.w.food_next)
+		assert(survival.food_day())
+		survival.resident_day()
+	assert(survival.w.graves.size()==1 and survival.w.graves[0].cause=="Nahrungsmangel" and int(survival.w.residents.founder.uid)!=first_id)
+	var big_test=MODEL.new()
+	big_test.new_world("creative",0,2070)
+	var big_site=Vector2i(30,30)
+	for y in range(3):
+		for x in range(3): assert(big_test.landscape(big_site+Vector2i(x,y),"grass").ok)
+	assert(not big_test.place("langhaus",big_site).ok)
+	big_test.w.era=1
+	assert(big_test.place("langhaus",big_site).ok and big_test.building(big_site)=="" and big_test.occupied_plot(big_site+Vector2i.ONE))
+	assert(not big_test.place("huette",big_site+Vector2i.ONE).ok and not big_test.landscape(big_site+Vector2i.ONE,"rock").ok)
+	assert(big_test.help_construction(big_site).ok)
+	assert(big_test.save_game("user://big-site.json")==OK)
+	var construction_copy=MODEL.new()
+	assert(construction_copy.load_game("user://big-site.json"))
+	assert(construction_copy.occupied_plot(big_site+Vector2i.ONE) and not construction_copy.construction_at(big_site).is_empty())
+	for t in range(25): construction_copy.tick()
+	assert(construction_copy.building(big_site)=="langhaus" and construction_copy.housing_capacity(big_site)==14 and construction_copy.footprint_size(big_site)==2)
+	assert(construction_copy.upgrade_building(big_site).ok)
+	for t in range(26): construction_copy.tick()
+	assert(construction_copy.housing_capacity(big_site)>14)
+	var big_grave=Vector2i(40,40)
+	for y in range(3):
+		for x in range(3): assert(big_test.landscape(big_grave+Vector2i(x,y),"grass").ok)
+	assert(big_test.place("friedhof",big_grave).ok and big_test.cemetery_capacity(big_grave)==8)
+	assert(big_test.upgrade_building(big_grave).ok and big_test.building_art(big_grave)=="grabfeld_2" and big_test.cemetery_capacity(big_grave)==16)
+	assert(big_test.upgrade_building(big_grave).ok and big_test.cemetery_capacity(big_grave)==32)
+	assert(big_test.upgrade_building(big_grave).ok)
+	for t in range(31): big_test.tick()
+	assert(big_test.cemetery_capacity(big_grave)==64 and big_test.footprint_size(big_grave)==3)
+	var auto_test=MODEL.new()
+	auto_test.new_world("creative",0,2070)
+	assert(auto_test.place("huette",Vector2i.ZERO).ok and auto_test.upgrade_building(Vector2i.ZERO).ok and auto_test.meet_partner().ok)
+	assert(auto_test.discover_love().ok)
+	for t in range(12):
+		auto_test.w.day+=1;auto_test.auto_relationship_day();auto_test.family_day()
+	assert(auto_test.w.family.children.size()>0 or int(auto_test.w.family.due)>=0)
+	if auto_test.w.family.children.size()>0:
+		assert(int(auto_test.w.residents["child:1"].death_day)>int(auto_test.w.residents.founder.death_day))
+	var independent_anchor=auto_test.resident_anchor("partner")
+	auto_test.w.cursor=[99,99]
+	assert(auto_test.resident_anchor("partner")==independent_anchor)
+	print("PASS hunger deaths, meat cooking, era weapons, night-only animals, multi-field construction, construction save and upgrade, stone grave capacity, automatic love, lifespans and independent anchors.")
 	quit()

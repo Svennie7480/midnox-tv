@@ -1289,6 +1289,186 @@
       ],
       "pivot": 0.4615,
       "contact": 0.2154
+    },
+    "grabfeld_1": {
+      "rect": [
+        6,
+        6,
+        252,
+        151
+      ],
+      "pivot": 0.4722,
+      "contact": 0.5159
+    },
+    "grabfeld_2": {
+      "rect": [
+        270,
+        6,
+        252,
+        200
+      ],
+      "pivot": 0.3988,
+      "contact": 0.6706
+    },
+    "grabfeld_3": {
+      "rect": [
+        534,
+        6,
+        252,
+        230
+      ],
+      "pivot": 0.4187,
+      "contact": 0.7024
+    },
+    "langhaus": {
+      "rect": [
+        6,
+        270,
+        252,
+        172
+      ],
+      "pivot": 0.4345,
+      "contact": 0.6786
+    },
+    "speicher": {
+      "rect": [
+        270,
+        270,
+        252,
+        199
+      ],
+      "pivot": 0.494,
+      "contact": 0.7341
+    },
+    "gasthaus": {
+      "rect": [
+        534,
+        270,
+        252,
+        186
+      ],
+      "pivot": 0.4782,
+      "contact": 0.7897
+    },
+    "warenhaus": {
+      "rect": [
+        6,
+        534,
+        252,
+        184
+      ],
+      "pivot": 0.4573,
+      "contact": 0.7123
+    },
+    "gemeinschaftshaus": {
+      "rect": [
+        270,
+        534,
+        252,
+        174
+      ],
+      "pivot": 0.496,
+      "contact": 0.6905
+    },
+    "arkologie": {
+      "rect": [
+        534,
+        534,
+        252,
+        221
+      ],
+      "pivot": 0.506,
+      "contact": 0.7421
+    },
+    "eule": {
+      "rect": [
+        6,
+        6,
+        227,
+        252
+      ],
+      "pivot": 0.3965,
+      "contact": 0.7225
+    },
+    "eule_flug": {
+      "rect": [
+        270,
+        6,
+        252,
+        163
+      ],
+      "pivot": 0.369,
+      "contact": 0.2222
+    },
+    "fledermaus": {
+      "rect": [
+        534,
+        6,
+        252,
+        129
+      ],
+      "pivot": 0.4702,
+      "contact": 0.12
+    },
+    "fledermaus_2": {
+      "rect": [
+        6,
+        270,
+        252,
+        229
+      ],
+      "pivot": 0.14,
+      "contact": 0.12
+    },
+    "dachs": {
+      "rect": [
+        270,
+        270,
+        252,
+        169
+      ],
+      "pivot": 0.6802,
+      "contact": 0.1937
+    },
+    "igel": {
+      "rect": [
+        534,
+        270,
+        252,
+        191
+      ],
+      "pivot": 0.4107,
+      "contact": 0.6786
+    },
+    "hirsch": {
+      "rect": [
+        6,
+        534,
+        252,
+        210
+      ],
+      "pivot": 0.4147,
+      "contact": 0.7897
+    },
+    "auerochse": {
+      "rect": [
+        270,
+        534,
+        252,
+        172
+      ],
+      "pivot": 0.4064,
+      "contact": 0.4252
+    },
+    "mammut": {
+      "rect": [
+        534,
+        534,
+        252,
+        178
+      ],
+      "pivot": 0.5139,
+      "contact": 0.2738
     }
   },
   "walk": {

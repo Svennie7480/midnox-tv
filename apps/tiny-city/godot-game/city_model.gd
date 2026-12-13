@@ -2454,3 +2454,54 @@ func mining_output(resource:String,n:int) -> void:
 	if resource in ["Kupfer","Bronze","Eisen"]:
 		add("Metall",n)
 		mark("metall")
+
+# ---------- Weihnachten (echtes Datum): Schnee, Schlitten am Himmel, täglich Geschenke ----------
+var date_override: Dictionary = {}
+
+func xmas_day() -> int:
+	var d: Dictionary=date_override if not date_override.is_empty() else Time.get_date_dict_from_system()
+	return int(d.day) if int(d.month)==12 and int(d.day)<=26 else 0
+
+func xmas_date_key() -> String:
+	var d: Dictionary=date_override if not date_override.is_empty() else Time.get_date_dict_from_system()
+	return "%04d-%02d-%02d"%[int(d.year),int(d.month),int(d.day)]
+
+func gifts() -> Dictionary:
+	if not w.has("gifts"): w.gifts={}
+	return w.gifts
+
+# Verteilt einmal pro echtem Tag Geschenke rund ums Zuhause. Gibt die Anzahl neuer Geschenke zurück.
+func xmas_update() -> int:
+	var day=xmas_day()
+	if day==0:
+		if not gifts().is_empty(): w.gifts={}
+		return 0
+	if str(w.get("xmas_drop",""))==xmas_date_key(): return 0
+	w.xmas_drop=xmas_date_key()
+	var big:bool=day>=24
+	var want:int=3 if big else 1
+	var center:Vector2i=pos(w.family.home) if str(w.family.home)!="" else Vector2i(int(w.cursor[0]),int(w.cursor[1]))
+	var placed:int=0
+	for i in range(160):
+		if placed>=want: break
+		var p:Vector2i=center+Vector2i(int(rand_at(Vector2i(i,day),61)*11.0)-5,int(rand_at(Vector2i(day,i),62)*11.0)-5)
+		if p==center or gifts().has(key(p)) or not tile_free(p) or ground(p) in ["water","cave","wood","rock"]: continue
+		gifts()[key(p)]={"big":big}
+		placed+=1
+	if placed>0: record_event("Weihnachten","Der Weihnachtsmann hat %d Geschenk%s im Dorf hinterlassen."%[placed,"e" if placed>1 else ""])
+	return placed
+
+func gift_at(p: Vector2i) -> bool: return gifts().has(key(p))
+
+func open_gift(p: Vector2i) -> Dictionary:
+	if not gift_at(p): return result(false,"Hier liegt kein Geschenk.")
+	var g: Dictionary=gifts()[key(p)]
+	gifts().erase(key(p))
+	var pool:Array=["Holz","Stein","Früchte","Mahlzeiten"]
+	if int(w.era)>=2: pool.append("Metall")
+	var r: String=pool[int(rand_at(p,63)*pool.size())%pool.size()]
+	var n:int=(6 if bool(g.big) else 3)+int(rand_at(p,64)*3.0)
+	add(r,n)
+	for res in w.residents.values(): res.mood=mini(100,int(res.mood)+(10 if bool(g.big) else 4))
+	award("weihnachten")
+	return result(true,"+%d %s aus dem Geschenk! Frohe Weihnachten!"%[n,r],"collect")

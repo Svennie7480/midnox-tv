@@ -165,6 +165,7 @@ func _initialize() -> void:
 	assert(not outdoor.reel_fishing().ok and outdoor.w.res.Fische==caught)
 	assert(outdoor.scoop_water(water).ok and outdoor.w.res.Wasser==2)
 	var garden=Vector2i(0,0)
+	outdoor.w.era=1  # Gärten gibt es ab der Jungsteinzeit
 	assert(outdoor.place("garten",garden).ok)
 	assert(not outdoor.garden_harvest(garden).ok)
 	assert(outdoor.garden_water(garden).ok and not outdoor.garden_water(garden).ok)

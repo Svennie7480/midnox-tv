@@ -4,6 +4,12 @@ const VIEW = preload("res://iso_world.gd")
 var city := MODEL.new()
 var cursor := Vector2i.ZERO
 var float_layer: CanvasLayer
+var xmas_timer := 3.0
+const GUIDE := preload("res://guide.gd")
+var goal_panel: PanelContainer
+var goal_title: Label
+var goal_how: Label
+var goal_id := ""
 var world := VIEW.new()
 var interior := preload("res://interior_view.gd").new()
 var cave := preload("res://cave_view.gd").new()
@@ -221,6 +227,7 @@ func button_style(b: Button) -> void:
 
 func create_ui() -> void:
 	float_layer=CanvasLayer.new()
+	float_layer.layer=5
 	add_child(float_layer)
 	var layer=CanvasLayer.new()
 	add_child(layer)
@@ -302,6 +309,33 @@ func create_ui() -> void:
 	button_style(back_button)
 	v.add_child(back_button)
 	back_button.pressed.connect(back_action)
+	# Zielkarte links oben: immer das nächste Ziel mit Anleitung
+	goal_panel=PanelContainer.new()
+	ui.add_child(goal_panel)
+	goal_panel.position=Vector2(34,142)
+	goal_panel.custom_minimum_size=Vector2(440,0)
+	goal_panel.size=Vector2(440,0)
+	goal_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var gsb=style_box("#efe6cfe8",14)
+	gsb.border_color=Color("#b9a46a"); gsb.border_width_left=6
+	goal_panel.add_theme_stylebox_override("panel",gsb)
+	var gv=VBoxContainer.new()
+	gv.add_theme_constant_override("separation",4)
+	goal_panel.add_child(gv)
+	var gh=label("NÄCHSTES ZIEL",15)
+	gh.add_theme_color_override("font_color",Color("#8a7a4a"))
+	gv.add_child(gh)
+	goal_title=label("",21)
+	goal_title.add_theme_color_override("font_color",Color("#3d4a2c"))
+	goal_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	goal_title.custom_minimum_size.x=410
+	gv.add_child(goal_title)
+	goal_how=label("",17)
+	goal_how.add_theme_color_override("font_color",Color("#5d5340"))
+	goal_how.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	goal_how.custom_minimum_size.x=410
+	gv.add_child(goal_how)
+	goal_panel.visible=false
 	var foot=PanelContainer.new()
 	ui.add_child(foot)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -371,7 +405,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.17"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.18"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -423,7 +457,7 @@ func open_world() -> void:
 	back_button.release_focus()
 	update_back()
 	update_labels()
-	hint.text="Steuerkreuz: bewegen   ·   OK: Aktionen   ·   Touch: Feld wählen   ·   Zurück: Hauptmenü"
+	world_hint()
 
 func open_menu() -> void:
 	cave.hide()
@@ -528,7 +562,7 @@ func tile_menu() -> void:
 		add_button("Höhle beziehen · "+city.cost_text(city.data.BUILD.hoehle.cost),func():var r=city.place("hoehle",cursor);act(r);if_ok_tile(r))
 	elif city.ground(cursor)!="water" and not has_fence:
 		var g=city.ground(cursor)
-		add_button("Baum fällen" if g=="wood" else "Fels abbauen" if g=="rock" else "Sammeln",func():var r=city.gather(cursor);act(r);if_ok_tile(r))
+		add_button("Baum fällen" if g=="wood" else "Fels abbauen" if g=="rock" else "Sammeln",gather_here)
 	if b=="" and not city.w.plants.has(k) and not has_animal and city.ground(cursor)!="cave":
 		if not has_fence:
 			add_button("Bauen",build_menu)
@@ -552,12 +586,13 @@ func tile_menu() -> void:
 	update_labels()
 	update_back()
 
-const VILLAGE_MENUS := ["Familie & Beziehung","Dorfbewohner","Aufgaben","Dorfereignisse","Dorfchronik","Gedenkbuch","Bergbau & Höhlen","Landwirtschaft","Nahrung & Jagd","Baustellen","Vorräte & Rohstoffe","Welt & Fortschritt"]
+const VILLAGE_MENUS := ["Wie geht …?","Familie & Beziehung","Dorfbewohner","Aufgaben","Dorfereignisse","Dorfchronik","Gedenkbuch","Bergbau & Höhlen","Landwirtschaft","Nahrung & Jagd","Baustellen","Vorräte & Rohstoffe","Welt & Fortschritt"]
 
 func village_menu() -> void:
 	submenu("Dorf & Übersicht")
 	field.text="Dorf & Übersicht"
 	status.text="%d Bewohner · %s · Tag %d"%[city.w.people,city.data.ERAS[int(city.w.era)],int(city.w.day)]
+	add_button("Wie geht …? (Hilfe)",help_menu)
 	add_button("Dorfbewohner (%d)"%city.w.people,resident_list_menu)
 	add_button("Familie & Beziehung",family_menu)
 	add_button("Aufgaben",quest_menu)
@@ -740,6 +775,90 @@ func upgrade_menu() -> void:
 				else: upgrade_menu())
 	add_button("Gebäude nutzen",open_menu)
 	focus_first()
+
+# Was OK auf diesem Feld direkt erledigt (ohne Menü). Leer = OK öffnet das Menü.
+func quick_label() -> String:
+	if city.occupied_plot(cursor) and city.plot_anchor(cursor)!=cursor: return ""
+	if not city.construction_at(cursor).is_empty(): return ""
+	if city.gift_at(cursor): return "Geschenk öffnen"
+	var k=city.key(cursor)
+	if city.animal_key_at(cursor)!="": return ""
+	if city.w.plants.has(k): return "Ernten" if int(city.w.plants[k].get("growth",0))>=100 else ""
+	var t=city.tile(cursor)
+	if t.has("facility") and int(t.facility.stock)>0: return "Lager abholen"
+	if city.building(cursor)!="" or city.fence_at(cursor): return ""
+	var g=city.ground(cursor)
+	if g=="wood": return "Baum fällen"
+	if g=="rock": return "Fels abbauen"
+	return ""
+
+func quick_action() -> bool:
+	var q=quick_label()
+	if q=="": return false
+	var r: Dictionary
+	if q=="Geschenk öffnen": r=city.open_gift(cursor)
+	elif q=="Ernten": r=city.harvest(cursor)
+	elif q=="Lager abholen": r=city.collect(cursor)
+	else: r=city.gather(cursor)
+	act(r)
+	tile_menu()
+	for b in actions.get_children(): b.release_focus()
+	back_button.release_focus()
+	world_hint(r.message)
+	return true
+
+func update_goal() -> void:
+	if goal_panel==null: return
+	var g=GUIDE.next_goal(city)
+	var show_it=not g.is_empty() and not on_title and city.w.get("guide",true) and not cave.visible and not interior.visible
+	goal_panel.visible=show_it
+	if g.is_empty(): return
+	if goal_id!="" and goal_id!=str(g.id):
+		celebrate("Ziel geschafft!")
+	goal_id=str(g.id)
+	goal_title.text=str(g.title)
+	goal_how.text=str(g.how)
+	goal_panel.size=Vector2(440,0)
+
+func celebrate(t: String) -> void:
+	if DisplayServer.get_name()=="headless": return
+	sfx("clap")
+	var l=label(t,44)
+	l.add_theme_color_override("font_color",Color("#fff3c4"))
+	l.add_theme_color_override("font_outline_color",Color("#5b4a1c"))
+	l.add_theme_constant_override("outline_size",10)
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	float_layer.add_child(l)
+	var vs=get_viewport().get_visible_rect().size
+	l.position=Vector2(vs.x*.5-l.get_minimum_size().x*.5,vs.y*.36)
+	l.pivot_offset=l.get_minimum_size()*.5
+	l.scale=Vector2(.6,.6)
+	var tw=l.create_tween()
+	tw.tween_property(l,"scale",Vector2.ONE,.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.4)
+	tw.tween_property(l,"modulate:a",0.0,.6)
+	tw.tween_callback(l.queue_free)
+
+func help_menu() -> void:
+	submenu("Wie geht …?")
+	status.text="Wähle ein Thema – die Erklärung steht hier oben."
+	for t in GUIDE.topics(city):
+		info_button(str(t[0]),str(t[1]),func():status.text=str(t[1]))
+	focus_first()
+
+func gather_here() -> void:
+	var r=city.gather(cursor)
+	act(r)
+	if r.ok:
+		open_world()
+		world_hint(r.message)
+	else: hint.text=r.message
+
+func world_hint(msg: String="") -> void:
+	if not world_mode or on_title: return
+	var q=quick_label()
+	var keys="Steuerkreuz: gehen   ·   "+("OK: "+q+"   ·   ≡ Menü: alle Aktionen" if q!="" else "OK: Aktionen")+"   ·   Zurück: Hauptmenü"
+	hint.text=(msg+"   ·   " if msg!="" else "")+keys
 
 func if_ok_tile(r: Dictionary) -> void:
 	if r.ok: open_menu()
@@ -1119,6 +1238,8 @@ func settings_menu() -> void:
 		city.w.seasons_enabled=not city.w.seasons_enabled;world.refresh();save();settings_menu())
 	add_button("Wetter: "+("an" if city.w.weather_enabled else "aus"),func():
 		city.w.weather_enabled=not city.w.weather_enabled;world.refresh();save();settings_menu())
+	add_button("Zielkarte oben links: "+("an" if city.w.get("guide",true) else "aus"),func():
+		city.w.guide=not city.w.get("guide",true);save();update_goal();settings_menu())
 	add_button("Blickrichtung drehen",func():world.rotation_steps=(world.rotation_steps+1)%4;world.recenter(cursor,false))
 	add_button("Näher heran",func():zoom_by(.14))
 	add_button("Weiter heraus",func():zoom_by(-.14))
@@ -1189,6 +1310,7 @@ func show_license(path: String) -> void:
 func update_labels() -> void:
 	if on_title: return
 	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
+	update_goal()
 	hud.visible=city.creative()
 	res_row.visible=not city.creative()
 	if city.creative(): hud.text="Alle Rohstoffe unbegrenzt"
@@ -1277,6 +1399,15 @@ func _process(dt: float) -> void:
 			sounds[key].pitch_scale=randf_range(.90,1.10)
 			sfx(key)
 			world.chatter()
+	xmas_timer-=dt
+	if xmas_timer<=0.0:
+		xmas_timer=20.0
+		var n=city.xmas_update()
+		if n>0:
+			save()
+			celebrate("Ho ho ho!")
+			hint.text="Der Weihnachtsmann war da und hat %d Geschenk%s im Dorf versteckt – hingehen und OK drücken!"%[n,"e" if n>1 else ""]
+			update_labels()
 	tick_timer+=dt
 	if tick_timer>=1.0:
 		tick_timer-=1.0
@@ -1331,6 +1462,10 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_left",true): dir=Vector2i(-1,0)
 	elif event.is_action_pressed("ui_right",true): dir=Vector2i(1,0)
 	elif event.is_action_pressed("ui_accept"):
+		if not quick_action(): open_menu()
+		get_viewport().set_input_as_handled()
+		return
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_MENU,KEY_MEDIAPLAY,KEY_TAB]:
 		open_menu()
 		get_viewport().set_input_as_handled()
 		return
@@ -1339,6 +1474,7 @@ func _input(event: InputEvent) -> void:
 		tile_menu()
 		for b in actions.get_children(): b.release_focus()
 		back_button.release_focus()
+		world_hint()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:

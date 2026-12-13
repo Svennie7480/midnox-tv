@@ -671,9 +671,38 @@ func action_sprite(id:String,walking:bool) -> String:
 	if action=="": return ""
 	return "action_%s_%s_%s_%d"%["early" if int(model.w.era)<2 else "late",action,"f" if r.female else "m",floori(clock*(1.1 if action=="sleep" else 3.0))%2]
 
+func sleigh(c:CanvasItem) -> void:
+	# Alle 45 s zieht der Weihnachtsmann mit seinen Rentieren als Silhouette über den Himmel.
+	var t:=fposmod(clock,45.0)
+	if t>11.0: return
+	var x:=1400.0-t*150.0
+	var y:=230.0+sin(t*1.7)*16.0
+	var col:=Color(.17,.14,.2,.62)
+	for i in range(4):
+		var rx:=x-62.0-float(i)*40.0
+		var ry:=y+sin(t*6.0+float(i))*3.0
+		c.draw_line(Vector2(x-14,y-2),Vector2(rx+10,ry-4),Color(.17,.14,.2,.35),1.2,true)
+		ellipse(c,Vector2(rx,ry),11,5,col)
+		c.draw_circle(Vector2(rx-11,ry-7),3.6,col,true)
+		c.draw_line(Vector2(rx-12,ry-10),Vector2(rx-16,ry-17),col,1.6,true)
+		c.draw_line(Vector2(rx-10,ry-10),Vector2(rx-8,ry-17),col,1.6,true)
+		var leg:=sin(t*14.0+float(i)*1.3)*4.0
+		c.draw_line(Vector2(rx-6,ry+3),Vector2(rx-9+leg,ry+12),col,1.8,true)
+		c.draw_line(Vector2(rx+6,ry+3),Vector2(rx+9-leg,ry+12),col,1.8,true)
+		if i==3: c.draw_circle(Vector2(rx-15,ry-7),2.2,Color(.85,.2,.2,.85),true)
+	var sl:=PackedVector2Array([Vector2(x-18,y-8),Vector2(x+22,y-8),Vector2(x+26,y-18),Vector2(x+30,y+4),Vector2(x-14,y+4)])
+	c.draw_colored_polygon(sl,col)
+	c.draw_line(Vector2(x-24,y+9),Vector2(x+30,y+9),col,2.0,true)
+	c.draw_circle(Vector2(x+4,y-16),6.0,col,true)
+	c.draw_circle(Vector2(x+4,y-24),4.2,col,true)
+	c.draw_circle(Vector2(x+14,y-14),7.0,col,true)
+
 func weather_overlay(c:CanvasItem) -> void:
-	if not model.w.weather_enabled: return
-	var weather:String=model.w.weather
+	var xmas:bool=model.has_method("xmas_day") and model.xmas_day()>0
+	if xmas: sleigh(c)
+	if not model.w.weather_enabled and not xmas: return
+	var weather:String=model.w.weather if model.w.weather_enabled else "sonne"
+	if xmas and weather not in ["regen","gewitter"]: weather="schnee"
 	if weather in ["wolken","nebel","gewitter"]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(.60,.65,.62,.14 if weather=="nebel" else .08))
 	if weather=="nebel":
@@ -681,12 +710,35 @@ func weather_overlay(c:CanvasItem) -> void:
 			var at=Vector2(fposmod(clock*9.0+float(j)*380.0,1800.0)-200.0,150.0+j*140.0)
 			ellipse(c,at,300,55,Color(.86,.88,.84,.045),32)
 	if weather not in ["regen","gewitter","schnee"]: return
-	for j in range(65 if weather=="gewitter" else 42):
+	for j in range(65 if weather=="gewitter" else (120 if xmas else 42)):
 		var x=fposmod(float(j)*173.2+clock*(19.0 if weather=="schnee" else -90.0),1280.0)
 		var y=fposmod(float(j)*71.7+clock*(42.0 if weather=="schnee" else 510.0),720.0)
 		var q=Vector2(x,y)
-		if weather=="schnee": c.draw_circle(q,1.3+float(j%3)*.45,Color(.97,.98,.96,.65),true)
+		if weather=="schnee": c.draw_circle(q+Vector2(sin(clock*1.3+float(j))*6.0,0),(1.3+float(j%3)*.45)*(1.7 if xmas else 1.0),Color(.97,.98,.96,.75),true)
 		else: c.draw_line(q,q+Vector2(-5,17),Color(.78,.88,.95,.36),1.2,true)
+
+func gift(c: CanvasItem,p: Vector2,big: bool,seed_v: float) -> void:
+	var s:=(1.7 if big else 1.35)*zoom
+	var bob:=sin(clock*2.4+seed_v)*2.0*zoom
+	var base:=p+Vector2(0,-4*zoom+bob)
+	ellipse(c,p+Vector2(0,4*zoom),15*s,5*s,Color(.15,.18,.1,.25))
+	var w:=24.0*s
+	var h:=18.0*s
+	var body:=Color("#b8323a") if not big else Color("#2f7a4a")
+	c.draw_rect(Rect2(base+Vector2(-w*.5,-h),Vector2(w,h)),body,true)
+	c.draw_rect(Rect2(base+Vector2(-w*.55,-h-5*s),Vector2(w*1.1,6*s)),body.lightened(.12),true)
+	var gold:=Color("#f2c95b")
+	c.draw_rect(Rect2(base+Vector2(-2.5*s,-h-5*s),Vector2(5*s,h+5*s)),gold,true)
+	c.draw_rect(Rect2(base+Vector2(-w*.55,-h-2.5*s),Vector2(w*1.1,2.6*s)),gold,true)
+	c.draw_circle(base+Vector2(-5*s,-h-8*s),4.5*s,gold,true)
+	c.draw_circle(base+Vector2(5*s,-h-8*s),4.5*s,gold,true)
+	c.draw_rect(Rect2(base+Vector2(-w*.5,-h),Vector2(w,h)),Color(.2,.12,.08,.55),false,1.4*zoom)
+	var tw:=fposmod(clock*1.3+seed_v,3.0)
+	if tw<.6:
+		var sp:=base+Vector2(w*.45,-h-10*s)
+		var a:=1.0-absf(tw-.3)/.3
+		c.draw_line(sp+Vector2(-5,0)*s,sp+Vector2(5,0)*s,Color(1,.97,.8,a),1.6*zoom,true)
+		c.draw_line(sp+Vector2(0,-5)*s,sp+Vector2(0,5)*s,Color(1,.97,.8,a),1.6*zoom,true)
 
 func draw_actors(c: CanvasItem) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
@@ -837,6 +889,12 @@ func draw_actors(c: CanvasItem) -> void:
 		var q=project(Vector2(tile))-Vector2(22,35)*zoom
 		c.draw_rect(Rect2(q,Vector2(44,5)*zoom),Color("#66513b"))
 		c.draw_rect(Rect2(q,Vector2(44*v,5)*zoom),Color("#d8c178"))
+	# Weihnachtsgeschenke obenauf, damit Figuren und Bäume sie nicht verdecken (leicht neben der Feldmitte)
+	if model.has_method("gifts"):
+		for k in model.gifts():
+			var gt: Vector2i=model.pos(k)
+			if not visible_tiles.has(gt): continue
+			gift(c,project(Vector2(gt))+Vector2(18,6)*zoom,bool(model.gifts()[k].get("big",false)),float(gt.x*7+gt.y*3))
 	weather_overlay(c)
 
 func draw_lights(c:CanvasItem) -> void:

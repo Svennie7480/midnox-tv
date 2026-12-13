@@ -168,9 +168,9 @@
       "name": "midnox Tiny City 2D (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.tinycity3d",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/7069d12ccf1e2391dc79b56e59dce10fe0078d56/release/midnox-tiny-city-3d.apk",
-      "version": "0.8.0",
-      "desc": "BETA 0.8.0 – Angeln mit Angelpose und Fischfang, Wasser schöpfen, Gemüsebeete gießen und ernten, Fische am Lagerfeuer braten. Animierte Wildtiere: Wolf, Wildschwein und Fuchs mit Geräuschen; Beobachten, Vertreiben und Schutz durch treue Hunde und Lagerfeuer. Keine Verletzungen oder Todesfälle durch Wildtiere, Besuche abschaltbar. Beete liegen auf der Bodenfläche, künstliche Pflanzenschatten entfernt. Alle bisherigen Funktionen, gleiche Signatur und kompatible Spielstände; physische Gerätetests ausstehend."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk?v=0.9.0",
+      "version": "0.9.0",
+      "desc": "BETA 0.9.0 – Individuell auswählbare Dorfbewohner mit Namen, Alter, Stimmung und Berufen (Holz, Stein, Ernte, Fischen), Siedler einladen, Kinder, Senioren und natürliche Lebensdauer. Friedhof mit dauerhaftem Gedenkbuch und Nachfolge des Gründers. 15 Aufgaben mit Belohnungen, 8 neue Pflanzen, 4 animierte Insekten, weitere Bewohnerillustrationen; Lebensdauer abschaltbar. Vorherige Funktionen, gleiche Signatur und kompatible Spielstände; physische Gerätetests ausstehend."
     },
     {
       "id": "midnox-pfote",

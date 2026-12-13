@@ -1,0 +1,1 @@
+Release recipe for MIDNOX Tiny City 0.13.0. Reconstructs the already release-signed APK from its previous public signed version, verifies SHA-256, and publishes only the Tiny City APK and catalog entry. No signing secrets are stored here.

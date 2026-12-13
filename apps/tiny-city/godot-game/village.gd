@@ -18,6 +18,9 @@ var tick_timer := 0.0
 var music := AudioStreamPlayer.new()
 var sounds: Dictionary = {}
 var hud: Label
+var res_row: HBoxContainer
+var res_slots := {}
+const RES_ORDER := ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]
 var era_label: Label
 var status: Label
 var field: Label
@@ -80,6 +83,8 @@ func back_action() -> void:
 		family_menu()
 	elif menu=="Tausch: erhalten":
 		trade_menu(trade_site)
+	elif menu in VILLAGE_MENUS:
+		village_menu()
 	elif menu=="Tageslicht":
 		settings_menu()
 	elif menu=="Errungenschaften":
@@ -238,6 +243,30 @@ func create_ui() -> void:
 	top.add_child(era_label)
 	hud=label("",21)
 	top.add_child(hud)
+	# Rohstoffe als Symbol + Zahl (am Fernseher schneller erfasst als eine Textzeile)
+	res_row=HBoxContainer.new()
+	res_row.add_theme_constant_override("separation",26)
+	res_row.visible=false
+	top.add_child(res_row)
+	var atlas=load("res://art/res_icons.png")
+	for i in range(RES_ORDER.size()):
+		var box=HBoxContainer.new()
+		box.add_theme_constant_override("separation",5)
+		box.tooltip_text=RES_ORDER[i]
+		var tex=AtlasTexture.new()
+		tex.atlas=atlas
+		tex.region=Rect2(i*96,0,96,96)
+		var ic=TextureRect.new()
+		ic.texture=tex
+		ic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size=Vector2(34,34)
+		box.add_child(ic)
+		var n=label("0",23)
+		n.add_theme_color_override("font_color",Color("#3f4a32"))
+		box.add_child(n)
+		res_row.add_child(box)
+		res_slots[RES_ORDER[i]]={"box":box,"num":n}
 	panel=PanelContainer.new()
 	ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -342,8 +371,10 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.15"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.16"
 	hud.text="Eine Welt voller kleiner Wunder"
+	hud.visible=true
+	if res_row: res_row.visible=false
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
 
@@ -445,8 +476,7 @@ func tile_menu() -> void:
 		add_button("Baustellenübersicht",construction_menu)
 		add_button("Dorfbewohner",resident_list_menu)
 		update_labels();update_back();return
-	for id in world.resident_ids_near(cursor):
-		add_button("Bewohner: "+str(city.w.residents[id].name),func():resident_menu(id))
+	var near_residents=world.resident_ids_near(cursor)
 	if city.fishing_water(cursor)!=null or not city.w.fishing.is_empty():
 		add_button("Angeln",fishing_menu)
 	if city.fishing_water(cursor)!=null:
@@ -512,23 +542,36 @@ func tile_menu() -> void:
 	if has_fence: add_button("Zaun entfernen",func():var r=city.remove_fence(cursor);act(r);if_ok_tile(r))
 	if b!="" or city.w.plants.has(k):
 		add_button("Entfernen",func():var r=city.remove(cursor);act(r);if_ok_tile(r))
-	if not city.HOUSING.has(b): add_button("Familie & Beziehung",family_menu)
-	add_button("Dorfbewohner (%d)"%city.w.people,resident_list_menu)
-	add_button("Aufgaben",quest_menu)
-	add_button("Dorfereignisse · "+city.event_name(),event_menu)
-	add_button("Dorfchronik",chronicle_menu)
 	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
 	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
-	add_button("Gedenkbuch",cemetery_menu)
-	add_button("Bergbau & Höhlen",mining_menu)
-	add_button("Landwirtschaft",farming_menu)
-	add_button("Nahrung & Jagd",food_menu)
-	add_button("Baustellenübersicht",construction_menu)
-	add_button("Vorräte & Rohstoffe",inventory_menu)
-	add_button("Welt & Fortschritt",progress_menu)
+	for id in near_residents:
+		add_button("Bewohner: "+str(city.w.residents[id].name),func():resident_menu(id))
+	# Alles, was nicht zu diesem Feld gehört, steckt gesammelt in einem Untermenü
+	add_button("Dorf & Übersicht ›",village_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
 	update_labels()
 	update_back()
+
+const VILLAGE_MENUS := ["Familie & Beziehung","Dorfbewohner","Aufgaben","Dorfereignisse","Dorfchronik","Gedenkbuch","Bergbau & Höhlen","Landwirtschaft","Nahrung & Jagd","Baustellen","Vorräte & Rohstoffe","Welt & Fortschritt"]
+
+func village_menu() -> void:
+	submenu("Dorf & Übersicht")
+	field.text="Dorf & Übersicht"
+	status.text="%d Bewohner · %s · Tag %d"%[city.w.people,city.data.ERAS[int(city.w.era)],int(city.w.day)]
+	add_button("Dorfbewohner (%d)"%city.w.people,resident_list_menu)
+	add_button("Familie & Beziehung",family_menu)
+	add_button("Aufgaben",quest_menu)
+	add_button("Vorräte & Rohstoffe",inventory_menu)
+	add_button("Welt & Fortschritt",progress_menu)
+	add_button("Landwirtschaft",farming_menu)
+	add_button("Bergbau & Höhlen",mining_menu)
+	add_button("Nahrung & Jagd",food_menu)
+	add_button("Baustellenübersicht",construction_menu)
+	add_button("Dorfereignisse · "+city.event_name(),event_menu)
+	add_button("Dorfchronik",chronicle_menu)
+	add_button("Gedenkbuch",cemetery_menu)
+	update_labels()
+	focus_first()
 
 func submenu(s: String) -> void:
 	if s not in ["Höhle","Höhlenwerkzeug"]: cave.hide()
@@ -1068,13 +1111,14 @@ func show_license(path: String) -> void:
 func update_labels() -> void:
 	if on_title: return
 	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
-	var pieces=PackedStringArray()
-	if city.creative(): pieces.append("Alle Rohstoffe unbegrenzt")
+	hud.visible=city.creative()
+	res_row.visible=not city.creative()
+	if city.creative(): hud.text="Alle Rohstoffe unbegrenzt"
 	else:
-		for r in ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]:
+		for r in RES_ORDER:
 			var n=int(city.w.res[r])
-			if n>0 or r in ["Holz","Stein","Früchte"]: pieces.append(r+" "+str(n))
-	hud.text="   ·   ".join(pieces)
+			res_slots[r].box.visible=n>0 or r in ["Holz","Stein","Früchte"]
+			res_slots[r].num.text=str(n)
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()
 	if menu=="Nahrung & Jagd": status.text=food_status()
@@ -1303,6 +1347,8 @@ func run_selftest() -> void:
 	open_menu()
 	family_menu()
 	assert(menu=="Familie & Beziehung" and back_button.visible)
+	back_button.pressed.emit()
+	assert(menu=="Dorf & Übersicht" and not world_mode)
 	back_button.pressed.emit()
 	assert(menu=="tile" and not world_mode)
 	back_button.pressed.emit()

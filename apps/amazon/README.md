@@ -12,7 +12,7 @@ Die midnox-Store-Apps bleiben unverändert und komplett frei. Die Amazon-Ausgabe
 
 So funktioniert die Sperre: Die Klasse `de.midnox.shop.Shop` (Amazon Appstore SDK 3.0.9) gibt es nur in der Amazon-Ausgabe.
 Die Apps binden sie per Reflection ein. Fehlt sie (midnox Store), ist alles freigeschaltet.
-Führerschein und Netz haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
+Führerschein, Netz, Leitstelle und Arcade haben in ihrem Quellcode gar keine Sperre: `build.sh` setzt dort den Shop-Aufruf ein und hängt
 `web/pro-<app>.js` (Gratis/Vollversion-Logik) in die `index.html`. Die Store-Ausgabe bleibt dadurch Byte für Byte gleich.
 
 ## Was gratis ist und was die Vollversion bringt
@@ -24,6 +24,8 @@ Führerschein und Netz haben in ihrem Quellcode gar keine Sperre: `build.sh` set
 | midnox Kartentisch | Texas Hold’em | Mau-Mau + Blackjack – `de.midnox.karten.vollversion` | 2,99 € |
 | midnox Quiz | alles, Party bis 3 Handys | Party bis 12 Handys – `de.midnox.quiz.vollversion` | 2,99 € |
 | midnox Führerschein | Gefahrenlehre, Vorfahrt, Verkehrszeichen + 1 Prüfungssimulation | alle 12 Themen, unbegrenzt Prüfungen – `de.midnox.fahrschule.vollversion` | 3,99 € |
+| midnox Leitstelle | Lübeck mit allen Schichten | Hannover, Hamburg, München, Berlin – `de.midnox.leitstelle.vollversion` | 3,99 € |
+| midnox Arcade | Neon Snake, Mauerbrecher, Memory-Duell, Minenfeld, Sudoku, Patience | alle 26 Spiele – `de.midnox.arcade.vollversion` | 2,99 € |
 | midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
@@ -131,6 +133,34 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
   Gratis: die ersten 5 Städte mit ihren Kampagnen-Aufträgen, Tageschallenge und Rangliste. Die Vollversion schaltet alle Städte, die ganze Kampagne und den Kreativmodus frei – einmal kaufen, keine Werbung, kein Abo.
 - **In-App-Item:** „Vollversion“ – Alle 28 Städte, die ganze Kampagne und der Kreativmodus. – 3,99 €
 - **Inhalte/Daten:** keine Gewalt usw.; Online-Rangliste: selbst gewählter Spielername und Punkte gehen an midnox.de (wie beim Quiz).
+
+### midnox Leitstelle
+- **Titel:** midnox Leitstelle – Busbetrieb am Fernseher
+- **Kurzbeschreibung:** Du sitzt in der Verkehrsleitstelle: Busse umleiten, Verstärker schicken, Störungen lösen – von Lübeck bis Berlin, mit Funk, Meldungen und echtem Tagesverlauf.
+- **Beschreibung:**
+  Unfall auf der Strecke, Fahrer krank, Fußballspiel, Glatteis: In der midnox Leitstelle hältst du den Busverkehr einer ganzen Stadt am Laufen.
+  Auf der Netzkarte siehst du jeden Bus live. Meldungen kommen per Funk – du entscheidest: Umleitung, Verstärker aus dem Betriebshof, Springer-Fahrer, Fahrgastinfo. Pünktlichkeit, Fahrgäste, Personal und Budget wollen im Gleichgewicht bleiben.
+  5 Städte mit eigenen Liniennetzen – Lübeck, Hannover, Hamburg, München und Berlin – und 23 Schichten vom ruhigen Frühdienst bis zum Weihnachtsmarkt, mit bis zu drei Sternen, Rollen (Verkehrsmeister, Disposition, Fahrgastinfo), Sprachausgabe und Online-Bestenliste.
+  Komplett mit der Fernbedienung spielbar.
+  Gratis: Lübeck mit allen Schichten. Die Vollversion schaltet Hannover, Hamburg, München und Berlin frei – einmal kaufen, keine Werbung, kein Abo.
+- **In-App-Item:** „Vollversion“ – Hannover, Hamburg, München und Berlin mit allen Schichten. – 3,99 €
+- **Inhalte/Daten:** Unfälle nur als Text-Meldungen (keine Darstellung); Online-Bestenliste: Spielername und Punkte gehen an midnox.de.
+- **Geräte:** nur Fire TV (keine Touch-Bedienung).
+
+### midnox Arcade
+- **Titel:** midnox Arcade – Retro-Spiele für den Fernseher
+- **Kurzbeschreibung:** 26 Retro-Spiele im Neon-Look für die Fernbedienung: Snake, Mauerbrecher, Weltraum-Shooter, Flipper, Rennen, Sudoku, Patience und mehr – mit Online-Rekorden.
+- **Beschreibung:**
+  Die Spielhalle für dein Sofa: 26 Retro-Klassiker, neu gebaut im Synthwave-Neon-Look und komplett auf die Fernbedienung abgestimmt.
+  Action: Neon Snake, Irrlicht, Mauerbrecher, Sternenfeuer, Entenweg, Asteroidenfeld, Neonflug, Neon-Rennen, Lichtrenner, Bombenleger, Flipper, Mondlandung, Paddle-Duell.
+  Knobeln: Minenfeld, Zahlenfusion, Blasen, Juwelen, Kistenschieber, Sudoku, Wortraten, Farbcode, Tonfolge.
+  Brett & Karten: Memory-Duell, Viererkette, Dame, Patience – teils auch zu zweit.
+  Mit Musik, Soundeffekten, Rekorden auf dem Gerät und weltweiter Online-Bestenliste für jedes Spiel.
+  Gratis: Neon Snake, Mauerbrecher, Memory-Duell, Minenfeld, Sudoku und Patience. Die Vollversion schaltet alle 26 Spiele frei – einmal kaufen, keine Werbung, kein Abo.
+- **In-App-Item:** „Vollversion“ – Alle 26 Retro-Spiele. – 2,99 €
+- **Inhalte/Daten:** Comic-Gewalt (Weltraum-Shooter, Bombenleger); Online-Bestenliste: Spielername und Punkte gehen an midnox.de.
+- **Geräte:** nur Fire TV (keine Touch-Bedienung).
+- **Amazon-Ausgabe:** ohne Blockfall, „Vier gewinnt“ heißt „Viererkette“ (Marken- und Nachbau-Risiko).
 
 ## Datenschutzerklärung (Vorlage, z. B. midnox.de/datenschutz-apps)
 

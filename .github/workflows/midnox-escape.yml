@@ -63,7 +63,26 @@ jobs:
       - name: Android SDK and export template
         if: steps.signing.outputs.ready == 'true'
         run: |
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+          # Runner images may not ship sdkmanager / Android SDK. Install the same
+          # pinned Google archives used for the verified local source build.
+          sdk="$RUNNER_TEMP/escape-android-sdk"
+          mkdir -p "$sdk/platforms" "$sdk/build-tools" "$RUNNER_TEMP/escape-sdk-downloads"
+          dl="$RUNNER_TEMP/escape-sdk-downloads"
+          base="https://dl.google.com/android/repository"
+          curl -fL --retry 3 -o "$dl/platform.zip" "$base/platform-36_r02.zip"
+          curl -fL --retry 3 -o "$dl/build-tools.zip" "$base/build-tools_r36_linux.zip"
+          curl -fL --retry 3 -o "$dl/platform-tools.zip" "$base/platform-tools_r37.0.4-linux.zip"
+          unzip -q "$dl/platform.zip" -d "$sdk/platforms"
+          unzip -q "$dl/build-tools.zip" -d "$sdk/build-tools"
+          unzip -q "$dl/platform-tools.zip" -d "$sdk"
+          if [[ ! -d "$sdk/build-tools/36.0.0" ]]; then
+            mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
+          fi
+          test -f "$sdk/platforms/android-36/android.jar"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
+          test -x "$sdk/build-tools/36.0.0/zipalign"
+          printf 'ANDROID_SDK_ROOT=%s\nANDROID_HOME=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/platform-tools" >> "$GITHUB_PATH"
           python3 -m pip install --break-system-packages Pillow
           curl -fL --retry 3 -o /tmp/templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
@@ -93,13 +112,17 @@ jobs:
             apps/escape/build/certificate.txt
             apps/escape/build/badging.txt
       - name: Publish verified midnox build
-        if: steps.signing.outputs.ready == 'true' && inputs.publish == true && inputs.edition == 'midnox' && github.ref == 'refs/heads/main'
+        if: steps.signing.outputs.ready == 'true' && env.EDITION == 'midnox' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish == true)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' apps/escape/project.godot)"
           test -n "$version"
           tag="midnox-escape-v$version"
+          if [[ "${{ github.event_name }}" == "push" ]] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Version $version already tagged; bump the version to publish a new update."
+            exit 0
+          fi
           git config user.name "midnox Escape CI"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag "$tag" "$GITHUB_SHA"

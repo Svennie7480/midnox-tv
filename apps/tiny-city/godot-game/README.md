@@ -1,4 +1,4 @@
-# MIDNOX Tiny City — illustrated isometric Godot beta 0.8.0
+# MIDNOX Tiny City — illustrated isometric Godot beta 0.9.0
 
 A separate native Godot 4.7.2 game for Android-based Fire TV and Android tablets.
 This updates the previous native 3D beta in place, package `de.midnox.tinycity3d`;
@@ -107,3 +107,12 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
   Campfires and loyal dogs repel them; visits can be disabled in Settings.
 - Ground-projected garden beds and no artificial shadows under vegetation.
   Existing save fields and package remain unchanged.
+
+## Beta 0.9.0 – Village life
+- Tap a resident on a tablet, or choose a resident at the selected tile / from Dorfbewohner with the Fire TV remote.
+- Individual profiles retain names, ages, moods, energy, work assignments and actual work results. Assign woodcutting, stone collecting, harvesting, fishing (with rod), rest or leisure; children play.
+- Invite settlers into housing with free beds. Seniors use distinct illustrated sprites, and residents age naturally. On the founder's death another adult continues the village (or a new settler arrives); the village never ends.
+- Build a cemetery and open its memorial book. Names, birth and death days, age, last profession and cause are preserved in the save. Graves recorded before a cemetery exists are assigned once one is built.
+- 15 claimable quests with rewards, 8 extra achievements, 8 extra plants and 4 insect species with animated poses and nature effects.
+- Natural lifespan can be toggled in the settings. The previous save schema/package and signing identity are retained. Old worlds acquire village profiles on load; residents receive a grace period before aging can cause deaths.
+- Verified by model and headless scene/control self-tests; real Fire TV/Tablet rendering and installation still need a device test.

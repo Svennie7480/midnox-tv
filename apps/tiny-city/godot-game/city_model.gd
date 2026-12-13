@@ -332,18 +332,341 @@ func move_animals(day_changed: bool) -> bool:
 	return changed
 
 
+# Resident identity is independent from the family's household slots.
+const ELDER_AGE := 55
+const JOBS := {"frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","ruhe":"Ausruhen","spielen":"Spielen"}
+
+func new_resident(name_v:String,female_v:bool,born_v:int,variant:int,home_v:String="") -> Dictionary:
+	var uid=int(w.next_resident)
+	w.next_resident=uid+1
+	var life=83+posmod(uid*17+int(w.seed),22)
+	return {"uid":uid,"name":name_v,"female":female_v,"born":born_v,"death_day":maxi(int(w.day)+25,born_v+life),"variant":variant,"home":home_v,"job":"frei","energy":100,"mood":75,"target":"","finish":0,"next_job":int(w.tick)+4,"last_work":"","last_talk":-1,"last_job":"Freizeit"}
+
+func init_residents() -> void:
+	if not w.has("residents"): w.residents={}
+	if not w.has("next_resident"): w.next_resident=1
+	if not w.has("graves"): w.graves=[]
+	if not w.has("aging_enabled"): w.aging_enabled=true
+	if not w.has("quest_claimed"): w.quest_claimed={}
+	if not w.has("quest_counts"): w.quest_counts={}
+	if not w.has("insects"): w.insects={}
+	if not w.has("insect_next"): w.insect_next=int(w.tick)+10
+	sync_residents()
+
+func sync_residents() -> void:
+	if not w.has("residents"): return
+	var f:Dictionary=w.family
+	if not w.residents.has("founder"):
+		w.residents.founder=new_resident("Aru",false,int(w.day)-18,0)
+	if f.partner and not w.residents.has("partner"):
+		w.residents.partner=new_resident("Nia",true,int(w.day)-18,0)
+	if not f.partner: w.residents.erase("partner")
+	var live:Dictionary={}
+	for child in f.children:
+		var id="child:"+str(int(child.id))
+		live[id]=true
+		if not w.residents.has(id): w.residents[id]=new_resident(child.name,child.female,int(child.born),int(child.id)%2,child.home)
+		w.residents[id].home=child.home
+	for id in w.residents.keys():
+		if str(id).begins_with("child:") and not live.has(id): w.residents.erase(id)
+	# Import pre-family save population without deleting anyone.
+	for i in range(int(f.legacy_adults)):
+		var id="settler:"+str(int(w.next_resident))
+		w.residents[id]=new_resident("Siedler "+str(i+1),i%2==1,int(w.day)-18,1,"")
+	f.legacy_adults=0
+
+func resident_age(id:String) -> int:
+	return maxi(0,int(w.day)-int(w.residents[id].born)) if w.residents.has(id) else 0
+
+func resident_stage(id:String) -> String:
+	var age=resident_age(id)
+	return "Kind" if age<CHILD_GROW_DAYS else ("Senior" if age>=ELDER_AGE else "Erwachsen")
+
+func resident_home(id:String) -> String:
+	if not w.residents.has(id): return ""
+	if id in ["founder","partner"]: return w.family.home
+	var home:String=w.residents[id].home
+	return w.family.home if home=="" and id.begins_with("child:") else home
+
+func resident_anchor(id:String) -> Vector2i:
+	var home=resident_home(id)
+	if home!="": return pos(home)
+	return Vector2i(int(w.cursor[0]),int(w.cursor[1]))
+
+func resident_status(id:String) -> String:
+	if not w.residents.has(id): return "Dieser Bewohner lebt nicht mehr."
+	var r:Dictionary=w.residents[id]
+	return "%s · Alter %d Spieltage\n%s · Energie %d%% · Stimmung %d%%\n%s"%[resident_stage(id),resident_age(id),JOBS.get(r.job,"Freizeit"),int(r.energy),int(r.mood),str(r.last_work) if r.last_work!="" else "Bereit"]
+
+func invite_resident(p:Vector2i) -> Dictionary:
+	if housing_capacity(p)<=housing_occupancy(p): return result(false,"Wähle ein Wohnhaus mit freiem Schlafplatz.")
+	if not pay({"Früchte":4}): return result(false,"4 Früchte zum Willkommen nötig.")
+	var uid=int(w.next_resident)
+	var female=uid%2==0
+	var names=["Kaya","Taro","Mira","Jorin","Alva","Eli","Suri","Leif","Amina","Niko"]
+	var name_v:String=names[posmod(uid,names.size())]+" "+str(uid)
+	var id="settler:"+str(uid)
+	w.residents[id]=new_resident(name_v,female,int(w.day)-18,uid%3,key(p))
+	update_population()
+	award("siedler")
+	return result(true,name_v+" ist in dein Dorf gezogen!","collect")
+
+func resident_job(id:String,job_v:String) -> Dictionary:
+	if not w.residents.has(id) or not JOBS.has(job_v): return result(false,"Bewohner nicht verfügbar.")
+	if resident_age(id)<CHILD_GROW_DAYS and job_v not in ["frei","ruhe","spielen"]: return result(false,"Kinder dürfen spielen und sich ausruhen.")
+	if job_v=="fisch" and not w.rod: return result(false,"Stelle zuerst eine Angel her.")
+	var r:Dictionary=w.residents[id]
+	r.job=job_v
+	if job_v in ["holz","stein","ernte","fisch"]: r.last_job=JOBS[job_v]
+	r.target=""
+	r.finish=0
+	r.next_job=int(w.tick)+1
+	r.last_work=JOBS[job_v]+" zugeteilt."
+	if job_v not in ["frei","ruhe","spielen"]: award("berufe")
+	return result(true,r.name+" · "+r.last_work,"collect")
+
+func resident_talk(id:String) -> Dictionary:
+	if not w.residents.has(id): return result(false,"Bewohner nicht verfügbar.")
+	var r:Dictionary=w.residents[id]
+	if int(r.last_talk)==int(w.day): return result(false,"Ihr habt euch heute schon unterhalten.")
+	r.last_talk=int(w.day)
+	r.mood=mini(100,int(r.mood)+12)
+	r.last_work="Hat sich über das Gespräch gefreut."
+	award("gespraech")
+	return result(true,r.name+" freut sich über das Gespräch.","chatter_1")
+
+func resident_feed(id:String) -> Dictionary:
+	if not w.residents.has(id): return result(false,"Bewohner nicht verfügbar.")
+	var r:Dictionary=w.residents[id]
+	if int(r.energy)>=100 and int(r.mood)>=100: return result(false,"Bereits satt und zufrieden.")
+	if not pay({"Mahlzeiten":1}): return result(false,"Bereite zuerst eine Mahlzeit zu.")
+	r.energy=mini(100,int(r.energy)+30)
+	r.mood=mini(100,int(r.mood)+10)
+	r.last_work="Hat eine leckere Mahlzeit gegessen."
+	return result(true,r.name+" hat gegessen.","collect")
+
+func resident_target(id:String) -> Variant:
+	var r:Dictionary=w.residents[id]
+	return pos(r.target) if r.target!="" else null
+
+func find_work(id:String,job_v:String) -> Variant:
+	var center=resident_anchor(id)
+	for radius in range(0,5):
+		for y in range(-radius,radius+1):
+			for x in range(-radius,radius+1):
+				if maxi(absi(x),absi(y))!=radius: continue
+				var p=center+Vector2i(x,y)
+				if job_v=="holz" and ground(p)=="wood" and building(p)=="": return p
+				if job_v=="stein" and ground(p)=="rock" and building(p)=="": return p
+				if job_v=="ernte":
+					if garden_ready(p) or int(w.plants.get(key(p),{}).get("growth",0))>=100: return p
+				if job_v=="fisch" and ground(p)=="water" and fishing_water(p)!=null: return p
+	return null
+
+func resident_work() -> bool:
+	var changed=false
+	for id in w.residents.keys():
+		var r:Dictionary=w.residents[id]
+		if int(w.tick)<int(r.next_job): continue
+		if r.job in ["frei","ruhe","spielen"] or int(r.energy)<15:
+			r.energy=mini(100,int(r.energy)+(12 if r.job=="ruhe" else 6))
+			if r.job=="spielen": r.mood=mini(100,int(r.mood)+3)
+			r.target=""
+			r.next_job=int(w.tick)+4
+			r.last_work="Erholt sich." if int(r.energy)<100 else ("Spielt." if r.job=="spielen" else "Genießt die Freizeit.")
+			continue
+		if resident_age(id)<CHILD_GROW_DAYS: continue
+		if r.target=="":
+			var target:Variant=find_work(id,r.job)
+			if target==null:
+				r.last_work="Sucht nach einem passenden Arbeitsplatz."
+				r.next_job=int(w.tick)+8
+				continue
+			r.target=key(target)
+			r.finish=int(w.tick)+6
+			r.next_job=int(r.finish)
+			r.last_work="Unterwegs zur Arbeit."
+			changed=true
+			continue
+		var p=pos(r.target)
+		var res:Dictionary=result(false,"Arbeitsplatz nicht mehr verfügbar.")
+		match str(r.job):
+			"holz":
+				if ground(p)=="wood" and building(p)=="": res=gather(p)
+			"stein":
+				if ground(p)=="rock" and building(p)=="": res=gather(p)
+			"ernte":
+				if building(p)=="garten": res=garden_harvest(p)
+				elif w.plants.has(key(p)): res=harvest(p)
+			"fisch":
+				if w.rod and fishing_water(p)!=null:
+					add("Fische",1)
+					award("fisch")
+					res=result(true,"1 Fisch gefangen.")
+		r.last_work=res.message
+		r.target=""
+		r.next_job=int(w.tick)+7
+		if res.ok:
+			r.energy=maxi(0,int(r.energy)-9)
+			r.mood=mini(100,int(r.mood)+1)
+			award("arbeit")
+			changed=true
+	return changed
+
+func cemetery_count(p:Vector2i) -> int:
+	return w.graves.filter(func(g):return g.cemetery==key(p)).size()
+
+func assign_graves() -> void:
+	var cemeteries:Array[String]=[]
+	for k in w.tiles:
+		if w.tiles[k].get("build","")=="friedhof": cemeteries.append(k)
+	if cemeteries.is_empty(): return
+	for g in w.graves:
+		if g.cemetery=="": g.cemetery=cemeteries[0]
+
+func bury_resident(id:String) -> void:
+	var r:Dictionary=w.residents[id]
+	w.graves.append({"uid":r.uid,"name":r.name,"female":r.female,"born":r.born,"died":int(w.day),"age":resident_age(id),"cause":"Altersschwäche","job":r.last_job,"cemetery":""})
+	assign_graves()
+	award("gedenken")
+	w.family.news=r.name+" ist friedlich im hohen Alter verstorben. Das Dorf erinnert sich."
+	w.residents.erase(id)
+
+func resident_death(id:String) -> void:
+	if not w.residents.has(id): return
+	var f:Dictionary=w.family
+	var name_v:String=w.residents[id].name
+	bury_resident(id)
+	if id=="partner":
+		f.partner=false
+		f.bond=0
+		f.due=-1
+	elif id=="founder":
+		var successor=""
+		if f.partner and w.residents.has("partner") and int(w.residents.partner.death_day)>int(w.day):
+			successor="partner"
+		else:
+			for rid in w.residents:
+				if resident_age(rid)>=CHILD_GROW_DAYS and int(w.residents[rid].death_day)>int(w.day):
+					successor=rid
+					break
+		# A surviving partner/child/settler takes over. If no adults are left,
+		# an unrelated new adult moves in; the save is never game-over.
+		if successor!="":
+			var r:Dictionary=w.residents[successor]
+			w.residents.erase(successor)
+			if successor.begins_with("child:"):
+				f.children=f.children.filter(func(c):return "child:"+str(int(c.id))!=successor)
+			w.residents.founder=r
+		else:
+			w.residents.founder=new_resident("Siedler "+str(int(w.next_resident)),false,int(w.day)-18,1)
+		# Remaining old partner is not automatically paired with a successor.
+		if f.partner and successor!="partner" and w.residents.has("partner"):
+			var old_partner:Dictionary=w.residents.partner
+			old_partner.home=f.home
+			w.residents["settler:"+str(int(old_partner.uid))]=old_partner
+			w.residents.erase("partner")
+		f.partner=false
+		f.bond=0
+		f.due=-1
+		f.last_day=-1
+		f.news=name_v+" ist verstorben. "+w.residents.founder.name+" führt das Dorf weiter."
+	elif id.begins_with("child:"):
+		f.children=f.children.filter(func(c):return "child:"+str(int(c.id))!=id)
+	update_population()
+
+func resident_day() -> bool:
+	if not w.aging_enabled: return false
+	var changed=false
+	for id in w.residents.keys():
+		if not w.residents.has(id): continue
+		if int(w.day)>=int(w.residents[id].death_day):
+			resident_death(id)
+			changed=true
+	return changed
+
+func insect_allowed(kind:String,p:Vector2i) -> bool:
+	if not data.INSECTS.has(kind): return false
+	if kind=="libelle":
+		return fishing_water(p)!=null or ground(p)=="water"
+	return ground(p) in ["grass","wild"] and building(p) in ["","garten"]
+
+func attract_insect(kind:String,p:Vector2i) -> Dictionary:
+	if not insect_allowed(kind,p): return result(false,"Wähle ein passendes Feld: Blumen/Wiese bzw. Wasser für Libellen.")
+	if w.insects.has(key(p)): return result(false,"Hier lebt bereits ein Insekt.")
+	if w.insects.size()>=100: return result(false,"Im Dorf leben bereits viele Insekten.")
+	w.insects[key(p)]={"type":kind,"born":int(w.day),"managed":true}
+	award("insekt")
+	return result(true,data.INSECTS[kind].name+" hat sich angesiedelt.","collect")
+
+func insect_near(p:Vector2i,kind:String,r:int=3,managed:bool=false) -> bool:
+	for k in w.insects:
+		if w.insects[k].type==kind and pos(k).distance_to(p)<=float(r) and (not managed or w.insects[k].get("managed",false)): return true
+	return false
+
+func insect_observe(p:Vector2i) -> Dictionary:
+	if not w.insects.has(key(p)): return result(false,"Wähle das Feld mit dem Insekt.")
+	var kind:String=w.insects[key(p)].type
+	award("insekt")
+	return result(true,data.INSECTS[kind].name+" · "+data.INSECTS[kind].effect,"collect")
+
+func insect_tick() -> bool:
+	if not w.nature or int(w.tick)<int(w.insect_next): return false
+	w.insect_next=int(w.tick)+18
+	if w.insects.size()>=80: return false
+	var center=Vector2i(int(w.cursor[0]),int(w.cursor[1]))
+	var choices:Array[Vector2i]=[]
+	for y in range(-4,5):
+		for x in range(-4,5):
+			var p=center+Vector2i(x,y)
+			if not w.insects.has(key(p)) and (w.plants.has(key(p)) or ground(p) in ["wild","water"]): choices.append(p)
+	if choices.is_empty(): return false
+	var p=choices[int(rand_at(center,int(w.tick)+721)*choices.size())%choices.size()]
+	var variants=["schmetterling","marienkaefer","heuschrecke"]
+	var kind:String="libelle" if ground(p)=="water" else variants[int(rand_at(p,int(w.tick)+722)*variants.size())%variants.size()]
+	if not insect_allowed(kind,p): return false
+	w.insects[key(p)]={"type":kind,"born":int(w.day)}
+	return true
+
+func quest_value(q:Dictionary) -> int:
+	match str(q.kind):
+		"ach": return int(w.ach.has(q.key))
+		"resource": return maxi(int(w.quest_counts.get(q.key,0)),int(w.res.get(q.key,0)))
+		"build": return w.tiles.values().filter(func(t):return t.get("build","")==q.key).size()
+		"people": return int(w.people)
+		"plants": 
+			var kinds={}
+			for p in w.plants.values(): kinds[p.type]=true
+			return kinds.size()
+		"insects": return w.insects.size()
+		"graves": return w.graves.size()
+	return 0
+
+func quest_claim(id:String) -> Dictionary:
+	var q:Dictionary={}
+	for item in data.QUESTS:
+		if item.id==id: q=item;break
+	if q.is_empty(): return result(false,"Aufgabe nicht gefunden.")
+	if w.quest_claimed.has(id): return result(false,"Belohnung bereits abgeholt.")
+	if quest_value(q)<int(q.target): return result(false,"Noch nicht abgeschlossen.")
+	w.quest_claimed[id]=int(w.day)
+	for r in q.reward: add(r,int(q.reward[r]))
+	award("aufgabe")
+	return result(true,"Aufgabe erfüllt: "+q.title+" · Belohnung gutgeschrieben!","collect")
+
 func fresh_family(legacy: int=0) -> Dictionary:
 	return {"partner":false,"bond":0,"home":"","due":-1,"children":[],"next_child":1,"last_day":-1,"legacy_adults":maxi(0,legacy),"news":"","romance_at":-1}
 
 func adult_workers() -> int:
 	var f: Dictionary=w.family
-	var n=1+int(f.partner)+int(f.legacy_adults)
-	for child in f.children:
-		if int(w.day)-int(child.born)>=CHILD_GROW_DAYS: n+=1
+	var n=0
+	for id in w.residents:
+		if resident_age(id)>=CHILD_GROW_DAYS: n+=1
 	return n
 
 func update_population() -> void:
-	w.people=1+int(w.family.partner)+int(w.family.legacy_adults)+w.family.children.size()
+	sync_residents()
+	w.people=w.residents.size()
 
 func housing_capacity(p: Vector2i) -> int:
 	return int(HOUSING.get(building(p),0))
@@ -356,6 +679,8 @@ func housing_occupancy(p: Vector2i) -> int:
 		n=1+int(f.partner)+int(int(f.due)>=0)
 	for child in f.children:
 		if child.home==k or (child.home=="" and f.home==k): n+=1
+	for id in w.residents:
+		if str(id).begins_with("settler:") and w.residents[id].home==k: n+=1
 	return n
 
 func family_members_at_home() -> int:
@@ -376,21 +701,23 @@ func home_here(p: Vector2i) -> Dictionary:
 
 func meet_partner() -> Dictionary:
 	var f: Dictionary=w.family
-	if f.partner: return result(false,"Du hast bereits eine Partnerin.")
+	if f.partner: return result(false,"Du hast bereits eine Beziehung.")
 	if f.home=="" or housing_capacity(pos(f.home))-housing_occupancy(pos(f.home))<1: return result(false,"Erst ein Zuhause mit zwei Schlafplätzen wählen.")
 	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig. Entdecke zuerst Feuer.")
 	if not pay({"Früchte":3}): return result(false,"3 Früchte für das Kennenlernen nötig.")
 	f.partner=true
+	var female_v:bool=not bool(w.residents.founder.female)
+	w.residents.partner=new_resident("Nia" if female_v else "Taro",female_v,int(w.day)-18,0)
 	f.bond=1
-	f.news="Eine neue Dorfbewohnerin ist eingezogen."
+	f.news="Ein neuer Mensch ist eingezogen."
 	f.last_day=int(w.day)
 	update_population()
 	award("liebe")
-	return result(true,"Deine Partnerin ist eingezogen! Beziehung 1/3.","collect")
+	return result(true,"Dein Partner ist eingezogen! Beziehung 1/3.","collect")
 
 func spend_time() -> Dictionary:
 	var f: Dictionary=w.family
-	if not f.partner: return result(false,"Lerne zuerst deine Partnerin kennen.")
+	if not f.partner: return result(false,"Lerne zuerst einen Partner kennen.")
 	if f.bond>=3: return result(false,"Eure Beziehung ist bereits sehr innig.")
 	if int(f.last_day)==int(w.day): return result(false,"Verbringt morgen wieder Zeit miteinander.")
 	if not pay({"Früchte":1}): return result(false,"1 Frucht für ein gemeinsames Essen nötig.")
@@ -403,6 +730,7 @@ func plan_baby() -> Dictionary:
 	var f: Dictionary=w.family
 	if not f.partner or int(f.bond)<3: return result(false,"Erst eine innige Beziehung (3/3) aufbauen.")
 	if int(f.due)>=0: return result(false,"Ein Baby ist bereits unterwegs.")
+	if resident_age("founder")>=ELDER_AGE or resident_age("partner")>=ELDER_AGE: return result(false,"Die beiden sind im Seniorenalter.")
 	if f.home=="" or housing_capacity(pos(f.home))-housing_occupancy(pos(f.home))<1: return result(false,"Ein zusätzlicher Schlafplatz im gemeinsamen Zuhause fehlt.")
 	if not creative() and not w.milestones.get("feuer",false): return result(false,"Ein warmes Feuer ist wichtig.")
 	if not pay({"Früchte":5,"Holz":2}): return result(false,"5 Früchte und 2 Holz für Vorräte und ein Kinderbett nötig.")
@@ -418,6 +746,7 @@ func move_grown_child(p: Vector2i) -> Dictionary:
 	for child in f.children:
 		if child.home=="" and int(w.day)-int(child.born)>=CHILD_GROW_DAYS:
 			child.home=key(p)
+			sync_residents()
 			award("generation")
 			return result(true,child.name+" zieht ins eigene Zuhause.","collect")
 	return result(false,"Noch kein erwachsenes Kind bereit zum Ausziehen.")
@@ -448,7 +777,7 @@ func family_status() -> String:
 	if f.home!="":
 		var p=pos(f.home)
 		bed="%d/%d Schlafplätze belegt"%[housing_occupancy(p),housing_capacity(p)]
-	return "%s · Beziehung %d/3\n%s · %d Kinder (%d Erwachsene im Dorf)"%["Partnerin im Dorf" if f.partner else "Noch allein",int(f.bond),bed,f.children.size(),adult_workers()]
+	return "%s · Beziehung %d/3\n%s · %d Kinder (%d Erwachsene im Dorf)"%[("Partnerin" if bool(w.residents.partner.female) else "Partner")+" im Dorf" if f.partner else "Noch allein",int(f.bond),bed,f.children.size(),adult_workers()]
 
 
 func new_world(mode: String, era: int, seed: int = 2070) -> void:
@@ -461,6 +790,7 @@ func new_world(mode: String, era: int, seed: int = 2070) -> void:
 	w.news=""
 	w.news_id=0
 	init_outdoors()
+	init_residents()
 	for r in data.RES: w.res[r]=0
 	w.res.merge({"Holz":5,"Stein":4,"Früchte":5,"Metall":5 if era>=2 else 0,"Wissen":3 if era>=4 else 0},true)
 	if era>0:
@@ -492,7 +822,9 @@ func tile(p: Vector2i) -> Dictionary: return w.tiles.get(key(p),{})
 func building(p: Vector2i) -> String: return str(tile(p).get("build",""))
 func tile_free(p: Vector2i) -> bool: return ground(p)!="water" and building(p)=="" and not w.plants.has(key(p)) and animal_key_at(p)=="" and ground(p) not in ["wood","rock","cave"]
 func result(success: bool, msg: String, sound: String="click") -> Dictionary: return {"ok":success,"message":msg,"sound":sound}
-func add(r: String, n: int) -> void: w.res[r]=int(w.res.get(r,0))+n
+func add(r: String, n: int) -> void:
+	w.res[r]=int(w.res.get(r,0))+n
+	if n>0 and w.has("quest_counts"): w.quest_counts[r]=int(w.quest_counts.get(r,0))+n
 func can_pay(c: Dictionary) -> bool:
 	if creative(): return true
 	for r in c:
@@ -524,6 +856,7 @@ func place(k: String,p: Vector2i) -> Dictionary:
 	if not pay(b.cost): return result(false,"Es fehlen Rohstoffe: "+cost_text(b.cost))
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
+	if k=="friedhof": assign_graves();award("friedhof")
 	if data.FACILITIES.has(k): w.tiles[key(p)].facility={"active":false,"remaining":0,"stock":0}
 	if HOUSING.has(k):
 		mark("heim","heim")
@@ -545,6 +878,7 @@ func remove(p: Vector2i) -> Dictionary:
 	if animal_key_at(p)!="": return result(false,"Tiere werden nicht entfernt.")
 	if w.plants.erase(key(p)): return result(true,"Pflanze entfernt.")
 	if t.has("build"):
+		if t.build=="friedhof" and cemetery_count(p)>0: return result(false,"Belegte Gräber bleiben als Erinnerung erhalten.")
 		if HOUSING.has(t.build) and housing_occupancy(p)>0: return result(false,"Dieses Zuhause ist bewohnt. Erst umziehen.")
 		if t.has("facility"):
 			add(data.FACILITIES[t.build].output,int(t.facility.stock))
@@ -732,8 +1066,11 @@ func tick() -> bool:
 		w.day=int(w.day)+1
 		if w.job: add("Münzen",3)
 		if family_day(): changed=true
+		if resident_day(): changed=true
 	if move_animals(day_changed): changed=true
 	if wildlife_tick(): changed=true
+	if resident_work(): changed=true
+	if insect_tick(): changed=true
 	if fishing_ready() and int(w.fishing.ready)==int(w.tick): animal_news("Ein Fisch beißt an! Öffne Angeln und hole ihn ein.")
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue
@@ -749,9 +1086,9 @@ func tick() -> bool:
 	for k in w.plants.keys():
 		var a=w.plants[k]
 		var before=int(a.growth)
-		a.growth=mini(100,before+2+int(a.traits.vigor)+(3 if nearby(pos(k),"biene",5) else 0))
+		a.growth=mini(100,before+2+int(a.traits.vigor)+(3 if nearby(pos(k),"biene",5) else 0)+(2 if insect_near(pos(k),"schmetterling") or insect_near(pos(k),"marienkaefer") else 0))
 		if (before<100 and a.growth==100) or int(before/25.0)!=int(a.growth/25.0): changed=true
-		if w.nature and a.growth==100 and int(w.tick)%12==0 and (nearby(pos(k),"biene",5) or nearby(pos(k),"vogel",5)) and rand_at(pos(k),int(w.tick))<.25:
+		if w.nature and a.growth==100 and int(w.tick)%12==0 and (nearby(pos(k),"biene",5) or nearby(pos(k),"vogel",5) or insect_near(pos(k),"schmetterling",3,true) or insect_near(pos(k),"heuschrecke",3,true)) and rand_at(pos(k),int(w.tick))<.25:
 			var dst=empty_near(pos(k))
 			if dst!=null and w.plants.size()<1500:
 				plant(a.type,dst,true,false,a.traits)
@@ -802,6 +1139,7 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 	if not w.has("news"): w.news=""
 	if not w.has("news_id"): w.news_id=0
 	init_outdoors()
+	init_residents()
 	if not w.family.has("romance_at"): w.family.romance_at=-1
 	for k in w.animals:
 		if not w.animals[k].has("position"): reset_animal(w.animals[k],pos(k),OLD_ANIMAL_GRACE_DAYS)

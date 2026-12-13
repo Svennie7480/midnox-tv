@@ -6,7 +6,9 @@ const W := 114.0
 const H := 58.0
 const RADIUS := 16
 const NAMES := ["oak","pine","birch","rock","blume","apfel","beere","weizen","birne","huette","lager","garten","bruecke","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","pfad","katze","hund","affe","vogel","biene","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_woman_early","human_man_late","hoehle","child_early","child_late","heart","couple_early","couple_late"]
+const VILLAGE_NAMES := ["erdbeere","heidelbeere","himbeere","sonnenblume","kuerbis","lavendel","pilze","minze","friedhof","elder_man","elder_woman","human_var_man","human_var_woman","schmetterling","libelle","marienkaefer","heuschrecke"]
 const HEIGHTS := {
+	"erdbeere":31.0,"heidelbeere":49.0,"himbeere":56.0,"sonnenblume":69.0,"kuerbis":38.0,"lavendel":52.0,"pilze":27.0,"minze":36.0,"friedhof":61.0,"elder_man":59.0,"elder_woman":59.0,"human_var_man":61.0,"human_var_woman":61.0,"schmetterling":21.0,"libelle":16.0,"marienkaefer":11.0,"heuschrecke":14.0,
 	"oak":142.0,"pine":150.0,"birch":133.0,"rock":66.0,"blume":43.0,"apfel":139.0,"birne":139.0,"beere":69.0,"weizen":63.0,
 	"huette":101.0,"lager":78.0,"garten":65.0,"bruecke":65.0,"haus":112.0,"markt":104.0,"werkstatt":118.0,"brunnen":98.0,"schule":121.0,"burg":151.0,"fabrik":145.0,"labor":125.0,"buero":133.0,"kuppel":129.0,"pfad":45.0,
 	"katze":39.0,"hund":41.0,"affe":43.0,"vogel":24.0,"biene":17.0,"schaf":50.0,"pferd":66.0,"elefant":72.0,"huhn":33.0,"kuh":62.0,"human_early":61.0,"human_late":61.0,"human_woman_early":61.0,"human_man_late":61.0,"hoehle":106.0,"child_early":40.0,"child_late":40.0,"heart":32.0,"couple_early":63.0,"couple_late":63.0,"wolf":47.0,"wildschwein":43.0,"fuchs":35.0
@@ -19,6 +21,8 @@ var textures: Dictionary = {}
 var terrain_tex: Texture2D
 var walk_tex: Texture2D
 var wild_tex: Texture2D
+var village_tex: Texture2D
+var highlight_resident := ""
 var sprite_meta: Dictionary
 var person_idle := 0.0
 var person_offset := Vector2.ZERO
@@ -93,13 +97,45 @@ func chatter() -> void:
 	chatter_actor="partner" if walk_tracks.has("partner") and fposmod(clock,2.0)<1.0 else "founder"
 	chatter_clock=0.0
 
+func resident_kind(id:String) -> String:
+	var r:Dictionary=model.w.residents[id]
+	var early:bool=int(model.w.era)<2
+	if model.resident_stage(id)=="Kind": return "child_early" if early else "child_late"
+	if model.resident_stage(id)=="Senior": return "elder_woman" if r.female else "elder_man"
+	if int(r.variant)>0 and early: return "human_var_woman" if r.female else "human_var_man"
+	return ("human_woman_early" if r.female else "human_early") if early else ("human_late" if r.female else "human_man_late")
+
+func resident_position(id:String) -> Vector2:
+	if id=="founder": return person_tile
+	if walk_tracks.has(id): return walk_tracks[id].pos
+	return Vector2(model.resident_anchor(id))
+
+func resident_ids_near(t:Vector2i) -> Array[String]:
+	var ids:Array[String]=[]
+	for id in model.w.residents:
+		if resident_position(id).distance_to(Vector2(t))<1.05: ids.append(id)
+	return ids
+
+func resident_from_screen(p:Vector2) -> String:
+	var point=p-position
+	var closest=""
+	var distance=INF
+	for id in model.w.residents:
+		if id!="founder" and not walk_tracks.has(id): continue
+		var foot=project(resident_position(id))
+		var h=float(HEIGHTS[resident_kind(id)])*zoom
+		if absf(point.x-foot.x)>25*zoom or point.y<foot.y-h or point.y>foot.y+5*zoom: continue
+		var d=point.distance_to(foot-Vector2(0,h*.5))
+		if d<distance: distance=d;closest=id
+	return closest
+
 func actor_tile_from_screen(p: Vector2) -> Variant:
 	# Touching a moving animal selects its stable pen/home anchor.
 	var point=p-position
 	var closest: Variant=null
 	var distance=40.0*zoom
 	for e in object_entries:
-		if not str(e.get("id","")).begins_with("animal:"): continue
+		if not (str(e.get("id","")).begins_with("animal:") or str(e.get("id","")).begins_with("insect:")): continue
 		var track: Dictionary=walk_tracks[e.id]
 		var q=project(track.pos)
 		q.y-=float(HEIGHTS[e.kind])*zoom*.5
@@ -130,6 +166,8 @@ func _ready() -> void:
 	wild_tex=load("res://art/wildlife_atlas.webp") as Texture2D
 	for k in ["wolf","wildschwein","fuchs"]:
 		textures[k]=wild_tex
+	village_tex=load("res://art/village_atlas.webp") as Texture2D
+	for k in VILLAGE_NAMES: textures[k]=village_tex
 	# Noise texture is continuous and independent of the tile colors.
 	terrain_tex=preload("res://art/meadow.webp")
 	actors=ActorLayer.new()
@@ -234,20 +272,26 @@ func refresh() -> void:
 			if kind!="" and kind not in ["pfad","garten"]:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
-			if model.HOUSING.has(build):
-				var f: Dictionary=model.w.family
-				var early: bool=int(model.w.era)<2
-				var idx=0
-				if f.home==k and f.partner:
-					var goal=romance_spot+Vector2(.16,-.03) if romantic() else person_goal(t,2)
-					dynamic_entry("partner","human_woman_early" if early else "human_late",t,goal,1.0,rand2,1.20 if romantic() else .64)
-				for child in f.children:
-					if child.home!=k and not (child.home=="" and f.home==k): continue
-					var adult: bool=int(model.w.day)-int(child.born)>=model.CHILD_GROW_DAYS
-					var child_kind: String=("human_woman_early" if child.female else "human_early") if early else ("human_late" if child.female else "human_man_late")
-					if not adult: child_kind="child_early" if early else "child_late"
-					dynamic_entry("child:"+str(child.id),child_kind,t,person_goal(t,int(child.id)+5),1.0 if adult else .95,float(idx)*.21+rand2,.7 if adult else .93)
-					idx+=1
+	# All villagers have individual profiles and independent positions.
+	for id in model.w.residents:
+		if id=="founder": continue
+		var r:Dictionary=model.w.residents[id]
+		var t:Vector2i=model.resident_anchor(id)
+		var target:Variant=model.resident_target(id)
+		var goal=person_goal(t,int(r.uid))
+		if target!=null: goal=standing_point(target)
+		if id=="partner" and romantic(): goal=romance_spot+Vector2(.16,-.03)
+		var q=project(goal)
+		if q.x< -200 or q.x>1480 or q.y< -200 or q.y>960: continue
+		dynamic_entry(id,resident_kind(id),t,goal,.95 if model.resident_stage(id)=="Kind" else 1.0,float(int(r.uid)%9)*.12,1.25 if target!=null or (id=="partner" and romantic()) else .75)
+	for k in model.w.insects:
+		var t:Vector2i=model.pos(k)
+		if not visible_tiles.has(t): continue
+		var i:Dictionary=model.w.insects[k]
+		var phase:float=model.rand_at(t,91)
+		var angle=float(int(model.w.tick/3.0)%6)*TAU/6.0+phase*TAU
+		var goal=Vector2(t)+Vector2(cos(angle),sin(angle))*.25
+		dynamic_entry("insect:"+k,i.type,t,goal,1.0,phase,.34)
 	# Moving animals have world-grid positions independent of camera/anchor.
 	for k in model.w.animals:
 		var a: Dictionary=model.w.animals[k]
@@ -390,7 +434,7 @@ func fence(c: CanvasItem,p: Vector2,front: bool) -> void:
 func frame_index(kind: String,gait: float,walking: bool) -> int:
 	if not walking or not sprite_meta.walk.has(kind): return -1
 	var phase=posmod(floori(gait*2.0/PI),4)
-	if kind in ["vogel","biene"]: return phase%2
+	if kind in ["vogel","biene","schmetterling","libelle"]: return phase%2
 	return 0 if phase==0 else (1 if phase==2 else -1)
 
 func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Color.WHITE, gait: float=0.0, walking: bool=false, face: float=1.0, lift: float=0.0) -> void:
@@ -399,7 +443,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var meta: Dictionary=sprite_meta.static[kind]
 	var frame=frame_index(kind,gait,walking)
 	if frame>=0:
-		tex=wild_tex if kind in ["wolf","wildschwein","fuchs"] else walk_tex
+		tex=village_tex if kind in VILLAGE_NAMES else (wild_tex if kind in ["wolf","wildschwein","fuchs"] else walk_tex)
 		meta=sprite_meta.walk[kind][frame]
 	var r: Array=meta.rect
 	var src=Rect2(float(r[0]),float(r[1]),float(r[2]),float(r[3]))
@@ -407,7 +451,7 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var w=h*src.size.x/src.size.y
 	# Shadows touch the visible soles, trunk, or building foundation.
 	# No remote oval on the grass below a transparent sprite margin.
-	if kind in ["hund","katze","affe","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_man_late","human_woman_early","child_early","child_late","wolf","wildschwein","fuchs"]:
+	if kind in ["hund","katze","affe","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_man_late","human_woman_early","child_early","child_late","wolf","wildschwein","fuchs","elder_man","elder_woman","human_var_man","human_var_woman"]:
 		var rx=maxf(2.0*zoom,w*float(meta.contact)*.48)
 		var ry=clampf(h*.025,1.0*zoom,3.3*zoom)
 		var strength=.12 if lift==0.0 else .06
@@ -452,7 +496,7 @@ func draw_actors(c: CanvasItem) -> void:
 	if romantic() and romance_clock>=1.65:
 		entries.append({"kind":"couple_early" if model.w.era<2 else "couple_late","point":project(romance_spot),"scale":1.15,"actor":false,"r":0.0})
 	else:
-		entries.append({"tile":selected,"kind":"human_early" if model.w.era<2 else "human_man_late","point":person_pos,"scale":1.0,"actor":true,"r":.36,"id":"founder"})
+		entries.append({"tile":selected,"kind":resident_kind("founder"),"point":person_pos,"scale":1.0,"actor":true,"r":.36,"id":"founder"})
 	entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	for e in entries:
 		var kind: String=e.kind
@@ -475,13 +519,15 @@ func draw_actors(c: CanvasItem) -> void:
 			step=track.step
 			face=track.face
 		var lift=0.0
-		if e.actor and kind in ["biene","vogel"]:
-			lift=(16.0+sin(clock*2.0+r*TAU)*2.0)*zoom
+		if e.actor and kind in ["biene","vogel","schmetterling","libelle"]:
+			lift=((11.0 if kind in ["schmetterling","libelle"] else 16.0)+sin(clock*2.0+r*TAU)*2.0)*zoom
 			walking=true
 			step=clock*(19.0 if kind=="biene" else 12.0)+r*TAU
 		if kind=="lager":
 			var flicker=.92+.08*sin(clock*4.1)
 			ellipse(c,p+Vector2(0,-20)*zoom,19*zoom,10*zoom,Color(.96,.63,.27,.15*flicker),16)
+		if e.get("id","")!="" and e.get("id","")==highlight_resident:
+			c.draw_arc(p-Vector2(0,1)*zoom,15*zoom,0,TAU,28,Color("#f6e3a1"),2*zoom,true)
 		sprite(c,kind,p,size_v,Color.WHITE,step,walking,face,lift)
 		if kind in ["fabrik","werkstatt","lager"]:
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
@@ -527,7 +573,7 @@ func draw_actors(c: CanvasItem) -> void:
 			sprite(c,"heart",hp+Vector2(-23+i*23,-67-phase*42)*zoom,.65+phase*.2,Color(1,1,1,1.0-phase*.65))
 	if chatter_clock>=0.0 and chatter_clock<1.25:
 		var talk=person_pos
-		if chatter_actor=="partner" and walk_tracks.has("partner"): talk=project(walk_tracks.partner.pos)
+		if walk_tracks.has(chatter_actor): talk=project(walk_tracks[chatter_actor].pos)
 		var q=talk+Vector2(13,-75)*zoom
 		ellipse(c,q,17*zoom,10*zoom,Color("#efe4c9"))
 		for i in range(3): c.draw_circle(q+Vector2((i-1)*7,0)*zoom,2.4*zoom,Color("#878465"),true)
@@ -557,6 +603,7 @@ func _process(dt: float) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	clock+=dt
 	effect_time+=dt
+	if romantic() and not model.w.family.partner: romance_clock=-1.0
 	if romantic():
 		romance_clock+=dt
 		if romance_clock>=6.5:
@@ -580,6 +627,9 @@ func _process(dt: float) -> void:
 			person_idle=0.0
 			person_offset=Vector2(.20,-.12) if person_offset==Vector2.ZERO else Vector2.ZERO
 	var goal=person_target+person_offset if not romantic() else person_target
+	if not romantic() and not fishing_here:
+		var work:Variant=model.resident_target("founder")
+		if work!=null: goal=standing_point(work)
 	var old=person_tile
 	var sp=1.8 if romantic() else 1.35
 	person_tile=person_tile.move_toward(goal,dt*sp)

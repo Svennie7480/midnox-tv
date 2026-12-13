@@ -24,7 +24,8 @@
     "Werkzeuge",
     "Waren",
     "Wasser",
-    "Fische"
+    "Fische",
+    "Kräuter"
   ],
   "PLANTS": {
     "beere": {
@@ -66,6 +67,70 @@
       "color": "#bed069",
       "kind": "tree",
       "era": 1
+    },
+    "erdbeere": {
+      "name": "Erdbeeren",
+      "fruit": "Früchte",
+      "base": 4,
+      "color": "#b4554c",
+      "kind": "crop",
+      "era": 0
+    },
+    "heidelbeere": {
+      "name": "Heidelbeerstrauch",
+      "fruit": "Früchte",
+      "base": 4,
+      "color": "#607bbe",
+      "kind": "bush",
+      "era": 0
+    },
+    "himbeere": {
+      "name": "Himbeerstrauch",
+      "fruit": "Früchte",
+      "base": 4,
+      "color": "#be5269",
+      "kind": "bush",
+      "era": 0
+    },
+    "sonnenblume": {
+      "name": "Sonnenblumen",
+      "fruit": "Früchte",
+      "base": 2,
+      "color": "#d7aa35",
+      "kind": "flower",
+      "era": 0
+    },
+    "kuerbis": {
+      "name": "Kürbis",
+      "fruit": "Früchte",
+      "base": 5,
+      "color": "#c28037",
+      "kind": "crop",
+      "era": 1
+    },
+    "lavendel": {
+      "name": "Lavendel",
+      "fruit": "Kräuter",
+      "base": 3,
+      "color": "#9879ad",
+      "kind": "flower",
+      "era": 0
+    },
+    "pilze": {
+      "name": "Pfifferlinge",
+      "fruit": "Früchte",
+      "base": 3,
+      "color": "#bda05d",
+      "kind": "crop",
+      "era": 0
+    },
+    "minze": {
+      "name": "Minze",
+      "fruit": "Kräuter",
+      "base": 3,
+      "color": "#7a9959",
+      "kind": "crop",
+      "era": 0
     }
   },
   "ANIMALS": {
@@ -280,6 +345,15 @@
         "Stein": 1
       },
       "color": "#878473"
+    },
+    "friedhof": {
+      "name": "Friedhof",
+      "era": 0,
+      "cost": {
+        "Holz": 2,
+        "Stein": 3
+      },
+      "color": "#9d9a86"
     }
   },
   "FACILITIES": {
@@ -386,7 +460,15 @@
     "fischmahl": "Frisch vom Feuer",
     "garten_ernte": "Aus dem eigenen Beet",
     "wildblick": "Wilde Begegnung",
-    "mutig": "Mut ohne Gewalt"
+    "mutig": "Mut ohne Gewalt",
+    "siedler": "Ein neuer Nachbar",
+    "berufe": "Jeder hat eine Aufgabe",
+    "gespraech": "Ein offenes Ohr",
+    "arbeit": "Gemeinsam schaffen wir mehr",
+    "gedenken": "In liebevoller Erinnerung",
+    "friedhof": "Ein Ort der Ruhe",
+    "insekt": "Kleine Krabbler",
+    "aufgabe": "Ein Ziel erreicht"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -443,5 +525,193 @@
       "heim"
     ],
     []
+  ],
+  "INSECTS": {
+    "schmetterling": {
+      "name": "Schmetterling",
+      "effect": "Bestäubt Pflanzen und verteilt Samen."
+    },
+    "libelle": {
+      "name": "Libelle",
+      "effect": "Fliegt am Wasser und belebt das Ufer."
+    },
+    "marienkaefer": {
+      "name": "Marienkäfer",
+      "effect": "Schützt Pflanzen und fördert ihr Wachstum."
+    },
+    "heuschrecke": {
+      "name": "Heuschrecke",
+      "effect": "Verteilt Samen auf Wiesen."
+    }
+  },
+  "QUESTS": [
+    {
+      "id": "q1",
+      "title": "Werkzeug für den Anfang",
+      "description": "Steinwerkzeug entdecken.",
+      "kind": "ach",
+      "key": "werkzeug",
+      "target": 1,
+      "reward": {
+        "Holz": 3,
+        "Stein": 2
+      }
+    },
+    {
+      "id": "q2",
+      "title": "Ein Dach über dem Kopf",
+      "description": "Baue ein Zuhause.",
+      "kind": "ach",
+      "key": "heim",
+      "target": 1,
+      "reward": {
+        "Früchte": 4
+      }
+    },
+    {
+      "id": "q3",
+      "title": "Es werde warm",
+      "description": "Entdecke Feuer.",
+      "kind": "ach",
+      "key": "funke",
+      "target": 1,
+      "reward": {
+        "Holz": 4
+      }
+    },
+    {
+      "id": "q4",
+      "title": "Eine volle Vorratskammer",
+      "description": "Sammle insgesamt 15 Früchte.",
+      "kind": "resource",
+      "key": "Früchte",
+      "target": 15,
+      "reward": {
+        "Stein": 3
+      }
+    },
+    {
+      "id": "q5",
+      "title": "Petri Heil",
+      "description": "Fange deinen ersten Fisch.",
+      "kind": "ach",
+      "key": "fisch",
+      "target": 1,
+      "reward": {
+        "Früchte": 3
+      }
+    },
+    {
+      "id": "q6",
+      "title": "Ein eigener Garten",
+      "description": "Errichte ein Gemüsebeet.",
+      "kind": "build",
+      "key": "garten",
+      "target": 1,
+      "reward": {
+        "Wasser": 4
+      }
+    },
+    {
+      "id": "q7",
+      "title": "Bunte Vielfalt",
+      "description": "Kultiviere 6 unterschiedliche Pflanzenarten.",
+      "kind": "plants",
+      "key": "",
+      "target": 6,
+      "reward": {
+        "Früchte": 6,
+        "Kräuter": 2
+      }
+    },
+    {
+      "id": "q8",
+      "title": "Ein lebendiger Dorfplatz",
+      "description": "Habe 3 lebende Bewohner.",
+      "kind": "people",
+      "key": "",
+      "target": 3,
+      "reward": {
+        "Holz": 6
+      }
+    },
+    {
+      "id": "q9",
+      "title": "Kleine Helfer",
+      "description": "Siedle 3 Insekten an.",
+      "kind": "insects",
+      "key": "",
+      "target": 3,
+      "reward": {
+        "Früchte": 4
+      }
+    },
+    {
+      "id": "q10",
+      "title": "Gemeinsam arbeiten",
+      "description": "Ein Bewohner führt einen Beruf erfolgreich aus.",
+      "kind": "ach",
+      "key": "arbeit",
+      "target": 1,
+      "reward": {
+        "Stein": 5
+      }
+    },
+    {
+      "id": "q11",
+      "title": "Neue Nachbarn",
+      "description": "Lade einen Siedler in ein freies Zuhause ein.",
+      "kind": "ach",
+      "key": "siedler",
+      "target": 1,
+      "reward": {
+        "Früchte": 5
+      }
+    },
+    {
+      "id": "q12",
+      "title": "Ein Ort der Erinnerung",
+      "description": "Baue einen Friedhof.",
+      "kind": "build",
+      "key": "friedhof",
+      "target": 1,
+      "reward": {
+        "Holz": 3,
+        "Stein": 3
+      }
+    },
+    {
+      "id": "q13",
+      "title": "Eine neue Generation",
+      "description": "Ein Kind wird geboren.",
+      "kind": "ach",
+      "key": "geburt",
+      "target": 1,
+      "reward": {
+        "Früchte": 8
+      }
+    },
+    {
+      "id": "q14",
+      "title": "Treuer Begleiter",
+      "description": "Trainiere einen Hund vollständig.",
+      "kind": "ach",
+      "key": "treuer_hund",
+      "target": 1,
+      "reward": {
+        "Holz": 4
+      }
+    },
+    {
+      "id": "q15",
+      "title": "Handel bringt Wohlstand",
+      "description": "Tausche Rohstoffe.",
+      "kind": "ach",
+      "key": "tausch",
+      "target": 1,
+      "reward": {
+        "Münzen": 3
+      }
+    }
   ]
 }

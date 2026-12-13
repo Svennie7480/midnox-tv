@@ -28,6 +28,10 @@ const CHATTER_COUNT := 16
 var previous_chatter := 0
 var selected_animal := ""
 var selected_wild := false
+var selected_resident := ""
+var selected_resident_uid := -1
+var selected_grave := -1
+var selected_quest := ""
 
 func back_action() -> void:
 	if on_title:
@@ -38,6 +42,12 @@ func back_action() -> void:
 		show_title()
 	elif menu=="tile":
 		open_world()
+	elif menu=="Bewohner":
+		resident_list_menu()
+	elif menu=="Grab":
+		cemetery_menu()
+	elif menu=="Aufgabe":
+		quest_menu()
 	elif menu=="Familienmitglieder":
 		family_menu()
 	elif menu=="Tausch: erhalten":
@@ -266,7 +276,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.8"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.9"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -337,6 +347,7 @@ func act(r: Dictionary) -> void:
 	hint.text=r.message
 
 func tile_menu() -> void:
+	world.highlight_resident=""
 	clear_buttons()
 	var k=city.key(cursor)
 	var t=city.tile(cursor)
@@ -345,6 +356,8 @@ func tile_menu() -> void:
 	var has_animal=selected_animal!=""
 	var has_fence=city.fence_at(cursor)
 	selected_wild=city.wild_near(cursor)
+	for id in world.resident_ids_near(cursor):
+		add_button("Bewohner: "+str(city.w.residents[id].name),func():resident_menu(id))
 	if city.fishing_water(cursor)!=null or not city.w.fishing.is_empty():
 		add_button("Angeln",fishing_menu)
 	if city.fishing_water(cursor)!=null:
@@ -364,9 +377,11 @@ func tile_menu() -> void:
 			add_button("Als Zuhause wählen",func():act(city.home_here(cursor)))
 			add_button("Familie & Beziehung",family_menu)
 			add_button("Erwachsenes Kind einziehen",func():act(city.move_grown_child(cursor)))
+			add_button("Siedler einladen · 4 Früchte",func():act(city.invite_resident(cursor)))
 		if t.has("facility"):
 			add_button("Produktion ein / aus",func():act(city.facility_toggle(cursor)))
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
+		if b=="friedhof": add_button("Gräber ansehen",func():cemetery_menu(city.key(cursor)))
 		if b=="markt": add_button("Tauschen",trade_menu)
 		if b=="lager": add_button("Fisch braten",func():act(city.cook_fish(cursor)))
 		if b=="garten":
@@ -390,6 +405,11 @@ func tile_menu() -> void:
 	if b!="" or city.w.plants.has(k):
 		add_button("Entfernen",func():var r=city.remove(cursor);act(r);if_ok_tile(r))
 	if not city.HOUSING.has(b): add_button("Familie & Beziehung",family_menu)
+	add_button("Dorfbewohner (%d)"%city.w.people,resident_list_menu)
+	add_button("Aufgaben",quest_menu)
+	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
+	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
+	add_button("Gedenkbuch",cemetery_menu)
 	add_button("Vorräte & Rohstoffe",inventory_menu)
 	add_button("Welt & Fortschritt",progress_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
@@ -399,6 +419,7 @@ func tile_menu() -> void:
 func submenu(s: String) -> void:
 	world_mode=false
 	menu=s
+	if s!="Bewohner": world.highlight_resident=""
 	clear_buttons()
 	field.text=s
 	status.text="Wähle eine Option."
@@ -471,7 +492,7 @@ func land_menu() -> void:
 func family_menu() -> void:
 	submenu("Familie & Beziehung")
 	status.text=family_text()
-	add_button("Partnerin kennenlernen",func():act(city.meet_partner()))
+	add_button("Partner kennenlernen" if city.w.residents.founder.female else "Partnerin kennenlernen",func():act(city.meet_partner()))
 	add_button("Zeit zu zweit verbringen",func():act(city.spend_time()))
 	add_button("Liebe & Nachwuchs",romance_action)
 	add_button("Zum Zuhause gehen",func():
@@ -503,13 +524,99 @@ func family_text() -> String:
 	return t
 
 func family_members_menu() -> void:
-	submenu("Familienmitglieder")
-	status.text=city.family_status()
-	add_button("Gründer · erwachsen",func():hint.text="Du bist der Gründer deiner kleinen Welt.")
-	if city.w.family.partner: add_button("Partnerin · erwachsen",func():hint.text="Deine Partnerin lebt mit dir im Dorf.")
-	for child in city.w.family.children:
-		var age=maxi(0,int(city.w.day)-int(child.born))
-		add_button(child.name+" · "+("erwachsen" if age>=city.CHILD_GROW_DAYS else "%d/%d Tage"%[age,city.CHILD_GROW_DAYS]),func():hint.text=child.name+(" · eigenes Zuhause" if child.home!="" else " · bei der Familie"))
+	resident_list_menu(true)
+
+func resident_list_menu(family_only:bool=false) -> void:
+	submenu("Familienmitglieder" if family_only else "Dorfbewohner")
+	status.text="%d lebende Dorfbewohner · %d Verstorbene"%[city.w.people,city.w.graves.size()]
+	for id in city.w.residents:
+		if family_only and str(id).begins_with("settler:"): continue
+		var r:Dictionary=city.w.residents[id]
+		add_button("%s · %d T. · %s"%[r.name,city.resident_age(id),city.resident_stage(id)],func():resident_menu(id))
+	add_button("Gedenkbuch",cemetery_menu)
+	focus_first()
+
+func resident_current() -> bool:
+	return city.w.residents.has(selected_resident) and int(city.w.residents[selected_resident].uid)==selected_resident_uid
+
+func resident_menu(id:String) -> void:
+	if not city.w.residents.has(id): resident_list_menu();return
+	submenu("Bewohner")
+	selected_resident=id
+	selected_resident_uid=int(city.w.residents[id].uid)
+	world.highlight_resident=id
+	field.text=str(city.w.residents[id].name)
+	status.text=city.resident_status(id)
+	add_button("Unterhalten",func():
+		if resident_current(): act(city.resident_talk(id));world.chatter_actor=id;world.chatter_clock=0.0)
+	add_button("Mahlzeit geben",func():
+		if resident_current(): act(city.resident_feed(id)))
+	var jobs=["frei","ruhe","spielen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","fisch","ruhe","frei"]
+	for job_v in jobs:
+		add_button(city.JOBS[job_v],func():
+			if resident_current(): act(city.resident_job(id,job_v)))
+	add_button("Bewohner auf der Karte zeigen",func():
+		if resident_current():
+			cursor=Vector2i(world.resident_position(id).round())
+			world.recenter(cursor,true)
+			world.highlight_resident=id
+			update_labels())
+	add_button("Alle Dorfbewohner",resident_list_menu)
+	add_button("Gedenkbuch",cemetery_menu)
+	focus_first()
+
+func cemetery_menu(tile_key:String="") -> void:
+	submenu("Gedenkbuch")
+	status.text="%d Verstorbene · Geburts- und Todestage bleiben erhalten."%city.w.graves.size()
+	if city.w.graves.is_empty(): status.text="Noch keine Grabinschriften. Hier bewahrst du die Geschichten deines Dorfes."
+	for g in city.w.graves:
+		if tile_key!="" and g.cemetery!=tile_key: continue
+		add_button("%s · Tag %d · %d T."%[g.name,g.died,g.age],func():grave_details(int(g.uid)))
+	if tile_key!="": add_button("Alle Verstorbenen",cemetery_menu)
+	focus_first()
+
+func grave_details(uid:int) -> void:
+	for g in city.w.graves:
+		if int(g.uid)!=uid: continue
+		submenu("Grab")
+		selected_grave=uid
+		field.text="In Erinnerung an "+str(g.name)
+		status.text="Geboren: Tag %d%s\nVerstorben: Tag %d\nAlter: %d Spieltage\nLetzte Tätigkeit: %s\n%s\n%s"%[g.born," (vor Dorfgründung)" if int(g.born)<1 else "",g.died,g.age,g.job,g.cause,"Ruhestätte: Friedhof "+str(g.cemetery) if g.cemetery!="" else "Noch ohne Ruhestätte – errichte einen Friedhof."]
+		add_button("Gedenkbuch öffnen",cemetery_menu)
+		focus_first()
+		return
+
+func quest_menu() -> void:
+	submenu("Aufgaben")
+	status.text="%d/%d Belohnungen abgeholt"%[city.w.quest_claimed.size(),city.data.QUESTS.size()]
+	for q in city.data.QUESTS:
+		var state="✓" if city.w.quest_claimed.has(q.id) else ("★" if city.quest_value(q)>=int(q.target) else "○")
+		add_button("%s %s · %d/%d"%[state,q.title,mini(city.quest_value(q),int(q.target)),q.target],func():quest_detail(q.id))
+	focus_first()
+
+func reward_text(reward:Dictionary) -> String:
+	var parts=PackedStringArray()
+	for r in reward: parts.append("%d %s"%[int(reward[r]),r])
+	return " + ".join(parts)
+
+func quest_detail(id:String) -> void:
+	for q in city.data.QUESTS:
+		if q.id!=id: continue
+		submenu("Aufgabe")
+		selected_quest=id
+		field.text=q.title
+		status.text=q.description+"\nFortschritt: %d/%d\nBelohnung: %s"%[mini(city.quest_value(q),int(q.target)),q.target,reward_text(q.reward)]
+		if city.w.quest_claimed.has(id): status.text+="\nBelohnung bereits abgeholt."
+		else: add_button("Belohnung abholen",func():act(city.quest_claim(id));quest_detail(id))
+		add_button("Alle Aufgaben",quest_menu)
+		focus_first()
+		return
+
+func insect_menu() -> void:
+	submenu("Insekten")
+	status.text="Blüten und Wiesen locken kleine Helfer an. Libellen lieben Wasser."
+	for kind in city.data.INSECTS:
+		add_button(city.data.INSECTS[kind].name,func():act(city.attract_insect(kind,cursor)))
 	focus_first()
 
 func progress_menu() -> void:
@@ -524,6 +631,7 @@ func progress_menu() -> void:
 	add_button("Bewerben",func():act(city.job()))
 	add_button("Angel herstellen · "+city.cost_text(city.ROD_COST),func():act(city.craft_rod()))
 	add_button("Nächste Epoche",func():act(city.advance()))
+	add_button("Aufgaben",quest_menu)
 	add_button("Errungenschaften",achievement_menu)
 	focus_first()
 func trade_menu() -> void:
@@ -570,6 +678,11 @@ func settings_menu() -> void:
 		save()
 		settings_menu()
 		hint.text="Wildtierbesuche "+("an" if city.w.wildlife_enabled else "aus"))
+	add_button("Natürliche Lebensdauer: "+("an" if city.w.aging_enabled else "aus"),func():
+		city.w.aging_enabled=not city.w.aging_enabled
+		if city.w.aging_enabled:
+			for r in city.w.residents.values(): r.death_day=maxi(int(r.death_day),int(city.w.day)+12)
+		save();settings_menu())
 	add_button("Lizenzen",license_menu)
 	add_button("Hauptmenü",func():save();show_title())
 	focus_first()
@@ -598,6 +711,9 @@ func update_labels() -> void:
 	hud.text="   ·   ".join(pieces)
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()
+	if menu=="Bewohner":
+		status.text=city.resident_status(selected_resident) if resident_current() else "Dieser Bewohner ist verstorben. Das Gedenkbuch bewahrt seine Geschichte."
+		if not resident_current(): world.highlight_resident=""
 	if menu!="tile": return
 	var k=city.key(cursor)
 	var p=city.w.plants.get(k,{})
@@ -609,6 +725,8 @@ func update_labels() -> void:
 	status.text="Feld %d, %d · %d Bewohner"%[cursor.x,cursor.y,int(city.w.people)]
 	if b!="" and city.HOUSING.has(b):
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
+	elif b=="friedhof":
+		status.text="%d Gräber · Ort der Erinnerung"%city.cemetery_count(cursor)
 	elif b=="garten":
 		status.text="Gemüsebeet · "+("Erntebereit" if city.garden_ready(cursor) else "Wächst noch %d s"%maxi(1,int(t.get("garden_ready",0))-int(city.w.tick)))+ (" · gegossen" if t.get("garden_watered",false) else "")
 	elif b=="lager":
@@ -691,6 +809,11 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if on_title: return
 	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+		var resident=world.resident_from_screen(event.position)
+		if resident!="":
+			resident_menu(resident)
+			get_viewport().set_input_as_handled()
+			return
 		var hit=world.actor_tile_from_screen(event.position)
 		cursor=hit if hit!=null else world.tile_from_screen(event.position)
 		world.recenter(cursor,true)
@@ -798,8 +921,8 @@ func run_selftest() -> void:
 	for kind in world.sprite_meta.walk:
 		assert(world.sprite_meta.walk[kind][0].rect!=world.sprite_meta.walk[kind][1].rect)
 		assert(world.frame_index(kind,0.0,true)==0)
-		assert(world.frame_index(kind,PI/2,true)==(1 if kind in ["vogel","biene"] else -1))
-		assert(world.frame_index(kind,PI,true)==(0 if kind in ["vogel","biene"] else 1))
+		assert(world.frame_index(kind,PI/2,true)==(1 if kind in ["vogel","biene","schmetterling","libelle"] else -1))
+		assert(world.frame_index(kind,PI,true)==(0 if kind in ["vogel","biene","schmetterling","libelle"] else 1))
 		assert(world.frame_index(kind,PI,false)==-1)
 		for pose in world.sprite_meta.walk[kind]: assert(pose.pivot>0 and pose.pivot<1)
 	for i in range(1,CHATTER_COUNT+1): assert(sounds["chatter_"+str(i)].stream!=null)
@@ -832,4 +955,33 @@ func run_selftest() -> void:
 	assert(world.object_entries.any(func(e):return e.get("id","")=="wildlife"))
 	assert(city.scare_wildlife(cursor).ok)
 	print("PASS garden terrain layer, fishing interface, wildlife drawing entries.")
+	# Tablet hit-testing, remote resident menu, real job selection and grave details.
+	city.new_world("creative",0,2070)
+	cursor=Vector2i.ZERO
+	assert(city.place("huette",cursor).ok and city.meet_partner().ok)
+	world.reset_living()
+	sync_world(true)
+	resident_list_menu()
+	assert(menu=="Dorfbewohner")
+	resident_menu("partner")
+	assert(menu=="Bewohner" and field.text=="Nia" and world.highlight_resident=="partner")
+	assert(city.resident_job("partner","ernte").ok)
+	world.refresh()
+	assert(world.walk_tracks.has("partner"))
+	var hit:Vector2=world.project(world.person_tile)-Vector2(0,30)*world.zoom+world.position
+	assert(world.resident_from_screen(hit)!="")
+	assert(city.landscape(Vector2i(4,0),"grass").ok and city.place("friedhof",Vector2i(4,0)).ok)
+	city.w.residents.partner.death_day=int(city.w.day)
+	assert(city.resident_day())
+	update_labels()
+	assert(not resident_current() and world.highlight_resident=="")
+	cemetery_menu()
+	assert(menu=="Gedenkbuch")
+	grave_details(int(city.w.graves[0].uid))
+	assert(menu=="Grab" and status.text.contains("Altersschwäche"))
+	quest_menu()
+	assert(menu=="Aufgaben" and actions.get_child_count()==15)
+	quest_detail("q12")
+	assert(menu=="Aufgabe" and status.text.contains("Belohnung"))
+	print("PASS resident selection, job selection, deceased profile, grave book and quest UI.")
 	get_tree().quit()

@@ -43,12 +43,18 @@ const SOUNDS = {
 	"test": preload("res://audio/test.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.3.0"
+const VERSION = "0.4.0"
 var chapter_origin := "title"
 var challenge_answer: Variant
 var challenge_buttons: Array[Button] = []
 var challenge_data: Dictionary = {}
 var challenge_notice: Label
+var journal_origin := "room"
+var journal_index := 0
+var journal_saved_answer: Variant
+var journal_saved_feedback := ""
+var journal_text: Label
+var journal_title: Label
 var chapter_page := 0
 const CHAPTERS_PER_PAGE := 7
 
@@ -144,6 +150,8 @@ func back() -> void:
 			else:show_room()
 		"chapters":
 			return_from_chapters()
+		"journal":
+			return_from_journal()
 		"room","win":
 			store_game()
 			show_title()
@@ -326,10 +334,10 @@ func return_from_chapters() -> void:
 		"win":show_win()
 		_:show_title()
 
-func show_chapters(origin:String="title",page:int=0) -> void:
+func show_chapters(origin:String="title",page:int=-1) -> void:
 	chapter_origin=origin
 	var page_count=maxi(1,ceili(model.catalog.rooms.size()/float(CHAPTERS_PER_PAGE)))
-	chapter_page=clampi(page,0,page_count-1)
+	chapter_page=clampi(chapter_page if page<0 else page,0,page_count-1)
 	start_screen("chapters")
 	shade(Color(0.02,0.03,0.06,0.82))
 	panel(48,24,1824,136)
@@ -373,6 +381,8 @@ func show_chapters(origin:String="title",page:int=0) -> void:
 
 func open_chapter(room_id:String) -> void:
 	if not model.select_room(room_id):return
+	for i in range(model.catalog.rooms.size()):
+		if str(model.catalog.rooms[i].id)==room_id:chapter_page=floori(i/float(CHAPTERS_PER_PAGE))
 	elapsed_fraction=0
 	save_ticks=0
 	feedback_text="Finde den ersten Hinweis." if model.progress()==0 else "Setze dein Abenteuer fort."
@@ -394,9 +404,9 @@ func new_game() -> void:
 func show_room() -> void:
 	start_screen("room")
 	panel(48,24,1824,134)
-	label("MIDNOX ESCAPE  /  "+str(model.room.short_title),76,32,1260,54,38,GOLD)
+	label("MIDNOX ESCAPE  /  "+str(model.room.short_title)+("  ·  "+str(model.room.difficulty) if model.room.get("expert_pack",false) else ""),76,32,1260,54,38,GOLD)
 	var g=model.goal()
-	label("Ziel: "+str(g.get("title","Du bist entkommen!")),76,89,1350,58,39)
+	label("Ziel: "+("Entkomme – kombiniere die Hinweise." if model.room.get("expert_pack",false) else str(g.get("title","Du bist entkommen!"))),76,89,1350,58,39)
 	label(str(model.progress())+" / "+str(model.room.goals.size()),1450,36,158,61,42,GOLD,true)
 	clock_label=label(model.time_text(),1650,36,192,61,38,MUTED,true)
 	var picture=prop(str(model.room.art),ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
@@ -412,20 +422,22 @@ func show_room() -> void:
 		var id=str(h.id)
 		var icon=str(h.get("icon","letter" if h.get("type","")=="clue" else "lock"))
 		var title=str(h.label)+("  ✓" if model.goal_done(id) else "")
-		var b=button(title,1260,256+i*94,582,82,func():interact(id),str(h.action),icon,39)
+		var compact=model.room.hotspots.size()>5
+		var b=button(title,1260,256+i*(76 if compact else 94),582,68 if compact else 82,func():interact(id),str(h.action),icon,35 if compact else 39)
 		b.focus_entered.connect(func():select_target(h))
 		room_buttons.append(b)
 	panel(48,818,1824,154,INK,LINE,16)
 	target_description=label(feedback_text,72,825,1120,70,31,feedback_color)
 	var items=model.inventory()
-	var inv="Leer" if items.is_empty() else " · ".join(items)
+	var inv="Leer" if items.is_empty() else (" · ".join(items) if items.size()<=4 else str(items.size())+" Einträge – im Notizbuch nachlesen")
 	label("Inventar: "+inv,72,899,1120,64,30)
-	var hint=button("Hinweis",1260,861,278,90,func():show_hint(),"Hinweis ansehen","",38)
-	var menu=button("Menü",1552,861,290,90,func():show_modal("menu"),"Optionen öffnen","",38)
+	var hint=button("Hinweis",1260,861,184,90,func():show_hint(),"Hinweis ansehen","",32)
+	var notebook=button("Notizen",1456,861,184,90,func():show_journal("room"),"Notizbuch öffnen","",32)
+	var menu=button("Menü",1652,861,190,90,func():show_modal("menu"),"Optionen öffnen","",32)
 	bottom_bar()
 	var rows:Array=[]
 	for b in room_buttons:rows.append([b])
-	rows.append([hint,menu])
+	rows.append([hint,notebook,menu])
 	rows_focus(rows)
 	var index=0
 	for i in range(model.room.hotspots.size()):
@@ -615,6 +627,59 @@ func show_modal(kind:String) -> void:
 	rows_focus(rows)
 	if not rows.is_empty():initial_focus(rows[0][0])
 
+func show_journal(origin:String="room") -> void:
+	journal_origin=origin
+	journal_index=0
+	if origin=="challenge":
+		journal_saved_answer=challenge_answer.duplicate(true) if challenge_answer is Array else challenge_answer
+		journal_saved_feedback=feedback_text
+	journal_screen()
+
+func journal_screen() -> void:
+	start_screen("journal")
+	shade(Color(0.015,0.025,0.045,.82))
+	panel(48,34,1824,940,INK,GOLD,22)
+	label("Notizbuch",92,54,1736,82,56,GOLD)
+	label("Bereits gefundene Hinweise und gelöste Rätsel",92,151,1736,86,38)
+	var entries=model.journal_entries()
+	var rows:Array=[]
+	panel(720,260,1108,590,Color("#182637"),LINE)
+	journal_title=label("",754,275,1040,82,44,GOLD)
+	journal_text=label("",754,370,1040,465,36)
+	if entries.is_empty():
+		journal_title.text="Noch keine Notizen"
+		journal_text.text="Untersuche Gegenstände und löse Rätsel, um hier Hinweise zu sammeln."
+	else:
+		for i in range(entries.size()):
+			var e:Dictionary=entries[i]
+			var k=i
+			var b=button(str(e.title),92,260+i*96,600,84,func():journal_index=k;show_journal_entry(e),"Notiz öffnen","",35)
+			rows.append([b])
+		journal_index=clampi(journal_index,0,entries.size()-1)
+		show_journal_entry(entries[journal_index])
+	rows.append([button("Zurück",92,872,1736,82,return_from_journal,"Zum Rätsel zurück" if journal_origin=="challenge" else "Zum Raum zurück","",38)])
+	bottom_bar()
+	rows_focus(rows)
+	initial_focus(rows[journal_index if not entries.is_empty() else 0][0])
+
+func show_journal_entry(e:Dictionary) -> void:
+	journal_title.text=str(e.title)
+	journal_text.text=str(e.text)
+
+func return_from_journal() -> void:
+	if journal_origin=="challenge":
+		feedback_text=journal_saved_feedback
+		show_modal("challenge")
+		challenge_answer=journal_saved_answer.duplicate(true) if journal_saved_answer is Array else journal_saved_answer
+		refresh_stage_controls()
+	else:show_room()
+
+func refresh_stage_controls() -> void:
+	if challenge_data.mode in ["sequence","code"]:
+		update_challenge_text()
+	elif challenge_data.mode in ["dials","switches","grid","matrix"]:
+		for i in range(challenge_buttons.size()):refresh_stage_control(i)
+
 func update_challenge_text() -> void:
 	if not is_instance_valid(selection_label):return
 	if challenge_data.mode=="sequence":
@@ -644,16 +709,27 @@ func clear_stage() -> void:
 	challenge_answer="" if challenge_data.mode=="code" else []
 	update_challenge_text()
 
-func change_stage_control(i:int) -> void:
+func refresh_stage_control(i:int) -> void:
 	if challenge_data.mode=="dials":
 		var dial:Dictionary=challenge_data.dials[i]
-		challenge_answer[i]=(int(challenge_answer[i])+1)%dial.options.size()
-		challenge_buttons[i].text=str(dial.label)+"
-"+str(dial.options[challenge_answer[i]])
+		challenge_buttons[i].text=str(dial.label)+"\n"+str(dial.options[challenge_answer[i]])
+	elif challenge_data.mode=="matrix":
+		challenge_buttons[i].text="—" if int(challenge_answer[i])==0 else str(challenge_answer[i])
+		challenge_buttons[i].add_theme_color_override("font_color",GOLD)
 	else:
-		challenge_answer[i]=1-int(challenge_answer[i])
 		challenge_buttons[i].text=str(challenge_data.options[i])+": "+("AN" if challenge_answer[i]==1 else "AUS")
 		challenge_buttons[i].add_theme_color_override("font_color",GOLD if challenge_answer[i]==1 else PAPER)
+		if challenge_data.mode=="grid":
+			challenge_buttons[i].add_theme_stylebox_override("normal",box_style(Color("#72542f") if challenge_answer[i]==1 else Color("#182637"),GOLD if challenge_answer[i]==1 else LINE,3,14))
+
+func change_stage_control(i:int) -> void:
+	if challenge_data.mode=="dials":
+		challenge_answer[i]=(int(challenge_answer[i])+1)%challenge_data.dials[i].options.size()
+	elif challenge_data.mode=="matrix":
+		challenge_answer[i]=(int(challenge_answer[i])+1)%5
+	else:
+		challenge_answer[i]=1-int(challenge_answer[i])
+	refresh_stage_control(i)
 
 func submit_stage() -> void:
 	apply_result(model.solve_stage(str(challenge_data.id),challenge_answer))
@@ -676,7 +752,7 @@ func show_stage(kind:String) -> void:
 		var subtitle="Noch nicht zugänglich" if locked else ("Hinweis gefunden" if h.type=="clue" else "Rätsel gelöst")
 		modal_base(title,subtitle)
 		prop(str(model.room.art),92,330,626,352)
-		label(text,760,266,1068,570,43)
+		label(text,760,266,1068,570,36 if str(text).length()>200 else 41)
 		rows=[[close_button()]]
 	else:
 		modal_base(title,str(h.instruction))
@@ -685,14 +761,17 @@ func show_stage(kind:String) -> void:
 			"sequence","code":
 				challenge_answer=[] if h.mode=="sequence" else ""
 				panel(92,252,1736,94,Color("#253549"),LINE)
-				selection_label=label("",106,258,1708,82,43,GOLD,true)
+				selection_label=label("",106,258,1708,82,36 if h.mode=="sequence" and h.solution.size()>4 else 43,GOLD,true)
 				update_challenge_text()
 				if h.mode=="sequence":
 					var picks:Array=[]
+					var cols=3 if h.options.size()>4 else 2
+					var step=584 if cols==3 else 880
+					var width=568 if cols==3 else 856
 					for i in range(h.options.size()):
 						var v=str(h.options[i])
-						picks.append(button(v,92+(i%2)*880,365+floori(i/2.0)*105,856,90,func():choose_stage_symbol(v),v+" wählen","",42))
-					rows=[[picks[0],picks[1]],[picks[2],picks[3]]]
+						picks.append(button(v,92+(i%cols)*step,365+floori(i/float(cols))*105,width,90,func():choose_stage_symbol(v),v+" wählen","",42))
+					for i in range(0,picks.size(),cols):rows.append(picks.slice(i,i+cols))
 				else:
 					var digits:Array=[]
 					for i in range(10):
@@ -703,28 +782,61 @@ func show_stage(kind:String) -> void:
 				var check=button("Prüfen",972,581,856,90,submit_stage,"Rätsel prüfen","",40)
 				rows.append([erase,check])
 			"dials":
-				challenge_answer=[0,0,0]
+				challenge_answer=[]
+				var four=h.dials.size()>3
 				for i in range(h.dials.size()):
+					challenge_answer.append(0)
 					var d:Dictionary=h.dials[i]
 					var k=i
-					challenge_buttons.append(button(str(d.label)+"
-"+str(d.options[0]),92+i*584,290,568,240,func():change_stage_control(k),str(d.label)+" ändern","",44))
-				rows=[challenge_buttons.duplicate(),[button("Prüfen",92,581,1736,90,submit_stage,"Einstellungen prüfen","",42)]]
-			"switches":
-				challenge_answer=[0,0,0,0]
+					challenge_buttons.append(button(str(d.label)+"\n"+str(d.options[0]),92+(i%2)*880 if four else 92+i*584,270+floori(i/2.0)*146 if four else 290,856 if four else 568,128 if four else 240,func():change_stage_control(k),str(d.label)+" ändern","",42))
+				if four:rows=[challenge_buttons.slice(0,2),challenge_buttons.slice(2,4)]
+				else:rows=[challenge_buttons.duplicate()]
+				rows.append([button("Prüfen",92,581,1736,90,submit_stage,"Einstellungen prüfen","",42)])
+			"switches","grid":
+				challenge_answer=[]
+				var grid=h.mode=="grid"
+				var cols=3 if grid or h.options.size()>4 else 2
+				var width=568 if cols==3 else 856
+				var step=584 if cols==3 else 880
+				var height=92 if grid else 124
+				var ystep=105 if grid else 142
 				for i in range(h.options.size()):
+					challenge_answer.append(0)
 					var k=i
 					var v=str(h.options[i])
-					challenge_buttons.append(button(v+": AUS",92+(i%2)*880,270+floori(i/2.0)*142,856,124,func():change_stage_control(k),v+" umschalten","",44))
-				rows=[challenge_buttons.slice(0,2),challenge_buttons.slice(2,4),[button("Prüfen",92,581,1736,90,submit_stage,"Schalter prüfen","",42)]]
+					challenge_buttons.append(button(v+": AUS",92+(i%cols)*step,255+floori(i/float(cols))*ystep,width,height,func():change_stage_control(k),v+" umschalten","",40))
+				for i in range(0,challenge_buttons.size(),cols):rows.append(challenge_buttons.slice(i,i+cols))
+				rows.append([button("Prüfen",92,581,1736,90,submit_stage,"Schalter prüfen","",42)])
+			"matrix":
+				challenge_answer=[]
+				var k=0
+				for row in range(4):
+					var row_buttons:Array=[]
+					for col in range(4):
+						var value=int(h.cells[row*4+col])
+						var x=92+col*206+(14 if col>=2 else 0)
+						var y=260+row*126+(14 if row>=2 else 0)
+						if value==0:
+							var n=k
+							k+=1
+							challenge_answer.append(0)
+							var b=button("—",x,y,190,112,func():change_stage_control(n),"Zahl ändern","",52)
+							challenge_buttons.append(b)
+							row_buttons.append(b)
+						else:
+							panel(x,y,190,112,Color("#344354"),LINE,10)
+							label(str(value),x+4,y+4,182,104,52,MUTED,true)
+					if not row_buttons.is_empty():rows.append(row_buttons)
+				label("OK auf einem freien Feld wechselt die Zahl. Feste Zahlen sind grau. Die Abstände markieren die 2×2-Blöcke.",990,260,838,280,40)
+				rows.append([button("Prüfen",990,575,838,105,submit_stage,"Matrix prüfen","",42)])
 			"choice":
 				var picks:Array=[]
 				for i in range(h.options.size()):
 					var v=str(h.options[i])
 					picks.append(button(v,92+(i%2)*880,270+floori(i/2.0)*188,856,164,func():choose_stage_answer(v),v+" wählen","",52))
 				rows=[[picks[0],picks[1]],[picks[2],picks[3]]]
-		challenge_notice=label(feedback_text,92,696,1736,144,38,feedback_color)
-		rows.append([close_button()])
+		challenge_notice=label(feedback_text,990 if h.mode=="matrix" else 92,700,838 if h.mode=="matrix" else 1736,140,36,feedback_color)
+		rows.append([button("Notizen",92,872,856,82,func():show_journal("challenge"),"Notizbuch öffnen","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
 	rows_focus(rows)
 	if not rows.is_empty():initial_focus(rows[0][0])
 

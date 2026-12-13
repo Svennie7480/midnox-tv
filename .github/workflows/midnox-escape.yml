@@ -41,6 +41,7 @@ jobs:
           godot --headless --path . --editor --import --quit
           godot --headless --path . --script tests/model_test.gd
           godot --headless --path . --script tests/ui_test.gd
+          python3 tests/logic_test.py
       - name: Check availability of signing secrets
         id: signing
         env:

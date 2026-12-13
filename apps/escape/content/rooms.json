@@ -1424,6 +1424,2214 @@
           ]
         }
       ]
+    },
+    {
+      "id": "clockwork",
+      "title": "Die gestohlene Stunde",
+      "short_title": "Uhrwerkstatt",
+      "difficulty": "Schwer",
+      "intro": "Sechs Uhren sind stehen geblieben – doch keine zeigt die richtige Zeit. Entschlüssle den Mechanismus des Uhrmachers.",
+      "summary": "Sechs Uhren sind stehen geblieben – doch keine zeigt die richtige Zeit. Entschlüssle den Mechanismus des Uhrmachers.",
+      "victory": "Das Pendel schwingt wieder. Der verborgene Riegel der Werkstatttür rastet aus.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "clockwork",
+      "hotspots": [
+        {
+          "id": "faces",
+          "label": "Uhrenliste",
+          "goal": "Lies die Uhrenliste.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Uhrenliste.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Angezeigte Zeiten:\nTurm 11:58 · Tasche 12:06\nWand 11:43 · Tisch 12:03\nStand 11:52 · Reise 12:10",
+          "item": "Uhrenliste",
+          "requires": [],
+          "x": 0.16,
+          "y": 0.73
+        },
+        {
+          "id": "errors",
+          "label": "Reparaturbuch",
+          "goal": "Finde die Abweichungen.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Reparaturbuch.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Turm geht 8 Minuten vor, Tasche 9 nach. Wand geht 6 nach, Tisch 6 vor. Stand geht 1 Minute vor, Reise 16 vor. Bei einer Uhr, die vorgeht, ist die wirkliche Zeit früher.",
+          "item": "Abweichungen",
+          "requires": [],
+          "x": 0.25,
+          "y": 0.65
+        },
+        {
+          "id": "order",
+          "label": "Uhrenwand",
+          "goal": "Ordne die Uhren nach wirklicher Zeit.",
+          "hints": [
+            "Die angezeigten Zeiten stimmen nicht.",
+            "Korrigiere jede Zeit, auch über die Mittagsgrenze hinweg.",
+            "Wand, Turm, Stand, Reise, Tisch, Tasche."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle alle sechs Uhren von der frühesten bis zur spätesten tatsächlichen Zeit.",
+          "mode": "sequence",
+          "solution": [
+            "Wand",
+            "Turm",
+            "Stand",
+            "Reise",
+            "Tisch",
+            "Tasche"
+          ],
+          "success": "Im Geheimfach steht: Der nächste Code besteht aus den wirklichen Minuten der frühesten und spätesten Uhr, in dieser Reihenfolge.",
+          "item": "Minutenregel",
+          "requires": [
+            "faces",
+            "errors"
+          ],
+          "options": [
+            "Tasche",
+            "Turm",
+            "Tisch",
+            "Reise",
+            "Wand",
+            "Stand"
+          ],
+          "unique": true,
+          "x": 0.52,
+          "y": 0.29
+        },
+        {
+          "id": "minutes",
+          "label": "Minutenschloss",
+          "goal": "Entschlüssle das Minutenschloss.",
+          "hints": [
+            "Benutze die Minutenregel aus der Uhrenwand.",
+            "Die früheste Uhr zeigt wirklich 11:49, die letzte 12:15.",
+            "4915."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib vier Ziffern nach der Minutenregel ein.",
+          "mode": "code",
+          "solution": "4915",
+          "success": "Das Schloss öffnet das Schubfach mit dem Zahnradplan.",
+          "item": "Schubfach",
+          "requires": [
+            "order"
+          ],
+          "x": 0.72,
+          "y": 0.52
+        },
+        {
+          "id": "gearplan",
+          "label": "Zahnradplan",
+          "goal": "Entschlüssle den Zahnradplan.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zahnradplan.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Vier Räder A, B, C, D erhalten verschiedene Zahlen 1–4. A ist doppelt so groß wie B. D liegt zwischen A und C, dabei ist C größer als D.",
+          "item": "Zahnradplan",
+          "requires": [
+            "minutes"
+          ],
+          "x": 0.67,
+          "y": 0.69
+        },
+        {
+          "id": "gears",
+          "label": "Zahnräder",
+          "goal": "Stelle die vier Zahnräder ein.",
+          "hints": [
+            "Drei Ungleichungen genügen.",
+            "B ist 1, A ist 2. D liegt zwischen A und C.",
+            "A=2, B=1, C=4, D=3."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Jedes Rad erhält eine andere Zahl von 1 bis 4.",
+          "mode": "dials",
+          "solution": [
+            1,
+            0,
+            3,
+            2
+          ],
+          "success": "Das Ausgangsfeld: In jeder Zeile und Spalte sind genau zwei Lampen aktiv. Oben links und in der Mitte sind die Lampen dunkel. Die restlichen Felder ergeben sich daraus.",
+          "item": "Lampenregel",
+          "requires": [
+            "gearplan"
+          ],
+          "dials": [
+            {
+              "label": "A",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "B",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "C",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "D",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          ],
+          "x": 0.52,
+          "y": 0.56
+        },
+        {
+          "id": "exit",
+          "label": "Mechaniktür",
+          "goal": "Löse das Lampenfeld.",
+          "hints": [
+            "Jede Zeile und Spalte braucht zwei aktive Lampen.",
+            "Die mittlere Lampe und die Lampe oben links bleiben dunkel.",
+            "Alle außer A1, B2 und C3 aktivieren."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere die Lampen nach der Lampenregel. A bis C sind die Spalten, 1 bis 3 die Zeilen.",
+          "mode": "grid",
+          "solution": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0
+          ],
+          "success": "Der Riegel ist frei.",
+          "item": "",
+          "requires": [
+            "gears"
+          ],
+          "options": [
+            "A1",
+            "B1",
+            "C1",
+            "A2",
+            "B2",
+            "C2",
+            "A3",
+            "B3",
+            "C3"
+          ],
+          "final": true,
+          "x": 0.93,
+          "y": 0.48
+        }
+      ],
+      "goals": [
+        {
+          "id": "faces",
+          "title": "Lies die Uhrenliste.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Uhrenliste.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "errors",
+          "title": "Finde die Abweichungen.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Reparaturbuch.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "order",
+          "title": "Ordne die Uhren nach wirklicher Zeit.",
+          "hints": [
+            "Die angezeigten Zeiten stimmen nicht.",
+            "Korrigiere jede Zeit, auch über die Mittagsgrenze hinweg.",
+            "Wand, Turm, Stand, Reise, Tisch, Tasche."
+          ]
+        },
+        {
+          "id": "minutes",
+          "title": "Entschlüssle das Minutenschloss.",
+          "hints": [
+            "Benutze die Minutenregel aus der Uhrenwand.",
+            "Die früheste Uhr zeigt wirklich 11:49, die letzte 12:15.",
+            "4915."
+          ]
+        },
+        {
+          "id": "gearplan",
+          "title": "Entschlüssle den Zahnradplan.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zahnradplan.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "gears",
+          "title": "Stelle die vier Zahnräder ein.",
+          "hints": [
+            "Drei Ungleichungen genügen.",
+            "B kann nur 1 sein, A dann 2. Prüfe C und D.",
+            "A=2, B=1, C=4, D=3."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Löse das Lampenfeld.",
+          "hints": [
+            "Jede Zeile und Spalte braucht zwei aktive Lampen.",
+            "Die mittlere Lampe und die Lampe oben links bleiben dunkel.",
+            "Alle außer A1, B2 und C3 aktivieren."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detective",
+      "title": "Der verschwundene Rubin",
+      "short_title": "Detektivsalon",
+      "difficulty": "Schwer",
+      "intro": "Der Rubin ist verschwunden. Vier Gäste hinterließen widersprüchliche Spuren. Der verschlossene Salon birgt ihre Zuordnungen.",
+      "summary": "Der Rubin ist verschwunden. Vier Gäste hinterließen widersprüchliche Spuren. Der verschlossene Salon birgt ihre Zuordnungen.",
+      "victory": "Du entschlüsselst das letzte Indiz und öffnest den Salon. Der Rubin liegt sicher im Geheimfach.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "detective",
+      "hotspots": [
+        {
+          "id": "witness",
+          "label": "Zeugenprotokoll",
+          "goal": "Lies die Zeugenaussagen.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zeugenprotokoll.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Ada und Bruno haben die beiden Dinge, die sich öffnen lassen: Buch und Schatulle. David hat ein anderes Objekt. Clara war nicht im Besitz des Schlüssels. Bruno öffnete kein Buch.",
+          "item": "Aussagen",
+          "requires": [],
+          "x": 0.24,
+          "y": 0.75
+        },
+        {
+          "id": "evidence",
+          "label": "Beweisliste",
+          "goal": "Untersuche die Beweisliste.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Beweisliste.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Vier unterschiedliche Dinge sind verteilt: Buch = 8, Schatulle = 3, Schlüssel = 6, Karte = 2. Jeder Gast besitzt genau eines. Besuchszeiten: David 19:10, Ada 19:20, Bruno 19:40, Clara 19:30.",
+          "item": "Beweise",
+          "requires": [],
+          "x": 0.34,
+          "y": 0.7
+        },
+        {
+          "id": "assign",
+          "label": "Indizientafel",
+          "goal": "Ordne jedem Gast ein Objekt zu.",
+          "hints": [
+            "Zuerst die zwei Dinge, die sich öffnen lassen.",
+            "Bruno hat die Schatulle. Clara besitzt nicht den Schlüssel.",
+            "Ada Buch, Bruno Schatulle, Clara Karte, David Schlüssel."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle für jeden Gast das passende, unterschiedliche Objekt.",
+          "mode": "dials",
+          "solution": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "success": "Die Zuordnung passt. Der Safe verlangt den Zahlenwert jedes Gegenstands in zeitlicher Besuchsreihenfolge.",
+          "item": "Saferegel",
+          "requires": [
+            "witness",
+            "evidence"
+          ],
+          "dials": [
+            {
+              "label": "Ada",
+              "options": [
+                "Buch",
+                "Schatulle",
+                "Schlüssel",
+                "Karte"
+              ]
+            },
+            {
+              "label": "Bruno",
+              "options": [
+                "Buch",
+                "Schatulle",
+                "Schlüssel",
+                "Karte"
+              ]
+            },
+            {
+              "label": "Clara",
+              "options": [
+                "Buch",
+                "Schatulle",
+                "Schlüssel",
+                "Karte"
+              ]
+            },
+            {
+              "label": "David",
+              "options": [
+                "Buch",
+                "Schatulle",
+                "Schlüssel",
+                "Karte"
+              ]
+            }
+          ],
+          "x": 0.59,
+          "y": 0.34
+        },
+        {
+          "id": "safe",
+          "label": "Schreibtischsafe",
+          "goal": "Öffne den Schreibtischsafe.",
+          "hints": [
+            "Ordne nach den Besuchszeiten.",
+            "David, Ada, Clara, Bruno. Nutze ihre Objektwerte.",
+            "6823."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Setze die vier Objektwerte in die richtige zeitliche Reihenfolge.",
+          "mode": "code",
+          "solution": "6823",
+          "success": "Im Safe liegt ein chiffrierter Zettel mit dem Wort NCVGT.",
+          "item": "Chiffre",
+          "requires": [
+            "assign"
+          ],
+          "x": 0.62,
+          "y": 0.53
+        },
+        {
+          "id": "cipher",
+          "label": "Alphabetkarte",
+          "goal": "Entschlüssle den Zettel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Alphabetkarte.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nDie Nachricht wurde um zwei Buchstaben nach rechts verschoben. Um sie zu lesen, gehe jeweils zwei nach links. Benutze danach die Buchstabenpositionen A=1 bis Z=26.",
+          "item": "Alphabet",
+          "requires": [
+            "safe"
+          ],
+          "x": 0.3,
+          "y": 0.73
+        },
+        {
+          "id": "word",
+          "label": "Buchstabenschloss",
+          "goal": "Entschlüssle das Wort.",
+          "hints": [
+            "NCVGT ist verschoben.",
+            "N wird L, C wird A. Gehe jeweils zwei zurück.",
+            "LATER."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle die fünf Buchstaben des entschlüsselten Worts.",
+          "mode": "sequence",
+          "solution": [
+            "L",
+            "A",
+            "T",
+            "E",
+            "R"
+          ],
+          "success": "Der letzte Türcode: Schreibe die Position des ersten und letzten Buchstabens hintereinander, jeweils zweistellig.",
+          "item": "Türregel",
+          "requires": [
+            "cipher"
+          ],
+          "options": [
+            "A",
+            "L",
+            "T",
+            "E",
+            "R",
+            "S"
+          ],
+          "unique": true,
+          "x": 0.63,
+          "y": 0.47
+        },
+        {
+          "id": "exit",
+          "label": "Salontür",
+          "goal": "Bestimme den letzten Code.",
+          "hints": [
+            "Verwende das entschlüsselte Wort.",
+            "L und R sind der erste und letzte Buchstabe.",
+            "L=12, R=18 → 1218."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Vier Ziffern öffnen den Ausgang.",
+          "mode": "code",
+          "solution": "1218",
+          "success": "Der Rubin ist gefunden.",
+          "item": "",
+          "requires": [
+            "word"
+          ],
+          "final": true,
+          "x": 0.91,
+          "y": 0.38
+        }
+      ],
+      "goals": [
+        {
+          "id": "witness",
+          "title": "Lies die Zeugenaussagen.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zeugenprotokoll.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "evidence",
+          "title": "Untersuche die Beweisliste.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Beweisliste.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "assign",
+          "title": "Ordne jedem Gast ein Objekt zu.",
+          "hints": [
+            "Zuerst die zwei Dinge, die sich öffnen lassen.",
+            "Bruno hat die Schatulle. Clara besitzt nicht den Schlüssel.",
+            "Ada Buch, Bruno Schatulle, Clara Karte, David Schlüssel."
+          ]
+        },
+        {
+          "id": "safe",
+          "title": "Öffne den Schreibtischsafe.",
+          "hints": [
+            "Ordne nach den Besuchszeiten.",
+            "David, Ada, Clara, Bruno. Nutze ihre Objektwerte.",
+            "6823."
+          ]
+        },
+        {
+          "id": "cipher",
+          "title": "Entschlüssle den Zettel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Alphabetkarte.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "word",
+          "title": "Entschlüssle das Wort.",
+          "hints": [
+            "NCVGT ist verschoben.",
+            "N wird L, C wird A. Gehe jeweils zwei zurück.",
+            "LATER."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Bestimme den letzten Code.",
+          "hints": [
+            "Verwende das entschlüsselte Wort.",
+            "L und R sind der erste und letzte Buchstabe.",
+            "L=12, R=18 → 1218."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "railway",
+      "title": "Das letzte Stellwerk",
+      "short_title": "Stellwerk",
+      "difficulty": "Experte",
+      "intro": "Das alte Stellwerk hat die Ausfahrt gesperrt. Finde einen kürzesten Fahrweg und entschlüssele die Anzeigen.",
+      "summary": "Das alte Stellwerk hat die Ausfahrt gesperrt. Finde einen kürzesten Fahrweg und entschlüssele die Anzeigen.",
+      "victory": "Die Signallampen wechseln auf Grün. Das Diensttor des Stellwerks gibt nach.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "railway",
+      "hotspots": [
+        {
+          "id": "track",
+          "label": "Streckennetz",
+          "goal": "Untersuche das Streckennetz.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Streckennetz.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Gerichtete Verbindungen (Kosten):\nA→B 4; A→C 2; C→B 1; C→D 7; B→D 2; B→E 8; D→E 2; D→F 6; E→F 2.\nKeine anderen Wege sind zulässig.",
+          "item": "Netzplan",
+          "requires": [],
+          "x": 0.5,
+          "y": 0.32
+        },
+        {
+          "id": "orders",
+          "label": "Fahrbefehl",
+          "goal": "Lies den Fahrbefehl.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Fahrbefehl.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Der Zug muss von A nach F fahren, dabei E passieren und die geringsten Gesamtkosten haben. Jeder Ort darf einmal besucht werden. Die Signale A=5, B=8, C=2, D=7, E=4, F=6 werden später benötigt.",
+          "item": "Fahrbefehl",
+          "requires": [],
+          "x": 0.12,
+          "y": 0.32
+        },
+        {
+          "id": "route",
+          "label": "Streckenhebel",
+          "goal": "Bestimme die günstigste Route.",
+          "hints": [
+            "Vergleiche die möglichen Wege über E.",
+            "A→C→B ist günstiger als A→B. Von B ist D günstiger als E direkt.",
+            "A, C, B, D, E, F. Kosten 9."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle die sechs Stationen des günstigsten Fahrwegs in Reihenfolge.",
+          "mode": "sequence",
+          "solution": [
+            "A",
+            "C",
+            "B",
+            "D",
+            "E",
+            "F"
+          ],
+          "success": "Der Fahrtenschreiber verlangt: addiere die Signalwerte an Position 1, 3 und 5. Danach separat die an Position 2, 4 und 6. Beide Summen ergeben einen vierstelligen Code.",
+          "item": "Summenregel",
+          "requires": [
+            "track",
+            "orders"
+          ],
+          "options": [
+            "F",
+            "B",
+            "D",
+            "A",
+            "C",
+            "E"
+          ],
+          "unique": true,
+          "x": 0.18,
+          "y": 0.72
+        },
+        {
+          "id": "recorder",
+          "label": "Fahrtenschreiber",
+          "goal": "Berechne die Prüfsumme.",
+          "hints": [
+            "Unterscheide gerade und ungerade Positionen.",
+            "A+B+E und C+D+F.",
+            "17 und 15 → 1715."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die beiden zweistelligen Summen ein.",
+          "mode": "code",
+          "solution": "1715",
+          "success": "Der Fahrtenschreiber legt die Signaltafel frei.",
+          "item": "Signaltafel",
+          "requires": [
+            "route"
+          ],
+          "x": 0.5,
+          "y": 0.61
+        },
+        {
+          "id": "signalnote",
+          "label": "Signalskizze",
+          "goal": "Untersuche die Signalskizze.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Signalskizze.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Das 3×3-Feld besitzt insgesamt vier aktive Lampen. Jede Zeile und Spalte hat mindestens eine. Nur die mittlere Zeile und mittlere Spalte besitzen je zwei aktive Lampen. Die Mitte ist dunkel, oben ist die Spalte B aktiv.",
+          "item": "Skizze",
+          "requires": [
+            "recorder"
+          ],
+          "x": 0.47,
+          "y": 0.48
+        },
+        {
+          "id": "signals",
+          "label": "Signalpult",
+          "goal": "Stelle das Signalbild her.",
+          "hints": [
+            "Die Mitte bleibt dunkel.",
+            "Mittlere Zeile und Spalte brauchen je zwei Lampen.",
+            "A2, B1, C2, B3."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere die vier richtigen Felder im 3×3-Raster.",
+          "mode": "grid",
+          "solution": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Letzte Rechnung: Gesamtkosten des Zugwegs × Anzahl aktiver Lampen. Schreibe die Zahl als vierstelligen Code mit führenden Nullen.",
+          "item": "Kostenregel",
+          "requires": [
+            "signalnote"
+          ],
+          "options": [
+            "A1",
+            "B1",
+            "C1",
+            "A2",
+            "B2",
+            "C2",
+            "A3",
+            "B3",
+            "C3"
+          ],
+          "x": 0.52,
+          "y": 0.54
+        },
+        {
+          "id": "exit",
+          "label": "Diensttor",
+          "goal": "Berechne den Ausgangscode.",
+          "hints": [
+            "Multipliziere Wegkosten mit aktiven Lampen.",
+            "Der Weg kostet 9 und vier Lampen leuchten.",
+            "0036."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib den vierstelligen Ausgangscode ein.",
+          "mode": "code",
+          "solution": "0036",
+          "success": "Das Diensttor ist entriegelt.",
+          "item": "",
+          "requires": [
+            "signals"
+          ],
+          "final": true,
+          "x": 0.92,
+          "y": 0.53
+        }
+      ],
+      "goals": [
+        {
+          "id": "track",
+          "title": "Untersuche das Streckennetz.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Streckennetz.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "orders",
+          "title": "Lies den Fahrbefehl.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Fahrbefehl.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "route",
+          "title": "Bestimme die günstigste Route.",
+          "hints": [
+            "Vergleiche die möglichen Wege über E.",
+            "A→C→B ist günstiger als A→B. Von B ist D günstiger als E direkt.",
+            "A, C, B, D, E, F. Kosten 9."
+          ]
+        },
+        {
+          "id": "recorder",
+          "title": "Berechne die Prüfsumme.",
+          "hints": [
+            "Unterscheide gerade und ungerade Positionen.",
+            "A+B+E und C+D+F.",
+            "17 und 15 → 1715."
+          ]
+        },
+        {
+          "id": "signalnote",
+          "title": "Untersuche die Signalskizze.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Signalskizze.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "signals",
+          "title": "Stelle das Signalbild her.",
+          "hints": [
+            "Die Mitte bleibt dunkel.",
+            "Mittlere Zeile und Spalte brauchen je zwei Lampen.",
+            "A2, B1, C2, B3."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne den Ausgangscode.",
+          "hints": [
+            "Multipliziere Wegkosten mit aktiven Lampen.",
+            "Der Weg kostet 9 und vier Lampen leuchten.",
+            "0036."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "musicroom",
+      "title": "Der verlorene Takt",
+      "short_title": "Musikzimmer",
+      "difficulty": "Schwer",
+      "intro": "Die Musikmeisterin hat eine Melodie, ein Zahlensystem und einen letzten Takt verborgen. Du musst kein Instrument spielen können.",
+      "summary": "Die Musikmeisterin hat eine Melodie, ein Zahlensystem und einen letzten Takt verborgen. Du musst kein Instrument spielen können.",
+      "victory": "Ein letzter Akkord klingt, der Flügel öffnet sein Geheimfach und die Tür wird freigegeben.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "musicroom",
+      "hotspots": [
+        {
+          "id": "scale",
+          "label": "Tonleiter",
+          "goal": "Lies die Tonleiter.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Tonleiter.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Für diese Maschine gilt: C=1, D=2, E=3, F=4, G=5, A=6. Gehe bei jedem Schritt entlang dieser Reihe. Keine Sprünge über das Ende hinaus.",
+          "item": "Tonleiter",
+          "requires": [],
+          "x": 0.51,
+          "y": 0.56
+        },
+        {
+          "id": "score",
+          "label": "Notenrolle",
+          "goal": "Lies die Notenrolle.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Notenrolle.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Die Melodie beginnt bei D. Danach folgen die Schritte +2, −1, +2, −4, +2. Lies die Zahlen als Abstand in der Tonleiter, nicht als Tastenwerte.",
+          "item": "Notenrolle",
+          "requires": [],
+          "x": 0.52,
+          "y": 0.6
+        },
+        {
+          "id": "melody",
+          "label": "Spielwerk",
+          "goal": "Entschlüssle die Melodie.",
+          "hints": [
+            "Starte D=2.",
+            "Die Werte sind 2, 4, 3, 5, 1, 3.",
+            "D F E G C E."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Spiele sechs Töne in der richtigen Reihenfolge. Töne dürfen sich wiederholen.",
+          "mode": "sequence",
+          "solution": [
+            "D",
+            "F",
+            "E",
+            "G",
+            "C",
+            "E"
+          ],
+          "success": "Die richtige Melodie enthält sechs Töne. Der Tresor verlangt die Summe der Tastenwerte an ungeraden Positionen und dann an geraden Positionen, jeweils zweistellig.",
+          "item": "Taktregel",
+          "requires": [
+            "scale",
+            "score"
+          ],
+          "options": [
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "A"
+          ],
+          "unique": false,
+          "x": 0.31,
+          "y": 0.6
+        },
+        {
+          "id": "tacts",
+          "label": "Taktfach",
+          "goal": "Berechne die beiden Taktsummen.",
+          "hints": [
+            "Ungerade Positionen 1, 3, 5; gerade 2, 4, 6.",
+            "2+3+1 und 4+5+3.",
+            "0612."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die zwei zweistelligen Zahlen ein.",
+          "mode": "code",
+          "solution": "0612",
+          "success": "Im Fach erscheint ein Plan für die vier Klangregler.",
+          "item": "Klangplan",
+          "requires": [
+            "melody"
+          ],
+          "x": 0.71,
+          "y": 0.59
+        },
+        {
+          "id": "rhythm",
+          "label": "Metronomplan",
+          "goal": "Lies den Metronomplan.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Metronomplan.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Vier Regler verwenden alle Werte 1–4 einmal. Bass ist niedriger als Chor. Flöte ist doppelt so hoch wie Bass. Trommel ist höher als Flöte, aber niedriger als Chor.",
+          "item": "Metronomplan",
+          "requires": [
+            "tacts"
+          ],
+          "x": 0.87,
+          "y": 0.79
+        },
+        {
+          "id": "mix",
+          "label": "Klangregler",
+          "goal": "Stimme das Klangwerk.",
+          "hints": [
+            "Bass kann nur 1 sein, sonst ist Flöte zu hoch.",
+            "Bass 1, Flöte 2, Trommel 3, Chor 4.",
+            "Einstellungen: 1, 2, 3, 4."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Weise den vier Instrumenten unterschiedliche Stufen zu.",
+          "mode": "dials",
+          "solution": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "success": "Der Türmechanismus verlangt vier Stufen in umgekehrter Instrumentenfolge, jeweils multipliziert mit dem Tastenwert von E.",
+          "item": "Endtakt",
+          "requires": [
+            "rhythm"
+          ],
+          "dials": [
+            {
+              "label": "Bass",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "Flöte",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "Trommel",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            },
+            {
+              "label": "Chor",
+              "options": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          ],
+          "x": 0.67,
+          "y": 0.46
+        },
+        {
+          "id": "exit",
+          "label": "Musiktür",
+          "goal": "Berechne den Endtakt.",
+          "hints": [
+            "Rückwärts 4,3,2,1. E hat Wert 3.",
+            "12,9,6,3. Addiere je zwei.",
+            "21 und 09 → 2109."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Addiere die ersten beiden und die letzten beiden Endtaktwerte getrennt. Je zweistellig.",
+          "mode": "code",
+          "solution": "2109",
+          "success": "Der Endtakt stimmt.",
+          "item": "",
+          "requires": [
+            "mix"
+          ],
+          "final": true,
+          "x": 0.93,
+          "y": 0.52
+        }
+      ],
+      "goals": [
+        {
+          "id": "scale",
+          "title": "Lies die Tonleiter.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Tonleiter.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "score",
+          "title": "Lies die Notenrolle.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Notenrolle.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "melody",
+          "title": "Entschlüssle die Melodie.",
+          "hints": [
+            "Starte D=2.",
+            "Die Werte sind 2, 4, 3, 5, 1, 3.",
+            "D F E G C E."
+          ]
+        },
+        {
+          "id": "tacts",
+          "title": "Berechne die beiden Taktsummen.",
+          "hints": [
+            "Ungerade Positionen 1, 3, 5; gerade 2, 4, 6.",
+            "2+3+1 und 4+5+3.",
+            "0612."
+          ]
+        },
+        {
+          "id": "rhythm",
+          "title": "Lies den Metronomplan.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Metronomplan.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "mix",
+          "title": "Stimme das Klangwerk.",
+          "hints": [
+            "Bass kann nur 1 sein, sonst ist Flöte zu hoch.",
+            "Bass 1, Flöte 2, Trommel 3, Chor 4.",
+            "Einstellungen: 1, 2, 3, 4."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne den Endtakt.",
+          "hints": [
+            "Rückwärts 4,3,2,1. E hat Wert 3.",
+            "12,9,6,3. Addiere je zwei.",
+            "21 und 09 → 2109."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hotel",
+      "title": "Das Zimmer ohne Nummer",
+      "short_title": "Hotel-Suite",
+      "difficulty": "Experte",
+      "intro": "Ein vergessener Gast hinterließ ein verschlossenes Gepäckstück und merkwürdige Rechnungen. Nur exakte Logik führt nach draußen.",
+      "summary": "Ein vergessener Gast hinterließ ein verschlossenes Gepäckstück und merkwürdige Rechnungen. Nur exakte Logik führt nach draußen.",
+      "victory": "Die letzte messingfarbene Anzeige stimmt. Das Hotelzimmer öffnet sich mit einem leisen Klick.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "hotel",
+      "hotspots": [
+        {
+          "id": "attempts1",
+          "label": "Kofferzettel",
+          "goal": "Lies die ersten Testversuche.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Kofferzettel.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Der Koffer hat vier unterschiedliche Ziffern. 1234: 0 richtig platziert, 2 richtig, aber falsch platziert.\n5678: 0 richtig platziert, 1 richtig, aber falsch platziert.\n7091: 2 richtig platziert, 0 richtig, aber falsch platziert. Alle übrigen Ziffern kommen nicht im Code vor.",
+          "item": "Versuche A",
+          "requires": [],
+          "x": 0.15,
+          "y": 0.71
+        },
+        {
+          "id": "attempts2",
+          "label": "Zimmerbrief",
+          "goal": "Lies die weiteren Testversuche.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zimmerbrief.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Weitere Testversuche für denselben Koffer:\n3492: 2 richtig platziert, 1 richtig, aber falsch platziert.\n9357: 1 richtig platziert, 2 richtig, aber falsch platziert.\n7329: 2 richtig platziert, 2 richtig, aber falsch platziert. Die Anzahl ist jeweils exakt.",
+          "item": "Versuche B",
+          "requires": [],
+          "x": 0.2,
+          "y": 0.66
+        },
+        {
+          "id": "case",
+          "label": "Gepäckschloss",
+          "goal": "Finde die einzige passende Kombination.",
+          "hints": [
+            "Notiere Kandidaten aus den richtigen Ziffern.",
+            "Vergleiche 3492 und 7329; prüfe die exakt richtigen Positionen.",
+            "7392."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib vier verschiedene Ziffern ein. Alle sechs Testversuche müssen passen.",
+          "mode": "code",
+          "solution": "7392",
+          "success": "Im Koffer liegt eine alte Zimmerliste: Die Zimmernummern bestehen jeweils aus zwei Ziffern, jeweils verschieden.",
+          "item": "Zimmerliste",
+          "requires": [
+            "attempts1",
+            "attempts2"
+          ],
+          "x": 0.23,
+          "y": 0.74
+        },
+        {
+          "id": "guests",
+          "label": "Gästekartei",
+          "goal": "Lies die Gästekartei.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Gästekartei.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Zimmer: 12, 23, 34, 41. Emil wohnt in einem Zimmer unter 23. Fionas Zimmernummer ist um 11 größer als Emils. Gerd hat die höchste Nummer. Hilda belegt das übrige Zimmer.",
+          "item": "Gästekartei",
+          "requires": [
+            "case"
+          ],
+          "x": 0.43,
+          "y": 0.49
+        },
+        {
+          "id": "keys",
+          "label": "Schlüsselleiste",
+          "goal": "Ordne die Gäste den Zimmern zu.",
+          "hints": [
+            "Emil hat 12, Fiona wohnt 11 höher.",
+            "Gerd hat 41. Nur Hilda bleibt übrig.",
+            "Emil 12, Fiona 23, Gerd 41, Hilda 34."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Jede Nummer wird genau einmal vergeben.",
+          "mode": "dials",
+          "solution": [
+            0,
+            1,
+            3,
+            2
+          ],
+          "success": "Die Liste verrät eine Chiffre: Lesen Sie die Einerziffern der Zimmer in der Reihenfolge Gerd, Hilda, Fiona, Emil.",
+          "item": "Schlüsselfolge",
+          "requires": [
+            "guests"
+          ],
+          "dials": [
+            {
+              "label": "Emil",
+              "options": [
+                "12",
+                "23",
+                "34",
+                "41"
+              ]
+            },
+            {
+              "label": "Fiona",
+              "options": [
+                "12",
+                "23",
+                "34",
+                "41"
+              ]
+            },
+            {
+              "label": "Gerd",
+              "options": [
+                "12",
+                "23",
+                "34",
+                "41"
+              ]
+            },
+            {
+              "label": "Hilda",
+              "options": [
+                "12",
+                "23",
+                "34",
+                "41"
+              ]
+            }
+          ],
+          "x": 0.38,
+          "y": 0.46
+        },
+        {
+          "id": "bill",
+          "label": "Rechnungskasten",
+          "goal": "Knacke die Schlüsselfolge.",
+          "hints": [
+            "Lies nur die Einerziffern.",
+            "Gerd 41, Hilda 34, Fiona 23, Emil 12.",
+            "1432."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die vier Einerziffern ein.",
+          "mode": "code",
+          "solution": "1432",
+          "success": "Die letzte Anweisung: Addiere die erste Hälfte des Gepäckcodes als zweistellige Zahl zur zweiten Hälfte der Schlüsselfolge. Anschließend addiere die zweite Hälfte des Gepäckcodes zur ersten Hälfte der Schlüsselfolge. Gib die beiden Ergebnisse jeweils dreistellig ein.",
+          "item": "Rechenregel",
+          "requires": [
+            "keys"
+          ],
+          "x": 0.75,
+          "y": 0.57
+        },
+        {
+          "id": "exit",
+          "label": "Zimmertür",
+          "goal": "Berechne den sechsstelligen Türcode.",
+          "hints": [
+            "Gepäckcode 7392, Schlüsselfolge 1432.",
+            "73+32 und 92+14.",
+            "105106."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Zwei dreistellige Zahlen ergeben den endgültigen Code.",
+          "mode": "code",
+          "solution": "105106",
+          "success": "Der Tresor öffnet die Zimmertür.",
+          "item": "",
+          "requires": [
+            "bill"
+          ],
+          "final": true,
+          "x": 0.92,
+          "y": 0.53
+        }
+      ],
+      "goals": [
+        {
+          "id": "attempts1",
+          "title": "Lies die ersten Testversuche.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Kofferzettel.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "attempts2",
+          "title": "Lies die weiteren Testversuche.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zimmerbrief.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "case",
+          "title": "Finde die einzige passende Kombination.",
+          "hints": [
+            "Notiere Kandidaten aus den richtigen Ziffern.",
+            "Vergleiche 3492 und 7329; prüfe die exakt richtigen Positionen.",
+            "7392."
+          ]
+        },
+        {
+          "id": "guests",
+          "title": "Lies die Gästekartei.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Gästekartei.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "keys",
+          "title": "Ordne die Gäste den Zimmern zu.",
+          "hints": [
+            "Emil hat 12, Fiona wohnt 11 höher.",
+            "Gerd hat 41. Nur Hilda bleibt übrig.",
+            "Emil 12, Fiona 23, Gerd 41, Hilda 34."
+          ]
+        },
+        {
+          "id": "bill",
+          "title": "Knacke die Schlüsselfolge.",
+          "hints": [
+            "Lies nur die Einerziffern.",
+            "Gerd 41, Hilda 34, Fiona 23, Emil 12.",
+            "1432."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne den sechsstelligen Türcode.",
+          "hints": [
+            "Gepäckcode 7392, Schlüsselfolge 1432.",
+            "73+32 und 92+14.",
+            "105106."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "subsea",
+      "title": "Unten im blauen Dunkel",
+      "short_title": "Tiefseestation",
+      "difficulty": "Experte",
+      "intro": "Die fiktive Forschungsstation hat sich verriegelt. Ein redundantes Logiksystem und ein Raster bestimmen den sicheren Ausgang.",
+      "summary": "Die fiktive Forschungsstation hat sich verriegelt. Ein redundantes Logiksystem und ein Raster bestimmen den sicheren Ausgang.",
+      "victory": "Die simulierte Schleusenprüfung ist vollständig. Du erreichst das trockene Rettungsmodul.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "subsea",
+      "hotspots": [
+        {
+          "id": "circuit",
+          "label": "Systemplan",
+          "goal": "Untersuche die sechs Systeme.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Systemplan.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Sechs fiktive Module heißen A bis F. Genau eines aus A/B, C/D und E/F muss aktiv sein. A und E haben denselben Zustand. B und C haben denselben Zustand.",
+          "item": "Systemplan",
+          "requires": [],
+          "x": 0.16,
+          "y": 0.6
+        },
+        {
+          "id": "diagnose",
+          "label": "Diagnosebericht",
+          "goal": "Lies den Diagnosebericht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Diagnosebericht.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Ein Sensor meldet, dass F nicht aktiv sein darf. Der Diagnosecode verwendet die Werte A=7, B=3, C=5, D=2, E=9, F=4.",
+          "item": "Diagnosebericht",
+          "requires": [],
+          "x": 0.24,
+          "y": 0.5
+        },
+        {
+          "id": "switches",
+          "label": "Logikschalter",
+          "goal": "Bestimme die zulässige Schaltung.",
+          "hints": [
+            "F ist aus, also muss E an sein.",
+            "A hat denselben Zustand wie E. B ist dadurch aus.",
+            "A, D und E sind an."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere die Module, die alle Bedingungen gleichzeitig erfüllen.",
+          "mode": "switches",
+          "solution": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          "success": "Der nächste Code besteht aus der Summe der aktiven Modulwerte und der Summe der inaktiven Modulwerte. Beide Summen werden zweistellig notiert.",
+          "item": "Prüfsumme",
+          "requires": [
+            "circuit",
+            "diagnose"
+          ],
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F"
+          ],
+          "x": 0.16,
+          "y": 0.48
+        },
+        {
+          "id": "checksum",
+          "label": "Diagnoseschloss",
+          "goal": "Berechne die beiden Prüfsummen.",
+          "hints": [
+            "Trenne aktive und deaktivierte Module.",
+            "7+2+9 und 3+5+4.",
+            "1812."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die zwei zweistelligen Summen ein.",
+          "mode": "code",
+          "solution": "1812",
+          "success": "Das Diagnoseschloss gibt das zweite Logikfeld frei.",
+          "item": "Raster",
+          "requires": [
+            "switches"
+          ],
+          "x": 0.6,
+          "y": 0.52
+        },
+        {
+          "id": "pattern",
+          "label": "Rasterbericht",
+          "goal": "Lies den Rasterbericht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Rasterbericht.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Das Lichtfeld hat drei Zeilen, drei Spalten. Die Zeilen enthalten von oben nach unten 1, 3, 1 aktive Felder. Die Spalten enthalten von links nach rechts 1, 3, 1 aktive Felder.",
+          "item": "Rasterbericht",
+          "requires": [
+            "checksum"
+          ],
+          "x": 0.58,
+          "y": 0.37
+        },
+        {
+          "id": "grid",
+          "label": "Lichtmatrix",
+          "goal": "Rekonstruiere das Lichtfeld.",
+          "hints": [
+            "Die Mitte jeder Zeile bzw. Spalte ist entscheidend.",
+            "Die mittlere Zeile und mittlere Spalte sind komplett aktiv.",
+            "B1, A2, B2, C2, B3."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Aktiviere die Felder, die zu sämtlichen Zeilen- und Spaltenzahlen passen.",
+          "mode": "grid",
+          "solution": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "success": "Die Tür verlangt die Binärzahl des Felds: Lies zeilenweise A1 bis C3, an=1, aus=0. Stellenwerte von links 256, 128, 64, 32, 16, 8, 4, 2, 1. Addiere die Werte der aktiven Stellen, vierstellig.",
+          "item": "Binärregel",
+          "requires": [
+            "pattern"
+          ],
+          "options": [
+            "A1",
+            "B1",
+            "C1",
+            "A2",
+            "B2",
+            "C2",
+            "A3",
+            "B3",
+            "C3"
+          ],
+          "x": 0.73,
+          "y": 0.47
+        },
+        {
+          "id": "exit",
+          "label": "Rettungsmodul",
+          "goal": "Wandle das Lichtfeld um.",
+          "hints": [
+            "Nur aktive Lampen haben ihren Stellenwert.",
+            "128+32+16+8+2.",
+            "0186."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die Summe der aktiven Stellenwerte vierstellig ein.",
+          "mode": "code",
+          "solution": "0186",
+          "success": "Der Zugang ist frei.",
+          "item": "",
+          "requires": [
+            "grid"
+          ],
+          "final": true,
+          "x": 0.92,
+          "y": 0.5
+        }
+      ],
+      "goals": [
+        {
+          "id": "circuit",
+          "title": "Untersuche die sechs Systeme.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Systemplan.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "diagnose",
+          "title": "Lies den Diagnosebericht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Diagnosebericht.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "switches",
+          "title": "Bestimme die zulässige Schaltung.",
+          "hints": [
+            "F ist aus, also muss E an sein.",
+            "A hat denselben Zustand wie E. B ist dadurch aus.",
+            "A, D und E sind an."
+          ]
+        },
+        {
+          "id": "checksum",
+          "title": "Berechne die beiden Prüfsummen.",
+          "hints": [
+            "Trenne aktive und deaktivierte Module.",
+            "7+2+9 und 3+5+4.",
+            "1812."
+          ]
+        },
+        {
+          "id": "pattern",
+          "title": "Lies den Rasterbericht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Rasterbericht.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "grid",
+          "title": "Rekonstruiere das Lichtfeld.",
+          "hints": [
+            "Die Mitte jeder Zeile bzw. Spalte ist entscheidend.",
+            "Die mittlere Zeile und mittlere Spalte sind komplett aktiv.",
+            "B1, A2, B2, C2, B3."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Wandle das Lichtfeld um.",
+          "hints": [
+            "Nur aktive Lampen haben ihren Stellenwert.",
+            "128+32+16+8+2.",
+            "0186."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alchemy",
+      "title": "Das Siegel der Alchemistin",
+      "short_title": "Alchemistenlabor",
+      "difficulty": "Schwer",
+      "intro": "Ein fiktives magisches Labor mit Zahlensteinen, Zeichen und einem Siegel, das nur Gleichungen versteht.",
+      "summary": "Ein fiktives magisches Labor mit Zahlensteinen, Zeichen und einem Siegel, das nur Gleichungen versteht.",
+      "victory": "Das magische Siegel zerfällt in Licht. Du verlässt die Studierstube.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "alchemy",
+      "hotspots": [
+        {
+          "id": "scale",
+          "label": "Waagenbuch",
+          "goal": "Lies die magischen Gewichte.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Waagenbuch.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Drei magische Steine haben verschiedene ganzzahlige Werte. Mond + Stern = 11. Stern + Sonne = 13. Mond + Sonne = 10. Alle Werte liegen zwischen 1 und 9.",
+          "item": "Waagenbuch",
+          "requires": [],
+          "x": 0.2,
+          "y": 0.68
+        },
+        {
+          "id": "symbols",
+          "label": "Zeichentafel",
+          "goal": "Lies die Zeichentafel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zeichentafel.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Das Gewichtsschloss erwartet Mond, Stern, Sonne in dieser Reihenfolge. Das letzte Zeichen ist die Summe aller drei Gewichte, nur deren Einerziffer.",
+          "item": "Zeichentafel",
+          "requires": [],
+          "x": 0.37,
+          "y": 0.35
+        },
+        {
+          "id": "weights",
+          "label": "Gewichtsschloss",
+          "goal": "Löse die drei Gleichungen.",
+          "hints": [
+            "Addiere alle drei Gleichungen. Die Summe ist doppelt so groß wie die Gesamtwerte.",
+            "Gesamt 17; Mond=17−13, Stern=17−10, Sonne=17−11.",
+            "4, 7, 6, 7 → 4767."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Berechne die drei Werte und die Einerziffer der Gesamtsumme.",
+          "mode": "code",
+          "solution": "4767",
+          "success": "Die Waage enthüllt vier Runen und ihre Positionen: Flamme 1, Welle 2, Blatt 3, Kristall 4.",
+          "item": "Runenschlüssel",
+          "requires": [
+            "scale",
+            "symbols"
+          ],
+          "x": 0.49,
+          "y": 0.63
+        },
+        {
+          "id": "runes",
+          "label": "Runengedicht",
+          "goal": "Lies das Runengedicht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Runengedicht.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Die Welle steht unmittelbar nach dem Blatt. Flamme steht vor dem Blatt. Kristall steht nach Welle. Die Zeichen sollen in dieser neuen Reihenfolge gelesen werden.",
+          "item": "Runengedicht",
+          "requires": [
+            "weights"
+          ],
+          "x": 0.62,
+          "y": 0.35
+        },
+        {
+          "id": "order",
+          "label": "Runenplatte",
+          "goal": "Entschlüssle die Runenreihenfolge.",
+          "hints": [
+            "Blatt und Welle sind direkt verbunden.",
+            "Flamme muss vor dem Paar stehen, Kristall danach.",
+            "Flamme, Blatt, Welle, Kristall."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle alle vier Runen nach dem Gedicht.",
+          "mode": "sequence",
+          "solution": [
+            "Flamme",
+            "Blatt",
+            "Welle",
+            "Kristall"
+          ],
+          "success": "Der Würfel verlangt die Werte der Runen in dieser Reihenfolge, jeweils erhöht um das Gewicht des Monds. Gib die Ergebnisse von links nach rechts ein.",
+          "item": "Würfelregel",
+          "requires": [
+            "runes"
+          ],
+          "options": [
+            "Welle",
+            "Kristall",
+            "Flamme",
+            "Blatt"
+          ],
+          "unique": true,
+          "x": 0.63,
+          "y": 0.45
+        },
+        {
+          "id": "cube",
+          "label": "Runenwürfel",
+          "goal": "Berechne die vier Würfelzahlen.",
+          "hints": [
+            "Mond hat Gewicht 4.",
+            "1+4, 3+4, 2+4, 4+4.",
+            "5768."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die um das Mondgewicht erhöhten Werte ein.",
+          "mode": "code",
+          "solution": "5768",
+          "success": "Der Ausgang will die vier Würfelzahlen mit je ihrem Platz multipliziert sehen (Platz 1 bis 4). Addiere alle Produkte und schreibe die Summe vierstellig.",
+          "item": "Siegelregel",
+          "requires": [
+            "order"
+          ],
+          "x": 0.69,
+          "y": 0.63
+        },
+        {
+          "id": "exit",
+          "label": "Runentor",
+          "goal": "Berechne das Siegel.",
+          "hints": [
+            "Multiplikation mit der Position.",
+            "5×1 + 7×2 + 6×3 + 8×4.",
+            "0069."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die vierstellige Summe der gewichteten Würfelzahlen ein.",
+          "mode": "code",
+          "solution": "0069",
+          "success": "Das Siegel akzeptiert die Summe.",
+          "item": "",
+          "requires": [
+            "cube"
+          ],
+          "final": true,
+          "x": 0.88,
+          "y": 0.51
+        }
+      ],
+      "goals": [
+        {
+          "id": "scale",
+          "title": "Lies die magischen Gewichte.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Waagenbuch.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "symbols",
+          "title": "Lies die Zeichentafel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Zeichentafel.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "weights",
+          "title": "Löse die drei Gleichungen.",
+          "hints": [
+            "Addiere alle drei Gleichungen. Die Summe ist doppelt so groß wie die Gesamtwerte.",
+            "Gesamt 17; Mond=17−13, Stern=17−10, Sonne=17−11.",
+            "4, 7, 6, 7 → 4767."
+          ]
+        },
+        {
+          "id": "runes",
+          "title": "Lies das Runengedicht.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Runengedicht.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "order",
+          "title": "Entschlüssle die Runenreihenfolge.",
+          "hints": [
+            "Blatt und Welle sind direkt verbunden.",
+            "Flamme muss vor dem Paar stehen, Kristall danach.",
+            "Flamme, Blatt, Welle, Kristall."
+          ]
+        },
+        {
+          "id": "cube",
+          "title": "Berechne die vier Würfelzahlen.",
+          "hints": [
+            "Mond hat Gewicht 4.",
+            "1+4, 3+4, 2+4, 4+4.",
+            "5768."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne das Siegel.",
+          "hints": [
+            "Multiplikation mit der Position.",
+            "5×1 + 7×2 + 6×3 + 8×4.",
+            "0069."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "title": "Die Kammer der Zahlen",
+      "short_title": "Tresorkammer",
+      "difficulty": "Experte",
+      "intro": "Die fiktive Rätselkammer testet dein Denken mit einer Logikmatrix, verschlüsselten Summen und einem letzten Sprungcode.",
+      "summary": "Die fiktive Rätselkammer testet dein Denken mit einer Logikmatrix, verschlüsselten Summen und einem letzten Sprungcode.",
+      "victory": "Die Rätselkammer erkennt deine Lösung. Die schwere runde Tür gleitet auf.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "art": "vault",
+      "hotspots": [
+        {
+          "id": "rules",
+          "label": "Matrixregeln",
+          "goal": "Lies die Matrixregeln.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Matrixregeln.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "In jeder Zeile, jeder Spalte und jedem markierten 2×2-Block kommen die Zahlen 1, 2, 3 und 4 genau einmal vor. Feste Felder sind vorgegeben. Die leeren Felder kannst du ändern.",
+          "item": "Matrixregeln",
+          "requires": [],
+          "x": 0.17,
+          "y": 0.4
+        },
+        {
+          "id": "log",
+          "label": "Archivkarte",
+          "goal": "Lies die Archivkarte.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Archivkarte.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Nach der Matrix benötigst du die Hauptdiagonale von oben links nach unten rechts und die Nebendiagonale von oben rechts nach unten links. Beide sind von oben nach unten zu lesen.",
+          "item": "Archivkarte",
+          "requires": [],
+          "x": 0.28,
+          "y": 0.47
+        },
+        {
+          "id": "matrix",
+          "label": "Zahlenmatrix",
+          "goal": "Vervollständige die Zahlenmatrix.",
+          "hints": [
+            "Beginne mit Zeilen oder Spalten mit wenigen leeren Feldern.",
+            "Prüfe auch jeden 2×2-Block.",
+            "Zeilen: 1324 / 2413 / 3142 / 4231."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Jede Zeile, Spalte und jeder 2×2-Block enthält 1 bis 4 genau einmal.",
+          "mode": "matrix",
+          "solution": [
+            1,
+            3,
+            2,
+            4,
+            2,
+            4,
+            3,
+            4
+          ],
+          "success": "Der nächste Code besteht aus der Hauptdiagonale, direkt gefolgt von der Nebendiagonale. Acht Ziffern.",
+          "item": "Diagonalregel",
+          "requires": [
+            "rules",
+            "log"
+          ],
+          "cells": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            3,
+            0,
+            1,
+            4,
+            2,
+            0,
+            2,
+            3,
+            1
+          ],
+          "x": 0.42,
+          "y": 0.65
+        },
+        {
+          "id": "diag",
+          "label": "Archivschloss",
+          "goal": "Lies die beiden Matrixdiagonalen.",
+          "hints": [
+            "Hauptdiagonale von links oben nach rechts unten.",
+            "Hauptdiagonale 1441, Nebendiagonale 4114.",
+            "14414114."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib die acht Ziffern aus Haupt- und Nebendiagonale ein.",
+          "mode": "code",
+          "solution": "14414114",
+          "success": "Das Fach enthält die sechs Zeichen der zweiten Prüfung.",
+          "item": "Zeichenfach",
+          "requires": [
+            "matrix"
+          ],
+          "x": 0.49,
+          "y": 0.53
+        },
+        {
+          "id": "sequence",
+          "label": "Sprungregel",
+          "goal": "Lies die Sprungregel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Sprungregel.",
+            "Lies den gesamten Hinweis."
+          ],
+          "type": "clue",
+          "description": "Hier könnte ein nützlicher Hinweis stehen.",
+          "action": "Lesen",
+          "text": "Sechs Felder bilden einen Kreis, nummeriert 1–6. Beginne bei 2. Springe im Uhrzeigersinn 3 weiter, dann 2 zurück, dann 4 weiter, dann 1 zurück und zuletzt 3 weiter. Nach 6 folgt 1.",
+          "item": "Sprungregel",
+          "requires": [
+            "diag"
+          ],
+          "x": 0.56,
+          "y": 0.6
+        },
+        {
+          "id": "ring",
+          "label": "Zahlenring",
+          "goal": "Verfolge den Sprungweg.",
+          "hints": [
+            "Beim Überlaufen von 6 geht es mit 1 weiter.",
+            "2→5→3→1→6→3.",
+            "253163."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Wähle Start und die fünf Landepositionen. Wiederholungen sind erlaubt.",
+          "mode": "sequence",
+          "solution": [
+            "2",
+            "5",
+            "3",
+            "1",
+            "6",
+            "3"
+          ],
+          "success": "Das letzte Schloss: Addiere die erste, dritte und fünfte Landeposition (Positionen 1,3,5 der ganzen Folge). Multipliziere das Ergebnis mit der Summe der übrigen Positionen. Gib das Produkt vierstellig ein.",
+          "item": "Produktregel",
+          "requires": [
+            "sequence"
+          ],
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "unique": false,
+          "x": 0.63,
+          "y": 0.59
+        },
+        {
+          "id": "exit",
+          "label": "Rundtor",
+          "goal": "Berechne das letzte Produkt.",
+          "hints": [
+            "Ungerade Positionen 2+3+6; gerade 5+1+3.",
+            "11 × 9.",
+            "0099."
+          ],
+          "type": "puzzle",
+          "description": "Dieses Rätsel erfordert mehrere Hinweise.",
+          "action": "Untersuchen",
+          "instruction": "Gib das vierstellige Produkt ein.",
+          "mode": "code",
+          "solution": "0099",
+          "success": "Die Kammer ist gelöst.",
+          "item": "",
+          "requires": [
+            "ring"
+          ],
+          "final": true,
+          "x": 0.9,
+          "y": 0.47
+        }
+      ],
+      "goals": [
+        {
+          "id": "rules",
+          "title": "Lies die Matrixregeln.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Matrixregeln.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "log",
+          "title": "Lies die Archivkarte.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Archivkarte.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "matrix",
+          "title": "Vervollständige die Zahlenmatrix.",
+          "hints": [
+            "Beginne mit Zeilen oder Spalten mit wenigen leeren Feldern.",
+            "Prüfe auch jeden 2×2-Block.",
+            "Zeilen: 1324 / 2413 / 3142 / 4231."
+          ]
+        },
+        {
+          "id": "diag",
+          "title": "Lies die beiden Matrixdiagonalen.",
+          "hints": [
+            "Hauptdiagonale von links oben nach rechts unten.",
+            "Hauptdiagonale 1441, Nebendiagonale 4114.",
+            "14414114."
+          ]
+        },
+        {
+          "id": "sequence",
+          "title": "Lies die Sprungregel.",
+          "hints": [
+            "Untersuche die Dinge im Raum.",
+            "Öffne Sprungregel.",
+            "Lies den gesamten Hinweis."
+          ]
+        },
+        {
+          "id": "ring",
+          "title": "Verfolge den Sprungweg.",
+          "hints": [
+            "Beim Überlaufen von 6 geht es mit 1 weiter.",
+            "2→5→3→1→6→3.",
+            "253163."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Berechne das letzte Produkt.",
+          "hints": [
+            "Ungerade Positionen 2+3+6; gerade 5+1+3.",
+            "11 × 9.",
+            "0099."
+          ]
+        }
+      ]
     }
   ]
 }

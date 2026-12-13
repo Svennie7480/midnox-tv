@@ -81,7 +81,7 @@ func stage_interact(h:Dictionary) -> Dictionary:
 		for id in h.get("requires",[]):
 			if not bool(w.solved.get(id,false)):
 				missing.append(str(hotspot(str(id)).get("label","Hinweis")))
-		return result(false,"Untersuche zuerst: "+", ".join(missing)+".","stage_locked","fail")
+		return result(false,"Hier fehlt noch ein Hinweis oder ein Teilmechanismus." if bool(room.get("expert_pack",false)) else "Untersuche zuerst: "+", ".join(missing)+".","stage_locked","fail")
 	var solved=bool(w.solved.get(h.id,false))
 	if h.type=="clue":
 		w.solved[h.id]=true
@@ -93,7 +93,7 @@ func stage_interact(h:Dictionary) -> Dictionary:
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
-	if h.mode in ["dials","switches"]:
+	if h.mode in ["dials","switches","grid","matrix"]:
 		if answer.size()!=solution.size():return false
 		for i in range(solution.size()):
 			if typeof(answer[i]) not in [TYPE_INT,TYPE_FLOAT]:return false
@@ -228,6 +228,25 @@ func inventory() -> Array[String]:
 	if w.cabinet:items.append("Linse"+(" (eingesetzt)" if w.lens_installed else ""))
 	if w.focus:items.append("Messwerte")
 	return items
+
+func journal_entries() -> Array[Dictionary]:
+	var entries:Array[Dictionary]=[]
+	if is_legacy():
+		if w.note:entries.append({"title":"Brief","text":str(room.letter)})
+		if w.cabinet:entries.append({"title":"Messnotiz","text":str(room.cabinet_note)})
+		if w.focus:
+			var values:Array[String]=[]
+			for o in room.observations:
+				var name=str(o.symbol)
+				for sym in room.symbols:
+					if sym.id==o.symbol:name=str(sym.name)
+				values.append(name+": "+str(o.digit))
+			entries.append({"title":"Messwerte","text":"\n".join(values)})
+	else:
+		for h in room.hotspots:
+			if goal_done(str(h.id)) and not bool(h.get("final",false)):
+				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":str(h.get("text",h.get("success","Gelöst!")))})
+	return entries
 
 func tick(sec:int=1) -> void:
 	if not w.door:w.elapsed=int(w.elapsed)+maxi(0,sec)

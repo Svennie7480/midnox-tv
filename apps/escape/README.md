@@ -1,8 +1,15 @@
-# MIDNOX Escape — Beta 0.3.0
+# MIDNOX Escape — Beta 0.4.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
-Sieben Kapitel: Sternwarte, Bibliothek, Gewächshaus, Kapitänskabine, Grabkammer, Berghütte und Raumstation. Je fünf Prüfstationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+15 Kapitel: sieben bisherige Räume mit je fünf Stationen plus acht neue schwere und Expertenräume mit je sieben Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.4.0 – Expertenkapitel
+- Acht neue Räume: Uhrwerkstatt, Detektivsalon, Stellwerk, Musikzimmer, Hotel-Suite, Tiefseestation, Alchemistenlabor, Tresorkammer. 15 Räume und 91 Prüfstationen insgesamt.
+- Sieben Stationen pro neuem Kapitel mit kombinierbaren Hinweisen, komplexeren Sequenzen und Codes, Zuordnungen, 3×3-Lampenrastern und interaktiver 4×4-Zahlenmatrix. Keine automatische Nennung des nächsten Schritts in diesen Räumen, drei freiwillige Hinweise pro Station.
+- Notizbuch mit gefundenen Texten und Ergebnissen, auch mitten im Rätsel; beim Zurückkehren bleiben Werte erhalten.
+- Kapitelauswahl über drei Seiten; die bisherigen Spielstände sind unverändert kompatibel (Schema 3).
+- `python3 tests/logic_test.py` prüft unabhängig berechnete Lösungen, darunter eindeutige Logik-, Weg- und Zahlenmatrixlösungen. Godot-Tests prüfen alle Kapitel, Fernbedienungsaktionen, Notizbuch und TV-Layout.
 
 ## Beta 0.3.0
 - Sechs neue Original-Raumgrafiken (Quelle und Prompt: ART_SOURCES.md), insgesamt sieben Kapitel mit 35 Prüfstationen.
@@ -18,7 +25,7 @@ Sieben Kapitel: Sternwarte, Bibliothek, Gewächshaus, Kapitänskabine, Grabkamme
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
 - Save-Schema 3, Migration von 0, 1 und 2; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
-- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle sieben Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, sechs weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
+- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 15 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 14 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline
 `tools/build_android.sh midnox` oder `tools/build_android.sh amazon`. Godot-Release-Export direkt aus dem Quellcode, TV-Launcher-Metadaten im eben exportierten Paket, zipalign, Signatur und Zertifikats-/Manifest-Prüfung. Keine APK oder Signaturdatei eines anderen Spiels.

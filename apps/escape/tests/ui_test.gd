@@ -117,7 +117,13 @@ func run() -> void:
 	await layout(scene)
 	scene.show_chapters("title")
 	await layout(scene)
-	check(scene.screen_kind=="chapters" and scene.actions.size()==8,"seven room buttons and back")
+	check(scene.screen_kind=="chapters" and scene.actions.size()==9,"seven room buttons, next page and back")
+	scene.show_chapters("title",1)
+	await layout(scene)
+	check(scene.chapter_page==1 and scene.actions.size()==10,"second page")
+	scene.show_chapters("title",2)
+	await layout(scene)
+	check(scene.chapter_page==2 and scene.actions.size()==3,"third page")
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
@@ -138,13 +144,24 @@ func run() -> void:
 						for val in str(h.solution):
 							for b in scene.actions:
 								if b.text==val:b.pressed.emit();break
-					"dials","switches":
+					"dials","switches","grid","matrix":
 						for i in range(h.solution.size()):
 							for n in range(int(h.solution[i])):scene.challenge_buttons[i].pressed.emit()
 					"choice":
 						for b in scene.actions:
 							if b.text==str(h.solution):b.pressed.emit();break
 				if h.mode!="choice":
+					await layout(scene)
+					var saved=scene.challenge_answer.duplicate(true) if scene.challenge_answer is Array else scene.challenge_answer
+					scene.show_journal("challenge")
+					await layout(scene)
+					check(scene.model.journal_entries().size()>0,"journal contains collected clues")
+					for e in scene.model.journal_entries():
+						scene.show_journal_entry(e)
+						await layout(scene)
+					scene.return_from_journal()
+					await layout(scene)
+					check(scene.challenge_answer==saved,"journal retains puzzle input")
 					for b in scene.actions:
 						if b.text=="Prüfen":b.pressed.emit();break
 				check(scene.model.goal_done(str(h.id)),"solved via controls "+str(h.id))
@@ -155,7 +172,7 @@ func run() -> void:
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==7,"all seven completions")
+	check(scene.model.completion_count()==15,"all fifteen completions")
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

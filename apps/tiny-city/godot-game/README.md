@@ -139,3 +139,11 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Friedhofsgrafiken aus Holz, Stein und Erde, vier Kapazitätsstufen 8/16/32/64. Letzte Stufe 3×3 Felder. Volle Anlagen lassen neue Grabdaten zunächst im Gedenkbuch; zusätzliche Grabplätze verteilen sie automatisch.
 - Neun neue Gebäude: Langhaus, Getreidespeicher, Gasthaus, Industrie-Lagerhalle, Gemeinschaftszentrum, Öko-Wohnturm, Räucherkammer, Backstube, Holzwerkstatt. Sechs Großgebäude benötigen 2×2 bzw. 3×3 freie Felder; Bau- und Erweiterungsaufträge mit Zeit, Fortschrittsanzeige, speicherbarer Reservierung, Abbruch mit Erstattung und Bauarbeitern.
 - Neue Tätigkeiten: Jagen, Nahrung sammeln, Wasser holen, Bauarbeit, Versorgung; neue Aufgaben und Errungenschaften. Vorhandene Grundfunktionen und Signatur unverändert. Physischer Gerätetest steht aus.
+
+### Beta 0.13.0 – Landwirtschaft und Forschung
+- Ab Jungsteinzeit: echte 2×2-Äcker, 12 epochengebundene Feldfrüchte, Aussaatzeiten, Feuchte, Fruchtbarkeit, Ernte mit Saatgutgewinn und Fruchtwechsel.
+- Regenfässer, mit Fluss oder Brunnen verbundene Bewässerungsgräben, Kompost, Trockenspeicher, Wassermühle am Fluss und Gewächshaus für ganzjährigen Anbau. Ausbaubare Äcker und Gewächshäuser.
+- Neue Ressourcen Gemüse, Hülsenfrüchte, Fasern, Kompost, Wintervorräte; haltbare Vorräte werden im Winter bevorzugt. Bewohnerberuf Landwirtschaft mit selbstständiger Aussaat, Bewässerung, Düngung und Ernte.
+- 54 Technologien in sechs Zweigen, mit Erkenntnispunkten, Voraussetzungen, epochengerechten Freischaltungen und spielwirksamen Boni. Freier Baumodus ohne Kosten; Epochen bleiben historisch gestaffelt.
+- 6 neue Aufgaben; 77 neue Errungenschaften. Alte Spielstände werden ergänzt, nicht ersetzt.
+- Tests: `godot --headless --path . --script tests/farming_test.gd` sowie bisherige Modell- und UI-Selbsttests.

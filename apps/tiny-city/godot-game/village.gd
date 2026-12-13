@@ -73,6 +73,16 @@ func back_action() -> void:
 		settings_menu()
 	elif menu=="Errungenschaften":
 		progress_menu()
+	elif menu=="Technologiebaum":
+		progress_menu()
+	elif menu=="Technologiezweig":
+		tech_menu()
+	elif menu=="Technologie":
+		tech_menu()
+	elif menu=="Aussäen":
+		field_menu()
+	elif menu=="Saatgut" and not city.field_at(cursor).is_empty():
+		field_menu()
 	elif menu=="Lizenzen":
 		settings_menu()
 	elif menu=="Lizenzhinweise":
@@ -299,7 +309,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.12"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.13"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
@@ -419,6 +429,8 @@ func tile_menu() -> void:
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
 	elif b!="":
+		if b in ["acker","gewaechshaus"]: add_button("Acker pflegen / aussäen",field_menu)
+		if b=="regenfass": add_button("Regenwasser abholen",func():act(city.rain_collect(cursor)))
 		if city.can_enter(cursor): add_button("Gebäude betreten",enter_interior)
 		if city.data.UPGRADES.has(b): add_button("Gebäude ausbauen",upgrade_menu)
 		if city.HOUSING.has(b):
@@ -465,6 +477,7 @@ func tile_menu() -> void:
 	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
 	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
 	add_button("Gedenkbuch",cemetery_menu)
+	add_button("Landwirtschaft",farming_menu)
 	add_button("Nahrung & Jagd",food_menu)
 	add_button("Baustellenübersicht",construction_menu)
 	add_button("Vorräte & Rohstoffe",inventory_menu)
@@ -527,6 +540,7 @@ func build_menu() -> void:
 		if d.get("period_build",false) and int(city.w.era)<int(d.era): continue
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
+		if not city.farm_build_allowed(k): continue
 		add_button(d.name+(" · %d×%d · %ds"%[int(d.footprint),int(d.footprint),int(d.duration)] if d.has("footprint") else "")+" · "+city.cost_text(d.cost),func(): var r=city.place(k,cursor);act(r);if_ok_tile(r))
 	focus_first()
 func decoration_menu() -> void:
@@ -657,7 +671,7 @@ func resident_menu(id:String) -> void:
 	add_button("Beziehungen",func():relationship_list(uid))
 	add_button("Fähigkeiten",func():skill_menu(uid))
 	add_button("Stammbaum",func():lineage_menu(uid))
-	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","sammeln","wasser","fisch","jagd","kochen","bau","pflege","tanzen","ruhe","frei"]
+	var jobs=["frei","ruhe","spielen","tanzen"] if city.resident_stage(id)=="Kind" else ["holz","stein","ernte","bauer","sammeln","wasser","fisch","jagd","kochen","bau","pflege","tanzen","ruhe","frei"]
 	for job_v in jobs:
 		add_button(city.JOBS[job_v],func():
 			if resident_current(): act(city.resident_job(id,job_v)))
@@ -715,7 +729,7 @@ func skill_menu(uid:int) -> void:
 	var r:Dictionary=city.w.residents[id]
 	field.text=str(r.name)+" · Fähigkeiten"
 	status.text="Charakter: "+str(r.trait)+"\nÜbung bringt Erfahrung und spart Energie."
-	for job in ["holz","stein","ernte","sammeln","wasser","fisch","jagd","kochen","bau","pflege"]:
+	for job in ["holz","stein","ernte","bauer","sammeln","wasser","fisch","jagd","kochen","bau","pflege"]:
 		add_button(city.JOBS[job]+" · "+str(int(r.skills.get(job,0)))+"/30",func():act(city.resident_job(id,job));skill_menu(uid))
 	focus_first()
 
@@ -812,6 +826,8 @@ func food_menu() -> void:
 	if not city.w.wildlife.is_empty():
 		add_button("Wildtier auf Karte zeigen",func():cursor=city.wild_pos();sync_world(true);open_menu())
 		if city.GAME_MEAT.has(city.w.wildlife.kind): add_button("Wildtier jagen",func():act(city.hunt_wildlife(cursor)))
+	add_button("Landwirtschaft",farming_menu)
+	add_button("Wintervorräte",preserve_menu)
 	add_button("Bewohner mit Nahrung versorgen",resident_list_menu)
 	add_button("Baustellenübersicht",construction_menu)
 	add_button("Vorräte",inventory_menu)
@@ -898,6 +914,7 @@ func progress_menu() -> void:
 	add_button("Liebe erforschen",func():act(city.discover_love()))
 	add_button("Jagdwaffen",weapon_menu)
 	add_button("Rohstoffe tauschen",trade_menu)
+	add_button("Technologiebaum · 54 Entdeckungen",tech_menu)
 	add_button("Forschung (+2 Wissen)",func():act(city.research()))
 	add_button("Kleidung besorgen",func():act(city.clothing()))
 	add_button("Bewerben",func():act(city.job()))
@@ -1012,6 +1029,8 @@ func update_labels() -> void:
 	if menu=="Familie & Beziehung": status.text=family_text()
 	if menu=="Angeln": status.text=city.fishing_status()
 	if menu=="Nahrung & Jagd": status.text=food_status()
+	if menu=="Ackerpflege": status.text=city.farm_status(cursor)
+	if menu=="Wintervorräte": status.text="Haltbare Vorräte: %d · Im Winter zuerst essen. Trocknen erforschen."%int(city.w.res["Wintervorräte"])
 	if menu=="Baustellen": status.text="%d laufende Bauprojekte · Bauarbeiter verkürzen die Bauzeit."%city.w.construction.size()
 	if menu=="Bewohner":
 		status.text=city.resident_status(selected_resident) if resident_current() else "Dieser Bewohner ist verstorben. Das Gedenkbuch bewahrt seine Geschichte."
@@ -1036,6 +1055,10 @@ func update_labels() -> void:
 		status.text="%d/%d Schlafplätze belegt · %s"%[city.housing_occupancy(cursor),city.housing_capacity(cursor),"Familienzuhause" if city.w.family.home==k else "Wohnraum"]
 	elif b=="friedhof":
 		status.text="%d/%d Gräber · Ort der Erinnerung"%[city.cemetery_count(cursor),city.cemetery_capacity(cursor)]
+	elif b in ["acker","gewaechshaus"]:
+		status.text=city.farm_status(cursor)
+	elif b=="regenfass":
+		status.text="Regenwasser: %d · bewässert benachbarte Äcker."%int(t.get("water",0))
 	elif b=="garten":
 		status.text="Gemüsebeet · "+("Erntebereit" if city.garden_ready(cursor) else "Wächst noch %d s"%maxi(1,int(t.get("garden_ready",0))-int(city.w.tick)))+ (" · gegossen" if t.get("garden_watered",false) else "")
 	elif b=="lager":
@@ -1386,3 +1409,105 @@ func run_selftest() -> void:
 	assert(world.object_entries.any(func(e):return e.kind=="langhaus"))
 	print("PASS multi-tile construction UI, food and weapon menus and new original wildlife and building sprites.")
 	get_tree().quit()
+
+func farming_menu() -> void:
+	submenu("Landwirtschaft")
+	status.text="%d Äcker und Gewächshäuser · %d Ernten\n%s · Felder brauchen Wasser, Saatgut und fruchtbaren Boden."%[city.w.fields.size(),int(city.w.field_harvests),city.season_name()]
+	for k in city.w.fields:
+		var p=city.pos(k)
+		add_button(city.building_name(p)+" · "+k,func():cursor=p;sync_world(true);field_menu())
+	add_button("Saatgut tauschen",seed_menu)
+	add_button("Wintervorräte",preserve_menu)
+	add_button("Technologiebaum",tech_menu)
+	add_button("Bauen: freie Wiese auswählen",func():open_world())
+	focus_first()
+
+func field_menu() -> void:
+	cursor=city.plot_anchor(cursor)
+	if city.field_at(cursor).is_empty(): farming_menu();return
+	submenu("Ackerpflege")
+	field.text=city.building_name(cursor)
+	status.text=city.farm_status(cursor)
+	var f=city.field_at(cursor)
+	if f.crop=="": add_button("Aussäen",sow_menu)
+	else: add_button("Ernten",func():var r=city.field_harvest(cursor);act(r);field_menu())
+	add_button("Bewässern · 1 Wasser",func():act(city.field_water(cursor)))
+	add_button("Düngen · 1 Kompost",func():act(city.field_compost(cursor)))
+	add_button("Saatgut tauschen",seed_menu)
+	add_button("Gebäude ausbauen",upgrade_menu)
+	add_button("Alle Felder",farming_menu)
+	focus_first()
+
+func season_text(c:String) -> String:
+	var names=["Frühling","Sommer","Herbst","Winter"]
+	var allowed=PackedStringArray()
+	for i in city.data.CROPS[c].seasons: allowed.append(names[int(i)])
+	return ", ".join(allowed)
+
+func sow_menu() -> void:
+	submenu("Aussäen")
+	status.text=city.season_name()+" · 1 Saatgut je Aussaat; bei der Ernte gibt es 2 zurück."
+	for c in city.data.CROPS:
+		if not city.crop_available(c): continue
+		var d:Dictionary=city.data.CROPS[c]
+		add_button(str(d.name)+" · "+city.draw_seed_stock(c)+(" · Saisonruhe" if not city.crop_season(cursor,c) else ""),func():
+			var r=city.sow_field(cursor,c)
+			act(r)
+			if r.ok: field_menu()
+			hint.text=r.message)
+	add_button("Saatgut tauschen",seed_menu)
+	focus_first()
+
+func seed_menu() -> void:
+	submenu("Saatgut")
+	status.text="Tausche 2 Früchte gegen 3 Portionen Saatgut. Neue Sorten durch Epochen und Ackerbau-Forschung."
+	for c in city.data.CROPS:
+		var d:Dictionary=city.data.CROPS[c]
+		if city.crop_available(c):
+			add_button(str(d.name)+" · "+city.draw_seed_stock(c),func():var r=city.seed_trade(c);act(r);seed_menu();hint.text=r.message)
+		else:
+			add_button("Gesperrt: "+str(d.name),func():hint.text="Ab "+str(city.data.ERAS[int(d.era)])+" · Ackerbau Stufe "+str(int(d.tech))+".")
+	if not city.field_at(cursor).is_empty(): add_button("Zum Acker",field_menu)
+	add_button("Landwirtschaft",farming_menu)
+	focus_first()
+
+func preserve_menu() -> void:
+	submenu("Wintervorräte")
+	status.text="Haltbare Vorräte: %d · Verderbliche Vorräte werden zuerst verbraucht (außer im Winter). Trocknen erforschen."%int(city.w.res["Wintervorräte"])
+	for k in ["Früchte","Gemüse","Getreide","Hülsenfrüchte"]:
+		add_button("4 "+k+" trocknen",func():act(city.preserve_food(k)))
+	add_button("Landwirtschaft",farming_menu)
+	focus_first()
+
+func tech_menu() -> void:
+	submenu("Technologiebaum")
+	status.text="Erkenntnisse: "+("∞" if city.creative() else str(int(city.w.insight)))+" · %d von 54 erforscht. Sammeln, Ernten, Aufgaben und Beobachten bringen Erkenntnisse."%city.w.tech.size()
+	add_button("Natur beobachten (+2 Erkenntnisse)",func():var r=city.observe_research();act(r);tech_menu();hint.text=r.message)
+	for branch in city.data.TECH_BRANCHES:
+		add_button(str(city.data.TECH_BRANCHES[branch].name)+" · %d/9"%city.tech_level(branch),func():tech_branch_menu(branch))
+	add_button("Welt & Fortschritt",progress_menu)
+	focus_first()
+
+func tech_branch_menu(branch:String) -> void:
+	submenu("Technologiezweig")
+	field.text=str(city.data.TECH_BRANCHES[branch].name)
+	status.text="Erkenntnisse: "+("∞" if city.creative() else str(int(city.w.insight)))+"\n"+str(city.data.TECH_BRANCHES[branch].nodes[0].desc)
+	for i in range(9):
+		var d:Dictionary=city.data.TECH_BRANCHES[branch].nodes[i]
+		var known=city.w.tech.has(branch+"_"+str(i))
+		var locked=int(city.w.era)<int(d.era) or i>city.tech_level(branch)
+		add_button(("✓ " if known else "Gesperrt: " if locked else "")+str(d.name)+" · "+str(int(d.cost)),func():tech_detail(branch,i))
+	add_button("Alle Forschungszweige",tech_menu)
+	focus_first()
+
+func tech_detail(branch:String,i:int) -> void:
+	submenu("Technologie")
+	var d:Dictionary=city.data.TECH_BRANCHES[branch].nodes[i]
+	field.text=str(d.name)
+	status.text=str(city.data.ERAS[int(d.era)])+" · Kosten: "+str(int(d.cost))+" Erkenntnisse\n"+str(d.desc)
+	if city.w.tech.has(branch+"_"+str(i)): status.text+="\nErforscht."
+	else:
+		if i>city.tech_level(branch): status.text+="\nVorherige Stufe benötigt."
+		add_button("Erforschen",func():var r=city.tech_research(branch,i);act(r);tech_detail(branch,i);hint.text=r.message)
+	add_button("Zurück zum Zweig",func():tech_branch_menu(branch))
+	focus_first()

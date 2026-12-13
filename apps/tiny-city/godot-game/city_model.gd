@@ -50,6 +50,8 @@ func init_outdoors() -> void:
 	if not w.has("last_night"): w.last_night=false
 	if not w.has("wildlife_next"): w.wildlife_next=int(w.tick)+12
 
+	init_farming()
+
 func fishing_bank(p: Vector2i) -> Variant:
 	if ground(p)!="water": return p if ground(p) in ["grass","wild"] and building(p)=="" and not w.plants.has(key(p)) and not w.fences.has(key(p)) else null
 	for d in DIRECTIONS:
@@ -372,7 +374,7 @@ func move_animals(day_changed: bool) -> bool:
 
 # Resident identity is independent from the family's household slots.
 const ELDER_AGE := 55
-const JOBS := {"frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen","jagd":"Jagen","sammeln":"Nahrung sammeln","wasser":"Wasser holen","bau":"Bauarbeiter","pflege":"Dorfbewohner versorgen"}
+const JOBS := {"bauer":"Landwirtschaft","frei":"Freizeit","holz":"Holz sammeln","stein":"Steine sammeln","ernte":"Pflanzen ernten","fisch":"Angeln","kochen":"Kochen","ruhe":"Schlafen","spielen":"Spielen","tanzen":"Tanzen","jagd":"Jagen","sammeln":"Nahrung sammeln","wasser":"Wasser holen","bau":"Bauarbeiter","pflege":"Dorfbewohner versorgen"}
 
 func new_resident(name_v:String,female_v:bool,born_v:int,variant:int,home_v:String="") -> Dictionary:
 	var uid=int(w.next_resident)
@@ -498,6 +500,10 @@ func find_work(id:String,job_v:String) -> Variant:
 	if job_v=="jagd":
 		if not w.wildlife.is_empty() and GAME_MEAT.has(w.wildlife.kind) and wild_pos().distance_to(center)<=8: return wild_pos()
 		return null
+	if job_v=="bauer":
+		for k in w.fields:
+			if center.distance_to(pos(k))<=12 and farm_job_available(pos(k)): return pos(k)
+		return null
 	if job_v=="bau":
 		for k in w.construction:
 			if center.distance_to(pos(k))<=12: return pos(k)
@@ -570,6 +576,7 @@ func resident_work() -> bool:
 				elif w.plants.has(key(p)): res=harvest(p)
 				elif ground(p)=="wild" and building(p)=="": res=gather(p)
 			"wasser": res=scoop_water(p)
+			"bauer": res=farm_work(p)
 			"bau": res=help_construction(p)
 			"pflege":
 				var hungry=""
@@ -583,7 +590,7 @@ func resident_work() -> bool:
 			var xp=mini(30,int(r.skills.get(r.job,0))+1)
 			r.skills[r.job]=xp
 			if xp>=3: award("geschick")
-			r.next_job=int(w.tick)+maxi(3,7-int(xp/4.0))
+			r.next_job=int(w.tick)+maxi(2,7-int(xp/4.0)-int(tech_level("dorf")/3.0))
 			r.energy=maxi(0,int(r.energy)-maxi(4,9-int(xp/4.0)-(1 if r.trait=="fleißig" else 0)))
 			r.mood=mini(100,int(r.mood)+1)
 			award("arbeit")
@@ -1327,7 +1334,7 @@ func facility_spec(t:Dictionary) -> Dictionary:
 	var base:Dictionary=data.FACILITIES[t.build]
 	var level=clampi(int(t.get("level",1)),1,1+data.UPGRADES.get(t.build,[]).size())
 	var f=base.duplicate()
-	f.amount=int(base.amount)+(level-1)*ceili(float(base.amount)*.5)
+	f.amount=int(base.amount)+(level-1)*ceili(float(base.amount)*.5)+int(tech_level("handwerk")/2.0)
 	f.duration=maxi(2,int(base.duration)-level+1)
 	f.capacity=30+15*(level-1)
 	return f
@@ -1404,19 +1411,27 @@ func cost_text(c: Dictionary) -> String:
 func award(a: String) -> void:
 	if not w.ach.has(a):
 		w.ach[a]=int(w.day)
+		if not a.begins_with("tech_"): tech_gain(2,false)
 		if data.ACH.has(a) and w.has("chronicle"): record_event("Errungenschaft",str(data.ACH[a]))
 func mark(k: String, a: String="") -> void:
 	w.milestones[k]=true
 	if a!="": award(a)
 func place(k: String,p: Vector2i) -> Dictionary:
 	var b=data.BUILD[k]
-	if (b.get("period_light",false) or b.get("period_build",false)) and int(w.era)<int(b.era): return result(false,"Diese Lichtquelle ist erst ab "+str(data.ERAS[int(b.era)])+" verfügbar.")
+	if (b.get("period_light",false) or b.get("period_build",false)) and int(w.era)<int(b.era): return result(false,"Dieses Bauwerk ist erst ab "+str(data.ERAS[int(b.era)])+" verfügbar.")
+	if not farm_build_allowed(k): return result(false,"Erforsche zuerst "+tech_name(str(b.tech))+".")
 	if w.fences.has(key(p)): return result(false,"Entferne zuerst den Zaun.")
 	if not creative() and (w.era<b.era or (b.has("need") and not w.milestones.get(b.need,false))): return result(false,"Dafür fehlt noch eine Entdeckung.")
 	if k=="hoehle":
 		if ground(p)!="cave" or building(p)!="" or w.plants.has(key(p)) or w.animals.has(key(p)): return result(false,"Suche einen natürlichen Höhleneingang.")
 	elif (not tile_free(p) and not (ground(p)=="water" and b.get("water",false) and building(p)=="")) or ((ground(p)=="water")!=bool(b.get("water",false))):
 		return result(false,"Nicht der richtige freie Bauplatz.")
+	if k=="wassermuehle":
+		var water_near=false
+		for y in range(-1,3):
+			for x in range(-1,3):
+				if ground(p+Vector2i(x,y))=="water": water_near=true
+		if not water_near: return result(false,"Die Wassermühle braucht ein 2×2-Grundstück am Fluss.")
 	if int(b.get("duration",0))>0: return begin_construction(k,p,b,false)
 	if not pay(b.cost): return result(false,"Es fehlen Rohstoffe: "+cost_text(b.cost))
 	return finish_place(k,p)
@@ -1424,6 +1439,10 @@ func place(k: String,p: Vector2i) -> Dictionary:
 func finish_place(k:String,p:Vector2i) -> Dictionary:
 	var b:Dictionary=data.BUILD[k]
 	w.tiles[key(p)]={"terrain":ground(p),"build":k}
+	if k in ["acker","gewaechshaus"]:
+		init_field(p);award("feldgebaut")
+		if k=="gewaechshaus": award("glasgarten")
+	if k=="regenfass": w.tiles[key(p)].water=0
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if k=="friedhof": assign_graves();award("friedhof")
 	if b.get("decor",false): award("dorfkunst")
@@ -1442,6 +1461,7 @@ func gather(p: Vector2i) -> Dictionary:
 	var r="Holz" if g=="wood" else "Stein" if g=="rock" else "Früchte"
 	var n=3 if g!="grass" else 1
 	add(r,n)
+	tech_gain(1)
 	if g in ["wood","rock"]: w.tiles[key(p)]={"terrain":"grass"}
 	return result(true,"+%d %s gesammelt."%[n,r],"chop" if g=="wood" else "mine" if g=="rock" else "harvest")
 func remove(p: Vector2i) -> Dictionary:
@@ -1454,6 +1474,7 @@ func remove(p: Vector2i) -> Dictionary:
 		if HOUSING.has(t.build) and housing_occupancy(p)>0: return result(false,"Dieses Zuhause ist bewohnt. Erst umziehen.")
 		if t.has("facility"):
 			add(data.FACILITIES[t.build].output,int(t.facility.stock))
+		w.fields.erase(key(p))
 		w.tiles[key(p)]={"terrain":t.terrain}
 		for cell in w.footprints.keys():
 			if w.footprints[cell]==key(p): w.footprints.erase(cell)
@@ -1496,6 +1517,7 @@ func harvest(p: Vector2i) -> Dictionary:
 	var n=int(d.base)+int(a.traits.yield)
 	add(d.fruit,n)
 	a.growth=40
+	tech_gain(1)
 	mark("ernten","ernten")
 	return result(true,"+%d %s geerntet."%[n,d.fruit],"harvest")
 func pet(k: String,p: Vector2i) -> Dictionary:
@@ -1602,6 +1624,7 @@ func research() -> Dictionary:
 	if not creative() and w.era<4: return result(false,"Forschung ab Antike.")
 	if not pay({"Holz":2,"Stein":2}): return result(false,"2 Holz und 2 Stein nötig.")
 	add("Wissen",2)
+	tech_gain(4)
 	w.research=int(w.research)+1
 	mark("forschung","forschung")
 	return result(true,"+2 Wissen. Forschung abgeschlossen!","collect")
@@ -1651,6 +1674,7 @@ func tick() -> bool:
 		if resident_day(): changed=true
 		comfort_day()
 	if construction_tick(): changed=true
+	if farm_tick(day_changed): changed=true
 	if move_animals(day_changed): changed=true
 	if wildlife_tick(): changed=true
 	if resident_work(): changed=true
@@ -1669,6 +1693,7 @@ func tick() -> bool:
 			f.stock=int(f.stock)+int(f.get("batch_amount",d.amount))
 			f.erase("batch_amount")
 			if d.output=="Wissen": mark("forschung","forschung")
+			if d.output=="Wintervorräte": award("wintervorrat")
 	for k in w.plants.keys():
 		var a=w.plants[k]
 		var before=int(a.growth)
@@ -1738,20 +1763,23 @@ func load_game(path: String="user://tiny-city-3d.json") -> bool:
 # Survival and construction are saved separately from the original small-building rules.
 func food_stock() -> int:
 	var total=0
-	for k in ["Mahlzeiten","Früchte","Getreide","Fische","Honig"]: total+=int(w.res.get(k,0))
+	for k in ["Mahlzeiten","Früchte","Getreide","Fische","Honig","Gemüse","Hülsenfrüchte","Wintervorräte"]: total+=int(w.res.get(k,0))
 	for t in w.tiles.values():
-		if t.has("facility") and data.FACILITIES[t.build].output=="Mahlzeiten": total+=int(t.facility.stock)
+		if t.has("facility") and data.FACILITIES[t.build].output in ["Mahlzeiten","Wintervorräte"]: total+=int(t.facility.stock)
 	return total
 
 func consume_food() -> bool:
 	if creative(): return true
-	for k in ["Mahlzeiten","Fische","Früchte","Getreide","Honig"]:
+	var foods=["Mahlzeiten","Fische","Früchte","Gemüse","Hülsenfrüchte","Getreide","Honig"]
+	if season_index()==3: foods.push_front("Wintervorräte")
+	else: foods.append("Wintervorräte")
+	for k in foods:
 		if int(w.res.get(k,0))>0:
 			add(k,-1)
 			return true
 	# Anyone can eat a finished meal directly from the communal kitchen.
 	for t in w.tiles.values():
-		if t.has("facility") and data.FACILITIES[t.build].output=="Mahlzeiten" and int(t.facility.stock)>0:
+		if t.has("facility") and data.FACILITIES[t.build].output in ["Mahlzeiten","Wintervorräte"] and int(t.facility.stock)>0:
 			t.facility.stock=int(t.facility.stock)-1
 			return true
 	return false
@@ -1904,7 +1932,7 @@ func begin_construction(k:String,p:Vector2i,spec:Dictionary,upgrade:bool) -> Dic
 	if not pay(spec.cost): return result(false,"Es fehlen "+cost_text(spec.cost)+".")
 	for k2 in cells: w.footprints[k2]=anchor
 	w.footprints[anchor]=anchor
-	var duration:int=int(spec.get("duration",20))
+	var duration:int=maxi(2,ceili(float(spec.get("duration",20))*(1.0-.05*tech_level("bau"))))
 	w.construction[anchor]={"kind":k,"until":int(w.tick)+duration,"duration":duration,"size":size,"upgrade":upgrade,"cost":spec.cost.duplicate(),"new_cells":cells,"old_size":old_size}
 	record_event("Baubeginn",str(spec.name)+" wird gebaut.")
 	return result(true,"Baustelle angelegt · %d×%d Felder · etwa %d s."%[size,size,duration],"build")
@@ -1957,3 +1985,251 @@ func construction_tick() -> bool:
 		animal_news(building_name(p)+" ist fertiggestellt!")
 		changed=true
 	return changed
+
+# Agriculture and research: additive save migration for all existing worlds.
+func init_farming() -> void:
+	if not w.has("fields"): w.fields={}
+	if not w.has("seeds"):
+		w.seeds={}
+		for c in data.CROPS: w.seeds[c]=3 if int(data.CROPS[c].era)<=maxi(1,int(w.era)) else 0
+	if not w.has("tech"): w.tech={}
+	if not w.has("insight"): w.insight=8+int(w.era)*3+mini(20,w.ach.size())
+	if not w.has("insight_day"): w.insight_day=-1
+	if not w.has("insight_actions"): w.insight_actions=0
+	if not w.has("observed_day"): w.observed_day=-1
+	if not w.has("field_harvests"): w.field_harvests=0
+	for k in w.tiles:
+		if w.tiles[k].get("build","") in ["acker","gewaechshaus"] and not w.fields.has(k): init_field(pos(k))
+
+func init_field(p:Vector2i) -> void:
+	w.fields[key(p)]={"crop":"","growth":0,"moisture":65,"fertility":80,"last_crop":"","last_water":-1}
+
+func tech_level(branch:String) -> int:
+	var n=0
+	for i in range(9):
+		if w.tech.has(branch+"_"+str(i)): n+=1
+		else: break
+	return n
+
+func tech_name(k:String) -> String:
+	var parts=k.split("_")
+	return str(data.TECH_BRANCHES[parts[0]].nodes[int(parts[1])].name)
+
+func tech_gain(amount:int,limited:bool=true) -> void:
+	if not w.has("insight"): return
+	if limited:
+		if int(w.insight_day)!=int(w.day):
+			w.insight_day=int(w.day);w.insight_actions=0
+		amount=mini(amount,maxi(0,5-int(w.insight_actions)))
+		w.insight_actions=int(w.insight_actions)+amount
+	w.insight=int(w.insight)+amount
+
+func observe_research() -> Dictionary:
+	if int(w.observed_day)==int(w.day): return result(false,"Heute schon beobachtet. Morgen gibt es neue Erkenntnisse.")
+	w.observed_day=int(w.day)
+	tech_gain(2,false)
+	return result(true,"Die Natur aufmerksam beobachtet · +2 Erkenntnisse.","collect")
+
+func tech_research(branch:String,i:int) -> Dictionary:
+	if not data.TECH_BRANCHES.has(branch) or i<0 or i>=9: return result(false,"Unbekannte Technologie.")
+	var k=branch+"_"+str(i)
+	var d:Dictionary=data.TECH_BRANCHES[branch].nodes[i]
+	if w.tech.has(k): return result(false,"Bereits erforscht.")
+	if int(w.era)<int(d.era): return result(false,"Erst ab "+str(data.ERAS[int(d.era)])+".")
+	if i>0 and not w.tech.has(branch+"_"+str(i-1)): return result(false,"Erforsche zuerst die vorherige Stufe.")
+	if not creative() and int(w.insight)<int(d.cost): return result(false,"Es fehlen Erkenntnisse. Beobachte die Natur oder arbeite im Dorf.")
+	if not creative(): w.insight=int(w.insight)-int(d.cost)
+	w.tech[k]=true
+	award("tech_"+k)
+	return result(true,str(d.name)+" erforscht!","collect")
+
+func farm_build_allowed(k:String) -> bool:
+	var needed:String=str(data.BUILD.get(k,{}).get("tech",""))
+	return needed=="" or creative() or w.tech.has(needed)
+
+func field_at(p:Vector2i) -> Dictionary:
+	return w.fields.get(key(plot_anchor(p)),{})
+
+func crop_available(c:String) -> bool:
+	if not data.CROPS.has(c): return false
+	var d:Dictionary=data.CROPS[c]
+	return int(w.era)>=int(d.era) and (creative() or tech_level("acker")>=int(d.tech))
+
+func crop_season(p:Vector2i,c:String) -> bool:
+	return building(plot_anchor(p))=="gewaechshaus" or not w.seasons_enabled or data.CROPS[c].seasons.any(func(i):return int(i)==season_index())
+
+func seed_trade(c:String) -> Dictionary:
+	if not crop_available(c): return result(false,"Diese Sorte ist noch nicht entdeckt.")
+	if not pay({"Früchte":2}): return result(false,"2 Früchte gegen 3 Portionen Saatgut.")
+	w.seeds[c]=int(w.seeds.get(c,0))+3
+	return result(true,"+3 Saatgut: "+str(data.CROPS[c].name)+".","collect")
+
+func sow_field(p:Vector2i,c:String) -> Dictionary:
+	p=plot_anchor(p)
+	var f=field_at(p)
+	if f.is_empty() or f.crop!="": return result(false,"Wähle einen leeren Acker.")
+	if not crop_available(c): return result(false,"Sorte noch nicht verfügbar.")
+	if not crop_season(p,c): return result(false,"Diese Sorte hat gerade keine Aussaatzeit.")
+	if not creative() and int(w.seeds.get(c,0))<1: return result(false,"Kein Saatgut – tausche Früchte gegen Samen.")
+	if not creative(): w.seeds[c]=int(w.seeds[c])-1
+	if f.last_crop!="" and f.last_crop!=c:
+		f.fertility=mini(100,int(f.fertility)+12)
+		award("fruchtfolge")
+	f.crop=c;f.growth=0
+	award("saat");tech_gain(1)
+	return result(true,str(data.CROPS[c].name)+" ausgesät.","build")
+
+func field_water(p:Vector2i) -> Dictionary:
+	var f=field_at(p)
+	if f.is_empty(): return result(false,"Wähle einen Acker.")
+	if int(f.moisture)>=95: return result(false,"Die Erde ist feucht genug.")
+	if not pay({"Wasser":1}): return result(false,"Schöpfe Wasser am Ufer oder hole es am Regenfass.")
+	f.moisture=mini(100,int(f.moisture)+35+3*tech_level("wasser"))
+	f.last_water=int(w.day)
+	award("feldwasser")
+	return result(true,"Acker bewässert.","splash")
+
+func field_compost(p:Vector2i) -> Dictionary:
+	var f=field_at(p)
+	if f.is_empty(): return result(false,"Wähle einen Acker.")
+	if int(f.fertility)>=95: return result(false,"Der Boden ist bereits fruchtbar.")
+	if not pay({"Kompost":1}): return result(false,"Stelle Kompost aus Pflanzenresten her.")
+	f.fertility=mini(100,int(f.fertility)+30)
+	award("duenger")
+	return result(true,"Boden mit Kompost verbessert.","build")
+
+func field_harvest(p:Vector2i) -> Dictionary:
+	p=plot_anchor(p)
+	var f=field_at(p)
+	if f.is_empty() or f.crop=="" or int(f.growth)<100: return result(false,"Das Feld ist noch nicht erntereif.")
+	var c:String=f.crop
+	var d:Dictionary=data.CROPS[c]
+	var n=maxi(2,int(d.yield_n)+tech_level("acker")+2*(building_level(p)-1)+int((float(f.fertility)-50)/15.0))
+	add(d.resource,n)
+	w.seeds[c]=int(w.seeds.get(c,0))+2
+	f.last_crop=c;f.crop="";f.growth=0
+	f.fertility=clampi(int(f.fertility)-(4 if d.resource=="Hülsenfrüchte" else 15),10,100)
+	f.moisture=maxi(15,int(f.moisture)-10)
+	mark("ernten","ernten")
+	if d.resource=="Getreide": mark("anbau")
+	award("feld_ernte");award("ernte_"+c);tech_gain(2)
+	w.field_harvests=int(w.field_harvests)+1
+	if int(w.field_harvests)>=5: award("acker5")
+	if int(w.field_harvests)>=20: award("acker20")
+	return result(true,"+%d %s · +2 Saatgut (%s)." % [n,str(d.resource),str(d.name)],"harvest")
+
+func draw_seed_stock(c:String) -> String:
+	return "∞" if creative() else str(int(w.seeds.get(c,0)))
+
+func farm_status(p:Vector2i) -> String:
+	var f=field_at(p)
+	if f.is_empty(): return ""
+	var c:String=f.crop
+	var name_v="Unbestellt" if c=="" else str(data.CROPS[c].name)+" · "+("erntereif" if int(f.growth)>=100 else "%d%%"%int(f.growth))
+	var pause=""
+	if c!="" and not crop_season(p,c) and int(f.growth)<100: pause=" · Saisonruhe"
+	return name_v+pause+"\nBoden %d%% · Feuchte %d%%"%[int(f.fertility),int(f.moisture)]
+
+func ditch_supplied(p:Vector2i) -> bool:
+	var visited={key(p):true}
+	var queue:Array[Vector2i]=[p]
+	var limit=24+tech_level("wasser")*6
+	while not queue.is_empty() and visited.size()<=limit:
+		var q:Vector2i=queue.pop_front()
+		for dir in DIRECTIONS:
+			var n:Vector2i=q+dir
+			if ground(n)=="water" or building(n)=="brunnen": return true
+			if building(n)=="bew_graben" and not visited.has(key(n)):
+				visited[key(n)]=true;queue.append(n)
+	return false
+
+func farm_irrigated(p:Vector2i) -> bool:
+	var size=footprint_size(p)
+	for y in range(-1,size+1):
+		for x in range(-1,size+1):
+			if x>=0 and x<size and y>=0 and y<size: continue
+			var q=p+Vector2i(x,y)
+			if ground(q)=="water" or building(q)=="brunnen": return true
+			if building(q)=="bew_graben" and ditch_supplied(q): return true
+			if building(q)=="regenfass" and int(tile(q).get("water",0))>0:
+				tile(q).water=int(tile(q).water)-1
+				return true
+	return false
+
+func rain_collect(p:Vector2i) -> Dictionary:
+	var t=tile(p)
+	if building(p)!="regenfass": return result(false,"Wähle ein Regenfass.")
+	var n=int(t.get("water",0))
+	if n==0: return result(false,"Das Fass ist leer. Warte auf Regen.")
+	t.water=0
+	add("Wasser",n)
+	return result(true,"+%d Wasser aus dem Regenfass."%n,"splash")
+
+func preserve_food(resource:String) -> Dictionary:
+	if resource not in ["Früchte","Gemüse","Getreide","Hülsenfrüchte"]: return result(false,"Nicht geeignet.")
+	if not creative() and tech_level("lager")<2: return result(false,"Erforsche Vorratshaltung → Trocknen.")
+	if not pay({resource:4}): return result(false,"Du brauchst 4 "+resource+".")
+	var n=4+int(tech_level("lager")/3.0)
+	add("Wintervorräte",n)
+	award("wintervorrat")
+	return result(true,"%d haltbare Einheiten eingelagert."%n,"collect")
+
+func farm_tick(day_changed:bool) -> bool:
+	var changed=false
+	if day_changed:
+		tech_gain(1,false)
+		for t in w.tiles.values():
+			if t.get("build","")=="regenfass" and w.weather_enabled and w.weather in ["regen","gewitter"]:
+				t.water=mini(12+tech_level("wasser"),int(t.get("water",0))+3+tech_level("wasser"))
+		# Small, predictable spoilage after farming begins; stored reserves never spoil.
+		if not creative() and not w.fields.is_empty() and int(w.day)%7==0:
+			var protected=8+8*tech_level("lager")
+			for k in ["Früchte","Gemüse"]:
+				var n=int(w.res.get(k,0))
+				if n>protected: add(k,-1)
+	for k in w.fields:
+		var f:Dictionary=w.fields[k]
+		var p=pos(k)
+		var covered=building(p)=="gewaechshaus"
+		if day_changed:
+			var watered=int(f.moisture)<90 and farm_irrigated(p)
+			if watered: award("bewaesserung")
+			if watered or (not covered and w.weather_enabled and w.weather in ["regen","gewitter"]):
+				f.moisture=mini(100,int(f.moisture)+30)
+			else: f.moisture=maxi(0,int(f.moisture)-(5 if covered else 13))
+		var c:String=f.crop
+		if c=="" or int(f.growth)>=100 or not crop_season(p,c): continue
+		if int(f.moisture)<10 and not creative(): continue
+		var before=int(f.growth)
+		var d:Dictionary=data.CROPS[c]
+		var rate=100.0/(float(d.duration)*12.0)
+		rate*=.5+.5*float(f.moisture)/100.0+.2*float(f.fertility)/100.0+.1*float(building_level(p)-1)
+		if creative(): rate*=2
+		f.growth=minf(100.0,float(f.growth)+rate)
+		if int(before/10.0)!=int(float(f.growth)/10.0): changed=true
+	return changed
+
+func next_farm_crop(p:Vector2i) -> String:
+	var f=field_at(p)
+	var fallback=""
+	for c in data.CROPS:
+		if not crop_available(c) or not crop_season(p,c) or (not creative() and int(w.seeds.get(c,0))==0): continue
+		if c!=f.last_crop: return c
+		fallback=c
+	return fallback
+
+func farm_job_available(p:Vector2i) -> bool:
+	var f=field_at(p)
+	if f.is_empty(): return false
+	return (f.crop!="" and int(f.growth)>=100) or (f.crop=="" and next_farm_crop(p)!="") or (int(f.moisture)<45 and can_pay({"Wasser":1})) or (int(f.fertility)<65 and can_pay({"Kompost":1}))
+
+func farm_work(p:Vector2i) -> Dictionary:
+	var f=field_at(p)
+	if f.is_empty(): return result(false,"Acker nicht mehr verfügbar.")
+	if f.crop!="" and int(f.growth)>=100: return field_harvest(p)
+	if int(f.moisture)<45 and can_pay({"Wasser":1}): return field_water(p)
+	if int(f.fertility)<65 and can_pay({"Kompost":1}): return field_compost(p)
+	if f.crop=="":
+		var c=next_farm_crop(p)
+		if c!="": return sow_field(p,c)
+	return result(false,"Pflanzen wachsen oder warten auf Saatzeit.")

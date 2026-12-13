@@ -1469,6 +1469,186 @@
       ],
       "pivot": 0.5139,
       "contact": 0.2738
+    },
+    "regenfass": {
+      "rect": [
+        6,
+        6,
+        178,
+        208
+      ],
+      "pivot": 0.4997,
+      "contact": 0.6624
+    },
+    "bew_graben": {
+      "rect": [
+        226,
+        6,
+        208,
+        178
+      ],
+      "pivot": 0.2644,
+      "contact": 0.3942
+    },
+    "kompost": {
+      "rect": [
+        446,
+        6,
+        208,
+        194
+      ],
+      "pivot": 0.5481,
+      "contact": 0.3269
+    },
+    "trockenspeicher": {
+      "rect": [
+        6,
+        226,
+        202,
+        208
+      ],
+      "pivot": 0.4183,
+      "contact": 0.5693
+    },
+    "wassermuehle": {
+      "rect": [
+        226,
+        226,
+        200,
+        208
+      ],
+      "pivot": 0.53,
+      "contact": 0.46
+    },
+    "gewaechshaus": {
+      "rect": [
+        446,
+        226,
+        208,
+        188
+      ],
+      "pivot": 0.3822,
+      "contact": 0.524
+    },
+    "crop_emmer": {
+      "rect": [
+        6,
+        7,
+        176,
+        207
+      ],
+      "pivot": 0.4915,
+      "contact": 0.3125
+    },
+    "crop_barley": {
+      "rect": [
+        226,
+        6,
+        196,
+        208
+      ],
+      "pivot": 0.4573,
+      "contact": 0.3331
+    },
+    "crop_oats": {
+      "rect": [
+        446,
+        6,
+        187,
+        208
+      ],
+      "pivot": 0.4679,
+      "contact": 0.3262
+    },
+    "crop_rye": {
+      "rect": [
+        666,
+        7,
+        184,
+        207
+      ],
+      "pivot": 0.5054,
+      "contact": 0.2935
+    },
+    "crop_peas": {
+      "rect": [
+        6,
+        226,
+        191,
+        208
+      ],
+      "pivot": 0.4738,
+      "contact": 0.3194
+    },
+    "crop_lentils": {
+      "rect": [
+        226,
+        226,
+        205,
+        208
+      ],
+      "pivot": 0.478,
+      "contact": 0.1659
+    },
+    "crop_carrot": {
+      "rect": [
+        446,
+        226,
+        202,
+        207
+      ],
+      "pivot": 0.5,
+      "contact": 0.3168
+    },
+    "crop_cabbage": {
+      "rect": [
+        666,
+        226,
+        208,
+        192
+      ],
+      "pivot": 0.4934,
+      "contact": 0.2247
+    },
+    "crop_beet": {
+      "rect": [
+        6,
+        446,
+        208,
+        208
+      ],
+      "pivot": 0.4994,
+      "contact": 0.1838
+    },
+    "crop_maize": {
+      "rect": [
+        226,
+        446,
+        183,
+        208
+      ],
+      "pivot": 0.4973,
+      "contact": 0.4044
+    },
+    "crop_flax": {
+      "rect": [
+        446,
+        446,
+        193,
+        208
+      ],
+      "pivot": 0.4637,
+      "contact": 0.1399
+    },
+    "crop_cotton": {
+      "rect": [
+        666,
+        446,
+        208,
+        202
+      ],
+      "pivot": 0.4784,
+      "contact": 0.1971
     }
   },
   "walk": {

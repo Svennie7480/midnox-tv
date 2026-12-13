@@ -197,6 +197,10 @@ func _ready() -> void:
 	for k in LARGE_NAMES: textures[k]=large
 	var night=load("res://art/night_wildlife.webp") as Texture2D
 	for k in NIGHT_NAMES: textures[k]=night
+	var crops=load("res://art/crop_atlas.webp") as Texture2D
+	for k in ["emmer","barley","oats","rye","peas","lentils","carrot","cabbage","beet","maize","flax","cotton"]: textures["crop_"+k]=crops
+	var farms=load("res://art/farm_atlas.webp") as Texture2D
+	for k in ["regenfass","bew_graben","kompost","trockenspeicher","wassermuehle","gewaechshaus"]: textures[k]=farms
 	var props=load("res://art/life_props.webp") as Texture2D
 	for k in LIFE_PROPS: textures[k]=props
 	for age in ["early","late"]:
@@ -314,7 +318,12 @@ func refresh() -> void:
 				for off in [Vector2i.ZERO,Vector2i(-1,0),Vector2i(0,-1),Vector2i(-1,-1)]: shore_set[t+off]=true
 			var kind=""
 			var scale_v=1.0
-			if build!="":
+			if model.building(model.plot_anchor(t))=="acker" and not model.field_at(t).is_empty():
+				var f:Dictionary=model.field_at(t)
+				if f.crop!="" and float(f.growth)>2:
+					kind="crop_"+str(f.crop)
+					scale_v=.25+.65*float(f.growth)/100.0
+			elif build!="":
 				kind=model.building_art(t)
 				var foot:int=model.footprint_size(t)
 				if foot>1:
@@ -543,6 +552,12 @@ func _draw() -> void:
 						var q=p+Vector2((j-1)*14,-5)*zoom
 						draw_line(q,q-Vector2(0,29)*zoom,Color("#745333"),4*zoom,true)
 						draw_line(q-Vector2(0,27)*zoom,q+Vector2(10,-30)*zoom,Color("#bb945d"),3*zoom,true)
+			elif model.building(model.plot_anchor(t))=="acker":
+				var f:Dictionary=model.field_at(t)
+				draw_colored_polygon(diamond(p,.98),Color("#805d42") if int(f.get("moisture",0))<50 else Color("#664b38"))
+				for j in range(4):
+					var x=lerpf(-.35,.35,float(j)/3.0)
+					draw_line(garden_point(t,Vector2(x,-.43)),garden_point(t,Vector2(x,.43)),Color("#9b7453"),2.4*zoom,true)
 			elif model.footprint_size(model.plot_anchor(t))>1: draw_colored_polygon(diamond(p,.98),Color(.63,.50,.34,.12))
 			continue
 		# Sparse natural details: very subtle tonal grass patches and blades.
@@ -621,6 +636,11 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	c.draw_set_transform(Vector2.ZERO)
 
 func height_for(kind:String) -> float:
+	if kind.begins_with("crop_"): return 31.0
+	if kind in ["regenfass","kompost"]: return 38.0
+	if kind=="bew_graben": return 27.0
+	if kind=="trockenspeicher": return 62.0
+	if kind in ["wassermuehle","gewaechshaus"]: return 89.0
 	if not kind.begins_with("action_"): return float(HEIGHTS.get(kind,61.0))
 	if "_sleep_" in kind: return 28.0
 	if "_chop_" in kind: return 68.0

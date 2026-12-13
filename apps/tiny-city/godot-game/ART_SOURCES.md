@@ -79,3 +79,5 @@ Five separate original generated illustration sheets: early and later adult acti
 
 ## 0.12 original artwork
 Two generated transparent illustration sheets packed by tools/pack_survival.py into art/large_buildings.webp and art/night_wildlife.webp: stone/earth burial sites at three levels, neolithic longhouse, bronze-age granary, medieval inn, industrial warehouse, modern community centre, eco-arcology; tawny owl perched and in flight, bat in two phases, badger, hedgehog, red deer, aurochs, mammoth. No modern metal in the prehistoric grave artwork. Original built-in generated game illustrations, not copied from other games.
+
+Beta 0.13: original AI-generated painterly isometric crop and farming prop sheets; independently cropped transparent RGBA regions, compressed as `art/crop_atlas.webp` (emmer, barley, oat, rye, peas, lentils, carrot, cabbage, beet, maize, flax, cotton) and `art/farm_atlas.webp` (rain barrel, stone ditch, compost bin, drying shelter, watermill, greenhouse). Ground furrows rendered in the existing terrain projection. Repack using `tools/pack_farming.py FARM_SHEET CROP_SHEET`.

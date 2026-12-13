@@ -26,7 +26,12 @@
     "Wasser",
     "Fische",
     "Kräuter",
-    "Fleisch"
+    "Fleisch",
+    "Gemüse",
+    "Hülsenfrüchte",
+    "Fasern",
+    "Kompost",
+    "Wintervorräte"
   ],
   "PLANTS": {
     "beere": {
@@ -568,6 +573,94 @@
       "color": "#c3a17a",
       "art": "werkstatt_2",
       "period_build": true
+    },
+    "acker": {
+      "name": "Acker (2×2)",
+      "era": 1,
+      "cost": {
+        "Holz": 3,
+        "Stein": 1
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "acker",
+      "duration": 10,
+      "footprint": 2
+    },
+    "regenfass": {
+      "name": "Regenfass",
+      "era": 1,
+      "cost": {
+        "Holz": 4
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "regenfass",
+      "tech": "wasser_1"
+    },
+    "bew_graben": {
+      "name": "Bewässerungsgraben",
+      "era": 2,
+      "cost": {
+        "Stein": 4
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "bew_graben",
+      "tech": "wasser_2"
+    },
+    "kompost": {
+      "name": "Kompostgrube",
+      "era": 1,
+      "cost": {
+        "Holz": 3,
+        "Stein": 1
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "kompost",
+      "tech": "acker_1"
+    },
+    "trockenspeicher": {
+      "name": "Trockenspeicher",
+      "era": 1,
+      "cost": {
+        "Holz": 5,
+        "Stein": 2
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "trockenspeicher",
+      "tech": "lager_1"
+    },
+    "wassermuehle": {
+      "name": "Wassermühle",
+      "era": 5,
+      "cost": {
+        "Holz": 12,
+        "Stein": 8
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "wassermuehle",
+      "tech": "handwerk_4",
+      "duration": 24,
+      "footprint": 2
+    },
+    "gewaechshaus": {
+      "name": "Gewächshaus",
+      "era": 7,
+      "cost": {
+        "Holz": 10,
+        "Metall": 8,
+        "Waren": 4
+      },
+      "period_build": true,
+      "color": "#947c52",
+      "art": "gewaechshaus",
+      "tech": "acker_7",
+      "duration": 30,
+      "footprint": 2
     }
   },
   "FACILITIES": {
@@ -702,6 +795,33 @@
       "output": "Werkzeuge",
       "amount": 5,
       "duration": 8
+    },
+    "kompost": {
+      "desc": "Pflanzliche Reste werden zu Kompost.",
+      "input": {
+        "Früchte": 2
+      },
+      "output": "Kompost",
+      "amount": 3,
+      "duration": 8
+    },
+    "trockenspeicher": {
+      "desc": "Obst wird haltbar gemacht. Vorräte abholen oder direkt im Winter verbrauchen.",
+      "input": {
+        "Früchte": 3
+      },
+      "output": "Wintervorräte",
+      "amount": 4,
+      "duration": 8
+    },
+    "wassermuehle": {
+      "desc": "Mahlen am Wasser und Zubereitung von Getreidenahrung.",
+      "input": {
+        "Getreide": 3
+      },
+      "output": "Mahlzeiten",
+      "amount": 5,
+      "duration": 8
     }
   },
   "ACH": {
@@ -760,7 +880,84 @@
     "liebeswissen": "Die Sprache der Liebe",
     "fleischmahl": "Ein warmes Festmahl",
     "versorgung": "Das Dorf ist satt",
-    "friedhofgross": "Ein großer Ort der Erinnerung"
+    "friedhofgross": "Ein großer Ort der Erinnerung",
+    "tech_acker_0": "Saatgut erkennen",
+    "tech_acker_1": "Ackerbau",
+    "tech_acker_2": "Sortenauswahl",
+    "tech_acker_3": "Fruchtwechsel",
+    "tech_acker_4": "Bodenpflege",
+    "tech_acker_5": "Dreifelderwirtschaft",
+    "tech_acker_6": "Mechanisierte Felder",
+    "tech_acker_7": "Gewächshauskultur",
+    "tech_acker_8": "Präzisionsanbau",
+    "tech_wasser_0": "Quellen finden",
+    "tech_wasser_1": "Regen sammeln",
+    "tech_wasser_2": "Bewässerungsgräben",
+    "tech_wasser_3": "Brunnenpflege",
+    "tech_wasser_4": "Wasserverteilung",
+    "tech_wasser_5": "Wasserräder",
+    "tech_wasser_6": "Pumpwerke",
+    "tech_wasser_7": "Wasserkreisläufe",
+    "tech_wasser_8": "Effiziente Bewässerung",
+    "tech_lager_0": "Vorräte sammeln",
+    "tech_lager_1": "Trocknen",
+    "tech_lager_2": "Vorratsspeicher",
+    "tech_lager_3": "Kühle Lagerung",
+    "tech_lager_4": "Konservierung",
+    "tech_lager_5": "Vorratssysteme",
+    "tech_lager_6": "Lagerlogistik",
+    "tech_lager_7": "Kühltechnik",
+    "tech_lager_8": "Intelligente Lager",
+    "tech_bau_0": "Steinplanung",
+    "tech_bau_1": "Holzverbindungen",
+    "tech_bau_2": "Vermessung",
+    "tech_bau_3": "Tragwerke",
+    "tech_bau_4": "Mauerbau",
+    "tech_bau_5": "Bauorganisation",
+    "tech_bau_6": "Maschinenbau",
+    "tech_bau_7": "Vorfertigung",
+    "tech_bau_8": "Modulbau",
+    "tech_handwerk_0": "Materialkunde",
+    "tech_handwerk_1": "Werkzeugpflege",
+    "tech_handwerk_2": "Töpferei",
+    "tech_handwerk_3": "Werkzeugtechnik",
+    "tech_handwerk_4": "Mühlentechnik",
+    "tech_handwerk_5": "Arbeitsteilung",
+    "tech_handwerk_6": "Mechanisierung",
+    "tech_handwerk_7": "Automatisierung",
+    "tech_handwerk_8": "Präzisionsfertigung",
+    "tech_dorf_0": "Gemeinschaft",
+    "tech_dorf_1": "Arbeitsplanung",
+    "tech_dorf_2": "Wissensweitergabe",
+    "tech_dorf_3": "Lernstätten",
+    "tech_dorf_4": "Organisation",
+    "tech_dorf_5": "Ausbildung",
+    "tech_dorf_6": "Berufsschulen",
+    "tech_dorf_7": "Weiterbildung",
+    "tech_dorf_8": "Wissensnetzwerke",
+    "feldgebaut": "Die erste Ackerfläche",
+    "saat": "Die Saat geht auf",
+    "feldwasser": "Ein Schluck für die Pflanzen",
+    "duenger": "Gold für den Boden",
+    "feld_ernte": "Erntefest",
+    "fruchtfolge": "Abwechslung auf dem Acker",
+    "wintervorrat": "Für kalte Tage",
+    "acker5": "Erfahrene Feldarbeiter",
+    "acker20": "Das Dorf ernährt sich selbst",
+    "bewaesserung": "Wasser für die Felder",
+    "glasgarten": "Garten unter Glas",
+    "ernte_emmer": "Emmer-Ernte",
+    "ernte_barley": "Gerste-Ernte",
+    "ernte_oats": "Hafer-Ernte",
+    "ernte_rye": "Roggen-Ernte",
+    "ernte_peas": "Erbsen-Ernte",
+    "ernte_lentils": "Linsen-Ernte",
+    "ernte_carrot": "Möhren-Ernte",
+    "ernte_cabbage": "Kohl-Ernte",
+    "ernte_beet": "Rüben-Ernte",
+    "ernte_maize": "Mais-Ernte",
+    "ernte_flax": "Flachs-Ernte",
+    "ernte_cotton": "Baumwolle-Ernte"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",
@@ -1162,6 +1359,73 @@
       "target": 1,
       "reward": {
         "Stein": 8
+      }
+    },
+    {
+      "id": "farm_0",
+      "title": "Ein Feld für die Zukunft",
+      "description": "Baue einen 2×2-Acker.",
+      "kind": "ach",
+      "key": "feldgebaut",
+      "target": 1,
+      "reward": {
+        "Holz": 3,
+        "Wasser": 3
+      }
+    },
+    {
+      "id": "farm_1",
+      "title": "Die erste Saat",
+      "description": "Säe eine Feldfrucht aus.",
+      "kind": "ach",
+      "key": "saat",
+      "target": 1,
+      "reward": {
+        "Wasser": 4
+      }
+    },
+    {
+      "id": "farm_2",
+      "title": "Ein richtiges Erntefest",
+      "description": "Ernte eine reife Feldfrucht.",
+      "kind": "ach",
+      "key": "feld_ernte",
+      "target": 1,
+      "reward": {
+        "Kompost": 2
+      }
+    },
+    {
+      "id": "farm_3",
+      "title": "Gesunder Boden",
+      "description": "Wechsle nach der Ernte die Feldfrucht.",
+      "kind": "ach",
+      "key": "fruchtfolge",
+      "target": 1,
+      "reward": {
+        "Wasser": 4
+      }
+    },
+    {
+      "id": "farm_4",
+      "title": "Der Winter kann kommen",
+      "description": "Lege Wintervorräte an.",
+      "kind": "ach",
+      "key": "wintervorrat",
+      "target": 1,
+      "reward": {
+        "Getreide": 3
+      }
+    },
+    {
+      "id": "farm_5",
+      "title": "Landwirte am Werk",
+      "description": "Ernte fünf Felder.",
+      "kind": "ach",
+      "key": "acker5",
+      "target": 1,
+      "reward": {
+        "Kompost": 5
       }
     }
   ],
@@ -1593,6 +1857,562 @@
         "benefit": "Mehr Ertrag und Lagerplatz",
         "duration": 14
       }
+    ],
+    "acker": [
+      {
+        "name": "Gepflegter Acker",
+        "cost": {
+          "Holz": 3,
+          "Kompost": 2
+        },
+        "art": "acker",
+        "era": 2,
+        "benefit": "Mehr Ertrag und schnelleres Wachstum",
+        "duration": 8,
+        "footprint": 2
+      },
+      {
+        "name": "Ertragreicher Acker",
+        "cost": {
+          "Holz": 5,
+          "Werkzeuge": 3
+        },
+        "art": "acker",
+        "era": 4,
+        "benefit": "Noch mehr Ertrag und schnelleres Wachstum",
+        "duration": 12,
+        "footprint": 2
+      }
+    ],
+    "gewaechshaus": [
+      {
+        "name": "Klimatisiertes Gewächshaus",
+        "cost": {
+          "Metall": 5,
+          "Waren": 5
+        },
+        "art": "gewaechshaus",
+        "era": 8,
+        "benefit": "Mehr Ertrag und schnelleres Wachstum",
+        "duration": 20,
+        "footprint": 2
+      }
     ]
+  },
+  "CROPS": {
+    "emmer": {
+      "name": "Emmer",
+      "resource": "Getreide",
+      "era": 1,
+      "tech": 0,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 6,
+      "yield_n": 7,
+      "art": "crop_emmer"
+    },
+    "barley": {
+      "name": "Gerste",
+      "resource": "Getreide",
+      "era": 1,
+      "tech": 0,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 5,
+      "yield_n": 6,
+      "art": "crop_barley"
+    },
+    "oats": {
+      "name": "Hafer",
+      "resource": "Getreide",
+      "era": 2,
+      "tech": 2,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 6,
+      "yield_n": 8,
+      "art": "crop_oats"
+    },
+    "rye": {
+      "name": "Roggen",
+      "resource": "Getreide",
+      "era": 3,
+      "tech": 3,
+      "seasons": [
+        0,
+        2
+      ],
+      "duration": 7,
+      "yield_n": 8,
+      "art": "crop_rye"
+    },
+    "peas": {
+      "name": "Erbsen",
+      "resource": "Hülsenfrüchte",
+      "era": 1,
+      "tech": 0,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 5,
+      "yield_n": 6,
+      "art": "crop_peas"
+    },
+    "lentils": {
+      "name": "Linsen",
+      "resource": "Hülsenfrüchte",
+      "era": 2,
+      "tech": 1,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 6,
+      "yield_n": 6,
+      "art": "crop_lentils"
+    },
+    "carrot": {
+      "name": "Möhren",
+      "resource": "Gemüse",
+      "era": 3,
+      "tech": 2,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 5,
+      "yield_n": 8,
+      "art": "crop_carrot"
+    },
+    "cabbage": {
+      "name": "Kohl",
+      "resource": "Gemüse",
+      "era": 4,
+      "tech": 3,
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "duration": 6,
+      "yield_n": 9,
+      "art": "crop_cabbage"
+    },
+    "beet": {
+      "name": "Rüben",
+      "resource": "Gemüse",
+      "era": 4,
+      "tech": 3,
+      "seasons": [
+        0,
+        1,
+        2
+      ],
+      "duration": 6,
+      "yield_n": 9,
+      "art": "crop_beet"
+    },
+    "maize": {
+      "name": "Mais",
+      "resource": "Getreide",
+      "era": 5,
+      "tech": 4,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 7,
+      "yield_n": 10,
+      "art": "crop_maize"
+    },
+    "flax": {
+      "name": "Flachs",
+      "resource": "Fasern",
+      "era": 2,
+      "tech": 1,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 5,
+      "yield_n": 6,
+      "art": "crop_flax"
+    },
+    "cotton": {
+      "name": "Baumwolle",
+      "resource": "Fasern",
+      "era": 5,
+      "tech": 4,
+      "seasons": [
+        0,
+        1
+      ],
+      "duration": 8,
+      "yield_n": 10,
+      "art": "crop_cotton"
+    }
+  },
+  "TECH_BRANCHES": {
+    "acker": {
+      "name": "Ackerbau",
+      "nodes": [
+        {
+          "name": "Saatgut erkennen",
+          "era": 0,
+          "cost": 2,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Ackerbau",
+          "era": 1,
+          "cost": 3,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Sortenauswahl",
+          "era": 2,
+          "cost": 4,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Fruchtwechsel",
+          "era": 3,
+          "cost": 5,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Bodenpflege",
+          "era": 4,
+          "cost": 6,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Dreifelderwirtschaft",
+          "era": 5,
+          "cost": 7,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Mechanisierte Felder",
+          "era": 6,
+          "cost": 8,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Gewächshauskultur",
+          "era": 7,
+          "cost": 9,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        },
+        {
+          "name": "Präzisionsanbau",
+          "era": 8,
+          "cost": 10,
+          "desc": "Ernteertrag: +1 pro Stufe. Neue Sorten werden freigeschaltet."
+        }
+      ]
+    },
+    "wasser": {
+      "name": "Wasserwirtschaft",
+      "nodes": [
+        {
+          "name": "Quellen finden",
+          "era": 0,
+          "cost": 2,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Regen sammeln",
+          "era": 1,
+          "cost": 3,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Bewässerungsgräben",
+          "era": 2,
+          "cost": 4,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Brunnenpflege",
+          "era": 3,
+          "cost": 5,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Wasserverteilung",
+          "era": 4,
+          "cost": 6,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Wasserräder",
+          "era": 5,
+          "cost": 7,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Pumpwerke",
+          "era": 6,
+          "cost": 8,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Wasserkreisläufe",
+          "era": 7,
+          "cost": 9,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        },
+        {
+          "name": "Effiziente Bewässerung",
+          "era": 8,
+          "cost": 10,
+          "desc": "Bewässerung: +3 Feuchtigkeit beim Gießen pro Stufe; Regenfässer füllen sich schneller."
+        }
+      ]
+    },
+    "lager": {
+      "name": "Vorratshaltung",
+      "nodes": [
+        {
+          "name": "Vorräte sammeln",
+          "era": 0,
+          "cost": 2,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Trocknen",
+          "era": 1,
+          "cost": 3,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Vorratsspeicher",
+          "era": 2,
+          "cost": 4,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Kühle Lagerung",
+          "era": 3,
+          "cost": 5,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Konservierung",
+          "era": 4,
+          "cost": 6,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Vorratssysteme",
+          "era": 5,
+          "cost": 7,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Lagerlogistik",
+          "era": 6,
+          "cost": 8,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Kühltechnik",
+          "era": 7,
+          "cost": 9,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        },
+        {
+          "name": "Intelligente Lager",
+          "era": 8,
+          "cost": 10,
+          "desc": "Je Stufe 8 zusätzliche geschützte verderbliche Vorräte; mehr Wintervorräte beim Trocknen."
+        }
+      ]
+    },
+    "bau": {
+      "name": "Bauwesen",
+      "nodes": [
+        {
+          "name": "Steinplanung",
+          "era": 0,
+          "cost": 2,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Holzverbindungen",
+          "era": 1,
+          "cost": 3,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Vermessung",
+          "era": 2,
+          "cost": 4,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Tragwerke",
+          "era": 3,
+          "cost": 5,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Mauerbau",
+          "era": 4,
+          "cost": 6,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Bauorganisation",
+          "era": 5,
+          "cost": 7,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Maschinenbau",
+          "era": 6,
+          "cost": 8,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Vorfertigung",
+          "era": 7,
+          "cost": 9,
+          "desc": "Bauzeit: -5% pro Stufe."
+        },
+        {
+          "name": "Modulbau",
+          "era": 8,
+          "cost": 10,
+          "desc": "Bauzeit: -5% pro Stufe."
+        }
+      ]
+    },
+    "handwerk": {
+      "name": "Handwerk",
+      "nodes": [
+        {
+          "name": "Materialkunde",
+          "era": 0,
+          "cost": 2,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Werkzeugpflege",
+          "era": 1,
+          "cost": 3,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Töpferei",
+          "era": 2,
+          "cost": 4,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Werkzeugtechnik",
+          "era": 3,
+          "cost": 5,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Mühlentechnik",
+          "era": 4,
+          "cost": 6,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Arbeitsteilung",
+          "era": 5,
+          "cost": 7,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Mechanisierung",
+          "era": 6,
+          "cost": 8,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Automatisierung",
+          "era": 7,
+          "cost": 9,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        },
+        {
+          "name": "Präzisionsfertigung",
+          "era": 8,
+          "cost": 10,
+          "desc": "Gebäudeproduktion: +1 je zwei Stufen (außer Saatgut und Wasser)."
+        }
+      ]
+    },
+    "dorf": {
+      "name": "Dorfleben",
+      "nodes": [
+        {
+          "name": "Gemeinschaft",
+          "era": 0,
+          "cost": 2,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Arbeitsplanung",
+          "era": 1,
+          "cost": 3,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Wissensweitergabe",
+          "era": 2,
+          "cost": 4,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Lernstätten",
+          "era": 3,
+          "cost": 5,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Organisation",
+          "era": 4,
+          "cost": 6,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Ausbildung",
+          "era": 5,
+          "cost": 7,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Berufsschulen",
+          "era": 6,
+          "cost": 8,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Weiterbildung",
+          "era": 7,
+          "cost": 9,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        },
+        {
+          "name": "Wissensnetzwerke",
+          "era": 8,
+          "cost": 10,
+          "desc": "Dorfbewohner arbeiten schneller: -1 Sekunde Pause je drei Stufen."
+        }
+      ]
+    }
   }
 }

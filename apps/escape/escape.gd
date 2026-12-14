@@ -46,7 +46,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.9.0"
+const VERSION = "0.10.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -77,6 +77,9 @@ var reveal_cover:TextureRect
 var reveal_description:Label
 var reveal_take:Button
 var reveal_open:Button
+const ADVENTURE_VIEW=preload("res://adventure_view.gd")
+const ADVENTURE_RULES=preload("res://adventure_rules.gd")
+var adventure_history:Array=[]
 const MOVEMENT_VIEW=preload("res://movement_view.gd")
 const MOVEMENT_RULES=preload("res://movement_rules.gd")
 const BOARD_VIEW=preload("res://puzzle_board.gd")
@@ -414,7 +417,7 @@ func show_chapters(origin:String="title",page:int=-1) -> void:
 	panel(48,24,1824,136)
 	label("Raumauswahl",76,32,1120,80,56,GOLD)
 	label(str(model.completion_count())+" von "+str(model.catalog.rooms.size())+" gelöst",1300,44,544,84,40,GOLD,true)
-	label("Fortschritt pro Raum gespeichert"+(" · Seite "+str(chapter_page+1)+"/"+str(page_count) if page_count>1 else "."),76,113,1120,40,30,MUTED)
+	label(("Bonus: Sammle Luna- und Sol-Siegel" if chapter_page==page_count-1 else "Fortschritt pro Raum gespeichert")+(" · Seite "+str(chapter_page+1)+"/"+str(page_count) if page_count>1 else "."),76,113,1120,40,30,MUTED)
 	var rows:Array=[]
 	var row:Array=[]
 	var visible_rooms=model.catalog.rooms.slice(chapter_page*CHAPTERS_PER_PAGE,(chapter_page+1)*CHAPTERS_PER_PAGE)
@@ -427,7 +430,7 @@ func show_chapters(origin:String="title",page:int=-1) -> void:
 		prop(str(r.art),x+16,y+10,220,124)
 		label(str(r.difficulty),x+254,y+9,326,55,33,MUTED)
 		var available=model.is_unlocked(r)
-		var status=model.status_for(room_id) if available else "Vollversion"
+		var status=model.status_for(room_id) if available else ("Siegel "+str(model.bonus_count(r))+" / "+str(r.bonus_requires.size()) if r.has("bonus_requires") else "Vollversion")
 		label(status,x+254,y+66,326,57,36,GOLD)
 		var b=button(str(r.short_title),x+16,y+142,564,68,func():open_chapter(room_id),"Raum öffnen","",38)
 		b.disabled=not available
@@ -451,6 +454,8 @@ func show_chapters(origin:String="title",page:int=-1) -> void:
 	if not rows.is_empty():initial_focus(rows[0][0])
 
 func open_chapter(room_id:String) -> void:
+	var r=model.room_by_id(room_id)
+	if r.is_empty() or not model.is_unlocked(r):return
 	if not model.has_run(room_id):
 		show_modes(room_id,"chapters")
 		return
@@ -639,24 +644,37 @@ func show_room() -> void:
 	label("Ziel: "+target,76,89,1350,58,38)
 	label(str(model.progress())+" / "+str(model.room.goals.size()),1450,36,158,61,42,GOLD,true)
 	clock_label=label(room_clock_text(),1650,36,192,61,38,MUTED,true)
-	var picture=prop(str(model.room.art),ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
+	var picture=prop(model.current_art(),ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
 	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.set_meta("decorative_background",true)
 	target_marker=panel(0,0,54,54,Color(1,0.8,0.3,.12),GOLD,28)
 	target_marker.add_theme_stylebox_override("panel",box_style(Color(1,.79,.3,.13),GOLD,5,28))
 	target_marker.z_index=2
 	panel(1230,174,642,628,INK,LINE,16)
-	label("Untersuchen",1260,186,582,61,42,GOLD)
-	for i in range(model.room.hotspots.size()):
-		var h=model.room.hotspots[i]
+	var zoned=model.room.has("zones")
+	var visible=model.visible_hotspots()
+	var zone_buttons:Array=[]
+	label(str(model.zone_by_id(str(model.w.get("zone",""))).get("name","Untersuchen")) if zoned else "Untersuchen",1260,186,582,61,40,GOLD)
+	if zoned:
+		for i in range(model.room.zones.size()):
+			var z:Dictionary=model.room.zones[i]
+			var id=str(z.id)
+			var allowed=model.zone_unlocked(id)
+			var b=button("Raum "+str(i+1)+(" · zu" if not allowed else ""),1260+i*296,255,286,74,func():change_zone(id),str(z.name),"",34)
+			b.set_meta("zone_id",id)
+			b.disabled=not allowed
+			if id==str(model.w.zone):b.add_theme_stylebox_override("normal",box_style(Color("#72542f"),GOLD,3,14))
+			if allowed:zone_buttons.append(b)
+	for i in range(visible.size()):
+		var h:Dictionary=visible[i]
 		var id=str(h.id)
 		var icon=str(h.get("icon","letter" if h.get("type","")=="clue" else "lock"))
 		var title=str(h.label)+("  ✓" if model.goal_done(id) else "")
-		var compact=model.room.hotspots.size()>5
-		var double_col=model.room.hotspots.size()>7
+		var compact=visible.size()>5 or zoned
+		var double_col=visible.size()>7
 		var x=1260+(i%2)*296 if double_col else 1260
-		var y=256+floori(i/2.0)*104 if double_col else 256+i*(76 if compact else 94)
-		var b=button(title,x,y,286 if double_col else 582,92 if double_col else (68 if compact else 82),func():interact(id),str(h.action),"" if double_col else icon,30 if double_col else (35 if compact else 39))
+		var y=256+floori(i/2.0)*104 if double_col else (340 if zoned else 256)+i*(86 if zoned else (76 if compact else 94))
+		var b=button(title,x,y,286 if double_col else 582,92 if double_col else (76 if zoned else (68 if compact else 82)),func():interact(id),str(h.action),"" if double_col else icon,30 if double_col else (35 if compact else 39))
 		b.focus_entered.connect(func():select_target(h))
 		room_buttons.append(b)
 	panel(48,818,1824,154,INK,LINE,16)
@@ -671,16 +689,26 @@ func show_room() -> void:
 	var menu=button("Menü",1652,861,190,90,func():show_modal("menu"),"Optionen öffnen","",32)
 	bottom_bar()
 	var rows:Array=[]
-	if model.room.hotspots.size()>7:
+	if not zone_buttons.is_empty():rows.append(zone_buttons)
+	if visible.size()>7:
 		for i in range(0,room_buttons.size(),2):rows.append(room_buttons.slice(i,i+2))
 	else:
 		for b in room_buttons:rows.append([b])
 	rows.append([inventory_btn,hint,notebook,menu])
 	rows_focus(rows)
 	var index=0
-	for i in range(model.room.hotspots.size()):
-		if str(model.room.hotspots[i].id)==str(model.w.last_hotspot):index=i
-	initial_focus(room_buttons[index])
+	for i in range(visible.size()):
+		if str(visible[i].id)==str(model.w.last_hotspot):index=i
+	if not room_buttons.is_empty():initial_focus(room_buttons[index])
+	elif not zone_buttons.is_empty():initial_focus(zone_buttons[0])
+
+func change_zone(id:String) -> void:
+	if not model.switch_zone(id):return
+	feedback_text="Du betrittst: "+str(model.zone_by_id(id).name)
+	feedback_color=GOLD
+	sound("slide")
+	store_game()
+	show_room()
 
 func select_target(h:Dictionary) -> void:
 	if is_instance_valid(target_marker):
@@ -1027,6 +1055,9 @@ func refresh_stage_controls() -> void:
 		update_challenge_text()
 	elif challenge_data.mode in ["combine","use_item"]:
 		update_item_selection()
+	elif challenge_data.mode in ADVENTURE_RULES.MODES:
+		if is_instance_valid(puzzle_board):puzzle_board.update_values(challenge_answer)
+		update_adventure_status()
 	elif challenge_data.mode in ["mirrors","circuit","lamps","maze","sokoban","sliding","balance"]:
 		if is_instance_valid(puzzle_board):puzzle_board.update_values(challenge_answer)
 		update_board_status()
@@ -1147,7 +1178,7 @@ func show_stage(kind:String) -> void:
 		var text=str(feedback_text) if locked else str(h.get("text",h.get("success","Gelöst!")))
 		var subtitle="Noch nicht zugänglich" if locked else ("Hinweis gefunden" if h.type=="clue" else "Rätsel gelöst")
 		modal_base(title,subtitle)
-		var detail_art=prop(str(model.room.art),92,330,626,352)
+		var detail_art=prop(model.current_art(),92,330,626,352)
 		var detail=label(text,760,266,1068,570,36 if str(text).length()>200 else 41)
 		if not locked and h.get("effect","")=="uv":
 			detail_art.modulate=Color(.42,.32,.92)
@@ -1164,6 +1195,37 @@ func show_stage(kind:String) -> void:
 		modal_base(title,str(h.instruction))
 		challenge_buttons.clear()
 		match str(h.mode):
+			"hidden","geartrain","pipes","timing":
+				challenge_answer=model.puzzle_draft(h)
+				adventure_history.clear()
+				puzzle_board=ADVENTURE_VIEW.new()
+				puzzle_board.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				puzzle_board.z_index=2
+				place(puzzle_board,92,252,850,568)
+				puzzle_board.setup(h,challenge_answer)
+				var guide=""
+				match str(h.mode):
+					"hidden":guide="Finde die richtige Reihenfolge mit der Notiz. Wähle drei Fächer."
+					"geartrain":guide="A = "+str(h.anchor)+" Zähne. Jedes Rad einmal. Sollübersetzung "+str(h.ratio[0])+":"+str(h.ratio[1])+"."
+					"pipes":guide="L/R: ganzer Zufluss links/rechts. Teilen: Hälfte je Seite, ungerader Rest rechts."
+					"timing":guide="Jede Wahl ist ein Takt. A/B/C schalten um; Warten hält den Zustand."
+				label(guide,990,255,838,125,36)
+				board_status=label("",990,382,838,72,32,GOLD)
+				var n=9 if h.mode=="hidden" else (4 if h.mode=="timing" else 6)
+				var cols=3 if h.mode!="timing" else 2
+				var bw=271 if cols==3 else 412
+				var step=281 if cols==3 else 426
+				var bh=56 if h.mode=="hidden" else 72
+				var ystep=60 if h.mode=="hidden" else 80
+				for i in range(n):
+					var v=i
+					var b=button("",990+(i%cols)*step,458+floori(i/float(cols))*ystep,bw,bh,func():adventure_action(v),"Mechanismus bedienen","",32)
+					b.set_meta("adventure_action",v)
+					challenge_buttons.append(b)
+				for i in range(0,n,cols):rows.append(challenge_buttons.slice(i,i+cols))
+				rows.append([button("Zug zurück",990,640,412,64,undo_adventure,"Letzte Eingabe zurücknehmen","",34),button("Neu",1416,640,412,64,reset_adventure,"Prüfstand zurücksetzen","",34)])
+				rows.append([button("Prüfen",990,711,838,65,submit_stage,"Mechanismus prüfen","",38)])
+				update_adventure_status()
 			"maze","sokoban","sliding","balance":
 				challenge_answer=model.puzzle_draft(h)
 				puzzle_board=MOVEMENT_VIEW.new()
@@ -1421,7 +1483,7 @@ func show_stage(kind:String) -> void:
 					var v=str(h.options[i])
 					picks.append(button(v,92+(i%2)*880,270+floori(i/2.0)*188,856,164,func():choose_stage_answer(v),v+" wählen","",52))
 				rows=[[picks[0],picks[1]],[picks[2],picks[3]]]
-		var movement=h.mode in ["maze","sokoban","sliding","balance"]
+		var movement=h.mode in (["maze","sokoban","sliding","balance"]+ADVENTURE_RULES.MODES)
 		var side=h.mode in ["matrix","lightsout","nonogram","mirrors","circuit","lamps"] or movement
 		challenge_notice=label(feedback_text,990 if side else 92,790 if h.mode=="audio" or movement else (783 if h.mode=="word" else 700),838 if side else 1736,72 if movement else (70 if h.mode=="audio" else (76 if h.mode=="word" else 140)),30 if movement else (34 if h.mode=="word" else 36),feedback_color)
 		rows.append([button("Notizen",92,872,856,82,func():show_journal("challenge"),"Notizbuch öffnen","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
@@ -1560,3 +1622,69 @@ func undo_board() -> void:
 func reset_board() -> void:
 	challenge_answer=[]
 	refresh_movement_board()
+
+func update_adventure_status() -> void:
+	if not is_instance_valid(board_status):return
+	var h=challenge_data
+	var s=ADVENTURE_RULES.evaluate(h,challenge_answer)
+	if not s.legal:return
+	var status=""
+	match str(h.mode):
+		"hidden":
+			status="Geöffnete Fächer: "+str(s.count)+" / "+str(h.count)
+			for i in range(challenge_buttons.size()):
+				var b=challenge_buttons[i]
+				var chosen=challenge_answer.find(i)
+				b.text=str(i+1)+" "+str(h.motifs[i])+(" ✓" if chosen>=0 else "")
+				b.add_theme_stylebox_override("normal",box_style(Color("#264c4c") if chosen>=0 else Color("#182637"),Color("#73ddd2") if chosen>=0 else LINE,3,14))
+		"geartrain":
+			var g=ADVENTURE_RULES.gcd(int(s.numerator),int(s.denominator))
+			status="Paare %d/3 · Räder %d/6 · A %s · Ist %d:%d"%[s.correct,s.used,"✓" if s.anchor_ok else "✕",int(s.numerator)/g,int(s.denominator)/g]
+			for i in range(6):challenge_buttons[i].text="ABCDEF".substr(i,1)+": "+str(s.teeth[i])
+		"pipes":
+			status="Behälter korrekt: %d / 3 · Abfluss: %d"%[int(s.correct)-(1 if int(s.flow[9])==0 else 0),s.flow[9]]
+			for i in range(6):challenge_buttons[i].text="ABCDEF".substr(i,1)+": "+["Links","Rechts","Teilen"][int(challenge_answer[i])]
+		"timing":
+			status="Takt %d/%d · Ziele %d/%d"%[s.masks.size(),h.ticks,s.correct,h.checks.size()]
+			if s.overload:status+=" · Überlast!"
+			for i in range(4):challenge_buttons[i].text=["A schalten","B schalten","C schalten","Warten"][i]
+	board_status.text=status
+	board_status.add_theme_color_override("font_color",Color("#79ded5") if s.ok and h.mode!="hidden" else GOLD)
+
+func refresh_adventure() -> void:
+	puzzle_board.update_values(challenge_answer)
+	update_adventure_status()
+	model.set_puzzle_draft(challenge_data,challenge_answer)
+	store_game()
+	feedback_text=""
+	if is_instance_valid(challenge_notice):challenge_notice.text=""
+
+func adventure_action(i:int) -> void:
+	var h=challenge_data
+	var next:Array=challenge_answer.duplicate()
+	if h.mode=="geartrain":next[i]=(int(next[i])+1)%h.teeth.size()
+	elif h.mode=="pipes":next[i]=(int(next[i])+1)%3
+	else:next.append(i)
+	var result=ADVENTURE_RULES.evaluate(h,next)
+	if not result.legal:
+		if is_instance_valid(challenge_notice):challenge_notice.text="Keine weitere Eingabe möglich. Nimm einen Zug zurück."
+		sound("fail")
+		return
+	adventure_history.append(challenge_answer.duplicate())
+	challenge_answer=next
+	refresh_adventure()
+	sound("gear" if h.mode=="geartrain" else "click")
+
+func undo_adventure() -> void:
+	if challenge_data.mode in ["hidden","timing"]:
+		if challenge_answer.is_empty():return
+		challenge_answer.pop_back()
+	elif not adventure_history.is_empty():challenge_answer=adventure_history.back().duplicate()
+	else:return
+	if not adventure_history.is_empty():adventure_history.pop_back()
+	refresh_adventure()
+
+func reset_adventure() -> void:
+	adventure_history.clear()
+	challenge_answer=ADVENTURE_RULES.initial(challenge_data)
+	refresh_adventure()

@@ -9964,6 +9964,3473 @@
           ]
         }
       ]
+    },
+    {
+      "id": "manorpassage",
+      "title": "Herrenhaus",
+      "short_title": "Herrenhaus",
+      "difficulty": "Experte",
+      "intro": "Geheimer Salon und Bibliothek: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Geheimer Salon und Bibliothek.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "manorpassage",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Geheimer Salon",
+          "art": "manorpassage",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Bibliothek",
+          "art": "library",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Auge“, dann das Fach direkt unter „Welle“, zuletzt das Fach direkt links von „Blatt“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Schlüssel.",
+          "mode": "hidden",
+          "motifs": [
+            "Sonne",
+            "Auge",
+            "Feder",
+            "Welle",
+            "Ring",
+            "Blatt",
+            "Mond",
+            "Krone",
+            "Stern"
+          ],
+          "count": 3,
+          "solution": [
+            1,
+            6,
+            4
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 2, 7, 5."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Schlüssel",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "key"
+          },
+          "item": "Schlüssel",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Kaminmechanismus",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "geartrain",
+          "teeth": [
+            10,
+            15,
+            20,
+            25,
+            30,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            5,
+            1,
+            3,
+            0,
+            2,
+            4
+          ],
+          "pair_sums": [
+            50,
+            35,
+            50
+          ],
+          "ratio": [
+            35,
+            9
+          ],
+          "anchor": 35,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 15, 25, 10, 20, 30."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Sonne“, dann das Fach direkt unter „Blatt“, zuletzt das Fach direkt links von „Feder“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Schlüssel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "timing",
+          "ticks": 10,
+          "checks": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              8,
+              6
+            ],
+            [
+              10,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            3,
+            0,
+            2,
+            2,
+            1,
+            0,
+            2,
+            3,
+            1,
+            2
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, A, C, C, B, A, C, Warten, B, C."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Luna 1.",
+          "mode": "hidden",
+          "motifs": [
+            "Sonne",
+            "Blatt",
+            "Mond",
+            "Auge",
+            "Welle",
+            "Ring",
+            "Stern",
+            "Krone",
+            "Feder"
+          ],
+          "count": 3,
+          "solution": [
+            0,
+            4,
+            7
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 1, 5, 8."
+          ],
+          "optional": true,
+          "secret_reward": "Luna 1"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 112,
+          "targets": [
+            28,
+            14,
+            70,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 2, 7, 5."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 15, 25, 10, 20, 30."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Schlüssel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, A, C, C, B, A, C, Warten, B, C."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gearhall",
+      "title": "Getriebehalle",
+      "short_title": "Getriebehalle",
+      "difficulty": "Experte",
+      "intro": "Montagehalle und Uhrkammer: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Montagehalle und Uhrkammer.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "gearhall",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Montagehalle",
+          "art": "gearhall",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Uhrkammer",
+          "art": "clockwork",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Mond“, dann das Fach direkt unter „Ring“, zuletzt das Fach direkt links von „Welle“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Kurbel.",
+          "mode": "hidden",
+          "motifs": [
+            "Auge",
+            "Mond",
+            "Ring",
+            "Krone",
+            "Welle",
+            "Blatt",
+            "Feder",
+            "Stern",
+            "Sonne"
+          ],
+          "count": 3,
+          "solution": [
+            1,
+            5,
+            3
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 2, 6, 4."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Kurbel",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_crank"
+          },
+          "item": "Kurbel",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Antrieb",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            4,
+            5,
+            1,
+            0,
+            3,
+            2
+          ],
+          "pair_sums": [
+            63,
+            32,
+            45
+          ],
+          "ratio": [
+            288,
+            245
+          ],
+          "anchor": 28,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 28, 35, 18, 14, 24, 21."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Welle“, dann das Fach direkt unter „Mond“, zuletzt das Fach direkt links von „Ring“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Kurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 96,
+          "targets": [
+            12,
+            60,
+            24,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Luna 2.",
+          "mode": "hidden",
+          "motifs": [
+            "Auge",
+            "Ring",
+            "Sonne",
+            "Welle",
+            "Mond",
+            "Krone",
+            "Stern",
+            "Feder",
+            "Blatt"
+          ],
+          "count": 3,
+          "solution": [
+            3,
+            7,
+            0
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 4, 8, 1."
+          ],
+          "optional": true,
+          "secret_reward": "Luna 2"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "geartrain",
+          "teeth": [
+            10,
+            15,
+            20,
+            25,
+            30,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            5,
+            3,
+            4,
+            1,
+            2,
+            0
+          ],
+          "pair_sums": [
+            60,
+            45,
+            30
+          ],
+          "ratio": [
+            28,
+            5
+          ],
+          "anchor": 35,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 25, 30, 15, 20, 10."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 2, 6, 4."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 28, 35, 18, 14, 24, 21."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Kurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 25, 30, 15, 20, 10."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waterworks",
+      "title": "Pumpwerk",
+      "short_title": "Pumpwerk",
+      "difficulty": "Experte",
+      "intro": "Pumpensaal und Schleusenkammer: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Pumpensaal und Schleusenkammer.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "waterworks",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Pumpensaal",
+          "art": "waterworks",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Schleusenkammer",
+          "art": "subsea",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Welle“, dann das Fach direkt unter „Ring“, zuletzt das Fach direkt links von „Stern“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Ventilgriff.",
+          "mode": "hidden",
+          "motifs": [
+            "Auge",
+            "Krone",
+            "Stern",
+            "Blatt",
+            "Ring",
+            "Welle",
+            "Feder",
+            "Sonne",
+            "Mond"
+          ],
+          "count": 3,
+          "solution": [
+            5,
+            7,
+            1
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 6, 8, 2."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Ventilgriff",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_handle"
+          },
+          "item": "Ventilgriff",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Zulauf",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 64,
+          "targets": [
+            8,
+            40,
+            16,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Ring“, dann das Fach direkt unter „Auge“, zuletzt das Fach direkt links von „Mond“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Ventilgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            0,
+            3,
+            2,
+            4,
+            5,
+            1
+          ],
+          "pair_sums": [
+            38,
+            49,
+            53
+          ],
+          "ratio": [
+            245,
+            288
+          ],
+          "anchor": 14,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 14, 24, 21, 28, 35, 18."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Luna 3.",
+          "mode": "hidden",
+          "motifs": [
+            "Ring",
+            "Auge",
+            "Mond",
+            "Sonne",
+            "Blatt",
+            "Welle",
+            "Stern",
+            "Feder",
+            "Krone"
+          ],
+          "count": 3,
+          "solution": [
+            0,
+            4,
+            1
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 1, 5, 2."
+          ],
+          "optional": true,
+          "secret_reward": "Luna 3"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 96,
+          "targets": [
+            24,
+            12,
+            60,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 6, 8, 2."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Ventilgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 14, 24, 21, 28, 35, 18."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "signaltower",
+      "title": "Signalturm",
+      "short_title": "Signalturm",
+      "difficulty": "Experte",
+      "intro": "Signalstube und Uhrenstube: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Signalstube und Uhrenstube.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "signaltower",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Signalstube",
+          "art": "signaltower",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Uhrenstube",
+          "art": "planetarium",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Feder“, dann das Fach direkt unter „Auge“, zuletzt das Fach direkt links von „Ring“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Messingschlüssel.",
+          "mode": "hidden",
+          "motifs": [
+            "Sonne",
+            "Welle",
+            "Stern",
+            "Auge",
+            "Ring",
+            "Blatt",
+            "Mond",
+            "Krone",
+            "Feder"
+          ],
+          "count": 3,
+          "solution": [
+            8,
+            6,
+            3
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 9, 7, 4."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Messingschlüssel",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "key"
+          },
+          "item": "Messingschlüssel",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Signalsteuerung",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "timing",
+          "ticks": 8,
+          "checks": [
+            [
+              2,
+              6
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              8,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            1,
+            2,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: B, C, B, A, C, B, A, B."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Welle“, dann das Fach direkt unter „Ring“, zuletzt das Fach direkt links von „Blatt“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Messingschlüssel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 48,
+          "targets": [
+            6,
+            12,
+            30,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            1,
+            2,
+            2,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Sol 1.",
+          "mode": "hidden",
+          "motifs": [
+            "Ring",
+            "Feder",
+            "Auge",
+            "Mond",
+            "Stern",
+            "Krone",
+            "Sonne",
+            "Blatt",
+            "Welle"
+          ],
+          "count": 3,
+          "solution": [
+            8,
+            3,
+            6
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 9, 4, 7."
+          ],
+          "optional": true,
+          "secret_reward": "Sol 1"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "timing",
+          "ticks": 8,
+          "checks": [
+            [
+              2,
+              5
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              8,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            2,
+            0,
+            2,
+            1,
+            0,
+            2,
+            1,
+            2
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: C, A, C, B, A, C, B, C."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 9, 7, 4."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: B, C, B, A, C, B, A, B."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Messingschlüssel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: C, A, C, B, A, C, B, C."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "relaystation",
+      "title": "Relaisstation",
+      "short_title": "Relaisstation",
+      "difficulty": "Experte",
+      "intro": "Hebelwerk und Relaisraum: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Hebelwerk und Relaisraum.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "relaystation",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Hebelwerk",
+          "art": "relaystation",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Relaisraum",
+          "art": "railway",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Sonne“, dann das Fach direkt unter „Blatt“, zuletzt das Fach direkt links von „Auge“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Kurbel.",
+          "mode": "hidden",
+          "motifs": [
+            "Ring",
+            "Auge",
+            "Stern",
+            "Feder",
+            "Welle",
+            "Blatt",
+            "Sonne",
+            "Krone",
+            "Mond"
+          ],
+          "count": 3,
+          "solution": [
+            6,
+            8,
+            0
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 7, 9, 1."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Kurbel",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_crank"
+          },
+          "item": "Kurbel",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Relaisprüfer",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "timing",
+          "ticks": 8,
+          "checks": [
+            [
+              2,
+              6
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              8,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            1,
+            2,
+            1,
+            0,
+            2,
+            1,
+            1,
+            0
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: B, C, B, A, C, B, B, A."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Stern“, dann das Fach direkt unter „Mond“, zuletzt das Fach direkt links von „Krone“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Kurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            1,
+            4,
+            0,
+            3,
+            5,
+            2
+          ],
+          "pair_sums": [
+            46,
+            38,
+            56
+          ],
+          "ratio": [
+            5,
+            8
+          ],
+          "anchor": 18,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 18, 28, 14, 24, 35, 21."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Sol 2.",
+          "mode": "hidden",
+          "motifs": [
+            "Sonne",
+            "Feder",
+            "Blatt",
+            "Auge",
+            "Krone",
+            "Mond",
+            "Welle",
+            "Stern",
+            "Ring"
+          ],
+          "count": 3,
+          "solution": [
+            7,
+            8,
+            3
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 8, 9, 4."
+          ],
+          "optional": true,
+          "secret_reward": "Sol 2"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 80,
+          "targets": [
+            20,
+            10,
+            50,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 7, 9, 1."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: B, C, B, A, C, B, B, A."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Kurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 18, 28, 14, 24, 35, 21."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "botanicallab",
+      "title": "Gewächshauslabor",
+      "short_title": "Gewächshauslabor",
+      "difficulty": "Experte",
+      "intro": "Laborhalle und Kesselraum: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Laborhalle und Kesselraum.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "botanicallab",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Laborhalle",
+          "art": "botanicallab",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Kesselraum",
+          "art": "alchemy",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Feder“, dann das Fach direkt unter „Mond“, zuletzt das Fach direkt links von „Auge“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Ventilgriff.",
+          "mode": "hidden",
+          "motifs": [
+            "Blatt",
+            "Sonne",
+            "Welle",
+            "Mond",
+            "Feder",
+            "Stern",
+            "Ring",
+            "Krone",
+            "Auge"
+          ],
+          "count": 3,
+          "solution": [
+            4,
+            6,
+            7
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 5, 7, 8."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Ventilgriff",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_handle"
+          },
+          "item": "Ventilgriff",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Bewässerung",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 112,
+          "targets": [
+            14,
+            28,
+            70,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            1,
+            2,
+            2,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht. Randgravur für ein verstecktes Siegel: Erst das Fach „Mond“, dann das Fach direkt unter „Welle“, zuletzt das Fach direkt links von „Feder“.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Ventilgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "timing",
+          "ticks": 10,
+          "checks": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            3,
+            1,
+            0,
+            0,
+            2,
+            1,
+            0,
+            3,
+            0,
+            2
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, B, A, A, C, B, A, Warten, A, C."
+          ]
+        },
+        {
+          "id": "secret",
+          "label": "Versteckte Nische",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Untersuche das verborgene Siegel.",
+          "description": "Untersuche das verborgene Siegel.",
+          "action": "Untersuchen",
+          "x": 0.4,
+          "y": 0.27,
+          "type": "puzzle",
+          "success": "Du hast ein dauerhaftes Geheimsiegel entdeckt: Sol 3.",
+          "mode": "hidden",
+          "motifs": [
+            "Blatt",
+            "Auge",
+            "Mond",
+            "Krone",
+            "Sonne",
+            "Welle",
+            "Ring",
+            "Feder",
+            "Stern"
+          ],
+          "count": 3,
+          "solution": [
+            2,
+            8,
+            6
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 3, 9, 7."
+          ],
+          "optional": true,
+          "secret_reward": "Sol 3"
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            1,
+            5,
+            3,
+            4,
+            2,
+            0
+          ],
+          "pair_sums": [
+            53,
+            52,
+            35
+          ],
+          "ratio": [
+            162,
+            245
+          ],
+          "anchor": 18,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 18, 35, 24, 28, 21, 14."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 5, 7, 8."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Ventilgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, B, A, A, C, B, A, Warten, A, C."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 18, 35, 24, 28, 21, 14."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "royalarchive",
+      "title": "Bonus: Kronarchiv",
+      "short_title": "Bonus: Kronarchiv",
+      "difficulty": "Meister",
+      "intro": "Kronarchiv und Geheimbibliothek: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Kronarchiv und Geheimbibliothek.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "royalarchive",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Kronarchiv",
+          "art": "royalarchive",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Geheimbibliothek",
+          "art": "cipherarchive",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Auge“, dann das Fach direkt unter „Krone“, zuletzt das Fach direkt links von „Ring“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Siegelgriff.",
+          "mode": "hidden",
+          "motifs": [
+            "Sonne",
+            "Mond",
+            "Ring",
+            "Auge",
+            "Krone",
+            "Feder",
+            "Stern",
+            "Welle",
+            "Blatt"
+          ],
+          "count": 3,
+          "solution": [
+            3,
+            7,
+            1
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 4, 8, 2."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Siegelgriff",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_handle"
+          },
+          "item": "Siegelgriff",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Archivmechanik",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            2,
+            0,
+            5,
+            3,
+            4,
+            1
+          ],
+          "pair_sums": [
+            35,
+            59,
+            46
+          ],
+          "ratio": [
+            245,
+            72
+          ],
+          "anchor": 21,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 21, 14, 35, 24, 28, 18."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Siegelgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "timing",
+          "ticks": 10,
+          "checks": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            3,
+            0,
+            1,
+            0,
+            2,
+            1,
+            3,
+            0,
+            2,
+            0
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, A, B, A, C, B, Warten, A, C, A."
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "geartrain",
+          "teeth": [
+            10,
+            15,
+            20,
+            25,
+            30,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            4,
+            0,
+            5,
+            3,
+            2,
+            1
+          ],
+          "pair_sums": [
+            40,
+            60,
+            35
+          ],
+          "ratio": [
+            28,
+            5
+          ],
+          "anchor": 30,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 30, 10, 35, 25, 20, 15."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 4, 8, 2."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 21, 14, 35, 24, 28, 18."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Siegelgriff ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, A, B, A, C, B, Warten, A, C, A."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 30, 10, 35, 25, 20, 15."
+          ]
+        }
+      ],
+      "bonus_requires": [
+        "Luna 1",
+        "Luna 2",
+        "Luna 3"
+      ]
+    },
+    {
+      "id": "mastervault",
+      "title": "Bonus: Meistertor",
+      "short_title": "Bonus: Meistertor",
+      "difficulty": "Meister",
+      "intro": "Tresorvorhalle und Tresorkammer: Entdecke versteckte Fächer und verbinde die Mechanismen.",
+      "summary": "Zwei verbundene Räume: Tresorvorhalle und Tresorkammer.",
+      "victory": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "adventure_pack": true,
+      "interaction_pack": true,
+      "art": "mastervault",
+      "zones": [
+        {
+          "id": "front",
+          "name": "Tresorvorhalle",
+          "art": "mastervault",
+          "requires": []
+        },
+        {
+          "id": "inner",
+          "name": "Tresorkammer",
+          "art": "vault",
+          "requires": [
+            "c"
+          ]
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Fundnotiz",
+          "zone": "front",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.68,
+          "type": "clue",
+          "text": "Erst das Fach „Blatt“, dann das Fach direkt unter „Stern“, zuletzt das Fach direkt links von „Sonne“. Der Fund wird im Nebenraum benötigt.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ],
+          "object": {
+            "id": "tag",
+            "name": "Messingmarke",
+            "description": "Eine alte Markierung ohne passenden Anschluss.",
+            "art": "item_plate"
+          },
+          "item": "Messingmarke"
+        },
+        {
+          "id": "b",
+          "label": "Verborgene Fächer",
+          "zone": "front",
+          "requires": [
+            "a"
+          ],
+          "goal": "Finde den verborgenen Gegenstand.",
+          "description": "Finde den verborgenen Gegenstand.",
+          "action": "Untersuchen",
+          "x": 0.65,
+          "y": 0.46,
+          "type": "puzzle",
+          "success": "Ein Geheimfach öffnet sich. Du findest: Tresorkurbel.",
+          "mode": "hidden",
+          "motifs": [
+            "Stern",
+            "Krone",
+            "Blatt",
+            "Auge",
+            "Welle",
+            "Ring",
+            "Feder",
+            "Sonne",
+            "Mond"
+          ],
+          "count": 3,
+          "solution": [
+            2,
+            3,
+            6
+          ],
+          "instruction": "Öffne drei verborgene Fächer in der Reihenfolge aus der Notiz.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 3, 4, 7."
+          ],
+          "object": {
+            "id": "tool",
+            "name": "Tresorkurbel",
+            "description": "Ein passender mechanischer Gegenstand für die Aufnahme im Nebenraum.",
+            "art": "item_crank"
+          },
+          "item": "Tresorkurbel",
+          "effect": "lift"
+        },
+        {
+          "id": "c",
+          "label": "Druckschleuse",
+          "zone": "front",
+          "requires": [
+            "b"
+          ],
+          "goal": "Aktiviere die Verbindung zum Nebenraum.",
+          "description": "Aktiviere die Verbindung zum Nebenraum.",
+          "action": "Untersuchen",
+          "x": 0.85,
+          "y": 0.38,
+          "type": "puzzle",
+          "success": "Eine verborgene Passage öffnet sich. Wechsle in den zweiten Raum.",
+          "mode": "pipes",
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 128,
+          "targets": [
+            16,
+            80,
+            32,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "instruction": "Leite die Flüssigkeit zu den drei Tanks. Der Abfluss bleibt trocken.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Werkstattnotiz",
+          "zone": "inner",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.22,
+          "y": 0.66,
+          "type": "clue",
+          "text": "Der Anschluss nimmt nur das Werkzeug aus dem Geheimfach auf. Die Messingmarke passt nicht.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Werkzeugaufnahme",
+          "zone": "inner",
+          "requires": [
+            "b",
+            "d"
+          ],
+          "goal": "Setze das gefundene Werkzeug ein.",
+          "description": "Setze das gefundene Werkzeug ein.",
+          "action": "Untersuchen",
+          "x": 0.5,
+          "y": 0.4,
+          "type": "puzzle",
+          "mode": "use_item",
+          "instruction": "Wähle den Gegenstand, der in die Aufnahme passt.",
+          "solution": "tool",
+          "consume": [
+            "tool"
+          ],
+          "success": "Das Werkzeug rastet ein. Die Mechanik ist betriebsbereit.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Tresorkurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Nebenmechanik",
+          "zone": "inner",
+          "requires": [
+            "e"
+          ],
+          "goal": "Setze den zweiten Mechanismus in Gang.",
+          "description": "Setze den zweiten Mechanismus in Gang.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.5,
+          "type": "puzzle",
+          "success": "Das zweite Schloss gibt nach. Der Ausgang kann geprüft werden.",
+          "mode": "geartrain",
+          "teeth": [
+            14,
+            18,
+            21,
+            24,
+            28,
+            35
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            5,
+            4,
+            3,
+            2,
+            1,
+            0
+          ],
+          "pair_sums": [
+            63,
+            45,
+            32
+          ],
+          "ratio": [
+            90,
+            49
+          ],
+          "anchor": 35,
+          "instruction": "Setze die sechs Räder ein. Abstände, Startzahnrad und Übersetzung müssen stimmen.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 28, 24, 21, 18, 14."
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "zone": "inner",
+          "requires": [
+            "f"
+          ],
+          "goal": "Entriegle die letzte Tür.",
+          "description": "Entriegle die letzte Tür.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.62,
+          "type": "puzzle",
+          "success": "Alle Mechanismen sind im Takt. Die verborgene Pforte öffnet sich.",
+          "mode": "timing",
+          "ticks": 10,
+          "checks": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "solution": [
+            3,
+            1,
+            2,
+            2,
+            0,
+            3,
+            1,
+            2,
+            2,
+            0
+          ],
+          "instruction": "Programmiere die Schalter je Takt. Nie dürfen alle drei zugleich an sein.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, B, C, C, A, Warten, B, C, C, A."
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Finde den verborgenen Gegenstand.",
+          "hints": [
+            "Lies die Notiz und betrachte das Fächerraster.",
+            "Direkt unter = eine Zeile tiefer; direkt links = dieselbe Zeile.",
+            "Fächer: 3, 4, 7."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Aktiviere die Verbindung zum Nebenraum.",
+          "hints": [
+            "Jedes Ventil leitet nach links, rechts oder teilt den Zufluss.",
+            "Arbeite von A nach F; bei Teilung werden beide Zweige gleich versorgt.",
+            "Ventile A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Notiz.",
+            "Dort stehen die Regeln.",
+            "Die Notiz bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Setze das gefundene Werkzeug ein.",
+          "hints": [
+            "Sieh im Inventar nach.",
+            "Die Messingmarke passt nicht.",
+            "Setze Tresorkurbel ein."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Setze den zweiten Mechanismus in Gang.",
+          "hints": [
+            "Jedes Zahnrad muss genau einmal eingebaut sein.",
+            "Paare A/B, C/D, E/F: Die Zahnsummen müssen den Abständen entsprechen. Übersetzung = A×C×E geteilt durch B×D×F.",
+            "Zähne A–F: 35, 28, 24, 21, 18, 14."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entriegle die letzte Tür.",
+          "hints": [
+            "A, B, C schalten um. Warten ändert nichts.",
+            "Die Sollzustände gelten am Ende des jeweiligen Taktes. Dazwischen darfst du legal umschalten.",
+            "Ein gültiger Ablauf: Warten, B, C, C, A, Warten, B, C, C, A."
+          ]
+        }
+      ],
+      "bonus_requires": [
+        "Sol 1",
+        "Sol 2",
+        "Sol 3"
+      ]
     }
   ]
 }

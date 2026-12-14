@@ -10,9 +10,11 @@ var room: Dictionary
 var w: Dictionary = {}
 var room_states: Dictionary = {}
 var completed: Dictionary = {}
+var seals: Dictionary = {}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
+const AdventureRules=preload("res://adventure_rules.gd")
 const MovementRules=preload("res://movement_rules.gd")
 const PuzzleRules=preload("res://puzzle_rules.gd")
 const ProgressData=preload("res://progress_data.gd")
@@ -30,7 +32,46 @@ func _init() -> void:
 	w.started=false
 
 func is_unlocked(r:Dictionary,entitled:bool=false) -> bool:
+	for token in r.get("bonus_requires",[]):
+		if not bool(seals.get(str(token),false)):return false
 	return edition=="midnox" or not bool(r.get("premium",false)) or entitled
+
+
+func bonus_count(r:Dictionary) -> int:
+	var n=0
+	for token in r.get("bonus_requires",[]):
+		if bool(seals.get(str(token),false)):n+=1
+	return n
+
+func zone_by_id(id:String) -> Dictionary:
+	for z in room.get("zones",[]):
+		if str(z.id)==id:return z
+	return {}
+
+func zone_unlocked(id:String) -> bool:
+	var z=zone_by_id(id)
+	return not z.is_empty() and prerequisites_met(z)
+
+func switch_zone(id:String) -> bool:
+	if not zone_unlocked(id):return false
+	w.zone=id
+	var hs=visible_hotspots()
+	if not hs.is_empty():w.last_hotspot=str(hs[0].id)
+	return true
+
+func current_art() -> String:
+	return str(zone_by_id(str(w.get("zone",""))).get("art",room.art))
+
+func visible_hotspots() -> Array:
+	var hs=[]
+	for h in room.hotspots:
+		if room.has("zones") and str(h.get("zone",""))!=str(w.zone):continue
+		if h.get("optional",false) and not prerequisites_met(h):continue
+		hs.append(h)
+	return hs
+
+func station_in_zone(h:Dictionary) -> bool:
+	return not room.has("zones") or (str(h.get("zone",""))==str(w.zone) and zone_unlocked(str(w.zone)))
 
 func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 	for r in catalog.rooms:
@@ -38,6 +79,7 @@ func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 			room=r
 			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{},"drafts":{}}
 			w.last_hotspot=str(room.hotspots[0].id)
+			w.zone=str(room.zones[0].id) if room.has("zones") else ""
 			w.mode=mode if mode in ProgressData.MODES else "standard"
 			w.started=true
 			w.failed=false
@@ -148,6 +190,7 @@ func prerequisites_met(h:Dictionary) -> bool:
 
 func stage_interact(h:Dictionary) -> Dictionary:
 	if failed():return failure_result()
+	if not station_in_zone(h):return result(false,"Wechsle in den passenden Raum.","stage_locked","fail")
 	if not prerequisites_met(h):
 		var missing:Array[String]=[]
 		for id in h.get("requires",[]):
@@ -206,6 +249,7 @@ func available_item_ids() -> Array[String]:
 	return ids
 
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
+	if h.mode in AdventureRules.MODES:return AdventureRules.validate(h,answer)
 	if h.mode in ["maze","sokoban","sliding","balance"]:return MovementRules.validate(h,answer)
 	if h.mode in ["mirrors","circuit","lamps"]:return PuzzleRules.validate(h,answer)
 	var solution:Variant=h.solution
@@ -229,13 +273,14 @@ func solve_stage(id:String,answer:Variant) -> Dictionary:
 	if is_legacy() or h.is_empty() or h.get("type","")!="puzzle":
 		return result(false,"Kein Rätsel.","stage_locked","fail")
 	w.last_hotspot=id
-	if not prerequisites_met(h):
+	if not prerequisites_met(h) or not station_in_zone(h):
 		return stage_interact(h)
 	if bool(w.solved.get(id,false)):return stage_interact(h)
 	if not answer_matches(h,answer):
 		return wrong_answer("Noch nicht richtig. Überprüfe deine Hinweise.","challenge")
 	w.solved[id]=true
 	w.drafts.erase(id)
+	if h.has("secret_reward"):seals[str(h.secret_reward)]=true
 	if bool(h.get("final",false)):
 		return finish_run()
 	var item=str(h.get("item",""))
@@ -435,6 +480,7 @@ func save_game(path:String=SAVE_PATH) -> Error:
 	var payload=w.duplicate(true)
 	payload.room_states=room_states
 	payload.completed=completed
+	payload.seals=seals
 	payload.profile=profile.to_dict()
 	f.store_string(JSON.stringify(payload))
 	f.close()
@@ -443,9 +489,14 @@ func save_game(path:String=SAVE_PATH) -> Error:
 func puzzle_draft(h:Dictionary) -> Array:
 	var a:Variant=w.get("drafts",{}).get(str(h.id),null)
 	if a is Array:
-		var result=MovementRules.balance(h,a) if h.mode=="balance" else MovementRules.evaluate(h,a)
+		var result=draft_result(h,a)
 		if result.get("legal",false):return a.duplicate(true)
+	if h.mode in AdventureRules.MODES:return AdventureRules.initial(h)
 	return h.initial.duplicate(true) if h.mode=="balance" else []
+
+func draft_result(h:Dictionary,a:Variant) -> Dictionary:
+	if h.mode in AdventureRules.MODES:return AdventureRules.evaluate(h,a)
+	return MovementRules.balance(h,a) if h.mode=="balance" else MovementRules.evaluate(h,a)
 
 func set_puzzle_draft(h:Dictionary,a:Array) -> void:
 	if not w.solved.has(str(h.id)):
@@ -479,11 +530,15 @@ func restore_state(v:Dictionary) -> void:
 	if w.drafts is Dictionary:
 		for id in w.drafts:
 			var h=hotspot(str(id))
-			if h.is_empty() or h.get("mode","") not in ["maze","sokoban","sliding","balance"] or w.solved.has(id) or not prerequisites_met(h):continue
+			if h.is_empty() or h.get("mode","") not in (["maze","sokoban","sliding","balance"]+AdventureRules.MODES) or w.solved.has(id) or not prerequisites_met(h):continue
 			var a:Variant=w.drafts[id]
-			var result=MovementRules.balance(h,a) if h.mode=="balance" else MovementRules.evaluate(h,a)
+			var result=draft_result(h,a)
 			if result.get("legal",false):drafts[id]=a.duplicate(true)
 	w.drafts=drafts
+	if room.has("zones") and not zone_unlocked(str(w.zone)):w.zone=str(room.zones[0].id)
+	if room.has("zones") and not station_in_zone(hotspot(str(w.last_hotspot))):
+		var hs=visible_hotspots()
+		if not hs.is_empty():w.last_hotspot=str(hs[0].id)
 	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot=str(room.hotspots[0].id)
 	w.version=SAVE_VERSION
 	w.mode=str(w.mode) if str(w.mode) in ProgressData.MODES else "standard"
@@ -521,8 +576,19 @@ func load_game(path:String=SAVE_PATH) -> bool:
 	if not v is Dictionary:return false
 	var version=int(v.get("version",0))
 	if version<0 or version>SAVE_VERSION:return false
+	# Read only known permanent seal tokens before opening a bonus room.
+	var old_seals=seals
+	seals={}
+	var raw:Variant=v.get("seals",{})
+	if raw is Dictionary:
+		for r in catalog.rooms:
+			for h in r.hotspots:
+				if h.has("secret_reward") and bool(raw.get(str(h.secret_reward),false)):
+					seals[str(h.secret_reward)]=true
 	# v0–v2 stored the active room only. Preserve it when migrating.
-	if not new_game(str(v.get("room","observatory"))):return false
+	if not new_game(str(v.get("room","observatory"))):
+		seals=old_seals
+		return false
 	room_states={}
 	completed={}
 	if v.get("room_states",{}) is Dictionary:

@@ -62,7 +62,7 @@ func _initialize() -> void:
 	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
-	check(loaded.catalog.rooms.size()==33,"thirty-three rooms")
+	check(loaded.catalog.rooms.size()==41,"forty-one rooms")
 	check(loaded.select_room("library"),"open library")
 	check(not loaded.interact("exit").ok,"early exit blocked")
 	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
@@ -75,18 +75,25 @@ func _initialize() -> void:
 	check(restored.load_game(temp) and restored.room.id=="library" and restored.progress()==1,"active room migration")
 	check(restored.select_room("greenhouse") and restored.progress()==1,"other room persisted")
 	check(restored.select_room("observatory") and restored.w.note,"old room retained")
+	check(not restored.is_unlocked(restored.room_by_id("royalarchive")) and not restored.new_game("royalarchive"),"bonus initially locked")
 	for r in restored.catalog.rooms:
 		if r.kind=="legacy":continue
 		check(ResourceLoader.exists("res://art/"+str(r.art)+".webp"),"room illustration "+str(r.id))
 		check(restored.select_room(str(r.id)),"select "+str(r.id))
 		restored.new_game(str(r.id))
+		if r.get("adventure_pack",false):
+			check(not restored.switch_zone("inner"),"locked passage cannot be skipped")
+			check(not restored.solve_stage("exit",r.hotspots[-1].solution).ok,"cannot bypass locked zone")
 		var seen:Dictionary={}
 		for h in r.hotspots:
 			check(not seen.has(h.id),"unique hotspot "+str(h.id))
 			for req in h.requires:check(seen.has(req),"acyclic prerequisites "+str(h.id))
 			seen[h.id]=true
 			check(h.hints.size()>=3,"progressive hints")
-			if r.get("interaction_pack",false):check(r.hotspots.size()==9,"interaction steps")
+			if r.get("adventure_pack",false):
+				check(r.zones.size()==2 and r.goals.size()==7,"multiroom chapter")
+				if str(restored.w.zone)!=str(h.zone):check(restored.switch_zone(str(h.zone)),"side room unlocked through mechanism")
+			elif r.get("interaction_pack",false):check(r.hotspots.size()==9,"interaction steps")
 			elif r.get("master_pack",false):check(r.hotspots.size()==9,"master steps")
 			elif r.get("expert_pack",false):check(r.hotspots.size()==7,"expert steps")
 			var q=restored.interact(str(h.id))
@@ -96,9 +103,11 @@ func _initialize() -> void:
 				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
 		check(restored.progress()==r.goals.size() and restored.w.door,"complete "+str(r.id))
 		check(restored.status_for(str(r.id))=="Gelöst","solved status")
-	check(restored.completion_count()>=32,"completion tracked")
+	check(restored.completion_count()>=40,"completion tracked")
+	check(restored.seals.size()==6,"six permanent seals found")
 	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
-	check(restored.completion_count()>=32,"completed persisted")
+	check(restored.completion_count()>=40,"completed persisted")
+	check(restored.room.id=="mastervault" and restored.w.zone=="inner" and restored.seals.size()==6,"active bonus and zone persist")
 	# Combinations are commutative, illegal pairs and tools are rejected,
 	# ingredients disappear only after a successful assembly, and progress
 	# is restored without storing a separate mutable inventory.
@@ -126,7 +135,7 @@ func _initialize() -> void:
 	check(im2.new_game("gallery") and im2.physical_items(true).is_empty(),"reset clears inventory")
 	# Local progression, distinct mode records, immutable failure and migration.
 	var pm=EscapeModel.new()
-	check(pm.achievements().size()==76 and pm.earned_count()==0,"76 initially locked awards")
+	check(pm.achievements().size()==92 and pm.earned_count()==0,"92 initially locked awards")
 	check(not pm.has_run("observatory"),"fresh room awaits mode selection")
 	finish_library(pm,"standard",94,true)
 	check(pm.profile.best_text("library","standard")=="01:34","first personal best")
@@ -212,6 +221,32 @@ func _initialize() -> void:
 	check(movement.save_game(temp)==OK and reopened.load_game(temp) and reopened.puzzle_draft(mh).is_empty(),"corrupt move draft discarded")
 	var scale=movement.room_by_id("guildscale").hotspots[2]
 	check(not rules.validate(scale,[0,0,0,0,0,0]),"duplicated weights rejected")
+	# Search, actual gear/flow/timing validation, secret and zone persistence.
+	var adventure=EscapeModel.new()
+	check(adventure.new_game("manorpassage"),"new adventure")
+	check(not adventure.switch_zone("inner"),"zone lock")
+	check(adventure.interact("a").ok,"clue")
+	var hidden=adventure.hotspot("b")
+	check(not adventure.answer_matches(hidden,[0,0,0]),"duplicate compartment blocked")
+	adventure.set_puzzle_draft(hidden,hidden.solution.slice(0,2))
+	check(adventure.save_game(temp)==OK,"save hidden draft")
+	var a2=EscapeModel.new()
+	check(a2.load_game(temp) and a2.puzzle_draft(a2.hotspot("b"))==hidden.solution.slice(0,2),"hidden search draft reload")
+	check(a2.solve_stage("b",hidden.solution).ok and "tool" in a2.available_item_ids(),"hidden item collected")
+	var gear=a2.hotspot("c")
+	check(not a2.answer_matches(gear,[0,0,0,0,0,0]),"duplicate gear rejection")
+	check(a2.solve_stage("c",gear.solution).ok and a2.switch_zone("inner"),"real gear train unlocks room")
+	check(a2.interact("d").ok and not a2.solve_stage("e","tag").ok,"wrong tool rejected")
+	check(a2.solve_stage("e","tool").ok,"correct tool")
+	var timing=a2.hotspot("f")
+	check(not a2.answer_matches(timing,[0,1,2,3,3,3,3,3]),"overload rejected")
+	a2.set_puzzle_draft(timing,timing.solution.slice(0,3))
+	check(a2.save_game(temp)==OK and adventure.load_game(temp) and adventure.w.zone=="inner","zone saved")
+	check(adventure.puzzle_draft(timing)==timing.solution.slice(0,3),"timing draft persisted")
+	check(adventure.solve_stage("f",timing.solution).ok,"timing sequence accepted")
+	var secret=adventure.hotspot("secret")
+	check(adventure.solve_stage("secret",secret.solution).ok and adventure.seals.has("Luna 1"),"secret seal unlocked")
+	check(adventure.new_game("manorpassage") and adventure.seals.has("Luna 1"),"seal survives restart")
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")

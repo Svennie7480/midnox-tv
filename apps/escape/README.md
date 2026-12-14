@@ -1,8 +1,15 @@
-# MIDNOX Escape — Beta 0.9.0
+# MIDNOX Escape — Beta 0.10.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
-33 Kapitel: sieben Räume mit je fünf Stationen, acht schwere Räume und acht Mechanikkapitel mit je sieben Stationen, acht Meisterräume und zwei interaktive Räume mit je neun Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+41 Kapitel mit insgesamt 299 Rätselstationen und 92 Erfolgen: sieben Einstiegsräume, acht Expertenräume, acht Meisterräume, zwei Inventar-Kapitel, acht Mechanikkapitel und acht mehrteilige Abenteuer. 39 Kapitel sind im MIDNOX Store direkt auswählbar, zwei werden durch Geheimsiegel freigeschaltet. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.10.0 – Die geheime Kammer
+- Acht Expertenkapitel: Herrenhaus, Getriebehalle, Pumpwerk, Signalturm, Relaisstation, Gewächshauslabor sowie Kronarchiv und Meistertor als freischaltbare Bonuskapitel. 62 neue Stationen (56 notwendige, sechs freiwillige Siegelnischen).
+- Jedes Kapitel besitzt zwei Räume mit eigenen Ansichten und getrennten Interaktionspunkten. Erst der gelöste erste Mechanismus öffnet den Nebenraum; Ortswechsel und angefangene Prüfstände werden gespeichert. Verborgene Fächer werden mithilfe räumlicher Hinweise untersucht und enthalten Werkzeuge, die im Nebenraum tatsächlich benutzt werden.
+- Getriebe mit sechs verschiedenen Zahnradgrößen: drei Achsabstände, korrekte Übersetzung und ein vorgegebenes Startzahnrad. Hydraulik: sechs Ventile leiten eine konservierte Flüssigkeitsmenge durch Verzweigungen und Zusammenführungen. Das Zeiträtsel programmiert Schalter taktweise (kein Zeitdruck durch langsame Fernbedienungen), prüft die Zielzustände und erkennt Überlastung. Die grafischen Prüfstände zeigen den aktuellen Zustand. Alle neuen Ausgangsschlösser sind interaktive Mechanismen statt PIN-Eingaben.
+- Sechs freiwillige, erst nach dem Nebenmechanismus sichtbare Nischen enthalten Luna-/Sol-Siegel; je drei schalten ein Bonuskapitel dauerhaft frei. Siegel bleiben bei Raum-Neustart gespeichert. Spielstand-Schema 4 bleibt lesbar; neue Felder sind optional und werden validiert.
+- Unabhängige Permutations-/Flusssuche prüft Eindeutigkeit der Getriebe und Ventile, dynamische Suche prüft die Schalterprogramme und alternative Lösungswege. Modell-, Speicher- und UI-Tests spielen alle 41 Kapitel durch, einschließlich Nebenraumwechsel und Bonusfreigabe.
 
 ## Beta 0.9.0 – Bewegung und Mechanik
 - Vier neue Expertenräume: Torkatakomben, Frachtkammer, Mosaikatelier, Waagenkammer. Je zwei anspruchsvolle Mechanismen, miteinander verknüpfte Hinweise und unterschiedliche Codes. 33 Räume, 237 Stationen und 76 Erfolge insgesamt.
@@ -58,7 +65,7 @@
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
 - Save-Schema 4, Migration von 0, 1, 2 und 3; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
-- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 33 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 32 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
+- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 41 Räume sind im MIDNOX Store kostenlos (zwei spielintern freischaltbar). Amazon-Build: Sternwarte frei, 40 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline
 `tools/build_android.sh midnox` oder `tools/build_android.sh amazon`. Godot-Release-Export direkt aus dem Quellcode, TV-Launcher-Metadaten im eben exportierten Paket, zipalign, Signatur und Zertifikats-/Manifest-Prüfung. Keine APK oder Signaturdatei eines anderen Spiels.

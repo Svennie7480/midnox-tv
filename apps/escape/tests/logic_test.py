@@ -230,7 +230,7 @@ print("MASTER LOGIC: PASS – eight master chapters, unique boards, independentl
 
 # Interactive chapters: recipes exist and consume exactly distinct available
 # ingredients, tool targets are available, and final codes follow clues.
-interactions=[r for r in data["rooms"] if r.get("interaction_pack")]
+interactions=[r for r in data["rooms"] if r.get("interaction_pack") and not r.get("adventure_pack")]
 assert len(interactions)==2 and all(len(r["hotspots"])==9 for r in interactions)
 for r in interactions:
     found=set();consumed=set()
@@ -441,3 +441,65 @@ expect('freightdepot','d',str(537+246));expect('freightdepot','exit',f'{906-537+
 expect('mosaicatelier','d',str(int(str(4631)[::-1])+211));expect('mosaicatelier','exit',f'{sum(map(int,"46318264"))*27:04d}')
 x=str(265*3);expect('guildscale','d',x[1:]+x[0]);expect('guildscale','exit',f'{(265+127)*23:04d}')
 print("MOVEMENT LOGIC: PASS – shortest paths, legal pushes, sliding puzzle and unique balance arrangements")
+
+# The Secret Chamber pack: independently enumerate every gear/flow setting,
+# and search valid switch schedules. Verify clue positions and bonus gates.
+from fractions import Fraction
+adventures=[r for r in data["rooms"] if r.get("adventure_pack")]
+assert len(adventures)==8 and sum(len(r["hotspots"]) for r in adventures)==62
+assert sum(len(r["hotspots"]) for r in data["rooms"])==299
+seals=set()
+for r in adventures:
+    assert len(r["zones"])==2 and len(r["goals"])==7
+    assert set(r.get("bonus_requires",[]))<=seals
+    hs={h["id"]:h for h in r["hotspots"]}
+    assert hs["c"]["zone"]=="front" and r["zones"][1]["requires"]==["c"]
+    assert hs["b"]["object"]["id"]==hs["e"]["solution"]=="tool"
+    assert hs["exit"]["mode"] in ("geartrain","pipes","timing")
+    for h in r["hotspots"]:
+        mode=h.get("mode")
+        if mode=="hidden":
+            clue=hs["a" if h["id"]=="b" else "d"]["text"]
+            a,b,c=re.findall("„([^“]+)“",clue)
+            m=h["motifs"]
+            found=[m.index(a),m.index(b)+3,m.index(c)-1]
+            assert len(set(found))==3 and m.index(b)<6 and m.index(c)%3!=0
+            assert found==h["solution"]
+            if "secret_reward" in h:
+                assert h["optional"] and h["id"] not in {g["id"] for g in r["goals"]}
+                seals.add(h["secret_reward"])
+        elif mode=="geartrain":
+            def works(p):
+                ts=[h["teeth"][i] for i in p]
+                return ts[0]==h["anchor"] and [ts[i]+ts[i+1] for i in (0,2,4)]==h["pair_sums"] and Fraction(ts[0]*ts[2]*ts[4],ts[1]*ts[3]*ts[5])==Fraction(*h["ratio"])
+            valid=[list(p) for p in it.permutations(range(6)) if works(p)]
+            assert valid==[h["solution"]] and not works(h["initial"]),(r["id"],h["id"])
+        elif mode=="pipes":
+            def output(a):
+                incoming=[h["supply"]]+[0]*9
+                for i,state in enumerate(a):
+                    x,y=h["edges"][i]
+                    assert x>i and y>i
+                    n=incoming[i]
+                    l=n if state==0 else n//2 if state==2 else 0
+                    incoming[x]+=l;incoming[y]+=n-l
+                assert sum(incoming[6:])==h["supply"]
+                return incoming[6:]
+            valid=[list(a) for a in it.product(range(3),repeat=6) if output(a)==h["targets"]]
+            assert valid==[h["solution"]] and not output(h["initial"])==h["targets"]
+            assert h["targets"][-1]==0 and min(h["targets"][:3])>0
+        elif mode=="timing":
+            checks=dict(h["checks"])
+            def progress(a):
+                state=0
+                for t,v in enumerate(a,1):
+                    if v<3:state^=1<<v
+                    if state==7 or (t in checks and state!=checks[t]):return False
+                return True
+            active=[([],0)]
+            for t in range(1,h["ticks"]+1):
+                active=[(seq+[x],new) for seq,state in active for x in range(4) for new in [state^(1<<x) if x<3 else state] if new!=7 and (t not in checks or new==checks[t])]
+            assert len(active)>0 and progress(h["solution"]) and len(h["solution"])==h["ticks"]
+            assert min(sum(x<3 for x in seq) for seq,_ in active)>=8
+assert len(seals)==6 and sum(bool(r.get("bonus_requires")) for r in adventures)==2
+print("ADVENTURE LOGIC: PASS – 8 chapters, clue search, gear ratios, conserved pipe flow, switch timing, 6 seals and 2 bonus gates")

@@ -133,7 +133,14 @@ func run() -> void:
 	check(scene.chapter_page==3 and scene.actions.size()==10,"fourth page")
 	scene.show_chapters("title",4)
 	await layout(scene)
-	check(scene.chapter_page==4 and scene.actions.size()==7,"fifth page")
+	check(scene.chapter_page==4 and scene.actions.size()==10,"fifth page")
+	scene.show_chapters("title",5)
+	await layout(scene)
+	check(scene.chapter_page==5 and scene.actions.size()==8,"sixth page")
+	var locked=0
+	for b in scene.actions:
+		if b.disabled:locked+=1
+	check(locked==2,"two locked bonus rooms")
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
@@ -144,6 +151,14 @@ func run() -> void:
 		check(scene.screen_kind=="room","room opened "+str(r.id))
 		await layout(scene)
 		for h in r.hotspots:
+			if r.get("adventure_pack",false) and str(scene.model.w.zone)!=str(h.zone):
+				for b in scene.actions:
+					if b.get_meta("zone_id","")==str(h.zone):
+						check(not b.disabled,"zone available via remote")
+						b.pressed.emit()
+						break
+				check(str(scene.model.w.zone)==str(h.zone),"connected room switch")
+				await layout(scene)
 			if h.get("mode","")=="combine":
 				scene.show_inventory()
 				await layout(scene)
@@ -187,6 +202,20 @@ func run() -> void:
 						for i in range(h.solution.size()):
 							for n in range(posmod(int(h.solution[i])-int(h.initial[i]),cap)):scene.challenge_buttons[i].pressed.emit()
 						check(scene.puzzle_board.values==scene.challenge_answer,"live puzzle board updated")
+					"hidden","timing":
+						var starting=scene.challenge_answer.duplicate()
+						scene.challenge_buttons[int(h.solution[0])].pressed.emit()
+						check(scene.challenge_answer.size()==starting.size()+1,"adventure action")
+						for b in scene.actions:
+							if b.text=="Zug zurück":b.pressed.emit();break
+						check(scene.challenge_answer==starting,"adventure undo")
+						for v in h.solution:scene.challenge_buttons[int(v)].pressed.emit()
+						check(scene.model.puzzle_draft(h)==scene.challenge_answer,"saved adventure board")
+					"geartrain","pipes":
+						var cap=6 if h.mode=="geartrain" else 3
+						for i in range(h.solution.size()):
+							for n in range(posmod(int(h.solution[i])-int(h.initial[i]),cap)):scene.challenge_buttons[i].pressed.emit()
+						check(scene.puzzle_board.values==scene.challenge_answer,"live gear or flow board")
 					"maze","sokoban","sliding":
 						var starting=scene.challenge_answer.duplicate()
 						var first=str(h.solution[0])
@@ -247,15 +276,15 @@ func run() -> void:
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==33,"all thirty-three completions")
+	check(scene.model.completion_count()==41,"all forty-one completions")
 	# Validate every profile page at realistic completion, including long titles.
 	scene.show_profile("stats","title",0)
 	await layout(scene)
-	check(scene.model.profile.totals.wins==33,"all runs recorded")
-	for page in range(10):
+	check(scene.model.profile.totals.wins==41,"all runs recorded")
+	for page in range(12):
 		scene.show_profile("awards","title",page)
 		await layout(scene)
-	for page in range(5):
+	for page in range(6):
 		scene.show_profile("records","title",page)
 		await layout(scene)
 	scene.back()

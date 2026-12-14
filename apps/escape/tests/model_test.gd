@@ -62,7 +62,7 @@ func _initialize() -> void:
 	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
-	check(loaded.catalog.rooms.size()==41,"forty-one rooms")
+	check(loaded.catalog.rooms.size()==49,"forty-nine rooms")
 	check(loaded.select_room("library"),"open library")
 	check(not loaded.interact("exit").ok,"early exit blocked")
 	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
@@ -85,7 +85,7 @@ func _initialize() -> void:
 			check(not restored.switch_zone("inner"),"locked passage cannot be skipped")
 			check(not restored.solve_stage("exit",r.hotspots[-1].solution).ok,"cannot bypass locked zone")
 		var seen:Dictionary={}
-		for h in r.hotspots:
+		for h in restored.room.hotspots:
 			check(not seen.has(h.id),"unique hotspot "+str(h.id))
 			for req in h.requires:check(seen.has(req),"acyclic prerequisites "+str(h.id))
 			seen[h.id]=true
@@ -93,6 +93,7 @@ func _initialize() -> void:
 			if r.get("adventure_pack",false):
 				check(r.zones.size()==2 and r.goals.size()==7,"multiroom chapter")
 				if str(restored.w.zone)!=str(h.zone):check(restored.switch_zone(str(h.zone)),"side room unlocked through mechanism")
+			elif r.get("story",0):check(r.hotspots.size()==8,"story steps")
 			elif r.get("interaction_pack",false):check(r.hotspots.size()==9,"interaction steps")
 			elif r.get("master_pack",false):check(r.hotspots.size()==9,"master steps")
 			elif r.get("expert_pack",false):check(r.hotspots.size()==7,"expert steps")
@@ -103,11 +104,62 @@ func _initialize() -> void:
 				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
 		check(restored.progress()==r.goals.size() and restored.w.door,"complete "+str(r.id))
 		check(restored.status_for(str(r.id))=="Gelöst","solved status")
-	check(restored.completion_count()>=40,"completion tracked")
+	check(restored.completion_count()>=48,"completion tracked")
 	check(restored.seals.size()==6,"six permanent seals found")
 	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
-	check(restored.completion_count()>=40,"completed persisted")
-	check(restored.room.id=="mastervault" and restored.w.zone=="inner" and restored.seals.size()==6,"active bonus and zone persist")
+	check(restored.completion_count()>=48,"completed persisted")
+	check(restored.room.id=="legacy_relic" and restored.story_cleared.size()==8 and restored.seals.size()==6,"active campaign and seals persist")
+	check(restored.story_route=="Archiv","archive path persisted")
+	# Replaying the campaign never deletes old records or independent chapters.
+	var prior_count=restored.completion_count()
+	restored.restart_story()
+	check(restored.story_cleared.is_empty() and restored.story_route=="" and restored.completion_count()==prior_count,"campaign reset preserves lifetime completion")
+	check(not restored.new_game("legacy_archive"),"later chapter gated")
+	check(restored.new_game("legacy_lighthouse"),"new campaign")
+	check(restored.interact("a").ok and restored.solve_stage("b","Mechanik").ok,"alternate path selected")
+	for h in restored.room.hotspots.slice(2):
+		check(restored.interact(str(h.id)).ok,"first chapter station")
+		if h.type=="puzzle":check(restored.solve_stage(str(h.id),h.solution).ok,"first chapter solution")
+	check(restored.new_game("legacy_archive"),"second chapter now unlocked")
+	check(restored.hotspot("e").mode=="geartrain","mechanic path changes actual board")
+	var carry=restored.physical_items()[0]
+	check(carry.id=="carry" and carry.name=="Kompassrose","actual cross-room relic")
+	check(restored.interact("a").ok,"letter found")
+	check(not restored.solve_stage("b","archive_dust").ok,"decoy rejected")
+	check(restored.solve_stage("b","carry").ok and not "carry" in restored.available_item_ids(),"relic consumed locally")
+	var variant=str(restored.hotspot("f").solution)
+	var attempt=int(restored.w.story_attempt)
+	var seed=restored.story_seed
+	check(restored.save_game(temp)==OK,"save story attempt")
+	var campaign=EscapeModel.new()
+	check(campaign.load_game(temp) and campaign.story_route=="Mechanik" and campaign.story_seed==seed and int(campaign.w.story_attempt)==attempt and campaign.hotspot("f").solution==variant,"seed, route and random answer survive restart")
+	check(campaign.goal_done("b") and not "carry" in campaign.available_item_ids(),"used relic persists")
+	for h in campaign.room.hotspots.slice(2):
+		check(campaign.interact(str(h.id)).ok,"branch station")
+		if h.type=="puzzle":check(campaign.solve_stage(str(h.id),h.solution).ok,"branch solution")
+	for r in campaign.story_rooms().slice(2):
+		check(campaign.new_game(str(r.id)),"alternate branch unlocked")
+		for h in campaign.room.hotspots:
+			check(campaign.interact(str(h.id)).ok,"branch station")
+			if h.type=="puzzle":check(campaign.solve_stage(str(h.id),h.solution).ok,"branch answer")
+	check(campaign.story_cleared.size()==8,"mechanic path complete")
+	check(campaign.new_game("legacy_archive"),"replay story room")
+	check(int(campaign.w.story_attempt)!=attempt and campaign.story_seed==seed and campaign.physical_items()[0].description==carry.description,"new attempt randomizes but retains engraving")
+
+	# Independently reconstruct dynamic answers from the visible information.
+	for chapter in campaign.story_rooms():
+		for variant_seed in [113,91829,155031]:
+			for route in ["Archiv","Mechanik"]:
+				var effective=EscapeModel.StoryRules.prepare(chapter,41223,variant_seed,route)
+				var hs:Dictionary={}
+				for h in effective.hotspots:hs[str(h.id)]=h
+				var a=int(str(hs.c.success).get_slice(": ",1).trim_suffix("."))
+				var b=int(str(hs.e.success).get_slice(": ",1).trim_suffix("."))
+				var c=int(str(hs.g.success).get_slice(": ",1).get_slice(".",0))
+				var incoming=int(str(hs.a.text).split(" ")[-1].trim_suffix("."))
+				var outgoing=int(str(hs.g.object.description).get_slice(": ",1).get_slice(".",0))
+				var checksum=a*(int(chapter.story)+3)+b*3+incoming
+				check(hs.f.solution=="%04d"%checksum and hs.x.solution=="%04d"%(2*checksum+5*c+outgoing),"visible campaign code derivation")
 	# Combinations are commutative, illegal pairs and tools are rejected,
 	# ingredients disappear only after a successful assembly, and progress
 	# is restored without storing a separate mutable inventory.
@@ -135,7 +187,7 @@ func _initialize() -> void:
 	check(im2.new_game("gallery") and im2.physical_items(true).is_empty(),"reset clears inventory")
 	# Local progression, distinct mode records, immutable failure and migration.
 	var pm=EscapeModel.new()
-	check(pm.achievements().size()==92 and pm.earned_count()==0,"92 initially locked awards")
+	check(pm.achievements().size()==108 and pm.earned_count()==0,"108 initially locked awards")
 	check(not pm.has_run("observatory"),"fresh room awaits mode selection")
 	finish_library(pm,"standard",94,true)
 	check(pm.profile.best_text("library","standard")=="01:34","first personal best")

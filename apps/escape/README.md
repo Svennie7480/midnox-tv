@@ -1,8 +1,16 @@
-# MIDNOX Escape — Beta 0.10.0
+# MIDNOX Escape — Beta 0.11.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
-41 Kapitel mit insgesamt 299 Rätselstationen und 92 Erfolgen: sieben Einstiegsräume, acht Expertenräume, acht Meisterräume, zwei Inventar-Kapitel, acht Mechanikkapitel und acht mehrteilige Abenteuer. 39 Kapitel sind im MIDNOX Store direkt auswählbar, zwei werden durch Geheimsiegel freigeschaltet. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+49 Kapitel mit insgesamt 363 Rätselstationen und 108 Erfolgen: sieben Einstiegsräume, acht Expertenräume, acht Meisterräume, zwei Inventar-Kapitel, acht Mechanikkapitel acht mehrteilige Abenteuer und acht zusammenhängende Kampagnenkapitel. 40 Kapitel sind direkt auswählbar, zwei Bonuskapitel werden durch Geheimsiegel freigeschaltet, sieben durch Kampagnenfortschritt. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.11.0 – Das verlorene Vermächtnis
+- Acht aufeinander aufbauende Kapitel, 64 neue Rätselstationen, acht neue Original-Hintergründe und 16 zusätzliche Erfolge.
+- Eigene Kampagnenübersicht; Voss' Vermächtnis wird auf dem Archiv- oder Mechanikpfad entdeckt. Pfadwahl bestimmt die echten Registerrätsel in Kapitel 2–8 und das Ende.
+- Relikte mit kampagnenabhängiger Gravur werden in das nächste Kapitel übernommen. Sie müssen dort eingesetzt und in die Rechnungen einbezogen werden.
+- Pro Versuch ändern sich Registerwerte und Chiffren; beim Laden bleiben die Werte, der Pfad und die Entwürfe erhalten. Neue Kampagne setzt nur die Kampagnen-Spielstände zurück; historische Erfolge, Bestzeiten und andere Räume bleiben erhalten.
+- Eigene nahtlos geloopte synthetische Raumklänge, pausierbar über Effekte; sanft pulsierende Raumbeleuchtung.
+- Speicherformat bleibt v4 mit optionalen Kampagnenfeldern. Bestehende Spielstände bleiben kompatibel. Logik- und Modelltests prüfen beide Routen und Neuanfang; UI-Tests prüfen Navigation und Eingaben.
 
 ## Beta 0.10.0 – Die geheime Kammer
 - Acht Expertenkapitel: Herrenhaus, Getriebehalle, Pumpwerk, Signalturm, Relaisstation, Gewächshauslabor sowie Kronarchiv und Meistertor als freischaltbare Bonuskapitel. 62 neue Stationen (56 notwendige, sechs freiwillige Siegelnischen).
@@ -65,7 +73,7 @@
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
 - Save-Schema 4, Migration von 0, 1, 2 und 3; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
-- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 41 Räume sind im MIDNOX Store kostenlos (zwei spielintern freischaltbar). Amazon-Build: Sternwarte frei, 40 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
+- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 49 Räume sind im MIDNOX Store kostenlos (neun spielintern freischaltbar). Amazon-Build: Sternwarte frei, 48 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline
 `tools/build_android.sh midnox` oder `tools/build_android.sh amazon`. Godot-Release-Export direkt aus dem Quellcode, TV-Launcher-Metadaten im eben exportierten Paket, zipalign, Signatur und Zertifikats-/Manifest-Prüfung. Keine APK oder Signaturdatei eines anderen Spiels.

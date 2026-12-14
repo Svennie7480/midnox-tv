@@ -11,6 +11,10 @@ var w: Dictionary = {}
 var room_states: Dictionary = {}
 var completed: Dictionary = {}
 var seals: Dictionary = {}
+const StoryRules=preload("res://story_rules.gd")
+var story_seed:=0
+var story_route:=""
+var story_cleared:Dictionary={}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
@@ -32,6 +36,8 @@ func _init() -> void:
 	w.started=false
 
 func is_unlocked(r:Dictionary,entitled:bool=false) -> bool:
+	var prev=str(r.get("story_prev",""))
+	if not prev.is_empty() and not bool(story_cleared.get(prev,false)):return false
 	for token in r.get("bonus_requires",[]):
 		if not bool(seals.get(str(token),false)):return false
 	return edition=="midnox" or not bool(r.get("premium",false)) or entitled
@@ -78,6 +84,10 @@ func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 		if r.id==room_id and is_unlocked(r):
 			room=r
 			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{},"drafts":{}}
+			if r.get("story",0):
+				if story_seed==0:story_seed=randi_range(1,999999)
+				w.story_attempt=randi_range(1,2000000000)
+				room=StoryRules.prepare(r,story_seed,int(w.story_attempt),story_route)
 			w.last_hotspot=str(room.hotspots[0].id)
 			w.zone=str(room.zones[0].id) if room.has("zones") else ""
 			w.mode=mode if mode in ProgressData.MODES else "standard"
@@ -87,6 +97,28 @@ func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 			latest_best=false
 			return true
 	return false
+
+func story_rooms() -> Array:
+	return catalog.rooms.filter(func(r):return r.get("story",0)>0)
+
+func story_status(r:Dictionary) -> String:
+	if not is_unlocked(r):return "Gesperrt"
+	if story_cleared.has(str(r.id)):return "Gelöst"
+	var state:Dictionary=w if str(w.room)==str(r.id) else room_states.get(str(r.id),{})
+	return "Fortsetzen" if bool(state.get("started",false)) else "Neu"
+
+func restart_story() -> void:
+	# Preserve all non-campaign saves, lifetime achievements and records.
+	if room.get("story",0):
+		new_game("observatory")
+		var previous:Dictionary=room_states.get("observatory",{})
+		if previous.is_empty():w.started=false
+		else:restore_state(previous)
+	else:stash_room()
+	for r in story_rooms():room_states.erase(str(r.id))
+	story_cleared.clear()
+	story_route=""
+	story_seed=0
 
 func is_legacy() -> bool:
 	return str(room.get("kind","legacy"))=="legacy"
@@ -163,6 +195,7 @@ func finish_run() -> Dictionary:
 		if a.earned:before[a.id]=true
 	w.door=true
 	completed[str(w.room)]=true
+	if room.get("story",0):story_cleared[str(w.room)]=true
 	latest_best=profile.win(str(w.room),mode(),int(w.elapsed),int(w.hints),int(w.attempts))
 	latest_awards=[]
 	for a in achievements():
@@ -172,7 +205,7 @@ func finish_run() -> Dictionary:
 func completion_count() -> int:
 	var count=0
 	for r in catalog.rooms:
-		if is_unlocked(r) and bool(completed.get(r.id,false)):count+=1
+		if (is_unlocked(r) or r.get("story",0)) and bool(completed.get(r.id,false)):count+=1
 	return count
 
 func status_for(id:String) -> String:
@@ -212,6 +245,12 @@ func physical_items(include_used:bool=false) -> Array[Dictionary]:
 	for h in room.hotspots:
 		if goal_done(str(h.id)):consumed.append_array(h.get("consume",[]))
 	var found:Array[Dictionary]=[]
+	var prev=str(room.get("story_prev",""))
+	if not prev.is_empty() and story_cleared.has(prev):
+		var carry:Dictionary=room_by_id(prev).story_relic.duplicate(true)
+		carry.description="Relikt aus dem vorigen Kapitel. Gravur: %d."%StoryRules.engraving(story_seed,int(room.story)-1)
+		carry.used="carry" in consumed
+		if include_used or not carry.used:found.append(carry)
 	for h in room.hotspots:
 		if goal_done(str(h.id)) and h.has("object"):
 			var item:Dictionary=h.object.duplicate(true)
@@ -234,6 +273,8 @@ func inventory_details() -> Array[Dictionary]:
 	return journal_entries()
 
 func item_name(id:String) -> String:
+	if id=="carry" and not str(room.get("story_prev","")).is_empty():
+		return str(room_by_id(str(room.story_prev)).story_relic.name)
 	for h in room.hotspots:
 		if h.has("object") and str(h.object.id)==id:return str(h.object.name)
 	return id
@@ -252,6 +293,7 @@ func answer_matches(h:Dictionary,answer:Variant) -> bool:
 	if h.mode in AdventureRules.MODES:return AdventureRules.validate(h,answer)
 	if h.mode in ["maze","sokoban","sliding","balance"]:return MovementRules.validate(h,answer)
 	if h.mode in ["mirrors","circuit","lamps"]:return PuzzleRules.validate(h,answer)
+	if bool(h.get("story_choice",false)):return answer is String and answer in h.options
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
 	if h.mode=="combine":
@@ -280,6 +322,9 @@ func solve_stage(id:String,answer:Variant) -> Dictionary:
 		return wrong_answer("Noch nicht richtig. Überprüfe deine Hinweise.","challenge")
 	w.solved[id]=true
 	w.drafts.erase(id)
+	if bool(h.get("story_choice",false)):
+		story_route=str(answer)
+		h.success="Dein gewählter Pfad: "+story_route+"."
 	if h.has("secret_reward"):seals[str(h.secret_reward)]=true
 	if bool(h.get("final",false)):
 		return finish_run()
@@ -481,6 +526,9 @@ func save_game(path:String=SAVE_PATH) -> Error:
 	payload.room_states=room_states
 	payload.completed=completed
 	payload.seals=seals
+	payload.story_seed=story_seed
+	payload.story_route=story_route
+	payload.story_cleared=story_cleared
 	payload.profile=profile.to_dict()
 	f.store_string(JSON.stringify(payload))
 	f.close()
@@ -506,6 +554,9 @@ func restore_state(v:Dictionary) -> void:
 	for k in w:
 		if v.has(k):w[k]=v[k]
 	for flag in ["note","chest","cabinet","lens_installed","focus","door","audio"]:w[flag]=bool(w.get(flag,false))
+	if room.get("story",0):
+		w.story_attempt=clampi(int(w.story_attempt),1,2000000000)
+		room=StoryRules.prepare(room_by_id(str(w.room)),story_seed,int(w.story_attempt),story_route)
 	if not w.solved is Dictionary:w.solved={}
 	if is_legacy():
 		if not w.chest:w.cabinet=false
@@ -585,9 +636,24 @@ func load_game(path:String=SAVE_PATH) -> bool:
 			for h in r.hotspots:
 				if h.has("secret_reward") and bool(raw.get(str(h.secret_reward),false)):
 					seals[str(h.secret_reward)]=true
+	var old_seed=story_seed
+	var old_route=story_route
+	var old_cleared=story_cleared
+	story_seed=clampi(int(v.get("story_seed",0)),0,999999)
+	story_route=str(v.get("story_route",""))
+	if not story_route in StoryRules.ROUTES:story_route=""
+	story_cleared={}
+	var raw_story:Variant=v.get("story_cleared",{})
+	if story_seed>0 and not story_route.is_empty() and raw_story is Dictionary:
+		for r in story_rooms():
+			if not bool(raw_story.get(str(r.id),false)):break
+			story_cleared[str(r.id)]=true
 	# v0–v2 stored the active room only. Preserve it when migrating.
 	if not new_game(str(v.get("room","observatory"))):
 		seals=old_seals
+		story_seed=old_seed
+		story_route=old_route
+		story_cleared=old_cleared
 		return false
 	room_states={}
 	completed={}

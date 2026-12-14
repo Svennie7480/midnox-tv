@@ -136,11 +136,21 @@ func run() -> void:
 	check(scene.chapter_page==4 and scene.actions.size()==10,"fifth page")
 	scene.show_chapters("title",5)
 	await layout(scene)
-	check(scene.chapter_page==5 and scene.actions.size()==8,"sixth page")
+	check(scene.chapter_page==5 and scene.actions.size()==10,"sixth page")
 	var locked=0
 	for b in scene.actions:
 		if b.disabled:locked+=1
 	check(locked==2,"two locked bonus rooms")
+	scene.show_chapters("title",6)
+	await layout(scene)
+	check(scene.chapter_page==6 and scene.actions.size()==9,"last page")
+	scene.show_story("title")
+	await layout(scene)
+	check(scene.screen_kind=="story" and scene.actions.size()==10,"campaign selection")
+	check(scene.actions[0].has_focus() and not scene.actions[0].disabled and scene.actions[1].disabled,"campaign starts with first chapter")
+	scene.back()
+	check(scene.screen_kind=="title","campaign back")
+
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
@@ -149,8 +159,9 @@ func run() -> void:
 			for b in scene.actions:
 				if b.text=="Standard":b.pressed.emit();break
 		check(scene.screen_kind=="room","room opened "+str(r.id))
+		if r.get("story",0):check(scene.story_audio.playing and scene.story_audio_chapter==int(r.story),"chapter-specific ambience")
 		await layout(scene)
-		for h in r.hotspots:
+		for h in scene.model.room.hotspots:
 			if r.get("adventure_pack",false) and str(scene.model.w.zone)!=str(h.zone):
 				for b in scene.actions:
 					if b.get_meta("zone_id","")==str(h.zone):
@@ -274,17 +285,26 @@ func run() -> void:
 					scene.back()
 					check(scene.screen_kind=="room","inventory Back returns to room")
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
+		if r.get("story",0):
+			check(not scene.story_audio.playing,"room ambience stops on win")
+			scene.show_story("win")
+			await layout(scene)
+			scene.confirm_story_restart()
+			await layout(scene)
+			scene.back()
+			scene.return_from_story()
+			await layout(scene)
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==41,"all forty-one completions")
+	check(scene.model.completion_count()==49,"all forty-nine completions")
 	# Validate every profile page at realistic completion, including long titles.
 	scene.show_profile("stats","title",0)
 	await layout(scene)
-	check(scene.model.profile.totals.wins==41,"all runs recorded")
-	for page in range(12):
+	check(scene.model.profile.totals.wins==49,"all runs recorded")
+	for page in range(14):
 		scene.show_profile("awards","title",page)
 		await layout(scene)
-	for page in range(6):
+	for page in range(7):
 		scene.show_profile("records","title",page)
 		await layout(scene)
 	scene.back()

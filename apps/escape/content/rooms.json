@@ -13431,6 +13431,4132 @@
         "Sol 2",
         "Sol 3"
       ]
+    },
+    {
+      "id": "legacy_lighthouse",
+      "title": "1. Leuchtturm",
+      "short_title": "Leuchtturm",
+      "difficulty": "Meister",
+      "intro": "Vor langer Zeit verschwand die Ingenieurin Mara Voss. Ihr letzter Brief führt dich zu diesem Leuchtturm.",
+      "summary": "Vor langer Zeit verschwand die Ingenieurin Mara Voss. Ihr letzter Brief führt dich zu diesem Leuchtturm.",
+      "victory": "Ein verschlüsselter Lageplan weist zum versunkenen Archiv.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 1,
+      "story_prev": "",
+      "story_next": "legacy_archive",
+      "story_relic": {
+        "id": "carry",
+        "name": "Kompassrose",
+        "art": "item_plate"
+      },
+      "art": "legacy_lighthouse",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Vor langer Zeit verschwand die Ingenieurin Mara Voss. Ihr letzter Brief führt dich zu diesem Leuchtturm. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Dein Pfad",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Dein Pfad.",
+          "description": "Löse Dein Pfad.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "choice",
+          "solution": "Archiv",
+          "instruction": "Archiv: Logik und Chiffren. Mechanik: Technik. Wähle deinen dauerhaften Pfad.",
+          "success": "Du hast dich entschieden.",
+          "hints": [
+            "Beide Wege sind möglich.",
+            "Archiv setzt den Schwerpunkt auf Logik, Mechanik auf Technik.",
+            "Wähle deinen Pfad."
+          ],
+          "options": [
+            "Archiv",
+            "Mechanik"
+          ],
+          "story_choice": true
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "geartrain",
+          "solution": [
+            3,
+            1,
+            2,
+            0,
+            5,
+            4
+          ],
+          "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 29, 14, 15, 13, 36, 30."
+          ],
+          "teeth": [
+            13,
+            14,
+            15,
+            29,
+            30,
+            36
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "pair_sums": [
+            43,
+            28,
+            66
+          ],
+          "ratio": [
+            261,
+            91
+          ],
+          "anchor": 29
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "word",
+          "solution": "KOMPASS",
+          "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet KOMPASS."
+          ],
+          "story_word": "KOMPASS",
+          "route_variants": {}
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 10000 / 00110 / 10110 / 11000 / 10001."
+          ],
+          "rows": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "cols": [
+            [
+              1,
+              3
+            ],
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              1
+            ]
+          ],
+          "size": 5,
+          "object": {
+            "id": "outgoing",
+            "name": "Kompassrose",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_plate"
+          },
+          "item": "Kompassrose"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Dein Pfad.",
+          "hints": [
+            "Beide Wege sind möglich.",
+            "Archiv setzt den Schwerpunkt auf Logik, Mechanik auf Technik.",
+            "Wähle deinen Pfad."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 29, 14, 15, 13, 36, 30."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet KOMPASS."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 10000 / 00110 / 10110 / 11000 / 10001."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_archive",
+      "title": "2. Flutarchiv",
+      "short_title": "Flutarchiv",
+      "difficulty": "Meister",
+      "intro": "Unter der Flutlinie liegen Voss’ Aufzeichnungen. Jemand hat ganze Seiten herausgerissen.",
+      "summary": "Unter der Flutlinie liegen Voss’ Aufzeichnungen. Jemand hat ganze Seiten herausgerissen.",
+      "victory": "Die erhaltenen Bücher verraten den Eingang zur Schmiede.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 2,
+      "story_prev": "legacy_lighthouse",
+      "story_next": "legacy_forge",
+      "story_relic": {
+        "id": "carry",
+        "name": "Archivschlüssel",
+        "art": "item_plate"
+      },
+      "art": "legacy_archive",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Unter der Flutlinie liegen Voss’ Aufzeichnungen. Jemand hat ganze Seiten herausgerissen. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Kompassrose."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "pipes",
+          "solution": [
+            2,
+            2,
+            1,
+            0,
+            2,
+            0
+          ],
+          "instruction": "Reguliere die sechs Ventile: drei Tanks exakt füllen, der Abfluss bleibt trocken.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ],
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 166,
+          "targets": [
+            41,
+            21,
+            104,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 10110 / 10100 / 11001 / 11011 / 00100."
+          ],
+          "rows": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1
+            ]
+          ],
+          "cols": [
+            [
+              4
+            ],
+            [
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "size": 5,
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "nonogram",
+              "solution": [
+                1,
+                0,
+                1,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+                "Gruppen werden durch mindestens ein freies Feld getrennt.",
+                "Zeilen: 10110 / 10100 / 11001 / 11011 / 00100."
+              ],
+              "rows": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  2,
+                  2
+                ],
+                [
+                  1
+                ]
+              ],
+              "cols": [
+                [
+                  4
+                ],
+                [
+                  2
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  2
+                ]
+              ],
+              "size": 5
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "geartrain",
+              "solution": [
+                5,
+                0,
+                1,
+                3,
+                2,
+                4
+              ],
+              "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Jedes Zahnrad genau einmal.",
+                "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+                "Zähne A–F: 33, 15, 21, 28, 22, 31."
+              ],
+              "teeth": [
+                15,
+                21,
+                22,
+                28,
+                31,
+                33
+              ],
+              "initial": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "pair_sums": [
+                48,
+                49,
+                53
+              ],
+              "ratio": [
+                363,
+                310
+              ],
+              "anchor": 33
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "timing",
+          "solution": [
+            1,
+            2,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            2
+          ],
+          "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: B, C, B, A, A, B, B, A, A, C."
+          ],
+          "ticks": 10,
+          "checks": [
+            [
+              2,
+              6
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              6
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              0
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "object": {
+            "id": "outgoing",
+            "name": "Archivschlüssel",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_plate"
+          },
+          "item": "Archivschlüssel"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Kompassrose."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Rechts, Links, Teilen, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 10110 / 10100 / 11001 / 11011 / 00100."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: B, C, B, A, A, B, B, A, A, C."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_forge",
+      "title": "3. Schattenschmiede",
+      "short_title": "Schattenschmiede",
+      "difficulty": "Meister",
+      "intro": "Voss baute Geräte, die ihr Auftraggeber nie verstehen sollte. Die Schmiede ist noch warm.",
+      "summary": "Voss baute Geräte, die ihr Auftraggeber nie verstehen sollte. Die Schmiede ist noch warm.",
+      "victory": "Eine Karte im Zahnradkern zeigt einen verlassenen Bahnhof.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 3,
+      "story_prev": "legacy_archive",
+      "story_next": "legacy_rail",
+      "story_relic": {
+        "id": "carry",
+        "name": "Zahnradkern",
+        "art": "item_handle"
+      },
+      "art": "legacy_forge",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Voss baute Geräte, die ihr Auftraggeber nie verstehen sollte. Die Schmiede ist noch warm. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Archivschlüssel."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "timing",
+          "solution": [
+            0,
+            1,
+            0,
+            2,
+            1,
+            0,
+            0,
+            2,
+            1,
+            2
+          ],
+          "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: A, B, A, C, B, A, A, C, B, C."
+          ],
+          "ticks": 10,
+          "checks": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              8,
+              0
+            ],
+            [
+              10,
+              6
+            ]
+          ],
+          "max_on": 2,
+          "initial": []
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "word",
+          "solution": "SCHMIEDE",
+          "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet SCHMIEDE."
+          ],
+          "story_word": "SCHMIEDE",
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "word",
+              "solution": "SCHMIEDE",
+              "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Der Buchstabenversatz steht in der Notiz.",
+                "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+                "Das Wort lautet SCHMIEDE."
+              ],
+              "story_word": "SCHMIEDE"
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "timing",
+              "solution": [
+                2,
+                0,
+                2,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0
+              ],
+              "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "A, B und C schalten um.",
+                "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+                "Ein gültiger Ablauf: C, A, C, A, B, A, B, A, B, A."
+              ],
+              "ticks": 10,
+              "checks": [
+                [
+                  2,
+                  5
+                ],
+                [
+                  4,
+                  0
+                ],
+                [
+                  6,
+                  3
+                ],
+                [
+                  8,
+                  0
+                ],
+                [
+                  10,
+                  3
+                ]
+              ],
+              "max_on": 2,
+              "initial": []
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "lightsout",
+          "solution": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "instruction": "Lösche alle 16 Lampen. Jeder Druck kippt die gewählte Lampe und ihre direkten Nachbarn.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Ein Druck kippt ein Kreuz.",
+            "Arbeite von oben nach unten.",
+            "Drücke Felder: 8, 6, 1, 15, 10, 4, 12, 11, 16."
+          ],
+          "initial": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "press_plan": [
+            7,
+            5,
+            0,
+            14,
+            9,
+            3,
+            11,
+            10,
+            15
+          ],
+          "object": {
+            "id": "outgoing",
+            "name": "Zahnradkern",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_handle"
+          },
+          "item": "Zahnradkern"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Archivschlüssel."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: A, B, A, C, B, A, A, C, B, C."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet SCHMIEDE."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Ein Druck kippt ein Kreuz.",
+            "Arbeite von oben nach unten.",
+            "Drücke Felder: 8, 6, 1, 15, 10, 4, 12, 11, 16."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_rail",
+      "title": "4. Signalbunker",
+      "short_title": "Signalbunker",
+      "difficulty": "Meister",
+      "intro": "Der letzte Zug fuhr ohne Fahrgäste. Sein Fahrtenschreiber wurde hier versteckt.",
+      "summary": "Der letzte Zug fuhr ohne Fahrgäste. Sein Fahrtenschreiber wurde hier versteckt.",
+      "victory": "Das Signal öffnet Zugang zum geheimen Drucklabor.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 4,
+      "story_prev": "legacy_forge",
+      "story_next": "legacy_lab",
+      "story_relic": {
+        "id": "carry",
+        "name": "Signalmarke",
+        "art": "item_plate"
+      },
+      "art": "legacy_rail",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Der letzte Zug fuhr ohne Fahrgäste. Sein Fahrtenschreiber wurde hier versteckt. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Zahnradkern."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01000 / 01111 / 10111 / 01010 / 01100."
+          ],
+          "rows": [
+            [
+              1
+            ],
+            [
+              4
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2
+            ]
+          ],
+          "cols": [
+            [
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3
+            ],
+            [
+              2
+            ]
+          ],
+          "size": 5
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 11011 / 00011 / 00110 / 01100 / 01101."
+          ],
+          "rows": [
+            [
+              2,
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "cols": [
+            [
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              3
+            ],
+            [
+              3
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "size": 5,
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "nonogram",
+              "solution": [
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                1
+              ],
+              "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+                "Gruppen werden durch mindestens ein freies Feld getrennt.",
+                "Zeilen: 11011 / 00011 / 00110 / 01100 / 01101."
+              ],
+              "rows": [
+                [
+                  2,
+                  2
+                ],
+                [
+                  2
+                ],
+                [
+                  2
+                ],
+                [
+                  2
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "cols": [
+                [
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  3
+                ],
+                [
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "size": 5
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "pipes",
+              "solution": [
+                2,
+                2,
+                2,
+                2,
+                0,
+                0
+              ],
+              "instruction": "Reguliere die sechs Ventile: drei Tanks exakt füllen, der Abfluss bleibt trocken.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Teilen gibt den ungeraden Rest nach rechts.",
+                "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+                "A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+              ],
+              "edges": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  5
+                ],
+                [
+                  6,
+                  7
+                ],
+                [
+                  7,
+                  8
+                ],
+                [
+                  8,
+                  9
+                ]
+              ],
+              "supply": 198,
+              "targets": [
+                24,
+                124,
+                50,
+                0
+              ],
+              "initial": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "geartrain",
+          "solution": [
+            4,
+            0,
+            2,
+            3,
+            1,
+            5
+          ],
+          "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 38, 17, 31, 35, 23, 39."
+          ],
+          "teeth": [
+            17,
+            23,
+            31,
+            35,
+            38,
+            39
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "pair_sums": [
+            55,
+            66,
+            62
+          ],
+          "ratio": [
+            27094,
+            23205
+          ],
+          "anchor": 38,
+          "object": {
+            "id": "outgoing",
+            "name": "Signalmarke",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_plate"
+          },
+          "item": "Signalmarke"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Zahnradkern."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01000 / 01111 / 10111 / 01010 / 01100."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 11011 / 00011 / 00110 / 01100 / 01101."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 38, 17, 31, 35, 23, 39."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_lab",
+      "title": "5. Drucklabor",
+      "short_title": "Drucklabor",
+      "difficulty": "Meister",
+      "intro": "Das Labor sollte den Menschen helfen, nicht als Waffe dienen. Voss sabotierte die falschen Versuche.",
+      "summary": "Das Labor sollte den Menschen helfen, nicht als Waffe dienen. Voss sabotierte die falschen Versuche.",
+      "victory": "In der Kapsel steckt ein Wegweiser zur eisigen Kapelle.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 5,
+      "story_prev": "legacy_rail",
+      "story_next": "legacy_chapel",
+      "story_relic": {
+        "id": "carry",
+        "name": "Kristallkapsel",
+        "art": "item_lamp_shell"
+      },
+      "art": "legacy_lab",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Das Labor sollte den Menschen helfen, nicht als Waffe dienen. Voss sabotierte die falschen Versuche. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Signalmarke."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "pipes",
+          "solution": [
+            2,
+            2,
+            1,
+            2,
+            2,
+            0
+          ],
+          "instruction": "Reguliere die sechs Ventile: drei Tanks exakt füllen, der Abfluss bleibt trocken.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ],
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 164,
+          "targets": [
+            20,
+            41,
+            103,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "word",
+          "solution": "KOLBEN",
+          "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet KOLBEN."
+          ],
+          "story_word": "KOLBEN",
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "word",
+              "solution": "KOLBEN",
+              "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Der Buchstabenversatz steht in der Notiz.",
+                "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+                "Das Wort lautet KOLBEN."
+              ],
+              "story_word": "KOLBEN"
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "geartrain",
+              "solution": [
+                2,
+                1,
+                4,
+                0,
+                5,
+                3
+              ],
+              "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Jedes Zahnrad genau einmal.",
+                "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+                "Zähne A–F: 28, 18, 36, 17, 38, 35."
+              ],
+              "teeth": [
+                17,
+                18,
+                28,
+                35,
+                36,
+                38
+              ],
+              "initial": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "pair_sums": [
+                46,
+                53,
+                73
+              ],
+              "ratio": [
+                304,
+                85
+              ],
+              "anchor": 28
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "timing",
+          "solution": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            1,
+            2,
+            0
+          ],
+          "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: B, A, B, A, A, C, A, B, C, A."
+          ],
+          "ticks": 10,
+          "checks": [
+            [
+              2,
+              3
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              8,
+              6
+            ],
+            [
+              10,
+              3
+            ]
+          ],
+          "max_on": 2,
+          "initial": [],
+          "object": {
+            "id": "outgoing",
+            "name": "Kristallkapsel",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_lamp_shell"
+          },
+          "item": "Kristallkapsel"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Signalmarke."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Rechts, Teilen, Teilen, Links."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet KOLBEN."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: B, A, B, A, A, C, A, B, C, A."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_chapel",
+      "title": "6. Eiskapelle",
+      "short_title": "Eiskapelle",
+      "difficulty": "Meister",
+      "intro": "Hinter den gefrorenen Fenstern bewahrte Voss ihre persönlichen Briefe. Sie vertraute niemandem mehr.",
+      "summary": "Hinter den gefrorenen Fenstern bewahrte Voss ihre persönlichen Briefe. Sie vertraute niemandem mehr.",
+      "victory": "Die Linse enthüllt Koordinaten der Sternenwarte.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 6,
+      "story_prev": "legacy_lab",
+      "story_next": "legacy_stars",
+      "story_relic": {
+        "id": "carry",
+        "name": "Frostlinse",
+        "art": "item_plate"
+      },
+      "art": "legacy_chapel",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Hinter den gefrorenen Fenstern bewahrte Voss ihre persönlichen Briefe. Sie vertraute niemandem mehr. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Kristallkapsel."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "lightsout",
+          "solution": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "instruction": "Lösche alle 16 Lampen. Jeder Druck kippt die gewählte Lampe und ihre direkten Nachbarn.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Ein Druck kippt ein Kreuz.",
+            "Arbeite von oben nach unten.",
+            "Drücke Felder: 4, 16, 14, 11, 12, 15, 7, 1, 8."
+          ],
+          "initial": [
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "press_plan": [
+            3,
+            15,
+            13,
+            10,
+            11,
+            14,
+            6,
+            0,
+            7
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01011 / 01111 / 11110 / 11001 / 00100."
+          ],
+          "rows": [
+            [
+              1,
+              2
+            ],
+            [
+              4
+            ],
+            [
+              4
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "cols": [
+            [
+              2
+            ],
+            [
+              4
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "size": 5,
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "nonogram",
+              "solution": [
+                0,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+                "Gruppen werden durch mindestens ein freies Feld getrennt.",
+                "Zeilen: 01011 / 01111 / 11110 / 11001 / 00100."
+              ],
+              "rows": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  4
+                ],
+                [
+                  4
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  1
+                ]
+              ],
+              "cols": [
+                [
+                  2
+                ],
+                [
+                  4
+                ],
+                [
+                  2,
+                  1
+                ],
+                [
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "size": 5
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "timing",
+              "solution": [
+                2,
+                1,
+                2,
+                0,
+                1,
+                2,
+                2,
+                1,
+                1,
+                2
+              ],
+              "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "A, B und C schalten um.",
+                "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+                "Ein gültiger Ablauf: C, B, C, A, B, C, C, B, B, C."
+              ],
+              "ticks": 10,
+              "checks": [
+                [
+                  2,
+                  6
+                ],
+                [
+                  4,
+                  3
+                ],
+                [
+                  6,
+                  5
+                ],
+                [
+                  8,
+                  3
+                ],
+                [
+                  10,
+                  5
+                ]
+              ],
+              "max_on": 2,
+              "initial": []
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 11001 / 11010 / 01110 / 10100 / 01010."
+          ],
+          "rows": [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "cols": [
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              2
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "size": 5,
+          "object": {
+            "id": "outgoing",
+            "name": "Frostlinse",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_plate"
+          },
+          "item": "Frostlinse"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Kristallkapsel."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Ein Druck kippt ein Kreuz.",
+            "Arbeite von oben nach unten.",
+            "Drücke Felder: 4, 16, 14, 11, 12, 15, 7, 1, 8."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01011 / 01111 / 11110 / 11001 / 00100."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 11001 / 11010 / 01110 / 10100 / 01010."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_stars",
+      "title": "7. Sternenkammer",
+      "short_title": "Sternenkammer",
+      "difficulty": "Meister",
+      "intro": "Die Sternenkarte enthält keine Schatzposition. Sie beschreibt eine Maschine, die Wissen bewahren soll.",
+      "summary": "Die Sternenkarte enthält keine Schatzposition. Sie beschreibt eine Maschine, die Wissen bewahren soll.",
+      "victory": "Alle Funde führen endlich zum unterirdischen Vermächtnis.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 7,
+      "story_prev": "legacy_chapel",
+      "story_next": "legacy_relic",
+      "story_relic": {
+        "id": "carry",
+        "name": "Sternenring",
+        "art": "item_handle"
+      },
+      "art": "legacy_stars",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Die Sternenkarte enthält keine Schatzposition. Sie beschreibt eine Maschine, die Wissen bewahren soll. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Frostlinse."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "geartrain",
+          "solution": [
+            5,
+            3,
+            1,
+            4,
+            2,
+            0
+          ],
+          "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 41, 37, 26, 38, 35, 18."
+          ],
+          "teeth": [
+            18,
+            26,
+            35,
+            37,
+            38,
+            41
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "pair_sums": [
+            78,
+            64,
+            53
+          ],
+          "ratio": [
+            18655,
+            12654
+          ],
+          "anchor": 41
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "word",
+          "solution": "PLANET",
+          "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet PLANET."
+          ],
+          "story_word": "PLANET",
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "word",
+              "solution": "PLANET",
+              "instruction": "Entschlüssle den Text mit der Schiebechiffre aus der Notiz.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Der Buchstabenversatz steht in der Notiz.",
+                "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+                "Das Wort lautet PLANET."
+              ],
+              "story_word": "PLANET"
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "pipes",
+              "solution": [
+                2,
+                0,
+                2,
+                0,
+                2,
+                0
+              ],
+              "instruction": "Reguliere die sechs Ventile: drei Tanks exakt füllen, der Abfluss bleibt trocken.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Teilen gibt den ungeraden Rest nach rechts.",
+                "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+                "A–F: Teilen, Links, Teilen, Links, Teilen, Links."
+              ],
+              "edges": [
+                [
+                  1,
+                  2
+                ],
+                [
+                  3,
+                  4
+                ],
+                [
+                  4,
+                  5
+                ],
+                [
+                  6,
+                  7
+                ],
+                [
+                  7,
+                  8
+                ],
+                [
+                  8,
+                  9
+                ]
+              ],
+              "supply": 147,
+              "targets": [
+                73,
+                18,
+                56,
+                0
+              ],
+              "initial": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "pipes",
+          "solution": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "instruction": "Reguliere die sechs Ventile: drei Tanks exakt füllen, der Abfluss bleibt trocken.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ],
+          "edges": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              7
+            ],
+            [
+              7,
+              8
+            ],
+            [
+              8,
+              9
+            ]
+          ],
+          "supply": 199,
+          "targets": [
+            24,
+            125,
+            50,
+            0
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "object": {
+            "id": "outgoing",
+            "name": "Sternenring",
+            "description": "Gravur: {outgoing}. Dieses Relikt wird im nächsten Kapitel benötigt.",
+            "art": "item_handle"
+          },
+          "item": "Sternenring"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Frostlinse."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 41, 37, 26, 38, 35, 18."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Der Buchstabenversatz steht in der Notiz.",
+            "Jeden Buchstaben im Alphabet zurückschieben, nach A kommt Z.",
+            "Das Wort lautet PLANET."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Teilen gibt den ungeraden Rest nach rechts.",
+            "Berechne die Flüsse vom ersten Ventil bis zum letzten.",
+            "A–F: Teilen, Teilen, Teilen, Teilen, Links, Links."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legacy_relic",
+      "title": "8. Vermächtnis",
+      "short_title": "Vermächtnis",
+      "difficulty": "Meister",
+      "intro": "Der letzte Raum bewahrt Voss’ Lebenswerk. Du entscheidest mit deinem gewählten Pfad, wie es weiterlebt.",
+      "summary": "Der letzte Raum bewahrt Voss’ Lebenswerk. Du entscheidest mit deinem gewählten Pfad, wie es weiterlebt.",
+      "victory": "Das Vermächtnis ist gerettet.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "interaction_pack": true,
+      "story": 8,
+      "story_prev": "legacy_stars",
+      "story_next": "",
+      "story_relic": {
+        "id": "carry",
+        "name": "Voss-Siegel",
+        "art": "item_plate"
+      },
+      "art": "legacy_relic",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Voss-Brief",
+          "requires": [],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.19,
+          "y": 0.64,
+          "type": "clue",
+          "text": "Der letzte Raum bewahrt Voss’ Lebenswerk. Du entscheidest mit deinem gewählten Pfad, wie es weiterlebt. {incoming}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ],
+          "object": {
+            "id": "archive_dust",
+            "name": "Leermarke",
+            "description": "Eine ungravierte Marke. Sie trägt keinen Zahlenwert.",
+            "art": "item_plate"
+          },
+          "item": "Leermarke"
+        },
+        {
+          "id": "b",
+          "label": "Relikt",
+          "requires": [
+            "a"
+          ],
+          "goal": "Löse Reliktaufnahme.",
+          "description": "Löse Reliktaufnahme.",
+          "action": "Untersuchen",
+          "x": 0.42,
+          "y": 0.3,
+          "type": "puzzle",
+          "mode": "use_item",
+          "solution": "carry",
+          "instruction": "Setze das gravierte Relikt aus dem vorigen Kapitel ein. Die ungravierte Marke passt nicht.",
+          "success": "Das frühere Relikt öffnet die erste Sperre.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Sternenring."
+          ],
+          "consume": [
+            "carry"
+          ]
+        },
+        {
+          "id": "c",
+          "label": "Erste Sperre",
+          "requires": [
+            "b"
+          ],
+          "goal": "Löse Erste Sperre.",
+          "description": "Löse Erste Sperre.",
+          "action": "Untersuchen",
+          "x": 0.73,
+          "y": 0.33,
+          "type": "puzzle",
+          "mode": "timing",
+          "solution": [
+            2,
+            1,
+            1,
+            0,
+            2,
+            0,
+            2,
+            0,
+            0,
+            1
+          ],
+          "instruction": "Erfülle die Sollzustände in zehn Takten. Nie alle drei Schalter zugleich.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: C, B, B, A, C, A, C, A, A, B."
+          ],
+          "ticks": 10,
+          "checks": [
+            [
+              2,
+              6
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              8,
+              5
+            ],
+            [
+              10,
+              6
+            ]
+          ],
+          "max_on": 2,
+          "initial": []
+        },
+        {
+          "id": "d",
+          "label": "Protokoll",
+          "requires": [
+            "c"
+          ],
+          "goal": "Lies den Hinweis.",
+          "description": "Lies den Hinweis.",
+          "action": "Untersuchen",
+          "x": 0.31,
+          "y": 0.5,
+          "type": "clue",
+          "text": "{protocol}",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "label": "Register II",
+          "requires": [
+            "d"
+          ],
+          "goal": "Löse Zweites Register.",
+          "description": "Löse Zweites Register.",
+          "action": "Untersuchen",
+          "x": 0.58,
+          "y": 0.75,
+          "type": "puzzle",
+          "mode": "nonogram",
+          "solution": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01110 / 10001 / 10110 / 11110 / 00101."
+          ],
+          "rows": [
+            [
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              4
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "cols": [
+            [
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "size": 5,
+          "route_variants": {
+            "Archiv": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "nonogram",
+              "solution": [
+                0,
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                1
+              ],
+              "instruction": "Rekonstruiere das 5×5-Muster aus den Gruppenlängen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+                "Gruppen werden durch mindestens ein freies Feld getrennt.",
+                "Zeilen: 01110 / 10001 / 10110 / 11110 / 00101."
+              ],
+              "rows": [
+                [
+                  3
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  4
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "cols": [
+                [
+                  3
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  1,
+                  3
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 5
+            },
+            "Mechanik": {
+              "id": "e",
+              "label": "Register II",
+              "requires": [
+                "d"
+              ],
+              "goal": "Löse Zweites Register.",
+              "description": "Löse Zweites Register.",
+              "action": "Untersuchen",
+              "x": 0.58,
+              "y": 0.75,
+              "type": "puzzle",
+              "mode": "geartrain",
+              "solution": [
+                4,
+                1,
+                2,
+                5,
+                0,
+                3
+              ],
+              "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+              "success": "Register entriegelt.",
+              "hints": [
+                "Jedes Zahnrad genau einmal.",
+                "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+                "Zähne A–F: 34, 15, 19, 40, 12, 29."
+              ],
+              "teeth": [
+                12,
+                15,
+                19,
+                29,
+                34,
+                40
+              ],
+              "initial": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "pair_sums": [
+                49,
+                59,
+                41
+              ],
+              "ratio": [
+                323,
+                725
+              ],
+              "anchor": 34
+            }
+          }
+        },
+        {
+          "id": "f",
+          "label": "Prüfcode",
+          "requires": [
+            "c",
+            "d",
+            "e"
+          ],
+          "goal": "Löse Prüfcode.",
+          "description": "Löse Prüfcode.",
+          "action": "Untersuchen",
+          "x": 0.8,
+          "y": 0.64,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Rechne Register I, II und die eingehende Gravur wie im Protokoll zusammen. Vier Stellen.",
+          "success": "Prüfcode angenommen.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "label": "Letzte Sperre",
+          "requires": [
+            "f"
+          ],
+          "goal": "Löse Letzte Sperre.",
+          "description": "Löse Letzte Sperre.",
+          "action": "Untersuchen",
+          "x": 0.48,
+          "y": 0.26,
+          "type": "puzzle",
+          "mode": "geartrain",
+          "solution": [
+            3,
+            2,
+            4,
+            5,
+            0,
+            1
+          ],
+          "instruction": "Ordne die sechs Zahnräder. Startzahnrad, Zahnsummen und Übersetzung müssen stimmen.",
+          "success": "Register entriegelt.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 31, 22, 41, 42, 14, 16."
+          ],
+          "teeth": [
+            14,
+            16,
+            22,
+            31,
+            41,
+            42
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "pair_sums": [
+            53,
+            83,
+            30
+          ],
+          "ratio": [
+            1271,
+            1056
+          ],
+          "anchor": 31,
+          "object": {
+            "id": "outgoing",
+            "name": "Voss-Siegel",
+            "description": "Gravur: {outgoing}. Das letzte Siegel bestätigt das Vermächtnis.",
+            "art": "item_plate"
+          },
+          "item": "Voss-Siegel"
+        },
+        {
+          "id": "x",
+          "label": "Ausgang",
+          "requires": [
+            "g"
+          ],
+          "goal": "Löse Ausgang.",
+          "description": "Löse Ausgang.",
+          "action": "Untersuchen",
+          "x": 0.9,
+          "y": 0.48,
+          "type": "puzzle",
+          "mode": "code",
+          "solution": "0000",
+          "instruction": "Berechne den Ausgangscode nach dem Protokoll. Vier Stellen.",
+          "success": "Die Tür öffnet sich.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ],
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Löse Reliktaufnahme.",
+          "hints": [
+            "Öffne das Inventar.",
+            "Das Relikt stammt aus dem vorigen Kapitel.",
+            "Wähle Sternenring."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse Erste Sperre.",
+          "hints": [
+            "A, B und C schalten um.",
+            "Je zwei Takte verbinden zwei Sollzustände. Nie alle drei gleichzeitig.",
+            "Ein gültiger Ablauf: C, B, B, A, C, A, C, A, A, B."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Hinweis.",
+          "hints": [
+            "Untersuche die Station.",
+            "Bewahre die Werte im Notizbuch auf.",
+            "Lies die gesamte Notiz."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Löse Zweites Register.",
+          "hints": [
+            "Gruppenzahlen sind zusammenhängende schwarze Felder.",
+            "Gruppen werden durch mindestens ein freies Feld getrennt.",
+            "Zeilen: 01110 / 10001 / 10110 / 11110 / 00101."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse Prüfcode.",
+          "hints": [
+            "Lies die Registerwerte und das Protokoll.",
+            "Benutze auch die eingehende Gravur.",
+            "{checkcode}"
+          ]
+        },
+        {
+          "id": "g",
+          "title": "Löse Letzte Sperre.",
+          "hints": [
+            "Jedes Zahnrad genau einmal.",
+            "A × C × E geteilt durch B × D × F ergibt die Sollübersetzung.",
+            "Zähne A–F: 31, 22, 41, 42, 14, 16."
+          ]
+        },
+        {
+          "id": "x",
+          "title": "Löse Ausgang.",
+          "hints": [
+            "Sieh in die Notizen und ins Inventar.",
+            "Verwende Prüfcode und neue Gravur.",
+            "{exitcode}"
+          ]
+        }
+      ]
     }
   ]
 }

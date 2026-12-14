@@ -230,7 +230,7 @@ print("MASTER LOGIC: PASS – eight master chapters, unique boards, independentl
 
 # Interactive chapters: recipes exist and consume exactly distinct available
 # ingredients, tool targets are available, and final codes follow clues.
-interactions=[r for r in data["rooms"] if r.get("interaction_pack") and not r.get("adventure_pack")]
+interactions=[r for r in data["rooms"] if r.get("interaction_pack") and not r.get("adventure_pack") and not r.get("story")]
 assert len(interactions)==2 and all(len(r["hotspots"])==9 for r in interactions)
 for r in interactions:
     found=set();consumed=set()
@@ -447,7 +447,7 @@ print("MOVEMENT LOGIC: PASS – shortest paths, legal pushes, sliding puzzle and
 from fractions import Fraction
 adventures=[r for r in data["rooms"] if r.get("adventure_pack")]
 assert len(adventures)==8 and sum(len(r["hotspots"]) for r in adventures)==62
-assert sum(len(r["hotspots"]) for r in data["rooms"])==299
+assert sum(len(r["hotspots"]) for r in data["rooms"] if not r.get("story"))==299
 seals=set()
 for r in adventures:
     assert len(r["zones"])==2 and len(r["goals"])==7
@@ -503,3 +503,52 @@ for r in adventures:
             assert min(sum(x<3 for x in seq) for seq,_ in active)>=8
 assert len(seals)==6 and sum(bool(r.get("bonus_requires")) for r in adventures)==2
 print("ADVENTURE LOGIC: PASS – 8 chapters, clue search, gear ratios, conserved pipe flow, switch timing, 6 seals and 2 bonus gates")
+
+# Campaign topology and independent constraint checks for both route variants.
+story=[r for r in data["rooms"] if r.get("story")]
+assert len(data["rooms"])==49 and len(story)==8 and sum(len(r["hotspots"]) for r in data["rooms"])==363
+for i,r in enumerate(story):
+    assert r["story"]==i+1 and len(r["hotspots"])==8
+    assert r["story_prev"]==(story[i-1]["id"] if i else "")
+    assert r["story_next"]==(story[i+1]["id"] if i<7 else "")
+    hs={h["id"]:h for h in r["hotspots"]}
+    assert hs["g"]["object"]["name"]==r["story_relic"]["name"]
+    if i: assert hs["b"]["solution"]=="carry" and hs["b"]["consume"]==["carry"]
+    else: assert hs["b"]["story_choice"] and set(hs["b"]["options"])=={"Archiv","Mechanik"}
+    assert hs["x"]["final"] and hs["x"]["requires"]==["g"]
+    assert hs["f"]["requires"]==["c","d","e"]
+    for h in [hs["c"], hs["e"],hs["g"],*hs["e"].get("route_variants",{}).values()]:
+        mode=h["mode"]
+        if mode=="geartrain":
+            def ok(p):
+                v=[h["teeth"][j] for j in p]
+                return v[0]==h["anchor"] and [v[j]+v[j+1] for j in (0,2,4)]==h["pair_sums"] and Fraction(v[0]*v[2]*v[4],v[1]*v[3]*v[5])==Fraction(*h["ratio"])
+            assert [list(p) for p in it.permutations(range(6)) if ok(p)]==[h["solution"]]
+        elif mode=="pipes":
+            def flow(p):
+                a=[h["supply"]]+[0]*9
+                for j,v in enumerate(p):
+                    l=a[j] if v==0 else a[j]//2 if v==2 else 0
+                    x,y=h["edges"][j];a[x]+=l;a[y]+=a[j]-l
+                return a[6:]
+            assert [list(p) for p in it.product(range(3),repeat=6) if flow(p)==h["targets"]]==[h["solution"]]
+        elif mode=="timing":
+            state=0
+            for j,v in enumerate(h["solution"],1):
+                if v<3: state^=1<<v
+                assert state!=7 and (j not in dict(h["checks"]) or state==dict(h["checks"])[j])
+        elif mode=="nonogram":
+            def nr(row):return [len(x) for x in "".join(map(str,row)).split("0") if x] or [0]
+            lines=[[p for p in it.product(range(2),repeat=5) if nr(p)==v] for v in h["rows"]]
+            solutions=[list(it.chain.from_iterable(p)) for p in it.product(*lines) if all(nr(col)==v for col,v in zip(zip(*p),h["cols"]))]
+            assert solutions==[h["solution"]]
+        elif mode=="lightsout":
+            board=h["initial"][:]
+            for j in h["press_plan"]:
+                for k in range(16):
+                    if abs(j//4-k//4)+abs(j%4-k%4)<=1:board[k]^=1
+            assert board==[0]*16 and h["initial"]!=board
+        elif mode=="word":
+            assert h["story_word"]==h["solution"] and h["solution"].isalpha()
+        else:raise AssertionError(mode)
+print("STORY LOGIC: PASS – 8 sequential chapters, 64 stations, either branch, independent boards and carried relics")

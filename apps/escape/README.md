@@ -1,8 +1,15 @@
-# MIDNOX Escape — Beta 0.7.0
+# MIDNOX Escape — Beta 0.8.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
-25 Kapitel: sieben Räume mit je fünf Stationen, acht schwere Räume mit je sieben Stationen, acht Meisterräume und zwei interaktive Räume mit je neun Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+29 Kapitel: sieben Räume mit je fünf Stationen, acht schwere Räume und vier neue Mechanikkapitel mit je sieben Stationen, acht Meisterräume und zwei interaktive Räume mit je neun Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.8.0 – Licht, Klang und Elektrik
+- Spiegelkammer, Elektrikwerk, Klangarchiv und Schattenkabinett: 28 neue Stationen, insgesamt 29 Räume und 209 Prüfstationen. Zwei interaktive Prüfstände je neuem Raum; finale Registercodes verknüpfen die Ergebnisse.
+- Native Godot-Rätselraster: echte geometrische Spiegelreflexion, Strompfade mit Prüfung auf offene Leitungsenden und vollständige Vernetzung, Lichtausbreitung mit Hindernissen und Licht-/Schattensensoren. Aktualisierung bei jeder Drehung oder Schaltung.
+- Vier eigens synthetisierte Tonhöhen, fünf- und siebentönige Folgen mit wiederholbarem Signal, Probehörmodus und Wellenbild (auch bei stummen Effekten). Die Hintergrundmusik wird während der Tonfolge abgesenkt.
+- Weiterhin drei Spielmodi; 68 Erfolge und getrennte Spielstände. Unverändertes Save-Schema 4 und Paket-ID. Eingaben bleiben beim Wechsel ins Notizbuch erhalten.
+- Python prüft die Eindeutigkeit aller sechs physikalischen Raster unabhängig; Godot-Modell- und UI-Tests lösen alle 29 Kapitel über die Eingabekontrollen und prüfen die TV-Lesbarkeit.
 
 ## Beta 0.7.0 – Erfolge und Spielmodi
 - 60 lokale Erfolge: 10 übergreifende Ziele und je zwei pro Raum (Abschluss, Abschluss ohne Hinweise). Beim Entkommen werden neu gewonnene Erfolge angezeigt.
@@ -45,7 +52,7 @@
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
 - Save-Schema 4, Migration von 0, 1, 2 und 3; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
-- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 25 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 24 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
+- Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 29 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 28 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline
 `tools/build_android.sh midnox` oder `tools/build_android.sh amazon`. Godot-Release-Export direkt aus dem Quellcode, TV-Launcher-Metadaten im eben exportierten Paket, zipalign, Signatur und Zertifikats-/Manifest-Prüfung. Keine APK oder Signaturdatei eines anderen Spiels.

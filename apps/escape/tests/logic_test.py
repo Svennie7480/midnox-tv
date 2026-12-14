@@ -254,3 +254,87 @@ expect("machineworkshop","g",directions)
 val="".join(str([9,2,5,7][i]) for i in directions)
 expect("machineworkshop","h",val);expect("machineworkshop","exit",str(int(val)+315))
 print("INTERACTION LOGIC: PASS – inventory recipes, consumed items, tool prerequisites and code derivation")
+
+# Physics puzzles: independent exhaustive solver, with only genuinely distinct port masks.
+directions=((0,-1),(1,0),(0,1),(-1,0))
+def plus(p,d):return p[0]+d[0],p[1]+d[1]
+def in_board(p,h):return 0<=p[0]<h['width'] and 0<=p[1]<h['height']
+def ray(h,a):
+    p=tuple(h['source']);d=tuple(h['direction'])
+    mirrors=dict(zip(map(tuple,h['mirrors']),a))
+    walls=set(map(tuple,h['walls']))
+    visited=set()
+    while (p,d) not in visited:
+        visited.add((p,d));p=plus(p,d)
+        if p==tuple(h['target']):return True
+        if not in_board(p,h) or p in walls:return False
+        if p in mirrors:
+            x,y=d;d=(-y,-x) if mirrors[p]==0 else (y,x)
+    return False
+def light(h,a):
+    walls=set(map(tuple,h['walls']));lit=set()
+    for p,v in zip(map(tuple,h['lamps']),a):
+        if not v:continue
+        lit.add(p)
+        for d in directions:
+            q=plus(p,d)
+            while in_board(q,h) and q not in walls:
+                lit.add(q);q=plus(q,d)
+    return sum(a)==h['count'] and set(map(tuple,h['targets']))<=lit and not set(map(tuple,h['dark']))&lit
+def rotate(n,k):return ((n<<k)|(n>>(4-k)))&15
+def circuit_solutions(h):
+    w=h['width'];ht=h['height'];n=w*ht
+    def connected(ports):
+        src=tuple(h['source']);dst=tuple(h['target']);pending=[src];seen={src}
+        while pending:
+            p=pending.pop()
+            for j,d in enumerate(directions):
+                q=plus(p,d)
+                if q in seen:continue
+                if p==src:
+                    ok=in_board(q,h) and bool(ports[q[1]*w+q[0]]&(1<<((j+2)%4)))
+                else:
+                    ok=bool(ports[p[1]*w+p[0]]&(1<<j)) and (q==dst or in_board(q,h))
+                if ok:
+                    seen.add(q)
+                    if q!=dst:pending.append(q)
+        return dst in seen and len(seen)==n+2
+    def fill(board):
+        i=len(board)
+        if i==n:
+            if connected(board):yield tuple(board)
+            return
+        p=(i%w,i//w)
+        for mask in sorted({rotate(h['tiles'][i],k) for k in range(4)}):
+            for j,d in enumerate(directions):
+                q=plus(p,d);port=bool(mask&(1<<j))
+                if not in_board(q,h):
+                    if port!=(q in (tuple(h['source']),tuple(h['target']))):break
+                elif q[1]*w+q[0]<i:
+                    if port!=bool(board[q[1]*w+q[0]]&(1<<((j+2)%4))):break
+            else:yield from fill(board+[mask])
+    return list(fill([]))
+packs=[r for r in data['rooms'] if r.get('mechanism_pack')]
+assert len(packs)==4
+for r in packs:
+    assert len(r['hotspots'])==7
+    h={s['id']:s for s in r['hotspots']}
+    for key in ['c','e']:
+        s=h[key];mode=s['mode'];solution=s['solution']
+        if mode in ('mirrors','lamps'):
+            test=ray if mode=='mirrors' else light
+            solutions=[list(a) for a in it.product(range(2),repeat=len(solution)) if test(s,a)]
+            assert solutions==[solution],(r['id'],key,solutions)
+            assert not test(s,s['initial'])
+        elif mode=='circuit':
+            valid=circuit_solutions(s)
+            assert len(valid)==1,(r['id'],key,len(valid))
+            assert valid[0]==tuple(rotate(n,k) for n,k in zip(s['tiles'],solution))
+            assert valid[0]!=tuple(s['tiles'])
+        else:
+            assert 5<=len(solution)<=7 and set(solution)==set('ABCD')
+    regs=[int(re.search(r'Register [IV]+: (\d+)',h[k]['success'])[1]) for k in ('c','e')]
+    delta=int(re.search(r'addiere (\d+)',h['d']['text'])[1])
+    expect(r['id'],'f',''.join(f'{v:02d}' for v in regs))
+    expect(r['id'],'exit',f'{regs[0]*regs[1]+delta:04d}')
+print("MECHANISM LOGIC: PASS – unique mirror, circuit and lamp boards; tone sequences and code arithmetic")

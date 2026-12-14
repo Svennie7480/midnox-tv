@@ -13,6 +13,7 @@ var completed: Dictionary = {}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
+const PuzzleRules=preload("res://puzzle_rules.gd")
 const ProgressData=preload("res://progress_data.gd")
 var profile=ProgressData.new()
 var latest_awards:Array[Dictionary]=[]
@@ -204,6 +205,7 @@ func available_item_ids() -> Array[String]:
 	return ids
 
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
+	if h.mode in ["mirrors","circuit","lamps"]:return PuzzleRules.validate(h,answer)
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
 	if h.mode=="combine":
@@ -360,7 +362,7 @@ func solved_record(h:Dictionary) -> String:
 		for i in range(h.solution.size()):words.append("ABCD".substr(i,1)+" = "+dirs[int(h.solution[i])])
 		return "Zeiger: "+" · ".join(words)
 	if mode in ["word","code"]:return "Gelöste Eingabe: "+str(h.solution)
-	if mode=="sequence":
+	if mode in ["sequence","audio"]:
 		var words:Array[String]=[]
 		for v in h.solution:words.append(str(v))
 		return "Gelöste Reihenfolge: "+" · ".join(words)
@@ -404,7 +406,7 @@ func journal_entries() -> Array[Dictionary]:
 		for h in room.hotspots:
 			if goal_done(str(h.id)) and not bool(h.get("final",false)):
 				var note=str(h.get("text",h.get("success","Gelöst!")))
-				if (room.get("master_pack",false) or room.get("interaction_pack",false)) and h.get("type","")=="puzzle":
+				if (room.get("master_pack",false) or room.get("interaction_pack",false) or room.get("mechanism_pack",false)) and h.get("type","")=="puzzle":
 					var record=solved_record(h)
 					if not record.is_empty():note+="\n\n"+record
 				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":note})

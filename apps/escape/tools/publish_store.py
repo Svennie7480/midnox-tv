@@ -5,7 +5,7 @@ from pathlib import Path
 path=Path(sys.argv[1]); version,url=sys.argv[2:4]
 data=json.loads(path.read_text())
 rooms=len(json.loads((Path(__file__).resolve().parents[1]/"content"/"rooms.json").read_text())["rooms"])
-entry={"id":"midnox-escape","name":"midnox Escape (Beta)","cat":"midnox","pkg":"de.midnox.escape","url":url,"version":version,"desc":f"Escape Room für Fire TV und Tablet mit {rooms} eigenständigen Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logikrätsel und sammle Hinweise. Drei Spielmodi, 60 Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."}
+entry={"id":"midnox-escape","name":"midnox Escape (Beta)","cat":"midnox","pkg":"de.midnox.escape","url":url,"version":version,"desc":f"Escape Room für Fire TV und Tablet mit {rooms} eigenständigen Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logik-, Spiegel-, Klang-, Licht- und Elektrikrätsel und sammle Hinweise. Drei Spielmodi, {10+2*rooms} Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."}
 apps=data["apps"]
 matches=[i for i,a in enumerate(apps) if a["id"]==entry["id"]]
 if len(matches)>1:raise SystemExit("Duplicate store id")

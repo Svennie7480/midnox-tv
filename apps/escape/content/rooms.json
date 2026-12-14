@@ -7346,6 +7346,1367 @@
           ]
         }
       ]
+    },
+    {
+      "id": "mirrorvault",
+      "title": "Spiegelkammer",
+      "short_title": "Spiegelkammer",
+      "difficulty": "Experte",
+      "intro": "Optische Geräte aus Messing lenken einen geheimnisvollen Strahl durch den Raum.",
+      "summary": "Optische Geräte aus Messing lenken einen geheimnisvollen Strahl durch den Raum.",
+      "victory": "Die letzte Lichtschranke entriegelt den Ausgang.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "mechanism_pack": true,
+      "art": "mirrorvault",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Handbuch",
+          "goal": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ],
+          "type": "clue",
+          "description": "Lies das Handbuch.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.18,
+          "y": 0.65,
+          "text": "Der Strahl wird an jedem Spiegel um 90 Grad abgelenkt. Schwarze Wände stoppen ihn. Jeder Spiegel kann zwei Stellungen haben."
+        },
+        {
+          "id": "b",
+          "label": "Registerkarte",
+          "goal": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ],
+          "type": "clue",
+          "description": "Untersuche die Registerkarte.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.32,
+          "text": "Notiere die zweistelligen Register I und II nach jeder erfolgreichen Kalibrierung. Der Tresor erwartet Register I direkt vor Register II."
+        },
+        {
+          "id": "c",
+          "label": "Prüfstand I",
+          "goal": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Versuche zuerst, vom Empfänger rückwärts zu denken.",
+            "Versuche die Spiegel entlang des Strahls einzeln zu drehen.",
+            "Spiegel von oben nach unten: \\, \\, \\, \\, /."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand I.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.62,
+          "y": 0.5,
+          "mode": "mirrors",
+          "instruction": "Spiegel drehen: Leite den Lichtstrahl von der Quelle zum Empfänger.",
+          "success": "Kalibrierung erfolgreich! Register I: 37.",
+          "width": 5,
+          "height": 5,
+          "source": [
+            -1,
+            3
+          ],
+          "direction": [
+            1,
+            0
+          ],
+          "target": [
+            1,
+            -1
+          ],
+          "mirrors": [
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              4,
+              4
+            ]
+          ],
+          "walls": [
+            [
+              0,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "solution": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "initial": [
+            1,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Wartungszettel",
+          "goal": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 16."
+          ],
+          "type": "clue",
+          "description": "Lies den Wartungszettel.",
+          "action": "Untersuchen",
+          "requires": [
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.68,
+          "text": "Nach dem Tresor: Multipliziere die beiden Registerwerte und addiere 16. Gib das Ergebnis vierstellig ein, nötigenfalls mit einer Null am Anfang."
+        },
+        {
+          "id": "e",
+          "label": "Prüfstand II",
+          "goal": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Versuche zuerst, vom Empfänger rückwärts zu denken.",
+            "Versuche die Spiegel entlang des Strahls einzeln zu drehen.",
+            "Spiegel von oben nach unten: \\, \\, \\, /, /, \\, /."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand II.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "mode": "mirrors",
+          "instruction": "Spiegel drehen: Leite den Lichtstrahl von der Quelle zum Empfänger.",
+          "success": "Kalibrierung erfolgreich! Register II: 82.",
+          "width": 5,
+          "height": 5,
+          "source": [
+            -1,
+            0
+          ],
+          "direction": [
+            1,
+            0
+          ],
+          "target": [
+            3,
+            -1
+          ],
+          "mirrors": [
+            [
+              0,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ],
+          "walls": [
+            [
+              4,
+              3
+            ],
+            [
+              2,
+              4
+            ]
+          ],
+          "solution": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "initial": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Registertresor",
+          "goal": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 3782 ein."
+          ],
+          "type": "puzzle",
+          "description": "Öffne den Registertresor.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c",
+            "e"
+          ],
+          "x": 0.88,
+          "y": 0.3,
+          "mode": "code",
+          "instruction": "Gib die beiden Register in der richtigen Reihenfolge ein.",
+          "solution": "3782",
+          "success": "Der Tresor öffnet sich. Jetzt ist der Ausgang zugänglich."
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "37 × 82 + 16."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssele den letzten Verschluss.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "f"
+          ],
+          "x": 0.93,
+          "y": 0.68,
+          "mode": "code",
+          "instruction": "Berechne den vierstelligen Ausgangscode laut Wartungszettel.",
+          "solution": "3050",
+          "success": "Die letzte Lichtschranke entriegelt den Ausgang.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Versuche zuerst, vom Empfänger rückwärts zu denken.",
+            "Versuche die Spiegel entlang des Strahls einzeln zu drehen.",
+            "Spiegel von oben nach unten: \\, \\, \\, \\, /."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 16."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Versuche zuerst, vom Empfänger rückwärts zu denken.",
+            "Versuche die Spiegel entlang des Strahls einzeln zu drehen.",
+            "Spiegel von oben nach unten: \\, \\, \\, /, /, \\, /."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 3782 ein."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "37 × 82 + 16."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "electricworkshop",
+      "title": "Elektrikwerk",
+      "short_title": "Elektrikwerk",
+      "difficulty": "Experte",
+      "intro": "Ein stillgelegtes Schaltwerk wartet auf eine vollständige Verbindung.",
+      "summary": "Ein stillgelegtes Schaltwerk wartet auf eine vollständige Verbindung.",
+      "victory": "Das Schaltwerk springt an und die Tür öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "mechanism_pack": true,
+      "art": "electricworkshop",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Handbuch",
+          "goal": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ],
+          "type": "clue",
+          "description": "Lies das Handbuch.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.18,
+          "y": 0.65,
+          "text": "Alle Leitungen müssen verbunden sein: Keine offenen Enden! Stromführende Teile leuchten. Die grauen Teile erhalten noch keinen Strom."
+        },
+        {
+          "id": "b",
+          "label": "Registerkarte",
+          "goal": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ],
+          "type": "clue",
+          "description": "Untersuche die Registerkarte.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.32,
+          "text": "Notiere die zweistelligen Register I und II nach jeder erfolgreichen Kalibrierung. Der Tresor erwartet Register I direkt vor Register II."
+        },
+        {
+          "id": "c",
+          "label": "Prüfstand I",
+          "goal": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Beginne am Eingang und orientiere die Randstücke.",
+            "Verfolge die Leitung vom Eingang bis zum Empfänger.",
+            "Drehe die Felder aus der Ausgangslage zeilenweise 1, 1, 0, 1, 1, 0, 0, 1, 2 Mal."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand I.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.62,
+          "y": 0.5,
+          "mode": "circuit",
+          "instruction": "Drehe die Leitungen, bis Quelle und Empfänger lückenlos verbunden sind.",
+          "success": "Kalibrierung erfolgreich! Register I: 24.",
+          "width": 3,
+          "height": 3,
+          "source": [
+            -1,
+            0
+          ],
+          "target": [
+            3,
+            2
+          ],
+          "tiles": [
+            6,
+            3,
+            12,
+            10,
+            10,
+            5,
+            3,
+            12,
+            12
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            2
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Wartungszettel",
+          "goal": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 47."
+          ],
+          "type": "clue",
+          "description": "Lies den Wartungszettel.",
+          "action": "Untersuchen",
+          "requires": [
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.68,
+          "text": "Nach dem Tresor: Multipliziere die beiden Registerwerte und addiere 47. Gib das Ergebnis vierstellig ein, nötigenfalls mit einer Null am Anfang."
+        },
+        {
+          "id": "e",
+          "label": "Prüfstand II",
+          "goal": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Beginne am Eingang und orientiere die Randstücke.",
+            "Verfolge die Leitung vom Eingang bis zum Empfänger.",
+            "Drehe die Felder aus der Ausgangslage zeilenweise 1, 2, 0, 0, 3, 1, 0, 3, 3, 2, 0, 0 Mal."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand II.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "mode": "circuit",
+          "instruction": "Drehe die Leitungen, bis Quelle und Empfänger lückenlos verbunden sind.",
+          "success": "Kalibrierung erfolgreich! Register II: 91.",
+          "width": 4,
+          "height": 3,
+          "source": [
+            -1,
+            0
+          ],
+          "target": [
+            4,
+            2
+          ],
+          "tiles": [
+            5,
+            10,
+            10,
+            12,
+            12,
+            5,
+            10,
+            3,
+            6,
+            10,
+            10,
+            10
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            1,
+            2,
+            0,
+            0,
+            3,
+            1,
+            0,
+            3,
+            3,
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Registertresor",
+          "goal": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 2491 ein."
+          ],
+          "type": "puzzle",
+          "description": "Öffne den Registertresor.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c",
+            "e"
+          ],
+          "x": 0.88,
+          "y": 0.3,
+          "mode": "code",
+          "instruction": "Gib die beiden Register in der richtigen Reihenfolge ein.",
+          "solution": "2491",
+          "success": "Der Tresor öffnet sich. Jetzt ist der Ausgang zugänglich."
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "24 × 91 + 47."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssele den letzten Verschluss.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "f"
+          ],
+          "x": 0.93,
+          "y": 0.68,
+          "mode": "code",
+          "instruction": "Berechne den vierstelligen Ausgangscode laut Wartungszettel.",
+          "solution": "2231",
+          "success": "Das Schaltwerk springt an und die Tür öffnet sich.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Beginne am Eingang und orientiere die Randstücke.",
+            "Verfolge die Leitung vom Eingang bis zum Empfänger.",
+            "Drehe die Felder aus der Ausgangslage zeilenweise 1, 1, 0, 1, 1, 0, 0, 1, 2 Mal."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 47."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Beginne am Eingang und orientiere die Randstücke.",
+            "Verfolge die Leitung vom Eingang bis zum Empfänger.",
+            "Drehe die Felder aus der Ausgangslage zeilenweise 1, 2, 0, 0, 3, 1, 0, 3, 3, 2, 0, 0 Mal."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 2491 ein."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "24 × 91 + 47."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acousticarchive",
+      "title": "Klangarchiv",
+      "short_title": "Klangarchiv",
+      "difficulty": "Experte",
+      "intro": "Ein alter Phonograph versteckt zwei verschlüsselte Tonfolgen.",
+      "summary": "Ein alter Phonograph versteckt zwei verschlüsselte Tonfolgen.",
+      "victory": "Die letzte Resonanz löst das Türschloss.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "mechanism_pack": true,
+      "art": "acousticarchive",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Handbuch",
+          "goal": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ],
+          "type": "clue",
+          "description": "Lies das Handbuch.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.18,
+          "y": 0.65,
+          "text": "Vier unterschiedliche Tonhöhen gehören zu A, B, C und D. Spiele die Folge ab, höre einzelne Töne an oder nutze das Wellenbild als Hilfe."
+        },
+        {
+          "id": "b",
+          "label": "Registerkarte",
+          "goal": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ],
+          "type": "clue",
+          "description": "Untersuche die Registerkarte.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.32,
+          "text": "Notiere die zweistelligen Register I und II nach jeder erfolgreichen Kalibrierung. Der Tresor erwartet Register I direkt vor Register II."
+        },
+        {
+          "id": "c",
+          "label": "Prüfstand I",
+          "goal": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Die Tonfolge darf beliebig oft abgespielt werden.",
+            "Vergleiche jeden Ton einzeln mit dem Original.",
+            "Die Folge lautet B – D – A – C – B."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand I.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.62,
+          "y": 0.5,
+          "mode": "audio",
+          "instruction": "Höre das Signal und spiele die Töne in genau derselben Reihenfolge nach.",
+          "success": "Kalibrierung erfolgreich! Register I: 56.",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "solution": [
+            "B",
+            "D",
+            "A",
+            "C",
+            "B"
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Wartungszettel",
+          "goal": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 28."
+          ],
+          "type": "clue",
+          "description": "Lies den Wartungszettel.",
+          "action": "Untersuchen",
+          "requires": [
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.68,
+          "text": "Nach dem Tresor: Multipliziere die beiden Registerwerte und addiere 28. Gib das Ergebnis vierstellig ein, nötigenfalls mit einer Null am Anfang."
+        },
+        {
+          "id": "e",
+          "label": "Prüfstand II",
+          "goal": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Die Tonfolge darf beliebig oft abgespielt werden.",
+            "Vergleiche jeden Ton einzeln mit dem Original.",
+            "Die Folge lautet C – A – D – D – B – A – C."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand II.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "mode": "audio",
+          "instruction": "Höre das Signal und spiele die Töne in genau derselben Reihenfolge nach.",
+          "success": "Kalibrierung erfolgreich! Register II: 19.",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "solution": [
+            "C",
+            "A",
+            "D",
+            "D",
+            "B",
+            "A",
+            "C"
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Registertresor",
+          "goal": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 5619 ein."
+          ],
+          "type": "puzzle",
+          "description": "Öffne den Registertresor.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c",
+            "e"
+          ],
+          "x": 0.88,
+          "y": 0.3,
+          "mode": "code",
+          "instruction": "Gib die beiden Register in der richtigen Reihenfolge ein.",
+          "solution": "5619",
+          "success": "Der Tresor öffnet sich. Jetzt ist der Ausgang zugänglich."
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "56 × 19 + 28."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssele den letzten Verschluss.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "f"
+          ],
+          "x": 0.93,
+          "y": 0.68,
+          "mode": "code",
+          "instruction": "Berechne den vierstelligen Ausgangscode laut Wartungszettel.",
+          "solution": "1092",
+          "success": "Die letzte Resonanz löst das Türschloss.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Die Tonfolge darf beliebig oft abgespielt werden.",
+            "Vergleiche jeden Ton einzeln mit dem Original.",
+            "Die Folge lautet B – D – A – C – B."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 28."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Die Tonfolge darf beliebig oft abgespielt werden.",
+            "Vergleiche jeden Ton einzeln mit dem Original.",
+            "Die Folge lautet C – A – D – D – B – A – C."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 5619 ein."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "56 × 19 + 28."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadowcabinet",
+      "title": "Schattenkabinett",
+      "short_title": "Schattenkabinett",
+      "difficulty": "Experte",
+      "intro": "In dieser dunklen Galerie müssen Lichtsensoren und Schatten im Gleichgewicht bleiben.",
+      "summary": "In dieser dunklen Galerie müssen Lichtsensoren und Schatten im Gleichgewicht bleiben.",
+      "victory": "Licht und Schatten stimmen überein. Ein verborgener Ausgang öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "mechanism_pack": true,
+      "art": "shadowcabinet",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Handbuch",
+          "goal": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ],
+          "type": "clue",
+          "description": "Lies das Handbuch.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.18,
+          "y": 0.65,
+          "text": "Licht breitet sich waagerecht und senkrecht aus, bis es auf eine Wand trifft. Goldene Sensoren brauchen Licht, rote Sensoren müssen dunkel bleiben."
+        },
+        {
+          "id": "b",
+          "label": "Registerkarte",
+          "goal": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ],
+          "type": "clue",
+          "description": "Untersuche die Registerkarte.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.32,
+          "text": "Notiere die zweistelligen Register I und II nach jeder erfolgreichen Kalibrierung. Der Tresor erwartet Register I direkt vor Register II."
+        },
+        {
+          "id": "c",
+          "label": "Prüfstand I",
+          "goal": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Untersuche zuerst die verbotenen roten Felder.",
+            "Aktiviere keine Lampe, deren Strahl einen roten Sensor erreicht.",
+            "Aktiviere Lampen A, B, C."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand I.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.62,
+          "y": 0.5,
+          "mode": "lamps",
+          "instruction": "Aktiviere die gelben Sensoren und halte die roten im Dunkeln.",
+          "success": "Kalibrierung erfolgreich! Register I: 83.",
+          "width": 5,
+          "height": 5,
+          "lamps": [
+            [
+              3,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              3
+            ]
+          ],
+          "walls": [
+            [
+              3,
+              2
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "count": 3,
+          "targets": [
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "dark": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Wartungszettel",
+          "goal": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 39."
+          ],
+          "type": "clue",
+          "description": "Lies den Wartungszettel.",
+          "action": "Untersuchen",
+          "requires": [
+            "c"
+          ],
+          "x": 0.78,
+          "y": 0.68,
+          "text": "Nach dem Tresor: Multipliziere die beiden Registerwerte und addiere 39. Gib das Ergebnis vierstellig ein, nötigenfalls mit einer Null am Anfang."
+        },
+        {
+          "id": "e",
+          "label": "Prüfstand II",
+          "goal": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Untersuche zuerst die verbotenen roten Felder.",
+            "Aktiviere keine Lampe, deren Strahl einen roten Sensor erreicht.",
+            "Aktiviere Lampen C, E, F, G."
+          ],
+          "type": "puzzle",
+          "description": "Kalibriere Prüfstand II.",
+          "action": "Untersuchen",
+          "requires": [
+            "c",
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "mode": "lamps",
+          "instruction": "Aktiviere die gelben Sensoren und halte die roten im Dunkeln.",
+          "success": "Kalibrierung erfolgreich! Register II: 47.",
+          "width": 5,
+          "height": 5,
+          "lamps": [
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "walls": [
+            [
+              1,
+              2
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "count": 4,
+          "targets": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "dark": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "initial": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "solution": [
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "f",
+          "label": "Registertresor",
+          "goal": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 8347 ein."
+          ],
+          "type": "puzzle",
+          "description": "Öffne den Registertresor.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c",
+            "e"
+          ],
+          "x": 0.88,
+          "y": 0.3,
+          "mode": "code",
+          "instruction": "Gib die beiden Register in der richtigen Reihenfolge ein.",
+          "solution": "8347",
+          "success": "Der Tresor öffnet sich. Jetzt ist der Ausgang zugänglich."
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "83 × 47 + 39."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssele den letzten Verschluss.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "f"
+          ],
+          "x": 0.93,
+          "y": 0.68,
+          "mode": "code",
+          "instruction": "Berechne den vierstelligen Ausgangscode laut Wartungszettel.",
+          "solution": "3940",
+          "success": "Licht und Schatten stimmen überein. Ein verborgener Ausgang öffnet sich.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies das Handbuch.",
+          "hints": [
+            "Die Anleitung liegt bereit.",
+            "Lies die Regeln im Handbuch.",
+            "Die Regeln bleiben in deinen Notizen."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche die Registerkarte.",
+          "hints": [
+            "Lies die Karte.",
+            "Merke dir die Reihenfolge der Register.",
+            "Register I vor Register II."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Kalibriere Prüfstand I.",
+          "hints": [
+            "Untersuche zuerst die verbotenen roten Felder.",
+            "Aktiviere keine Lampe, deren Strahl einen roten Sensor erreicht.",
+            "Aktiviere Lampen A, B, C."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Lies den Wartungszettel.",
+          "hints": [
+            "Suche nach der Korrekturzahl.",
+            "Lies den Wartungszettel.",
+            "Die Zahl lautet 39."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Kalibriere Prüfstand II.",
+          "hints": [
+            "Untersuche zuerst die verbotenen roten Felder.",
+            "Aktiviere keine Lampe, deren Strahl einen roten Sensor erreicht.",
+            "Aktiviere Lampen C, E, F, G."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Öffne den Registertresor.",
+          "hints": [
+            "Beide Prüfanlagen sind kalibriert.",
+            "Lies die Registerkarte und beide Werte im Notizbuch.",
+            "Gib 8347 ein."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssele den letzten Verschluss.",
+          "hints": [
+            "Lies den Wartungszettel.",
+            "Multipliziere die beiden Registerwerte und addiere die Korrekturzahl.",
+            "83 × 47 + 39."
+          ]
+        }
+      ]
     }
   ]
 }

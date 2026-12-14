@@ -62,7 +62,7 @@ func _initialize() -> void:
 	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
-	check(loaded.catalog.rooms.size()==25,"twenty-five rooms")
+	check(loaded.catalog.rooms.size()==29,"twenty-nine rooms")
 	check(loaded.select_room("library"),"open library")
 	check(not loaded.interact("exit").ok,"early exit blocked")
 	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
@@ -96,9 +96,9 @@ func _initialize() -> void:
 				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
 		check(restored.progress()==r.goals.size() and restored.w.door,"complete "+str(r.id))
 		check(restored.status_for(str(r.id))=="Gelöst","solved status")
-	check(restored.completion_count()>=24,"completion tracked")
+	check(restored.completion_count()>=28,"completion tracked")
 	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
-	check(restored.completion_count()>=24,"completed persisted")
+	check(restored.completion_count()>=28,"completed persisted")
 	# Combinations are commutative, illegal pairs and tools are rejected,
 	# ingredients disappear only after a successful assembly, and progress
 	# is restored without storing a separate mutable inventory.
@@ -126,7 +126,7 @@ func _initialize() -> void:
 	check(im2.new_game("gallery") and im2.physical_items(true).is_empty(),"reset clears inventory")
 	# Local progression, distinct mode records, immutable failure and migration.
 	var pm=EscapeModel.new()
-	check(pm.achievements().size()==60 and pm.earned_count()==0,"60 initially locked awards")
+	check(pm.achievements().size()==68 and pm.earned_count()==0,"68 initially locked awards")
 	check(not pm.has_run("observatory"),"fresh room awaits mode selection")
 	finish_library(pm,"standard",94,true)
 	check(pm.profile.best_text("library","standard")=="01:34","first personal best")

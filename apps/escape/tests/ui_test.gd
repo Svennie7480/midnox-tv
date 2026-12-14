@@ -130,7 +130,10 @@ func run() -> void:
 	check(scene.chapter_page==2 and scene.actions.size()==10,"third page")
 	scene.show_chapters("title",3)
 	await layout(scene)
-	check(scene.chapter_page==3 and scene.actions.size()==6,"fourth page")
+	check(scene.chapter_page==3 and scene.actions.size()==10,"fourth page")
+	scene.show_chapters("title",4)
+	await layout(scene)
+	check(scene.chapter_page==4 and scene.actions.size()==3,"fifth page")
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
@@ -179,6 +182,18 @@ func run() -> void:
 					"dials","switches","grid","matrix","nonogram","gears":
 						for i in range(h.solution.size()):
 							for n in range(int(h.solution[i])):scene.challenge_buttons[i].pressed.emit()
+					"mirrors","circuit","lamps":
+						var cap=4 if h.mode=="circuit" else 2
+						for i in range(h.solution.size()):
+							for n in range(posmod(int(h.solution[i])-int(h.initial[i]),cap)):scene.challenge_buttons[i].pressed.emit()
+						check(scene.puzzle_board.values==scene.challenge_answer,"live puzzle board updated")
+					"audio":
+						for b in scene.actions:
+							if b.text=="Signal abspielen":b.pressed.emit();break
+						check(scene.tone_player.playing and scene.puzzle_board.shown_tone>=0,"audible and visible tone sequence")
+						for val in h.solution:
+							for b in scene.actions:
+								if b.text=="Ton "+str(val):b.pressed.emit();break
 					"lightsout":
 						for n in h.press_plan:scene.challenge_buttons[int(n)].pressed.emit()
 					"choice":
@@ -214,12 +229,12 @@ func run() -> void:
 		check(scene.screen_kind=="win" and scene.model.w.door,"win UI "+str(r.id))
 		scene.show_chapters("win")
 		await layout(scene)
-	check(scene.model.completion_count()==25,"all twenty-five completions")
+	check(scene.model.completion_count()==29,"all twenty-nine completions")
 	# Validate every profile page at realistic completion, including long titles.
 	scene.show_profile("stats","title",0)
 	await layout(scene)
-	check(scene.model.profile.totals.wins==25,"all runs recorded")
-	for page in range(8):
+	check(scene.model.profile.totals.wins==29,"all runs recorded")
+	for page in range(9):
 		scene.show_profile("awards","title",page)
 		await layout(scene)
 	for page in range(4):

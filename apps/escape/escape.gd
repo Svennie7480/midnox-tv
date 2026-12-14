@@ -46,7 +46,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.7.0"
+const VERSION = "0.8.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -77,11 +77,24 @@ var reveal_cover:TextureRect
 var reveal_description:Label
 var reveal_take:Button
 var reveal_open:Button
+const BOARD_VIEW=preload("res://puzzle_board.gd")
+const PUZZLE_RULES=preload("res://puzzle_rules.gd")
+var puzzle_board:Control
+var board_status:Label
+var tone_player:AudioStreamPlayer
+var tone_streams:Array[AudioStreamWAV]=[]
+var signal_epoch:=0
+var audition_only:=false
+var audition_button:Button
 const GEAR_VIEW=preload("res://mechanism_view.gd")
 const DIRECTION_NAMES=["Norden","Osten","Süden","Westen"]
 const CHAPTERS_PER_PAGE := 7
 
 func _ready() -> void:
+	tone_player=AudioStreamPlayer.new()
+	add_child(tone_player)
+	tone_player.volume_db=-5
+	for freq in [330.0,440.0,587.33,783.99]:tone_streams.append(make_tone(freq))
 	fx=AudioStreamPlayer.new()
 	add_child(fx)
 	fx.volume_db=-1.0
@@ -308,6 +321,9 @@ func rows_focus(rows:Array) -> void:
 			if i<rows.size()-1:link(row[j],"bottom",rows[i+1][mini(j,rows[i+1].size()-1)])
 
 func start_screen(kind:String) -> void:
+	stop_signal()
+	puzzle_board=null
+	board_status=null
 	if is_instance_valid(screen):
 		remove_child(screen)
 		screen.queue_free()
@@ -1005,16 +1021,19 @@ func return_from_journal() -> void:
 	else:show_room()
 
 func refresh_stage_controls() -> void:
-	if challenge_data.mode in ["sequence","code","word"]:
+	if challenge_data.mode in ["sequence","audio","code","word"]:
 		update_challenge_text()
 	elif challenge_data.mode in ["combine","use_item"]:
 		update_item_selection()
+	elif challenge_data.mode in ["mirrors","circuit","lamps"]:
+		if is_instance_valid(puzzle_board):puzzle_board.update_values(challenge_answer)
+		update_board_status()
 	elif challenge_data.mode in ["dials","switches","grid","matrix","nonogram","lightsout","gears"]:
 		for i in range(challenge_buttons.size()):refresh_stage_control(i)
 
 func update_challenge_text() -> void:
 	if not is_instance_valid(selection_label):return
-	if challenge_data.mode=="sequence":
+	if challenge_data.mode in ["sequence","audio"]:
 		var parts:Array[String]=[]
 		for v in challenge_answer:parts.append(str(v))
 		while parts.size()<challenge_data.solution.size():parts.append("—")
@@ -1062,6 +1081,12 @@ func refresh_stage_control(i:int) -> void:
 			challenge_buttons[i].add_theme_stylebox_override("normal",box_style(Color("#72542f") if challenge_answer[i]==1 else Color("#182637"),GOLD if challenge_answer[i]==1 else LINE,3,14))
 
 func change_stage_control(i:int) -> void:
+	if challenge_data.mode in ["mirrors","circuit","lamps"]:
+		challenge_answer[i]=(int(challenge_answer[i])+1)%(4 if challenge_data.mode=="circuit" else 2)
+		puzzle_board.update_values(challenge_answer)
+		update_board_status()
+		sound("gear" if challenge_data.mode!="lamps" else "click")
+		return
 	if challenge_data.mode=="gears":
 		challenge_answer[i]=(int(challenge_answer[i])+1)%4
 		challenge_buttons[i].text="ABCD".substr(i,1)+": "+DIRECTION_NAMES[int(challenge_answer[i])]
@@ -1132,6 +1157,57 @@ func show_stage(kind:String) -> void:
 		modal_base(title,str(h.instruction))
 		challenge_buttons.clear()
 		match str(h.mode):
+			"mirrors","circuit","lamps":
+				challenge_answer=h.initial.duplicate(true)
+				puzzle_board=BOARD_VIEW.new()
+				puzzle_board.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				puzzle_board.z_index=2
+				place(puzzle_board,92,252,850,568)
+				puzzle_board.setup(h,challenge_answer)
+				var positions:Array[Vector2i]=[]
+				if h.mode=="circuit":
+					for i in range(h.tiles.size()):positions.append(Vector2i(i%int(h.width),floori(i/float(h.width))))
+				else:positions=PUZZLE_RULES.points(h.mirrors if h.mode=="mirrors" else h.lamps)
+				var grid_rows:Dictionary={}
+				for i in range(positions.size()):
+					var r:Rect2=puzzle_board.control_rect(positions[i])
+					var n=i
+					var b=button("",92+r.position.x,252+r.position.y,r.size.x,r.size.y,func():change_stage_control(n),"Leitung drehen" if h.mode=="circuit" else ("Spiegel drehen" if h.mode=="mirrors" else "Lampe umschalten"),"",30)
+					b.add_theme_stylebox_override("normal",box_style(Color.TRANSPARENT,Color.TRANSPARENT,0,8))
+					b.add_theme_stylebox_override("hover",box_style(Color(1,1,1,.08),GOLD,3,8))
+					b.add_theme_stylebox_override("pressed",box_style(Color(1,1,1,.1),GOLD,3,8))
+					challenge_buttons.append(b)
+					if not grid_rows.has(positions[i].y):grid_rows[positions[i].y]=[]
+					grid_rows[positions[i].y].append(b)
+				for y in range(int(h.height)):
+					if grid_rows.has(y):rows.append(grid_rows[y])
+				var guide="Q = Quelle · E = Empfänger.\nWähle einen Spiegel mit dem Steuerkreuz und drehe ihn mit OK. Der Strahl folgt sofort der neuen Richtung."
+				if h.mode=="circuit":guide="Q = Quelle · E = Empfänger.\nDrehe die Leitungsfelder mit OK. Alle Teile müssen Strom führen; offene Enden sind verboten."
+				if h.mode=="lamps":guide="Gelber Sensor = Licht nötig.\nRoter Sensor = Schatten nötig.\nSchalte Lampen mit OK um; Wände blockieren das Licht."
+				label(guide,990,258,838,225,37)
+				board_status=label("",990,485,838,75,36,GOLD)
+				update_board_status()
+				rows.append([button("Prüfen",990,575,838,105,submit_stage,"Schaltung prüfen","",42)])
+			"audio":
+				challenge_answer=[]
+				audition_only=false
+				panel(92,252,1736,94,Color("#253549"),LINE)
+				selection_label=label("",106,258,1708,82,41,GOLD,true)
+				update_challenge_text()
+				puzzle_board=BOARD_VIEW.new()
+				puzzle_board.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				puzzle_board.z_index=2
+				place(puzzle_board,92,355,850,245)
+				puzzle_board.setup(h,challenge_answer)
+				var play=button("Signal abspielen",990,355,838,96,func():play_signal(h.solution),"Tonfolge abspielen","",40)
+				audition_button=button("Probehören: AUS",990,466,838,96,toggle_audition,"Probehören umschalten","",39)
+				rows.append([play,audition_button])
+				var tone_row:Array=[]
+				for i in range(4):
+					var v=str(h.options[i])
+					tone_row.append(button("Ton "+v,92+i*440,613,416,78,func():pick_tone(v),"Ton "+v+" anhören / wählen","",40))
+				rows.append(tone_row)
+				rows.append([button("Löschen",92,705,856,76,clear_stage,"Eingabe löschen","",38),button("Prüfen",972,705,856,76,submit_stage,"Tonfolge prüfen","",38)])
 			"reveal":
 				challenge_answer=""
 				panel(92,252,1000,414,Color("#121f2a"),GOLD,20)
@@ -1302,8 +1378,8 @@ func show_stage(kind:String) -> void:
 					var v=str(h.options[i])
 					picks.append(button(v,92+(i%2)*880,270+floori(i/2.0)*188,856,164,func():choose_stage_answer(v),v+" wählen","",52))
 				rows=[[picks[0],picks[1]],[picks[2],picks[3]]]
-		var side=h.mode in ["matrix","lightsout","nonogram"]
-		challenge_notice=label(feedback_text,990 if side else 92,783 if h.mode=="word" else 700,838 if side else 1736,76 if h.mode=="word" else 140,34 if h.mode=="word" else 36,feedback_color)
+		var side=h.mode in ["matrix","lightsout","nonogram","mirrors","circuit","lamps"]
+		challenge_notice=label(feedback_text,990 if side else 92,790 if h.mode=="audio" else (783 if h.mode=="word" else 700),838 if side else 1736,70 if h.mode=="audio" else (76 if h.mode=="word" else 140),34 if h.mode=="word" else 36,feedback_color)
 		rows.append([button("Notizen",92,872,856,82,func():show_journal("challenge"),"Notizbuch öffnen","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
 	rows_focus(rows)
 	if not rows.is_empty():initial_focus(rows[0][0])
@@ -1327,3 +1403,68 @@ func show_win() -> void:
 	bottom_bar()
 	row_focus([a,c,b])
 	initial_focus(b)
+
+func update_board_status() -> void:
+	if not is_instance_valid(board_status):return
+	var h=challenge_data
+	match str(h.mode):
+		"mirrors":
+			board_status.text="Empfänger: "+("Licht angekommen!" if PUZZLE_RULES.trace(h,challenge_answer).ok else "Kein Licht")
+		"circuit":
+			var result=PUZZLE_RULES.circuit(h,challenge_answer)
+			board_status.text="Unter Spannung: %d / %d Felder"%[result.active.size(),h.tiles.size()]
+		"lamps":
+			var count=0
+			for v in challenge_answer:count+=int(v)
+			board_status.text="Lampen: %d / %d an"%[count,int(h.count)]
+
+func make_tone(freq:float) -> AudioStreamWAV:
+	var stream=AudioStreamWAV.new()
+	stream.format=AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate=22050
+	var count=int(stream.mix_rate*.36)
+	var samples=PackedByteArray()
+	samples.resize(count*2)
+	for i in range(count):
+		var t=i/float(stream.mix_rate)
+		var envelope=minf(1.0,minf(t/.02,(.36-t)/.045))
+		var amplitude=sin(TAU*freq*t)+.17*sin(TAU*freq*2*t)
+		samples.encode_s16(i*2,int(amplitude*envelope*15000))
+	stream.data=samples
+	return stream
+
+func stop_signal() -> void:
+	signal_epoch+=1
+	if is_instance_valid(tone_player):tone_player.stop()
+	if is_instance_valid(ambience):ambience.volume_db=-5
+	if is_instance_valid(puzzle_board) and puzzle_board.h.get("mode","")=="audio":
+		puzzle_board.shown_tone=-1
+		puzzle_board.queue_redraw()
+
+func play_signal(sequence:Array) -> void:
+	stop_signal()
+	var epoch=signal_epoch
+	ambience.volume_db=-22
+	for v in sequence:
+		if epoch!=signal_epoch or not is_instance_valid(puzzle_board):return
+		var index="ABCD".find(str(v))
+		if index<0:continue
+		puzzle_board.shown_tone=index
+		puzzle_board.queue_redraw()
+		if model.effects_enabled:
+			tone_player.stream=tone_streams[index]
+			tone_player.play()
+		await get_tree().create_timer(.42).timeout
+		if epoch!=signal_epoch or not is_instance_valid(puzzle_board):return
+		puzzle_board.shown_tone=-1
+		puzzle_board.queue_redraw()
+		await get_tree().create_timer(.13).timeout
+	if epoch==signal_epoch:stop_signal()
+
+func toggle_audition() -> void:
+	audition_only=not audition_only
+	audition_button.text="Probehören: "+("AN" if audition_only else "AUS")
+
+func pick_tone(v:String) -> void:
+	play_signal([v])
+	if not audition_only:choose_stage_symbol(v)

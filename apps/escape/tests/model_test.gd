@@ -62,7 +62,7 @@ func _initialize() -> void:
 	f.store_string('{"version":2,"room":"observatory","note":true,"chest":true,"music":true,"effects":false}')
 	f.close()
 	check(loaded.load_game(temp) and loaded.w.chest and loaded.music_enabled and not loaded.effects_enabled,"v2 migration")
-	check(loaded.catalog.rooms.size()==29,"twenty-nine rooms")
+	check(loaded.catalog.rooms.size()==33,"thirty-three rooms")
 	check(loaded.select_room("library"),"open library")
 	check(not loaded.interact("exit").ok,"early exit blocked")
 	check(not loaded.solve_stage("exit","675").ok,"solve cannot bypass prerequisites")
@@ -96,9 +96,9 @@ func _initialize() -> void:
 				check(restored.solve_stage(str(h.id),h.solution).ok,"accept solution")
 		check(restored.progress()==r.goals.size() and restored.w.door,"complete "+str(r.id))
 		check(restored.status_for(str(r.id))=="Gelöst","solved status")
-	check(restored.completion_count()>=28,"completion tracked")
+	check(restored.completion_count()>=32,"completion tracked")
 	check(restored.save_game(temp)==OK and restored.load_game(temp),"completed save")
-	check(restored.completion_count()>=28,"completed persisted")
+	check(restored.completion_count()>=32,"completed persisted")
 	# Combinations are commutative, illegal pairs and tools are rejected,
 	# ingredients disappear only after a successful assembly, and progress
 	# is restored without storing a separate mutable inventory.
@@ -126,7 +126,7 @@ func _initialize() -> void:
 	check(im2.new_game("gallery") and im2.physical_items(true).is_empty(),"reset clears inventory")
 	# Local progression, distinct mode records, immutable failure and migration.
 	var pm=EscapeModel.new()
-	check(pm.achievements().size()==68 and pm.earned_count()==0,"68 initially locked awards")
+	check(pm.achievements().size()==76 and pm.earned_count()==0,"76 initially locked awards")
 	check(not pm.has_run("observatory"),"fresh room awaits mode selection")
 	finish_library(pm,"standard",94,true)
 	check(pm.profile.best_text("library","standard")=="01:34","first personal best")
@@ -190,6 +190,28 @@ func _initialize() -> void:
 	check(migrated.completion_count()==2 and migrated.profile.best_text("library","standard")=="01:23","old completion and known best retained")
 	check(migrated.profile.best_text("observatory","standard")=="—" and not migrated.profile.room_flag("observatory","no_hint"),"no invented old records")
 	check(migrated.save_game(temp)==OK and migrated.load_game(temp) and migrated.profile.totals.wins==2,"migration idempotent")
+	# Movement saves are optional additions to schema 4. Legal alternative
+	# paths are accepted, blocked moves and corrupt drafts are discarded.
+	var movement=EscapeModel.new()
+	check(movement.new_game("gatecrypt"),"start maze")
+	movement.interact("a")
+	var mh=movement.hotspot("c")
+	var rules=load("res://movement_rules.gd")
+	check(not rules.evaluate(mh,["U"]).legal,"wall blocks movement")
+	check(not movement.answer_matches(mh,[]),"empty path cannot solve maze")
+	var partial=mh.solution.slice(0,4)
+	movement.set_puzzle_draft(mh,partial)
+	check(movement.save_game(temp)==OK,"save partial move history")
+	var reopened=EscapeModel.new()
+	check(reopened.load_game(temp) and reopened.puzzle_draft(reopened.hotspot("c"))==partial,"partial board survives app reload")
+	var alt=["D","U"]
+	alt.append_array(mh.solution)
+	check(reopened.answer_matches(mh,alt),"different legal route accepted")
+	check(reopened.solve_stage("c",alt).ok and not reopened.w.drafts.has("c"),"solving removes saved draft")
+	movement.set_puzzle_draft(mh,["U"])
+	check(movement.save_game(temp)==OK and reopened.load_game(temp) and reopened.puzzle_draft(mh).is_empty(),"corrupt move draft discarded")
+	var scale=movement.room_by_id("guildscale").hotspots[2]
+	check(not rules.validate(scale,[0,0,0,0,0,0]),"duplicated weights rejected")
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")

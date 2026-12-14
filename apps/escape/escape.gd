@@ -46,7 +46,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.8.0"
+const VERSION = "0.9.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -77,6 +77,8 @@ var reveal_cover:TextureRect
 var reveal_description:Label
 var reveal_take:Button
 var reveal_open:Button
+const MOVEMENT_VIEW=preload("res://movement_view.gd")
+const MOVEMENT_RULES=preload("res://movement_rules.gd")
 const BOARD_VIEW=preload("res://puzzle_board.gd")
 const PUZZLE_RULES=preload("res://puzzle_rules.gd")
 var puzzle_board:Control
@@ -1025,7 +1027,7 @@ func refresh_stage_controls() -> void:
 		update_challenge_text()
 	elif challenge_data.mode in ["combine","use_item"]:
 		update_item_selection()
-	elif challenge_data.mode in ["mirrors","circuit","lamps"]:
+	elif challenge_data.mode in ["mirrors","circuit","lamps","maze","sokoban","sliding","balance"]:
 		if is_instance_valid(puzzle_board):puzzle_board.update_values(challenge_answer)
 		update_board_status()
 	elif challenge_data.mode in ["dials","switches","grid","matrix","nonogram","lightsout","gears"]:
@@ -1081,6 +1083,11 @@ func refresh_stage_control(i:int) -> void:
 			challenge_buttons[i].add_theme_stylebox_override("normal",box_style(Color("#72542f") if challenge_answer[i]==1 else Color("#182637"),GOLD if challenge_answer[i]==1 else LINE,3,14))
 
 func change_stage_control(i:int) -> void:
+	if challenge_data.mode=="balance":
+		challenge_answer[i]=(int(challenge_answer[i])+1)%challenge_data.weights.size()
+		refresh_movement_board()
+		sound("gear")
+		return
 	if challenge_data.mode in ["mirrors","circuit","lamps"]:
 		challenge_answer[i]=(int(challenge_answer[i])+1)%(4 if challenge_data.mode=="circuit" else 2)
 		puzzle_board.update_values(challenge_answer)
@@ -1157,6 +1164,42 @@ func show_stage(kind:String) -> void:
 		modal_base(title,str(h.instruction))
 		challenge_buttons.clear()
 		match str(h.mode):
+			"maze","sokoban","sliding","balance":
+				challenge_answer=model.puzzle_draft(h)
+				puzzle_board=MOVEMENT_VIEW.new()
+				puzzle_board.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				puzzle_board.z_index=2
+				place(puzzle_board,92,252,850,568)
+				puzzle_board.setup(h,challenge_answer)
+				if h.mode=="balance":
+					label("A–F wählen. Jedes Gewicht genau einmal.",990,257,838,96,36)
+					label(str(h.rule_text),990,353,838,98,36,GOLD)
+					board_status=label("",990,454,838,55,31,PAPER)
+					for i in range(6):
+						var n=i
+						var b=button("",990+(i%3)*281,516+floori(i/3.0)*82,271,72,func():change_stage_control(n),"Gewicht "+ "ABCDEF".substr(i,1)+" ändern","",34)
+						challenge_buttons.append(b)
+					rows.append(challenge_buttons.slice(0,3))
+					rows.append(challenge_buttons.slice(3,6))
+					rows.append([button("Prüfen",990,691,838,79,submit_stage,"Waage prüfen","",41)])
+				else:
+					var guide="● = Figur · A/B = Schlüssel & Tore. Erreiche E mit beiden Schlüsseln."
+					if h.mode=="sokoban":guide="● = Figur · Gold = Ziel. Schiebe Kisten, ziehe sie nicht."
+					if h.mode=="sliding":guide="Verschiebe das freie Feld. Richtig liegende Steine sind türkis."
+					label(guide,990,258,838,132,36)
+					board_status=label("",990,393,838,55,32,GOLD)
+					var moves=["U","R","L","D"]
+					var names=["↑ Hoch","→ Rechts","← Links","↓ Runter"]
+					for i in range(4):
+						var v=str(moves[i])
+						var b=button(names[i],990+(i%2)*426,456+floori(i/2.0)*83,412,74,func():move_board(v),"Schritt "+names[i],"",36)
+						b.set_meta("move_dir",v)
+						challenge_buttons.append(b)
+					rows.append(challenge_buttons.slice(0,2))
+					rows.append(challenge_buttons.slice(2,4))
+					rows.append([button("Zug zurück",990,622,412,66,undo_board,"Letzten Zug rückgängig machen","",34),button("Raster neu",1416,622,412,66,reset_board,"Nur das Raster zurücksetzen","",34)])
+					rows.append([button("Prüfen",990,703,838,67,submit_stage,"Rätsel prüfen","",38)])
+				update_board_status()
 			"mirrors","circuit","lamps":
 				challenge_answer=h.initial.duplicate(true)
 				puzzle_board=BOARD_VIEW.new()
@@ -1378,8 +1421,9 @@ func show_stage(kind:String) -> void:
 					var v=str(h.options[i])
 					picks.append(button(v,92+(i%2)*880,270+floori(i/2.0)*188,856,164,func():choose_stage_answer(v),v+" wählen","",52))
 				rows=[[picks[0],picks[1]],[picks[2],picks[3]]]
-		var side=h.mode in ["matrix","lightsout","nonogram","mirrors","circuit","lamps"]
-		challenge_notice=label(feedback_text,990 if side else 92,790 if h.mode=="audio" else (783 if h.mode=="word" else 700),838 if side else 1736,70 if h.mode=="audio" else (76 if h.mode=="word" else 140),34 if h.mode=="word" else 36,feedback_color)
+		var movement=h.mode in ["maze","sokoban","sliding","balance"]
+		var side=h.mode in ["matrix","lightsout","nonogram","mirrors","circuit","lamps"] or movement
+		challenge_notice=label(feedback_text,990 if side else 92,790 if h.mode=="audio" or movement else (783 if h.mode=="word" else 700),838 if side else 1736,72 if movement else (70 if h.mode=="audio" else (76 if h.mode=="word" else 140)),30 if movement else (34 if h.mode=="word" else 36),feedback_color)
 		rows.append([button("Notizen",92,872,856,82,func():show_journal("challenge"),"Notizbuch öffnen","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
 	rows_focus(rows)
 	if not rows.is_empty():initial_focus(rows[0][0])
@@ -1408,6 +1452,20 @@ func update_board_status() -> void:
 	if not is_instance_valid(board_status):return
 	var h=challenge_data
 	match str(h.mode):
+		"maze","sokoban","sliding":
+			var result=MOVEMENT_RULES.evaluate(h,challenge_answer)
+			var status=""
+			if h.mode=="maze":status="Schlüssel %d / 2"%[(1 if result.keys&1 else 0)+(1 if result.keys&2 else 0)]
+			elif h.mode=="sokoban":status="Kisten %d / %d"%[result.placed,result.boxes.size()]
+			else:status="Richtige Steine %d / %d"%[result.correct,h.initial.size()-1]
+			board_status.text="%d Züge · %s"%[challenge_answer.size(),status]
+			board_status.add_theme_color_override("font_color",Color("#79ded5") if result.ok else GOLD)
+		"balance":
+			var result=MOVEMENT_RULES.balance(h,challenge_answer)
+			board_status.text="Gewichte %d/6 · Gleichungen %d/3"%[result.used,result.correct]
+			board_status.add_theme_color_override("font_color",Color("#79ded5") if result.ok else GOLD)
+			for i in range(challenge_buttons.size()):
+				challenge_buttons[i].text="ABCDEF".substr(i,1)+": "+str(result.values[i])
 		"mirrors":
 			board_status.text="Empfänger: "+("Licht angekommen!" if PUZZLE_RULES.trace(h,challenge_answer).ok else "Kein Licht")
 		"circuit":
@@ -1468,3 +1526,37 @@ func toggle_audition() -> void:
 func pick_tone(v:String) -> void:
 	play_signal([v])
 	if not audition_only:choose_stage_symbol(v)
+
+func refresh_movement_board() -> void:
+	if not is_instance_valid(puzzle_board):return
+	puzzle_board.update_values(challenge_answer)
+	update_board_status()
+	model.set_puzzle_draft(challenge_data,challenge_answer)
+	store_game()
+	feedback_text=""
+	if is_instance_valid(challenge_notice):challenge_notice.text=""
+
+func move_board(dir:String) -> void:
+	var next:Array=challenge_answer.duplicate()
+	next.append(dir)
+	var result=MOVEMENT_RULES.evaluate(challenge_data,next)
+	if not result.legal:
+		feedback_text="Zug blockiert. Wähle eine andere Richtung."
+		if is_instance_valid(challenge_notice):
+			challenge_notice.text=feedback_text
+			challenge_notice.add_theme_color_override("font_color",Color("#f0ad91"))
+		sound("fail")
+		return
+	challenge_answer=next
+	refresh_movement_board()
+	sound("slide")
+
+func undo_board() -> void:
+	if challenge_answer.is_empty():return
+	challenge_answer.pop_back()
+	refresh_movement_board()
+	sound("slide")
+
+func reset_board() -> void:
+	challenge_answer=[]
+	refresh_movement_board()

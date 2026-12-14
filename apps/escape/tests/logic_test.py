@@ -338,3 +338,106 @@ for r in packs:
     expect(r['id'],'f',''.join(f'{v:02d}' for v in regs))
     expect(r['id'],'exit',f'{regs[0]*regs[1]+delta:04d}')
 print("MECHANISM LOGIC: PASS – unique mirror, circuit and lamp boards; tone sequences and code arithmetic")
+
+# Movement pack: independent shortest-path search and legal replay (arbitrary
+# valid move sequences must work), plus exhaustive permutations for the scales.
+from collections import deque
+from heapq import heappush, heappop
+from itertools import count
+mv={'U':(0,-1),'R':(1,0),'D':(0,1),'L':(-1,0)}
+def neighbor(i,d,w,h):
+    x,y=i%w,i//w;dx,dy=mv[d];x+=dx;y+=dy
+    return y*w+x if 0<=x<w and 0<=y<h else -1
+def shortest(start,transitions,won):
+    q=deque([(start,0)]);seen={start}
+    while q:
+        s,n=q.popleft()
+        if won(s):return n
+        for t in transitions(s).values():
+            if t not in seen:seen.add(t);q.append((t,n+1))
+    return None
+def sliding_astar(board,w):
+    target=tuple(range(1,w*w))+(0,)
+    def heuristic(s):
+        return sum(abs(i//w-(v-1)//w)+abs(i%w-(v-1)%w) for i,v in enumerate(s) if v)
+    serial=count();heap=[(heuristic(board),0,next(serial),board)];best={board:0}
+    while heap:
+        _,n,_,s=heappop(heap)
+        if n!=best[s]:continue
+        if s==target:return n
+        p=s.index(0)
+        for d in mv:
+            q=neighbor(p,d,w,w)
+            if q<0:continue
+            t=list(s);t[p],t[q]=t[q],t[p];t=tuple(t)
+            if n+1<best.get(t,999999):
+                best[t]=n+1;heappush(heap,(n+1+heuristic(t),n+1,next(serial),t))
+def independent_movement(h):
+    mode=h['mode'];w=h['width'];ht=h['height']
+    grid=''.join(h.get('grid',[]))
+    if mode=='maze':
+        start=(grid.index('S'),frozenset());end=grid.index('E')
+        def transitions(s):
+            p,keys=s;out={}
+            for d in mv:
+                q=neighbor(p,d,w,ht)
+                if q<0:continue
+                ch=grid[q]
+                if ch=='#' or ch in 'AB' and ch.lower() not in keys:continue
+                out[d]=(q,keys|{ch} if ch in 'ab' else keys)
+            return out
+        won=lambda s:s[0]==end and s[1]=={'a','b'}
+    elif mode=='sokoban':
+        start=(next(i for i,c in enumerate(grid) if c in 'Pp'),frozenset(i for i,c in enumerate(grid) if c in 'bB'))
+        targets=frozenset(i for i,c in enumerate(grid) if c in 'GBp')
+        def transitions(s):
+            p,boxes=s;out={}
+            for d in mv:
+                q=neighbor(p,d,w,ht)
+                if q<0 or grid[q]=='#':continue
+                if q in boxes:
+                    far=neighbor(q,d,w,ht)
+                    if far<0 or grid[far]=='#' or far in boxes:continue
+                    out[d]=(q,(boxes-{q})|{far})
+                else:out[d]=(q,boxes)
+            return out
+        won=lambda s:s[1]==targets
+    else:
+        start=tuple(h['initial'])
+        def transitions(s):
+            p=s.index(0);out={}
+            for d in mv:
+                q=neighbor(p,d,w,ht)
+                if q<0:continue
+                t=list(s);t[p],t[q]=t[q],t[p];out[d]=tuple(t)
+            return out
+        won=lambda s:s==tuple(range(1,w*ht))+(0,)
+    assert not won(start)
+    s=start
+    for action in h['solution']:
+        choices=transitions(s);assert action in choices,(mode,action,s)
+        s=choices[action]
+    assert won(s),(mode,s)
+    minimum=sliding_astar(start,w) if mode=='sliding' else shortest(start,transitions,won)
+    assert minimum is not None and minimum>=12,(mode,minimum)
+    return minimum
+movement=[r for r in data['rooms'] if r.get('movement_pack')]
+assert len(movement)==4 and all(len(r['hotspots'])==7 for r in movement)
+for r in movement:
+    for h in r['hotspots']:
+        mode=h.get('mode')
+        if mode in ['maze','sokoban','sliding']:
+            minimum=independent_movement(h)
+            print(r['id'],h['id'],'min moves',minimum)
+        elif mode=='balance':
+            def good(p):
+                if sum(v*a for v,a in zip(p,h['arms'])):return False
+                return all((p[i]+p[j] if op=='sum' else p[i]-p[j])==target for op,i,j,target in h['relations'])
+            found=[p for p in it.permutations(h['weights']) if good(p)]
+            assert found==[tuple(h['weights'][i] for i in h['solution'])]
+            assert not good(tuple(h['weights'][i] for i in h['initial']))
+expect('gatecrypt','d',str(317)[::-1]);expect('gatecrypt','exit',f'{2*42+3*718:04d}')
+expect('freightdepot','d',str(537+246));expect('freightdepot','exit',f'{906-537+14:04d}')
+expect('mosaicatelier','d',str(int(str(4631)[::-1])+211));expect('mosaicatelier','exit',f'{sum(map(int,"46318264"))*27:04d}')
+x=str(265*3);expect('guildscale','d',x[1:]+x[0]);expect('guildscale','exit',f'{(265+127)*23:04d}')
+print("MOVEMENT LOGIC: PASS – shortest paths, legal pushes, sliding puzzle and unique balance arrangements")

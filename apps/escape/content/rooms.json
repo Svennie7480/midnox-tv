@@ -8707,6 +8707,1263 @@
           ]
         }
       ]
+    },
+    {
+      "id": "gatecrypt",
+      "title": "Torkatakomben",
+      "short_title": "Torkatakomben",
+      "difficulty": "Experte",
+      "intro": "Hinter den antiken Bronzetoren liegen verschlungene Gänge und zwei versteckte Schlüssel.",
+      "summary": "Hinter den antiken Bronzetoren liegen verschlungene Gänge und zwei versteckte Schlüssel.",
+      "victory": "Die mächtigen Steintore geben den Weg ins Freie frei.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "movement_pack": true,
+      "art": "gatecrypt",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Bedienhinweis",
+          "goal": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Lies die Regeln.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.17,
+          "y": 0.68,
+          "text": "Bewege die Figur durch die Gänge. Schlüssel A öffnet Tor A, Schlüssel B Tor B. Sammle beide Schlüssel und erreiche E. Mauern lassen sich nicht durchqueren."
+        },
+        {
+          "id": "b",
+          "label": "Erstes Siegel",
+          "goal": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ],
+          "type": "clue",
+          "description": "Untersuche das erste Siegel.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.34,
+          "text": "Die erste Tür verlangt die Steintafel rückwärts gelesen."
+        },
+        {
+          "id": "c",
+          "label": "Katakombenplan",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Suche zuerst Schlüssel A.",
+            "Ein geöffnetes Tor bleibt offen. Nutze Rückwege.",
+            "Die ersten Züge sind Rechts · Runter · Runter · Runter · Runter · Runter."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.59,
+          "y": 0.46,
+          "mode": "maze",
+          "instruction": "Sammle beide Schlüssel und erreiche den Ausgang E.",
+          "success": "Mechanismus gelöst! Steintafel: 317.",
+          "width": 7,
+          "height": 7,
+          "grid": [
+            "S.#b#..",
+            "..#.B..",
+            "..#.#..",
+            "..A.#.#",
+            "..#.#..",
+            "#.#.#..",
+            "a.#.##E"
+          ],
+          "solution": [
+            "R",
+            "D",
+            "D",
+            "D",
+            "D",
+            "D",
+            "D",
+            "L",
+            "R",
+            "U",
+            "U",
+            "U",
+            "R",
+            "R",
+            "U",
+            "U",
+            "U",
+            "D",
+            "R",
+            "R",
+            "D",
+            "D",
+            "D",
+            "R",
+            "D",
+            "D"
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Zwischentür",
+          "goal": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 713."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die Zwischentür.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c"
+          ],
+          "x": 0.75,
+          "y": 0.62,
+          "mode": "code",
+          "instruction": "Berechne den Code für die Zwischentür.",
+          "solution": "713",
+          "success": "Die Zwischentür öffnet sich. Torzahl: 42."
+        },
+        {
+          "id": "e",
+          "label": "Letztes Siegel",
+          "goal": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Untersuche das letzte Siegel.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "text": "Ausgang: Verdopple die Torzahl und addiere das Dreifache der Fundzahl. Vier Stellen."
+        },
+        {
+          "id": "f",
+          "label": "Unteres Labyrinth",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Suche zuerst Schlüssel A.",
+            "Ein geöffnetes Tor bleibt offen. Nutze Rückwege.",
+            "Die ersten Züge sind Runter · Rechts · Runter · Runter · Runter · Runter."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.86,
+          "y": 0.3,
+          "mode": "maze",
+          "instruction": "Sammle beide Schlüssel und erreiche den Ausgang E.",
+          "success": "Mechanismus gelöst! Fundzahl: 718.",
+          "width": 8,
+          "height": 7,
+          "grid": [
+            "S##..#..",
+            "..##.B.#",
+            "..#..#..",
+            "#.#..#..",
+            "#.A.##..",
+            "..#.##..",
+            "a.#.b#.E"
+          ],
+          "solution": [
+            "D",
+            "R",
+            "D",
+            "D",
+            "D",
+            "D",
+            "D",
+            "L",
+            "U",
+            "R",
+            "U",
+            "R",
+            "R",
+            "D",
+            "D",
+            "R",
+            "L",
+            "U",
+            "U",
+            "U",
+            "U",
+            "R",
+            "U",
+            "R",
+            "R",
+            "D",
+            "R",
+            "D",
+            "D",
+            "D",
+            "D"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 2238."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssle den Ausgang.",
+          "action": "Untersuchen",
+          "requires": [
+            "e",
+            "f"
+          ],
+          "x": 0.94,
+          "y": 0.69,
+          "mode": "code",
+          "instruction": "Berechne den letzten Code aus deinen Notizen.",
+          "solution": "2238",
+          "success": "Die mächtigen Steintore geben den Weg ins Freie frei.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Suche zuerst Schlüssel A.",
+            "Ein geöffnetes Tor bleibt offen. Nutze Rückwege.",
+            "Die ersten Züge sind Rechts · Runter · Runter · Runter · Runter · Runter."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 713."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Suche zuerst Schlüssel A.",
+            "Ein geöffnetes Tor bleibt offen. Nutze Rückwege.",
+            "Die ersten Züge sind Runter · Rechts · Runter · Runter · Runter · Runter."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 2238."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "freightdepot",
+      "title": "Frachtkammer",
+      "short_title": "Frachtkammer",
+      "difficulty": "Experte",
+      "intro": "Im verlassenen Güterbahnhof müssen Kisten auf die markierten Frachtplätze.",
+      "summary": "Im verlassenen Güterbahnhof müssen Kisten auf die markierten Frachtplätze.",
+      "victory": "Die Lasten stehen richtig. Das Gegengewicht öffnet das große Tor.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "movement_pack": true,
+      "art": "freightdepot",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Bedienhinweis",
+          "goal": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Lies die Regeln.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.17,
+          "y": 0.68,
+          "text": "Schiebe jede Holzkiste auf einen goldenen Zielplatz. Du kannst nur eine Kiste gleichzeitig schieben, niemals ziehen. Sackgasse? Nutze Zug zurück oder Neustart des Rasters."
+        },
+        {
+          "id": "b",
+          "label": "Erstes Siegel",
+          "goal": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ],
+          "type": "clue",
+          "description": "Untersuche das erste Siegel.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.34,
+          "text": "Addiere 246 zum ersten Frachtgewicht, um die Frachttür zu öffnen."
+        },
+        {
+          "id": "c",
+          "label": "Frachtplan I",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Schiebe Kisten nicht in Ecken ohne Ziel.",
+            "Plane, von welcher Seite du jede Kiste erreichen musst.",
+            "Die ersten Züge sind Hoch · Hoch · Hoch · Rechts · Rechts · Rechts."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.59,
+          "y": 0.46,
+          "mode": "sokoban",
+          "instruction": "Schiebe alle Holzkisten auf die goldenen Zielplätze.",
+          "success": "Mechanismus gelöst! Erstes Frachtgewicht: 537.",
+          "width": 7,
+          "height": 6,
+          "grid": [
+            "#######",
+            "#.....#",
+            "#.#bb.#",
+            "#GG...#",
+            "#P.#..#",
+            "#######"
+          ],
+          "solution": [
+            "U",
+            "U",
+            "U",
+            "R",
+            "R",
+            "R",
+            "D",
+            "R",
+            "D",
+            "L",
+            "L",
+            "L",
+            "R",
+            "R",
+            "U",
+            "U",
+            "L",
+            "D",
+            "R",
+            "D",
+            "L"
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Zwischentür",
+          "goal": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 783."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die Zwischentür.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c"
+          ],
+          "x": 0.75,
+          "y": 0.62,
+          "mode": "code",
+          "instruction": "Berechne den Code für die Zwischentür.",
+          "solution": "783",
+          "success": "Die Zwischentür öffnet sich. Kontrollzahl: 14."
+        },
+        {
+          "id": "e",
+          "label": "Letztes Siegel",
+          "goal": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Untersuche das letzte Siegel.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "text": "Ziehe das erste Gewicht vom zweiten ab und addiere die Kontrollzahl. Vierstellig mit führender Null."
+        },
+        {
+          "id": "f",
+          "label": "Frachtplan II",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Schiebe Kisten nicht in Ecken ohne Ziel.",
+            "Plane, von welcher Seite du jede Kiste erreichen musst.",
+            "Die ersten Züge sind Runter · Rechts · Hoch · Rechts · Hoch · Hoch."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.86,
+          "y": 0.3,
+          "mode": "sokoban",
+          "instruction": "Schiebe alle Holzkisten auf die goldenen Zielplätze.",
+          "success": "Mechanismus gelöst! Zweites Frachtgewicht: 906.",
+          "width": 7,
+          "height": 7,
+          "grid": [
+            "#######",
+            "#..G#.#",
+            "#B..b.#",
+            "#..#..#",
+            "#G.Pb.#",
+            "#.....#",
+            "#######"
+          ],
+          "solution": [
+            "D",
+            "R",
+            "U",
+            "R",
+            "U",
+            "U",
+            "L",
+            "L",
+            "U",
+            "L",
+            "L",
+            "D",
+            "D",
+            "R",
+            "U",
+            "L",
+            "U",
+            "R",
+            "D",
+            "D",
+            "D",
+            "R",
+            "R",
+            "U",
+            "R",
+            "U",
+            "L",
+            "L",
+            "L"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 0383."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssle den Ausgang.",
+          "action": "Untersuchen",
+          "requires": [
+            "e",
+            "f"
+          ],
+          "x": 0.94,
+          "y": 0.69,
+          "mode": "code",
+          "instruction": "Berechne den letzten Code aus deinen Notizen.",
+          "solution": "0383",
+          "success": "Die Lasten stehen richtig. Das Gegengewicht öffnet das große Tor.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Schiebe Kisten nicht in Ecken ohne Ziel.",
+            "Plane, von welcher Seite du jede Kiste erreichen musst.",
+            "Die ersten Züge sind Hoch · Hoch · Hoch · Rechts · Rechts · Rechts."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 783."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Schiebe Kisten nicht in Ecken ohne Ziel.",
+            "Plane, von welcher Seite du jede Kiste erreichen musst.",
+            "Die ersten Züge sind Runter · Rechts · Hoch · Rechts · Hoch · Hoch."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 0383."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mosaicatelier",
+      "title": "Mosaikatelier",
+      "short_title": "Mosaikatelier",
+      "difficulty": "Experte",
+      "intro": "Zwei zerlegte Muster warten in der Werkstatt eines geheimnisvollen Meisters.",
+      "summary": "Zwei zerlegte Muster warten in der Werkstatt eines geheimnisvollen Meisters.",
+      "victory": "Die Mosaike ergeben das letzte Siegel; die Werkstatttür öffnet sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "movement_pack": true,
+      "art": "mosaicatelier",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Bedienhinweis",
+          "goal": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Lies die Regeln.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.17,
+          "y": 0.68,
+          "text": "Bewege das freie Feld. Ein benachbarter Stein rutscht hinein. Ordne die Zahlen von links nach rechts, oben nach unten; das freie Feld liegt am Ende unten rechts."
+        },
+        {
+          "id": "b",
+          "label": "Erstes Siegel",
+          "goal": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ],
+          "type": "clue",
+          "description": "Untersuche das erste Siegel.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.34,
+          "text": "Lies die erste Tafel rückwärts und addiere 211."
+        },
+        {
+          "id": "c",
+          "label": "Kleines Mosaik",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Ordne zunächst die obere Reihe.",
+            "Löse die Reihen von oben nach unten, zuletzt die verbleibenden Felder.",
+            "Die ersten Züge sind Runter · Links · Runter · Rechts · Rechts · Hoch."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.59,
+          "y": 0.46,
+          "mode": "sliding",
+          "instruction": "Bringe die Steine in Zahlenreihenfolge. Das freie Feld kommt ganz ans Ende.",
+          "success": "Mechanismus gelöst! Erste Tafel: 4631.",
+          "width": 3,
+          "height": 3,
+          "initial": [
+            2,
+            0,
+            3,
+            8,
+            4,
+            7,
+            1,
+            6,
+            5
+          ],
+          "solution": [
+            "D",
+            "L",
+            "D",
+            "R",
+            "R",
+            "U",
+            "L",
+            "D",
+            "L",
+            "U",
+            "R",
+            "D",
+            "R",
+            "U",
+            "L",
+            "L",
+            "D",
+            "R",
+            "U",
+            "U",
+            "L",
+            "D",
+            "R",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Zwischentür",
+          "goal": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 1575."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die Zwischentür.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c"
+          ],
+          "x": 0.75,
+          "y": 0.62,
+          "mode": "code",
+          "instruction": "Berechne den Code für die Zwischentür.",
+          "solution": "1575",
+          "success": "Die Zwischentür öffnet sich. Farbzahl: 27."
+        },
+        {
+          "id": "e",
+          "label": "Letztes Siegel",
+          "goal": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Untersuche das letzte Siegel.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "text": "Addiere alle Ziffern beider Tafeln. Multipliziere ihre Gesamtsumme mit der Farbzahl. Gib vier Stellen ein."
+        },
+        {
+          "id": "f",
+          "label": "Meistermosaik",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Ordne zunächst die obere Reihe.",
+            "Löse die Reihen von oben nach unten, zuletzt die verbleibenden Felder.",
+            "Die ersten Züge sind Links · Hoch · Links · Hoch · Links · Runter."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.86,
+          "y": 0.3,
+          "mode": "sliding",
+          "instruction": "Bringe die Steine in Zahlenreihenfolge. Das freie Feld kommt ganz ans Ende.",
+          "success": "Mechanismus gelöst! Zweite Tafel: 8264.",
+          "width": 4,
+          "height": 4,
+          "initial": [
+            6,
+            5,
+            2,
+            4,
+            1,
+            3,
+            11,
+            7,
+            15,
+            14,
+            9,
+            0,
+            10,
+            12,
+            13,
+            8
+          ],
+          "solution": [
+            "L",
+            "U",
+            "L",
+            "U",
+            "L",
+            "D",
+            "R",
+            "U",
+            "R",
+            "D",
+            "D",
+            "D",
+            "L",
+            "L",
+            "U",
+            "R",
+            "R",
+            "R",
+            "D",
+            "L",
+            "L",
+            "L",
+            "U",
+            "R",
+            "R",
+            "D",
+            "L",
+            "L",
+            "U",
+            "R",
+            "R",
+            "U",
+            "R",
+            "D",
+            "D"
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 0918."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssle den Ausgang.",
+          "action": "Untersuchen",
+          "requires": [
+            "e",
+            "f"
+          ],
+          "x": 0.94,
+          "y": 0.69,
+          "mode": "code",
+          "instruction": "Berechne den letzten Code aus deinen Notizen.",
+          "solution": "0918",
+          "success": "Die Mosaike ergeben das letzte Siegel; die Werkstatttür öffnet sich.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Ordne zunächst die obere Reihe.",
+            "Löse die Reihen von oben nach unten, zuletzt die verbleibenden Felder.",
+            "Die ersten Züge sind Runter · Links · Runter · Rechts · Rechts · Hoch."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 1575."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Ordne zunächst die obere Reihe.",
+            "Löse die Reihen von oben nach unten, zuletzt die verbleibenden Felder.",
+            "Die ersten Züge sind Links · Hoch · Links · Hoch · Links · Runter."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 0918."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guildscale",
+      "title": "Waagenkammer",
+      "short_title": "Waagenkammer",
+      "difficulty": "Experte",
+      "intro": "Die alten Gildenwaagen reagieren nur auf genau austarierte Gewichte und die versteckten Gleichungen.",
+      "summary": "Die alten Gildenwaagen reagieren nur auf genau austarierte Gewichte und die versteckten Gleichungen.",
+      "victory": "Die Waage ist im Gleichgewicht. Die Gildenpforte entriegelt sich.",
+      "kind": "puzzles",
+      "premium": true,
+      "expert_pack": true,
+      "movement_pack": true,
+      "art": "guildscale",
+      "hotspots": [
+        {
+          "id": "a",
+          "label": "Bedienhinweis",
+          "goal": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Lies die Regeln.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.17,
+          "y": 0.68,
+          "text": "Jedes Gewicht muss genau einmal verwendet werden. Hebelkraft = Gewicht × Abstand vom Drehpunkt. Gleiche linke und rechte Kraft aus und beachte die drei Gleichungen am Prüfstand."
+        },
+        {
+          "id": "b",
+          "label": "Erstes Siegel",
+          "goal": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ],
+          "type": "clue",
+          "description": "Untersuche das erste Siegel.",
+          "action": "Untersuchen",
+          "requires": [],
+          "x": 0.38,
+          "y": 0.34,
+          "text": "Verdreifache den ersten Messwert. Verschiebe die erste Ziffer ans Ende."
+        },
+        {
+          "id": "c",
+          "label": "Eichwaage",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Gleiche Drehmomente, nicht nur Gewichtssummen, aus.",
+            "Nutze die drei Gleichungen, um mögliche Paare auszuschließen.",
+            "Die korrekten Gewichte A–F: 2, 3, 8, 7, 5, 1."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "a"
+          ],
+          "x": 0.59,
+          "y": 0.46,
+          "mode": "balance",
+          "instruction": "Verteile jedes Gewicht einmal. Beide Seiten und alle drei Gleichungen müssen stimmen.",
+          "success": "Mechanismus gelöst! Erster Messwert: 265.",
+          "weights": [
+            1,
+            2,
+            3,
+            5,
+            7,
+            8
+          ],
+          "arms": [
+            -3,
+            -2,
+            -1,
+            1,
+            2,
+            3
+          ],
+          "relations": [
+            [
+              "sum",
+              0,
+              1,
+              5
+            ],
+            [
+              "sum",
+              2,
+              3,
+              15
+            ],
+            [
+              "diff",
+              0,
+              5,
+              1
+            ]
+          ],
+          "rule_text": "A + B = 5 · C + D = 15 · A − F = 1",
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            1,
+            2,
+            5,
+            4,
+            3,
+            0
+          ]
+        },
+        {
+          "id": "d",
+          "label": "Zwischentür",
+          "goal": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 957."
+          ],
+          "type": "puzzle",
+          "description": "Öffne die Zwischentür.",
+          "action": "Untersuchen",
+          "requires": [
+            "b",
+            "c"
+          ],
+          "x": 0.75,
+          "y": 0.62,
+          "mode": "code",
+          "instruction": "Berechne den Code für die Zwischentür.",
+          "solution": "957",
+          "success": "Die Zwischentür öffnet sich. Eichfaktor: 23."
+        },
+        {
+          "id": "e",
+          "label": "Letztes Siegel",
+          "goal": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ],
+          "type": "clue",
+          "description": "Untersuche das letzte Siegel.",
+          "action": "Untersuchen",
+          "requires": [
+            "d"
+          ],
+          "x": 0.43,
+          "y": 0.76,
+          "text": "Addiere die beiden Messwerte und multipliziere die Summe mit dem Eichfaktor."
+        },
+        {
+          "id": "f",
+          "label": "Gildenwaage",
+          "goal": "Löse den Mechanismus.",
+          "hints": [
+            "Gleiche Drehmomente, nicht nur Gewichtssummen, aus.",
+            "Nutze die drei Gleichungen, um mögliche Paare auszuschließen.",
+            "Die korrekten Gewichte A–F: 3, 6, 7, 4, 9, 2."
+          ],
+          "type": "puzzle",
+          "description": "Löse den Mechanismus.",
+          "action": "Untersuchen",
+          "requires": [
+            "d",
+            "e"
+          ],
+          "x": 0.86,
+          "y": 0.3,
+          "mode": "balance",
+          "instruction": "Verteile jedes Gewicht einmal. Beide Seiten und alle drei Gleichungen müssen stimmen.",
+          "success": "Mechanismus gelöst! Zweiter Messwert: 127.",
+          "weights": [
+            2,
+            3,
+            4,
+            6,
+            7,
+            9
+          ],
+          "arms": [
+            -3,
+            -2,
+            -1,
+            1,
+            2,
+            3
+          ],
+          "relations": [
+            [
+              "sum",
+              0,
+              1,
+              9
+            ],
+            [
+              "sum",
+              2,
+              3,
+              11
+            ],
+            [
+              "diff",
+              0,
+              5,
+              1
+            ]
+          ],
+          "rule_text": "A + B = 9 · C + D = 11 · A − F = 1",
+          "initial": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "solution": [
+            1,
+            3,
+            4,
+            2,
+            5,
+            0
+          ]
+        },
+        {
+          "id": "exit",
+          "label": "Ausgang",
+          "goal": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 9016."
+          ],
+          "type": "puzzle",
+          "description": "Entschlüssle den Ausgang.",
+          "action": "Untersuchen",
+          "requires": [
+            "e",
+            "f"
+          ],
+          "x": 0.94,
+          "y": 0.69,
+          "mode": "code",
+          "instruction": "Berechne den letzten Code aus deinen Notizen.",
+          "solution": "9016",
+          "success": "Die Waage ist im Gleichgewicht. Die Gildenpforte entriegelt sich.",
+          "final": true
+        }
+      ],
+      "goals": [
+        {
+          "id": "a",
+          "title": "Lies die Regeln.",
+          "hints": [
+            "Untersuche den Bedienhinweis.",
+            "Die Regeln erklären den Mechanismus.",
+            "Der Hinweis bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "b",
+          "title": "Untersuche das erste Siegel.",
+          "hints": [
+            "Lies das Siegel.",
+            "Verbinde die Anweisung mit dem ersten Fund.",
+            "Der Fund erscheint nach der ersten Prüfung."
+          ]
+        },
+        {
+          "id": "c",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Gleiche Drehmomente, nicht nur Gewichtssummen, aus.",
+            "Nutze die drei Gleichungen, um mögliche Paare auszuschließen.",
+            "Die korrekten Gewichte A–F: 2, 3, 8, 7, 5, 1."
+          ]
+        },
+        {
+          "id": "d",
+          "title": "Öffne die Zwischentür.",
+          "hints": [
+            "Die erste Anweisung liegt im Notizbuch.",
+            "Benutze den Fund des ersten Mechanismus.",
+            "Der Code lautet 957."
+          ]
+        },
+        {
+          "id": "e",
+          "title": "Untersuche das letzte Siegel.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Die Zahlen stammen aus beiden Prüfständen und der Zwischentür.",
+            "Die letzte Anweisung bleibt im Notizbuch."
+          ]
+        },
+        {
+          "id": "f",
+          "title": "Löse den Mechanismus.",
+          "hints": [
+            "Gleiche Drehmomente, nicht nur Gewichtssummen, aus.",
+            "Nutze die drei Gleichungen, um mögliche Paare auszuschließen.",
+            "Die korrekten Gewichte A–F: 3, 6, 7, 4, 9, 2."
+          ]
+        },
+        {
+          "id": "exit",
+          "title": "Entschlüssle den Ausgang.",
+          "hints": [
+            "Lies das letzte Siegel.",
+            "Verwende die Funde und das Ergebnis der Zwischentür.",
+            "Der Code lautet 9016."
+          ]
+        }
+      ]
     }
   ]
 }

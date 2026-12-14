@@ -13,6 +13,7 @@ var completed: Dictionary = {}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
+const MovementRules=preload("res://movement_rules.gd")
 const PuzzleRules=preload("res://puzzle_rules.gd")
 const ProgressData=preload("res://progress_data.gd")
 var profile=ProgressData.new()
@@ -35,7 +36,7 @@ func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 	for r in catalog.rooms:
 		if r.id==room_id and is_unlocked(r):
 			room=r
-			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{}}
+			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{},"drafts":{}}
 			w.last_hotspot=str(room.hotspots[0].id)
 			w.mode=mode if mode in ProgressData.MODES else "standard"
 			w.started=true
@@ -205,6 +206,7 @@ func available_item_ids() -> Array[String]:
 	return ids
 
 func answer_matches(h:Dictionary,answer:Variant) -> bool:
+	if h.mode in ["maze","sokoban","sliding","balance"]:return MovementRules.validate(h,answer)
 	if h.mode in ["mirrors","circuit","lamps"]:return PuzzleRules.validate(h,answer)
 	var solution:Variant=h.solution
 	if typeof(answer)!=typeof(solution):return false
@@ -233,6 +235,7 @@ func solve_stage(id:String,answer:Variant) -> Dictionary:
 	if not answer_matches(h,answer):
 		return wrong_answer("Noch nicht richtig. Überprüfe deine Hinweise.","challenge")
 	w.solved[id]=true
+	w.drafts.erase(id)
 	if bool(h.get("final",false)):
 		return finish_run()
 	var item=str(h.get("item",""))
@@ -406,7 +409,7 @@ func journal_entries() -> Array[Dictionary]:
 		for h in room.hotspots:
 			if goal_done(str(h.id)) and not bool(h.get("final",false)):
 				var note=str(h.get("text",h.get("success","Gelöst!")))
-				if (room.get("master_pack",false) or room.get("interaction_pack",false) or room.get("mechanism_pack",false)) and h.get("type","")=="puzzle":
+				if (room.get("master_pack",false) or room.get("interaction_pack",false) or room.get("mechanism_pack",false) or room.get("movement_pack",false)) and h.get("type","")=="puzzle":
 					var record=solved_record(h)
 					if not record.is_empty():note+="\n\n"+record
 				entries.append({"title":str(h.get("item",h.label)) if not str(h.get("item","")).is_empty() else str(h.label),"text":note})
@@ -437,6 +440,17 @@ func save_game(path:String=SAVE_PATH) -> Error:
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
 
+func puzzle_draft(h:Dictionary) -> Array:
+	var a:Variant=w.get("drafts",{}).get(str(h.id),null)
+	if a is Array:
+		var result=MovementRules.balance(h,a) if h.mode=="balance" else MovementRules.evaluate(h,a)
+		if result.get("legal",false):return a.duplicate(true)
+	return h.initial.duplicate(true) if h.mode=="balance" else []
+
+func set_puzzle_draft(h:Dictionary,a:Array) -> void:
+	if not w.solved.has(str(h.id)):
+		w.drafts[str(h.id)]=a.duplicate(true)
+
 func restore_state(v:Dictionary) -> void:
 	for k in w:
 		if v.has(k):w[k]=v[k]
@@ -461,6 +475,15 @@ func restore_state(v:Dictionary) -> void:
 			if bool(h.get("final",false)) and bool(w.solved.get(h.id,false)):w.door=true
 	for k in ["hints","attempts","elapsed"]:w[k]=maxi(0,int(w.get(k,0)))
 	if not w.hint_stage is Dictionary:w.hint_stage={}
+	var drafts:Dictionary={}
+	if w.drafts is Dictionary:
+		for id in w.drafts:
+			var h=hotspot(str(id))
+			if h.is_empty() or h.get("mode","") not in ["maze","sokoban","sliding","balance"] or w.solved.has(id) or not prerequisites_met(h):continue
+			var a:Variant=w.drafts[id]
+			var result=MovementRules.balance(h,a) if h.mode=="balance" else MovementRules.evaluate(h,a)
+			if result.get("legal",false):drafts[id]=a.duplicate(true)
+	w.drafts=drafts
 	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot=str(room.hotspots[0].id)
 	w.version=SAVE_VERSION
 	w.mode=str(w.mode) if str(w.mode) in ProgressData.MODES else "standard"

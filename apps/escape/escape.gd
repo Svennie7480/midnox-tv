@@ -37,6 +37,7 @@ var navigation: AudioStreamPlayer
 var screen_ready := false
 var target_marker: Panel
 var target_description: Label
+var target_tag: Label
 var audio_status: Label
 const SOUNDS = {
 	"click": preload("res://audio/click.wav"),
@@ -51,7 +52,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.11.0"
+const VERSION = "0.12.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -331,8 +332,10 @@ func button(t:String,x:float,y:float,w:float,h:float,cb:Callable,action:String="
 
 func set_footer(action:String) -> void:
 	if is_instance_valid(footer):
-		var beyond="  ·  Menü: Optionen" if screen_kind=="room" else ""
-		footer.text="Steuerkreuz: wählen   ·   OK: "+action+"   ·   Zurück"+beyond
+		if screen_kind=="room":
+			footer.text="OK: "+action+"   ·   Zurück   ·   Menü: Optionen"
+		else:
+			footer.text="Steuerkreuz: wählen   ·   OK: "+action+"   ·   Zurück"
 
 func link(a:Button,dir:String,b:Button) -> void:
 	a.set("focus_neighbor_"+dir,a.get_path_to(b))
@@ -363,6 +366,7 @@ func start_screen(kind:String) -> void:
 	screen_ready=false
 	audio_status=null
 	target_marker=null
+	target_tag=null
 	target_description=null
 	screen=Control.new()
 	add_child(screen)
@@ -715,8 +719,20 @@ func show_room() -> void:
 		show_failed()
 		return
 	start_screen("room")
-	panel(48,24,1824,134)
-	label(("VERMÄCHTNIS "+str(model.room.get("story",0))+"/8" if model.room.get("story",0) else "MIDNOX ESCAPE")+"  /  "+str(model.room.short_title)+"  ·  "+model.mode_name(),76,32,1260,54,36,GOLD)
+	# Point & Click: das Raumbild füllt den Fernseher, Gegenstände werden direkt im Bild angewählt.
+	var picture=prop(model.current_art(),0,0,1920,1080)
+	picture.stretch_mode=TextureRect.STRETCH_SCALE
+	picture.z_index=-4
+	picture.set_meta("decorative_background",true)
+	var amount=float(model.progress())/float(maxi(1,model.room.goals.size()))
+	if model.room.get("story",0):
+		var dim=Color(.86+.12*amount,.88+.10*amount,.92+.08*amount)
+		picture.modulate=dim
+		var glow=screen.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		glow.tween_property(picture,"modulate",Color.WHITE,2.4)
+		glow.tween_property(picture,"modulate",dim,2.4)
+	panel(48,24,1824,118,Color(0.063,0.102,0.149,.86),LINE,16)
+	label(("VERMÄCHTNIS "+str(model.room.get("story",0))+"/8" if model.room.get("story",0) else "MIDNOX ESCAPE")+"  /  "+str(model.room.short_title)+"  ·  "+model.mode_name(),76,28,1340,54,34,GOLD)
 	var g=model.goal()
 	var target="Entkomme – kombiniere die Hinweise."
 	if model.mode()=="relaxed" and not g.is_empty():
@@ -725,73 +741,156 @@ func show_room() -> void:
 	elif model.mode()=="standard" and not model.room.get("expert_pack",false):
 		target=str(g.get("title","Du bist entkommen!"))
 	if model.mode()=="hardcore":target="Keine Tipps · Fehlversuche übrig: "+str(model.remaining_attempts())
-	label("Ziel: "+target,76,89,1350,58,38)
-	label(str(model.progress())+" / "+str(model.room.goals.size()),1450,36,158,61,42,GOLD,true)
-	clock_label=label(room_clock_text(),1650,36,192,61,38,MUTED,true)
-	var picture=prop(model.current_art(),ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
-	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.set_meta("decorative_background",true)
-	if model.room.get("story",0):
-		var amount=float(model.progress())/float(model.room.goals.size())
-		var dim=Color(.86+.12*amount,.88+.10*amount,.92+.08*amount)
-		picture.modulate=dim
-		var glow=screen.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-		glow.tween_property(picture,"modulate",Color.WHITE,2.4)
-		glow.tween_property(picture,"modulate",dim,2.4)
-	target_marker=panel(0,0,54,54,Color(1,0.8,0.3,.12),GOLD,28)
-	target_marker.add_theme_stylebox_override("panel",box_style(Color(1,.79,.3,.13),GOLD,5,28))
-	target_marker.z_index=2
-	panel(1230,174,642,628,INK,LINE,16)
+	label("Ziel: "+target,76,82,1340,52,32)
+	label(str(model.progress())+" / "+str(model.room.goals.size()),1440,28,190,56,36,GOLD,true)
+	clock_label=label(room_clock_text(),1650,28,200,56,34,MUTED,true)
 	var zoned=model.room.has("zones")
-	var visible=model.visible_hotspots()
 	var zone_buttons:Array=[]
-	label(str(model.zone_by_id(str(model.w.get("zone",""))).get("name","Untersuchen")) if zoned else "Untersuchen",1260,186,582,61,40,GOLD)
 	if zoned:
 		for i in range(model.room.zones.size()):
 			var z:Dictionary=model.room.zones[i]
 			var id=str(z.id)
 			var allowed=model.zone_unlocked(id)
-			var b=button("Raum "+str(i+1)+(" · zu" if not allowed else ""),1260+i*296,255,286,74,func():change_zone(id),str(z.name),"",34)
+			var b=button("Raum "+str(i+1)+(" · zu" if not allowed else ""),1440+i*210,84,200,56,func():change_zone(id),"Wechseln nach: "+str(z.name),"",30)
 			b.set_meta("zone_id",id)
 			b.disabled=not allowed
 			if id==str(model.w.zone):b.add_theme_stylebox_override("normal",box_style(Color("#72542f"),GOLD,3,14))
 			if allowed:zone_buttons.append(b)
+	var visible=model.visible_hotspots()
+	var points=spread_points(visible)
 	for i in range(visible.size()):
 		var h:Dictionary=visible[i]
 		var id=str(h.id)
-		var icon=str(h.get("icon","letter" if h.get("type","")=="clue" else "lock"))
-		var title=str(h.label)+("  ✓" if model.goal_done(id) else "")
-		var compact=visible.size()>5 or zoned
-		var double_col=visible.size()>7
-		var x=1260+(i%2)*296 if double_col else 1260
-		var y=256+floori(i/2.0)*104 if double_col else (340 if zoned else 256)+i*(86 if zoned else (76 if compact else 94))
-		var b=button(title,x,y,286 if double_col else 582,92 if double_col else (76 if zoned else (68 if compact else 82)),func():interact(id),str(h.action),"" if double_col else icon,30 if double_col else (35 if compact else 39))
+		var c:Vector2=points[i]
+		h=h.duplicate()
+		h["_point"]=c
+		var b=button("",c.x-HOTSPOT/2.0,c.y-HOTSPOT/2.0,HOTSPOT,HOTSPOT,func():interact(id),str(h.action),"",30)
+		style_hotspot(b,model.goal_done(id))
+		b.set_meta("hotspot",h)
 		b.focus_entered.connect(func():select_target(h))
+		b.focus_exited.connect(func():hide_target_tag())
+		b.mouse_entered.connect(func():b.grab_focus())
 		room_buttons.append(b)
-	panel(48,818,1824,154,INK,LINE,16)
-	target_description=label(feedback_text,72,825,1120,70,31,feedback_color)
+	target_marker=Panel.new()
+	target_marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	target_marker.add_theme_stylebox_override("panel",box_style(Color(0.063,0.102,0.149,.92),GOLD,3,14))
+	target_marker.z_index=6
+	target_marker.visible=false
+	screen.add_child(target_marker)
+	target_tag=Label.new()
+	target_tag.add_theme_font_size_override("font_size",34)
+	target_tag.add_theme_color_override("font_color",PAPER)
+	target_tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	target_tag.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	target_tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	target_marker.add_child(target_tag)
+	panel(48,898,1824,162,Color(0.063,0.102,0.149,.9),LINE,16)
+	target_description=label(feedback_text,72,904,1140,84,30,feedback_color)
 	var items=model.inventory()
-	var inv="Leer" if items.is_empty() else " · ".join(items)
-	if inv.length()>44 or items.size()>3:inv=str(items.size())+" Funde – Inventar öffnen"
-	label("Inventar: "+inv,72,899,890,64,30)
-	var inventory_btn=button("Inventar",976,899,210,64,show_inventory,"Gegenstände untersuchen","",33)
-	var hint=button("Regeln" if model.mode()=="hardcore" else "Hinweis",1260,861,184,90,func():show_hint(),"Regeln ansehen" if model.mode()=="hardcore" else "Hinweis ansehen","",32)
-	var notebook=button("Notizen",1456,861,184,90,func():show_journal("room"),"Notizbuch öffnen","",32)
-	var menu=button("Menü",1652,861,190,90,func():show_modal("menu"),"Optionen öffnen","",32)
-	bottom_bar()
-	var rows:Array=[]
-	if not zone_buttons.is_empty():rows.append(zone_buttons)
-	if visible.size()>7:
-		for i in range(0,room_buttons.size(),2):rows.append(room_buttons.slice(i,i+2))
-	else:
-		for b in room_buttons:rows.append([b])
-	rows.append([inventory_btn,hint,notebook,menu])
-	rows_focus(rows)
+	var inventory_btn=button("Inventar"+(" ("+str(items.size())+")" if not items.is_empty() else ""),1236,908,300,66,show_inventory,"Gegenstände untersuchen","",32)
+	var hint=button("Regeln" if model.mode()=="hardcore" else "Hinweis",1548,908,300,66,func():show_hint(),"Regeln ansehen" if model.mode()=="hardcore" else "Hinweis ansehen","",32)
+	var notebook=button("Notizen",1236,984,300,66,func():show_journal("room"),"Notizbuch öffnen","",32)
+	var menu=button("Menü",1548,984,300,66,func():show_modal("menu"),"Optionen öffnen","",32)
+	footer=label("Steuerkreuz: wählen   ·   OK: bestätigen   ·   Zurück",72,996,1140,54,30,MUTED)
+	link_room_focus(zone_buttons,[inventory_btn,hint,notebook,menu])
 	var index=0
 	for i in range(visible.size()):
 		if str(visible[i].id)==str(model.w.last_hotspot):index=i
 	if not room_buttons.is_empty():initial_focus(room_buttons[index])
 	elif not zone_buttons.is_empty():initial_focus(zone_buttons[0])
+	else:initial_focus(inventory_btn)
+
+const HOTSPOT := 56.0
+
+func spread_points(visible:Array) -> Array:
+	# Dicht beieinander liegende Gegenstände leicht auseinanderschieben, damit jeder Ring einzeln wählbar bleibt.
+	var pts:Array=[]
+	for h in visible:pts.append(hotspot_point(h))
+	var need=HOTSPOT+10.0
+	for _round in range(30):
+		var moved=false
+		for i in range(pts.size()):
+			for j in range(i+1,pts.size()):
+				var d:Vector2=pts[j]-pts[i]
+				var dist=d.length()
+				if dist>=need:continue
+				var dir=d.normalized() if dist>0.5 else Vector2(1,0)
+				var push=(need-dist)/2.0+0.5
+				pts[i]=clamp_point(pts[i]-dir*push)
+				pts[j]=clamp_point(pts[j]+dir*push)
+				moved=true
+		if not moved:break
+	return pts
+
+func clamp_point(v:Vector2) -> Vector2:
+	return Vector2(clampf(v.x,80.0,1840.0),clampf(v.y,142.0+HOTSPOT/2.0+2.0,898.0-HOTSPOT/2.0-2.0))
+
+func hotspot_point(h:Dictionary) -> Vector2:
+	if h.has("_point"):return h["_point"]
+	# Rohkoordinaten (0..1) auf den sichtbaren Bildbereich zwischen Kopf- und Fußleiste abbilden.
+	return Vector2(clampf(float(h.x)*1920.0,80.0,1840.0),clampf(float(h.y)*1080.0,142.0+HOTSPOT/2.0,898.0-HOTSPOT/2.0))
+
+func style_hotspot(b:Button,done:bool) -> void:
+	var ring=Color("#9fd49a") if done else GOLD
+	var r=int(HOTSPOT/2.0)
+	b.add_theme_stylebox_override("normal",box_style(Color(0.05,0.08,0.12,.35),ring,4,r))
+	b.add_theme_stylebox_override("hover",box_style(Color(1,.79,.3,.35),Color("#fff5da"),6,r))
+	b.add_theme_stylebox_override("pressed",box_style(Color(1,.79,.3,.55),Color("#fff5da"),6,r))
+	b.add_theme_stylebox_override("focus",box_style(Color(1,.79,.3,.30),Color("#fff5da"),6,r))
+	b.pivot_offset=Vector2(HOTSPOT,HOTSPOT)/2.0
+	var t=b.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	t.tween_property(b,"scale",Vector2(1.12,1.12) if not done else Vector2(1.04,1.04),0.9)
+	t.tween_property(b,"scale",Vector2.ONE,0.9)
+
+func link_room_focus(zone_buttons:Array,bar:Array) -> void:
+	row_focus(bar)
+	for i in range(bar.size()):
+		if i<2:link(bar[i],"bottom",bar[i+2])
+		else:link(bar[i],"top",bar[i-2])
+	row_focus(zone_buttons)
+	var spots:Array=room_buttons.duplicate()
+	if spots.is_empty():
+		for z in zone_buttons:link(z,"bottom",bar[0])
+		for i in range(2):link(bar[i],"top",zone_buttons[0] if not zone_buttons.is_empty() else bar[i])
+		return
+	var centers:Array=[]
+	for b in spots:centers.append(b.position+b.size/2.0)
+	for i in range(spots.size()):
+		var c:Vector2=centers[i]
+		for dir in ["left","right","top","bottom"]:
+			var best=-1
+			var best_score=INF
+			for j in range(spots.size()):
+				if i==j:continue
+				var d:Vector2=centers[j]-c
+				var along=d.x if dir=="right" else (-d.x if dir=="left" else (d.y if dir=="bottom" else -d.y))
+				var across=absf(d.y) if dir in ["left","right"] else absf(d.x)
+				if along<=8:continue
+				var score=along+across*2.2
+				if score<best_score:
+					best_score=score
+					best=j
+			if best>=0:link(spots[i],dir,spots[best])
+			elif dir=="bottom":link(spots[i],dir,bar[0] if c.x<1540 else bar[1])
+			elif dir=="top" and not zone_buttons.is_empty():link(spots[i],dir,zone_buttons[0])
+			elif dir=="left":link(spots[i],dir,spots[_wrap_spot(centers,i,true)])
+			elif dir=="right":link(spots[i],dir,spots[_wrap_spot(centers,i,false)])
+	var bottom_most=0
+	for j in range(centers.size()):
+		if centers[j].y>centers[bottom_most].y:bottom_most=j
+	for i in range(2):link(bar[i],"top",spots[bottom_most])
+	for z in zone_buttons:link(z,"bottom",spots[0])
+
+func _wrap_spot(centers:Array,i:int,leftmost_wanted:bool) -> int:
+	# Am Bildrand weiterspringen: nach links zum rechtesten, nach rechts zum linkesten Gegenstand.
+	var best=i
+	for j in range(centers.size()):
+		if leftmost_wanted and centers[j].x>centers[best].x:best=j
+		if not leftmost_wanted and centers[j].x<centers[best].x:best=j
+	return best
+
+func hide_target_tag() -> void:
+	if is_instance_valid(target_marker):target_marker.visible=false
 
 func change_zone(id:String) -> void:
 	if not model.switch_zone(id):return
@@ -802,8 +901,19 @@ func change_zone(id:String) -> void:
 	show_room()
 
 func select_target(h:Dictionary) -> void:
-	if is_instance_valid(target_marker):
-		target_marker.position=ROOM_RECT.position+Vector2(float(h.x),float(h.y))*ROOM_RECT.size-Vector2(27,27)
+	if is_instance_valid(target_marker) and is_instance_valid(target_tag):
+		var name=str(h.label)+("  ✓" if model.goal_done(str(h.id)) else "")
+		var font=target_tag.get_theme_font("font")
+		var w=font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,34).x+48
+		var c=hotspot_point(h)
+		var y=c.y-HOTSPOT/2.0-70
+		if y<150:y=c.y+HOTSPOT/2.0+12
+		target_marker.position=Vector2(clampf(c.x-w/2.0,56,1864-w),y)
+		target_marker.size=Vector2(w,58)
+		target_tag.position=Vector2.ZERO
+		target_tag.size=target_marker.size
+		target_tag.text=name
+		target_marker.visible=true
 	if is_instance_valid(target_description) and (screen_ready or feedback_text.is_empty()):
 		target_description.text=str(h.description)
 		target_description.add_theme_color_override("font_color",MUTED)

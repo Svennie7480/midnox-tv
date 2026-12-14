@@ -452,9 +452,9 @@
       "name": "midnox Escape (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.escape",
-      "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.9.0/midnox-escape.apk",
-      "version": "0.9.0",
-      "desc": "Escape Room für Fire TV und Tablet mit 33 eigenständigen Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logik-, Licht-, Klang-, Schiebe-, Labyrinth- und Waagenrätsel und sammle Hinweise. Drei Spielmodi, 76 Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."
+      "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.10.0/midnox-escape.apk",
+      "version": "0.10.0",
+      "desc": "Escape Room für Fire TV und Tablet mit 41 eigenständigen Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logik-, Licht-, Klang-, Schiebe-, Labyrinth-, Getriebe-, Ventil- und Takträtsel. Entdecke verborgene Fächer, verbundene Zimmer und sechs Geheimsiegel für zwei Bonuskapitel. Drei Spielmodi, 92 Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."
     }
   ]
 }

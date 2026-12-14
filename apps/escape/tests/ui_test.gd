@@ -134,6 +134,10 @@ func run() -> void:
 	for r in scene.model.catalog.rooms:
 		if r.kind=="legacy":continue
 		scene.open_chapter(str(r.id))
+		if scene.screen_kind=="mode":
+			await layout(scene)
+			for b in scene.actions:
+				if b.text=="Standard":b.pressed.emit();break
 		check(scene.screen_kind=="room","room opened "+str(r.id))
 		await layout(scene)
 		for h in r.hotspots:
@@ -211,6 +215,48 @@ func run() -> void:
 		scene.show_chapters("win")
 		await layout(scene)
 	check(scene.model.completion_count()==25,"all twenty-five completions")
+	# Validate every profile page at realistic completion, including long titles.
+	scene.show_profile("stats","title",0)
+	await layout(scene)
+	check(scene.model.profile.totals.wins==25,"all runs recorded")
+	for page in range(8):
+		scene.show_profile("awards","title",page)
+		await layout(scene)
+	for page in range(4):
+		scene.show_profile("records","title",page)
+		await layout(scene)
+	scene.back()
+	check(scene.screen_kind=="title","profile back")
+	await layout(scene)
+	scene.show_modes("library","chapters")
+	await layout(scene)
+	for b in scene.actions:
+		if b.text=="Hardcore":b.pressed.emit();break
+	check(scene.screen_kind=="room" and scene.model.mode()=="hardcore","mode choice from TV")
+	await layout(scene)
+	scene.show_hint()
+	check(scene.modal_kind=="hint_blocked" and scene.model.w.hints==0,"no spoiler in hardcore")
+	await layout(scene)
+	scene.back()
+	scene.interact("journal")
+	scene.back()
+	scene.interact("shelf")
+	for i in range(5):
+		for b in scene.actions:
+			if b.text=="Prüfen":b.pressed.emit();break
+		await layout(scene)
+	check(scene.screen_kind=="failed" and scene.model.failed(),"hardcore fail screen")
+	for b in scene.actions:
+		if b.text=="Neuer Versuch":b.pressed.emit();break
+	await layout(scene)
+	scene.back()
+	check(scene.screen_kind=="failed","cancel mode keeps failed attempt")
+	for b in scene.actions:
+		if b.text=="Neuer Versuch":b.pressed.emit();break
+	for b in scene.actions:
+		if b.text=="Entspannt":b.pressed.emit();break
+	check(scene.model.mode()=="relaxed" and not scene.model.failed(),"relaxed restart")
+	await layout(scene)
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

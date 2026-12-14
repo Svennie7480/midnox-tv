@@ -1,8 +1,15 @@
-# MIDNOX Escape — Beta 0.6.0
+# MIDNOX Escape — Beta 0.7.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
 25 Kapitel: sieben Räume mit je fünf Stationen, acht schwere Räume mit je sieben Stationen, acht Meisterräume und zwei interaktive Räume mit je neun Stationen, mehrstufige Rätselpfade, Inventar, Hinweise, Zeit/Fehlversuche und Abschluss. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.7.0 – Erfolge und Spielmodi
+- 60 lokale Erfolge: 10 übergreifende Ziele und je zwei pro Raum (Abschluss, Abschluss ohne Hinweise). Beim Entkommen werden neu gewonnene Erfolge angezeigt.
+- Drei Spielmodi beim Start eines Raumes: Entspannt (konkrete Zielhilfe, unbegrenzt Tipps/Versuche, keine Bestzeitwertung), Standard (Regeln der bisherigen Version), Hardcore (keine Tipps, Ende des Versuchs beim fünften falschen Lösungsversuch). Die Rätsel selbst bleiben unverändert. Notizen bleiben in allen Modi zugänglich. Ein Moduswechsel startet nur den aktuellen Raum neu.
+- Profil mit lebenslangen lokalen Statistiken, 60 Erfolge mit Fortschrittsanzeige und raumweisen persönlichen Bestzeiten für Standard/Hardcore; Entspannt zählt erfolgreiche Durchgänge separat. Keine Online-Rangliste. Bestzeiten werden nur bei einem erfolgreich abgeschlossenen Durchgang aktualisiert.
+- Save-Schema 4 speichert den Modus, gescheiterte Versuche und die unabhängige Historie. Migration vorhandener Spielstände aus Schema 0–3: bereits gelöste Räume bleiben erhalten, bekannte vollständige Abschlüsse liefern historische Standard-Zeiten. Verlorene alte Versuchsdaten werden nicht erfunden; in diesem Fall markiert das Profil die Historie als unvollständig. Aktive Spielzeit läuft im Raum/Rätsel/Notizbuch/Inventar, nicht im Titel, in den Optionen oder im Profil.
+- Automatische Tests für Profilseiten, Moduswahl, fehlgeschlagene Hardcore-Runden, erfolgreich abgeschlossene Durchgänge, Wiederholungen, getrennte persönliche Bestzeiten, Migration und 25 vollständige TV-Spielabläufe.
 
 ## Beta 0.6.0 – Interaktive Räume
 - Zwei neue Abenteuer (Geheime Galerie und Maschinenkammer) mit 18 Stationen: insgesamt 25 Kapitel und 181 Prüfstationen.
@@ -37,7 +44,7 @@
 - `godot --headless --path . --editor --import --quit`
 - `godot --headless --path . --script tests/model_test.gd`
 - `godot --headless --path . --script tests/ui_test.gd` (in temporärem XDG_DATA_HOME ausführen, da der Test einen Spielstand erzeugt).
-- Save-Schema 3, Migration von 0, 1 und 2; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
+- Save-Schema 4, Migration von 0, 1, 2 und 3; separater Fortschritt, Zeit, Hinweise und Abschluss je Raum; unbekannte neuere Versionen werden nicht als gültiger Spielstand geladen.
 - Edition-Schalter: midnox gratis, amazon kann Premium-Räume sperren. Alle 25 Räume sind im MIDNOX Store kostenlos. Amazon-Build: Sternwarte frei, 24 weitere Räume als Premium-Daten markiert; Amazon IAP/Entitlement ist noch nicht implementiert.
 
 ## Eine Build-Pipeline

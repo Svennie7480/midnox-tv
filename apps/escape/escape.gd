@@ -46,8 +46,15 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.6.0"
+const VERSION = "0.7.0"
 var chapter_origin := "title"
+var mode_room_id:=""
+var mode_origin:="chapters"
+var profile_origin:="title"
+var profile_tab:="stats"
+var profile_page:=0
+const PROFILE_TABS=["stats","awards","records"]
+const PROFILE_NAMES=["Statistik","Erfolge","Bestzeiten"]
 var challenge_answer: Variant
 var challenge_buttons: Array[Button] = []
 var challenge_data: Dictionary = {}
@@ -123,14 +130,15 @@ func initial_focus(b:Button) -> void:
 	screen_ready=true
 
 func _process(delta:float) -> void:
-	if screen_kind not in ["room","modal","journal","inventory"] or model.w.door:return
+	if screen_kind not in ["room","modal","journal","inventory"] or model.w.door or model.failed():return
+	if screen_kind=="modal" and modal_kind in ["menu","restart"]:return
 	elapsed_fraction+=delta
 	if elapsed_fraction>=1:
 		var s=int(elapsed_fraction)
 		elapsed_fraction-=s
 		model.tick(s)
 		save_ticks+=s
-		if is_instance_valid(clock_label):clock_label.text=model.time_text()
+		if is_instance_valid(clock_label):clock_label.text=room_clock_text()
 		if save_ticks>=15:
 			save_ticks=0
 			store_game()
@@ -166,6 +174,13 @@ func back() -> void:
 			else:show_room()
 		"chapters":
 			return_from_chapters()
+		"mode":
+			cancel_mode()
+		"profile":
+			return_from_profile()
+		"failed":
+			store_game()
+			show_title()
 		"journal":
 			return_from_journal()
 		"inventory":
@@ -331,7 +346,7 @@ func show_title() -> void:
 	label("Wähle dein nächstes Abenteuer. Entschlüssle Hinweise, löse Rätsel und öffne den Ausgang. Ohne Zeitdruck.",92,418,980,200,35)
 	var first:Button
 	var rows:Array=[]
-	if has_save and not model.w.door:
+	if has_save and not model.w.door and model.has_run(str(model.room.id)) and not model.failed():
 		first=button("Weiterspielen",92,626,980,82,func():feedback_text="";show_room(),"Spielstand laden","",40)
 		rows.append([first])
 		rows.append([button("Raumauswahl",92,720,980,74,func():show_chapters("title"),"Raum auswählen")])
@@ -342,6 +357,25 @@ func show_title() -> void:
 	audio_status=label("Musik: "+("An" if model.music_enabled else "Aus")+"   ·   Effekte: "+("An" if model.effects_enabled else "Aus"),414,812,658,72,32)
 	rows.append([test])
 	label("Beta "+VERSION+"  ·  Fire TV & Tablet",92,898,980,58,30,MUTED)
+	panel(1142,34,730,938,Color("#101a26"),LINE,24)
+	label("Dein Fortschritt",1182,76,650,82,46,GOLD)
+	label(str(model.completion_count())+" / "+str(model.catalog.rooms.size()),1182,186,650,106,74,GOLD)
+	label("Räume gelöst",1182,294,650,56,36,MUTED)
+	label(str(model.earned_count())+" / "+str(model.achievements().size()),1182,382,650,98,64,GOLD)
+	label("Erfolge freigeschaltet",1182,482,650,64,34,MUTED)
+	var stats=button("Statistik",1182,626,650,82,func():show_profile("stats","title",0),"Statistik öffnen","",40)
+	var awards=button("Erfolge",1182,720,650,74,func():show_profile("awards","title",0),"Erfolge ansehen","",40)
+	var records=button("Bestzeiten",1182,812,650,72,func():show_profile("records","title",0),"Bestzeiten ansehen","",38)
+	rows[0].append(stats)
+	if rows.size()==3:
+		rows[1].append(awards)
+		rows[2].append(records)
+	else:
+		# With no continue button, the middle row is the achievements link.
+		var test_row=rows.pop_back()
+		rows.append([awards])
+		test_row.append(records)
+		rows.append(test_row)
 	bottom_bar()
 	rows_focus(rows)
 	initial_focus(first)
@@ -350,6 +384,7 @@ func return_from_chapters() -> void:
 	match chapter_origin:
 		"room":show_room()
 		"win":show_win()
+		"failed":show_failed()
 		_:show_title()
 
 func show_chapters(origin:String="title",page:int=-1) -> void:
@@ -398,6 +433,12 @@ func show_chapters(origin:String="title",page:int=-1) -> void:
 	if not rows.is_empty():initial_focus(rows[0][0])
 
 func open_chapter(room_id:String) -> void:
+	if not model.has_run(room_id):
+		show_modes(room_id,"chapters")
+		return
+	enter_chapter(room_id)
+
+func enter_chapter(room_id:String) -> void:
 	if not model.select_room(room_id):return
 	for i in range(model.catalog.rooms.size()):
 		if str(model.catalog.rooms[i].id)==room_id:chapter_page=floori(i/float(CHAPTERS_PER_PAGE))
@@ -407,11 +448,15 @@ func open_chapter(room_id:String) -> void:
 	feedback_color=GOLD
 	store_game()
 	sound("find")
-	if model.w.door:show_win()
+	if model.w.door:
+		model.latest_awards.clear()
+		model.latest_best=false
+		show_win()
+	elif model.failed():show_failed()
 	else:show_room()
 
 func new_game() -> void:
-	model.new_game(str(model.room.id))
+	model.new_game(str(model.room.id),model.mode())
 	elapsed_fraction=0
 	feedback_text="Finde den ersten Hinweis."
 	feedback_color=GOLD
@@ -419,14 +464,163 @@ func new_game() -> void:
 	sound("find")
 	show_room()
 
+func show_modes(room_id:String,origin:String) -> void:
+	mode_room_id=room_id
+	mode_origin=origin
+	var r=model.room_by_id(room_id)
+	if r.is_empty():return
+	start_screen("mode")
+	shade(Color(0.02,0.03,0.06,.84))
+	panel(48,34,1824,938,INK,LINE,22)
+	label("Spielmodus wählen",92,54,1736,82,56,GOLD)
+	label(str(r.short_title)+(" · Der aktuelle Versuch wird neu gestartet." if model.has_run(room_id) else " · Wähle die Regeln für deinen Versuch."),92,151,1736,86,34)
+	var rows:Array=[]
+	var names=["Entspannt","Standard","Hardcore"]
+	var descriptions=["Konkrete Zielhilfe auch in schweren Räumen. Beliebig viele Tipps und Versuche. Keine Bestzeitwertung.","Die bisherigen Spielregeln: Zeitmessung, unbegrenzt viele Tipps und Fehlversuche.","Keine Tipps. Fünf falsche Lösungsversuche beenden den Durchgang. Eigene Bestzeiten."]
+	for i in range(3):
+		var y=260+i*188
+		var mode=EscapeModel.ProgressData.MODES[i]
+		panel(92,y,1736,170,Color("#182637"),GOLD if mode=="standard" else LINE)
+		var b=button(names[i],112,y+24,420,122,func():start_mode(mode),names[i]+" starten","",43)
+		label(descriptions[i],560,y+15,1240,140,36,PAPER)
+		rows.append([b])
+	rows.append([button("Zurück",92,872,1736,82,cancel_mode,"Auswahl abbrechen","",38)])
+	bottom_bar()
+	rows_focus(rows)
+	initial_focus(rows[1][0])
+
+func start_mode(mode:String) -> void:
+	if not model.select_room(mode_room_id):return
+	if not model.new_game(mode_room_id,mode):return
+	elapsed_fraction=0
+	save_ticks=0
+	feedback_text="Finde den ersten Hinweis." if mode!="hardcore" else "Hardcore: fünf Fehlversuche, keine Tipps."
+	feedback_color=GOLD
+	store_game()
+	sound("find")
+	show_room()
+
+func cancel_mode() -> void:
+	match mode_origin:
+		"chapters":show_chapters(chapter_origin,chapter_page)
+		"win":show_win()
+		"failed":show_failed()
+		_:show_modal("menu")
+
+func room_clock_text() -> String:
+	if model.mode()=="relaxed":return "—"
+	if model.mode()=="hardcore":return str(model.remaining_attempts())+" / 5"
+	return model.time_text()
+
+func return_from_profile() -> void:
+	match profile_origin:
+		"win":show_win()
+		"room":show_room()
+		_:show_title()
+
+func show_profile(tab:String="stats",origin:String="title",page:int=0) -> void:
+	profile_tab=tab
+	profile_origin=origin
+	profile_page=page
+	start_screen("profile")
+	shade(Color(0.02,0.03,0.06,.88))
+	panel(48,34,1824,940,INK,LINE,22)
+	label("Dein Escape-Profil",92,54,1736,82,56,GOLD)
+	var tabs:Array=[]
+	for i in range(3):
+		var key=PROFILE_TABS[i]
+		var b=button(PROFILE_NAMES[i],92+i*584,151,568,80,func():show_profile(key,profile_origin,0),PROFILE_NAMES[i]+" öffnen","",38)
+		if key==profile_tab:b.add_theme_stylebox_override("normal",box_style(Color("#72542f"),GOLD,3,14))
+		tabs.append(b)
+	var rows:Array=[tabs]
+	var pages=1
+	if tab=="stats":
+		var t=model.profile.totals
+		var values=[str(model.completion_count())+" / "+str(model.catalog.rooms.size()),model.profile.duration_string(int(t.seconds)),str(t.wins),str(t.hints),str(t.mistakes),str(t.failed)]
+		var titles=["Räume gelöst","Aktive Spielzeit","Erfolgreiche Versuche","Hinweise genutzt","Falsche Lösungen","Hardcore gescheitert"]
+		for i in range(6):
+			var x=92+(i%3)*584
+			var y=260+floori(i/3.0)*230
+			panel(x,y,568,210,Color("#182637"),LINE,18)
+			label(titles[i],x+20,y+12,528,62,33,MUTED,true)
+			label(values[i],x+20,y+78,528,115,58,GOLD,true)
+		label("Ältere Spielstände: Nur noch vorhandene Daten wurden übernommen." if model.profile.history_partial else "Werte werden lokal gespeichert, auch nach einem Neustart eines Raumes.",92,748,1736,70,33,MUTED)
+	elif tab=="awards":
+		var awards=model.achievements()
+		pages=maxi(1,ceili(awards.size()/8.0))
+		profile_page=clampi(page,0,pages-1)
+		label(str(model.earned_count())+" / "+str(awards.size())+" freigeschaltet",92,244,1736,54,35,GOLD)
+		var visible=awards.slice(profile_page*8,(profile_page+1)*8)
+		for i in range(visible.size()):
+			var a=visible[i]
+			var x=92+(i%2)*880
+			var y=310+floori(i/2.0)*132
+			var c=GOLD if a.earned else MUTED
+			panel(x,y,856,120,Color("#223329") if a.earned else Color("#182637"),GOLD if a.earned else LINE,14)
+			label(("✓  " if a.earned else "")+str(a.title),x+16,y+5,672,50,35,c)
+			label(str(a.done)+"/"+str(a.target),x+700,y+8,140,46,32,c,true)
+			label(str(a.description),x+16,y+60,824,52,31,PAPER)
+	else:
+		pages=maxi(1,ceili(model.catalog.rooms.size()/8.0))
+		profile_page=clampi(page,0,pages-1)
+		label("Persönliche Rekorde · getrennt nach Spielmodus",92,244,1736,54,35,GOLD)
+		label("Raum",110,307,660,50,34,MUTED)
+		label("Standard",790,307,320,50,34,MUTED,true)
+		label("Hardcore",1120,307,320,50,34,MUTED,true)
+		label("Entspannt",1450,307,350,50,34,MUTED,true)
+		var visible=model.catalog.rooms.slice(profile_page*8,(profile_page+1)*8)
+		for i in range(visible.size()):
+			var r=visible[i]
+			var y=365+i*58
+			var id=str(r.id)
+			panel(92,y,1736,54,Color("#182637") if i%2==0 else Color("#202c3b"),Color("#364250"),6)
+			label(str(r.short_title),110,y,660,54,31)
+			label(model.profile.best_text(id,"standard"),790,y,320,54,33,GOLD,true)
+			label(model.profile.best_text(id,"hardcore"),1120,y,320,54,33,GOLD,true)
+			var wins=int(model.profile.for_room(id,"relaxed").get("wins",0))
+			label(str(wins)+" Siege" if wins>0 else "—",1450,y,350,54,31,MUTED,true)
+	var nav:Array=[]
+	if pages>1:
+		if profile_page>0:nav.append(button("Vorherige",92,872,408,82,func():show_profile(profile_tab,profile_origin,profile_page-1),"Vorherige Seite","",36))
+		label("Seite "+str(profile_page+1)+" / "+str(pages),516,872,330,82,32,MUTED,true)
+		if profile_page+1<pages:nav.append(button("Nächste",858,872,408,82,func():show_profile(profile_tab,profile_origin,profile_page+1),"Nächste Seite","",36))
+	nav.append(button("Zurück",1280 if pages>1 else 92,872,548 if pages>1 else 1736,82,return_from_profile,"Zurück","",38))
+	rows.append(nav)
+	bottom_bar()
+	rows_focus(rows)
+	initial_focus(tabs[PROFILE_TABS.find(profile_tab)])
+
+func show_failed() -> void:
+	start_screen("failed")
+	shade(Color(0.02,0.04,0.06,.82))
+	panel(208,70,1504,898,INK,Color("#b86a4b"),24)
+	label("Versuch beendet",260,126,1400,150,76,Color("#f0ad91"),true)
+	label("Du hast im Hardcore-Modus fünf falsche Lösungen geprüft. Deine Erfolge und bisherigen Bestzeiten bleiben erhalten.",260,310,1400,250,46,PAPER,true)
+	label("Zeit: "+model.time_text(),260,580,1400,98,38,MUTED,true)
+	var a=button("Neuer Versuch",260,760,688,120,func():show_modes(str(model.room.id),"failed"),"Neuen Versuch wählen","",42)
+	var b=button("Weitere Räume",972,760,688,120,func():show_chapters("failed"),"Raum auswählen","",42)
+	bottom_bar()
+	row_focus([a,b])
+	initial_focus(a)
+
 func show_room() -> void:
+	if model.failed():
+		show_failed()
+		return
 	start_screen("room")
 	panel(48,24,1824,134)
-	label("MIDNOX ESCAPE  /  "+str(model.room.short_title)+("  ·  "+str(model.room.difficulty) if model.room.get("expert_pack",false) else ""),76,32,1260,54,38,GOLD)
+	label("MIDNOX ESCAPE  /  "+str(model.room.short_title)+"  ·  "+model.mode_name(),76,32,1260,54,36,GOLD)
 	var g=model.goal()
-	label("Ziel: "+("Entkomme – kombiniere die Hinweise." if model.room.get("expert_pack",false) else str(g.get("title","Du bist entkommen!"))),76,89,1350,58,39)
+	var target="Entkomme – kombiniere die Hinweise."
+	if model.mode()=="relaxed" and not g.is_empty():
+		var h=model.hotspot(str(g.id))
+		target="Untersuche: "+str(h.get("label",g.title))
+	elif model.mode()=="standard" and not model.room.get("expert_pack",false):
+		target=str(g.get("title","Du bist entkommen!"))
+	if model.mode()=="hardcore":target="Keine Tipps · Fehlversuche übrig: "+str(model.remaining_attempts())
+	label("Ziel: "+target,76,89,1350,58,38)
 	label(str(model.progress())+" / "+str(model.room.goals.size()),1450,36,158,61,42,GOLD,true)
-	clock_label=label(model.time_text(),1650,36,192,61,38,MUTED,true)
+	clock_label=label(room_clock_text(),1650,36,192,61,38,MUTED,true)
 	var picture=prop(str(model.room.art),ROOM_RECT.position.x,ROOM_RECT.position.y,ROOM_RECT.size.x,ROOM_RECT.size.y)
 	picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.set_meta("decorative_background",true)
@@ -454,7 +648,7 @@ func show_room() -> void:
 	if inv.length()>44 or items.size()>3:inv=str(items.size())+" Funde – Inventar öffnen"
 	label("Inventar: "+inv,72,899,890,64,30)
 	var inventory_btn=button("Inventar",976,899,210,64,show_inventory,"Gegenstände untersuchen","",33)
-	var hint=button("Hinweis",1260,861,184,90,func():show_hint(),"Hinweis ansehen","",32)
+	var hint=button("Regeln" if model.mode()=="hardcore" else "Hinweis",1260,861,184,90,func():show_hint(),"Regeln ansehen" if model.mode()=="hardcore" else "Hinweis ansehen","",32)
 	var notebook=button("Notizen",1456,861,184,90,func():show_journal("room"),"Notizbuch öffnen","",32)
 	var menu=button("Menü",1652,861,190,90,func():show_modal("menu"),"Optionen öffnen","",32)
 	bottom_bar()
@@ -489,6 +683,10 @@ func interact(id:String) -> void:
 	show_modal(str(r.view))
 
 func show_hint() -> void:
+	if not model.hints_allowed():
+		if model.failed():show_failed()
+		else:show_modal("hint_blocked")
+		return
 	feedback_text=model.hint_text()
 	feedback_color=GOLD
 	sound("hint")
@@ -549,6 +747,9 @@ func cancel_restart() -> void:
 		_:show_modal("menu")
 
 func show_modal(kind:String) -> void:
+	if kind=="failed" or model.failed():
+		show_failed()
+		return
 	if kind=="restart":restart_origin=screen_kind if screen_kind!="modal" else "menu"
 	modal_kind=kind
 	var rows:Array=[]
@@ -623,19 +824,26 @@ func show_modal(kind:String) -> void:
 			rows=[[nums[1],nums[2],nums[3],nums[4],nums[5]],[nums[6],nums[7],nums[8],nums[9],nums[0]],[clear,check],[close_button()]]
 		"menu":
 			modal_base("Optionen","Das Spiel wird automatisch gespeichert.")
-			var h=button("Hinweis anzeigen",92,270,856,110,show_hint,"Hinweis öffnen","",42)
+			var h=button("Hardcore-Regeln" if model.mode()=="hardcore" else "Hinweis anzeigen",92,270,856,110,show_hint,"Regeln ansehen" if model.mode()=="hardcore" else "Hinweis öffnen","",42)
 			var test=button("Tontest abspielen",972,270,856,110,test_audio,"Tontest abspielen","",42)
 			var music=button("Musik: "+("An" if model.music_enabled else "Aus"),92,400,856,110,func():toggle_audio("music"),"Musik umschalten","",42)
 			var effects=button("Effekte: "+("An" if model.effects_enabled else "Aus"),972,400,856,110,func():toggle_audio("effects"),"Geräusche umschalten","",42)
 			var r=button("Neues Spiel",92,530,856,110,func():show_modal("restart"),"Neues Spiel vorbereiten","",42)
 			var t=button("Raumauswahl",972,530,856,110,func():store_game();show_chapters("room"),"Raum auswählen","",42)
-			audio_status=label("Der Tontest funktioniert auch bei deaktivierten Effekten.",92,666,1736,150,38,MUTED,true)
-			rows=[[h,test],[music,effects],[r,t],[close_button()]]
+			var mode_b=button("Spielmodus wechseln",92,660,856,110,func():show_modes(str(model.room.id),"room"),"Modus wechseln (Neustart)","",40)
+			var stats_b=button("Statistik & Erfolge",972,660,856,110,func():show_profile("stats","room",0),"Profil öffnen","",40)
+			audio_status=label("Modus: "+model.mode_name()+" · Tontest auch ohne Effekte",92,788,1736,60,32,MUTED,true)
+			rows=[[h,test],[music,effects],[r,t],[mode_b,stats_b],[close_button()]]
 		"restart":
 			modal_base("Neues Spiel beginnen?","Der aktuelle Spielstand dieses Raums wird ersetzt.")
 			var no=button("Abbrechen",288,380,1344,128,cancel_restart,"Spielstand behalten","",44)
 			var yes=button("Neu beginnen",288,550,1344,128,new_game,"Spielstand ersetzen","",44)
 			rows=[[no],[yes]]
+		"hint_blocked":
+			modal_base("Hardcore-Regeln","Keine Hinweise · jeder falsche Lösungsversuch zählt.")
+			panel(92,278,1736,548,Color("#253549"),LINE,24)
+			label("Du hast noch "+str(model.remaining_attempts())+" von 5 Fehlversuchen übrig. Das Notizbuch mit bereits gefundenen Informationen steht dir zur Verfügung.",138,308,1644,484,48,GOLD,true)
+			rows=[[close_button()]]
 		"hint":
 			modal_base("Ein kleiner Hinweis",str(model.goal().get("title","Geschafft!")))
 			panel(92,278,1736,548,Color("#253549"),LINE,24)
@@ -1105,10 +1313,17 @@ func show_win() -> void:
 	shade(Color(0.02,0.04,0.06,0.7))
 	panel(208,70,1504,898,INK,GOLD,24)
 	label("ENTKOMMEN!",260,126,1400,150,92,GOLD,true)
-	label(str(model.room.victory),260,304,1400,250,46,PAPER,true)
-	label("Zeit: "+model.time_text()+"   ·   Hinweise: "+str(model.w.hints)+"   ·   Fehlversuche: "+str(model.w.attempts),260,580,1400,125,38,MUTED,true)
-	var a=button("Erneut spielen",260,760,688,120,func():show_modal("restart"),"Neues Spiel vorbereiten","",42)
-	var b=button("Weitere Räume",972,760,688,120,func():show_chapters("win"),"Raum auswählen","",42)
+	label(str(model.room.victory),260,282,1400,198,44,PAPER,true)
+	var time_part="Ohne Zeitwertung" if model.mode()=="relaxed" else "Zeit: "+model.time_text()
+	label(model.mode_name()+" · "+time_part+" · Tipps: "+str(model.w.hints)+" · Fehler: "+str(model.w.attempts),260,492,1400,72,36,MUTED,true)
+	var best="Keine Zeitwertung" if model.mode()=="relaxed" else ("Neue Bestzeit: " if model.latest_best else "Bestzeit: ")+model.profile.best_text(str(model.room.id),model.mode())
+	label(best,260,570,1400,74,45,GOLD,true)
+	var award_text="Erfolge: "+str(model.earned_count())+" / "+str(model.achievements().size())
+	if not model.latest_awards.is_empty():award_text=str(model.latest_awards.size())+" neue Erfolge · "+str(model.latest_awards[0].title)
+	label(award_text,260,653,1400,76,35,GOLD,true)
+	var a=button("Erneut spielen",260,770,450,110,func():show_modes(str(model.room.id),"win"),"Spielmodus wählen","",38)
+	var c=button("Erfolge",735,770,450,110,func():show_profile("awards","win",0),"Erfolge ansehen","",38)
+	var b=button("Weitere Räume",1210,770,450,110,func():show_chapters("win"),"Raum auswählen","",38)
 	bottom_bar()
-	row_focus([a,b])
+	row_focus([a,c,b])
 	initial_focus(b)

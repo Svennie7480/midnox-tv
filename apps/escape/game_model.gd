@@ -1,7 +1,7 @@
 class_name EscapeModel
 extends RefCounted
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SAVE_PATH := "user://escape-save.json"
 const EDITION_PATH := "res://edition.json"
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/rooms.json"))
@@ -13,6 +13,10 @@ var completed: Dictionary = {}
 var audio_enabled := true
 var music_enabled := true
 var effects_enabled := true
+const ProgressData=preload("res://progress_data.gd")
+var profile=ProgressData.new()
+var latest_awards:Array[Dictionary]=[]
+var latest_best=false
 
 func _init() -> void:
 	var edition_path=FileAccess.get_file_as_string(EDITION_PATH)
@@ -21,16 +25,22 @@ func _init() -> void:
 		if e is Dictionary: edition=str(e.get("edition","midnox"))
 	room=catalog.rooms[0]
 	new_game()
+	w.started=false
 
 func is_unlocked(r:Dictionary,entitled:bool=false) -> bool:
 	return edition=="midnox" or not bool(r.get("premium",false)) or entitled
 
-func new_game(room_id:String="observatory") -> bool:
+func new_game(room_id:String="observatory",mode:String="standard") -> bool:
 	for r in catalog.rooms:
 		if r.id==room_id and is_unlocked(r):
 			room=r
 			w={"version":SAVE_VERSION,"room":room_id,"note":false,"chest":false,"cabinet":false,"lens_installed":false,"focus":false,"door":false,"hints":0,"hint_stage":{},"attempts":0,"elapsed":0,"last_hotspot":"note","audio":audio_enabled,"music":music_enabled,"effects":effects_enabled,"solved":{}}
 			w.last_hotspot=str(room.hotspots[0].id)
+			w.mode=mode if mode in ProgressData.MODES else "standard"
+			w.started=true
+			w.failed=false
+			latest_awards.clear()
+			latest_best=false
 			return true
 	return false
 
@@ -54,8 +64,66 @@ func select_room(id:String) -> bool:
 	stash_room()
 	var saved:Variant=room_states.get(id,{})
 	if not new_game(id):return false
-	if saved is Dictionary:restore_state(saved)
+	if saved is Dictionary and not saved.is_empty():restore_state(saved)
+	else:w.started=false
 	return true
+
+func mode() -> String:
+	return str(w.get("mode","standard"))
+
+func mode_name() -> String:
+	return profile.mode_name(mode())
+
+func failed() -> bool:
+	return bool(w.get("failed",false))
+
+func has_run(id:String) -> bool:
+	var state:Dictionary=w if str(w.room)==id else room_states.get(id,{})
+	return bool(state.get("started",not state.is_empty()))
+
+func hints_allowed() -> bool:
+	return not failed() and mode()!="hardcore" and not w.door
+
+func remaining_attempts() -> int:
+	return maxi(0,ProgressData.HARDCORE_LIMIT-int(w.attempts))
+
+func failure_result() -> Dictionary:
+	return result(false,"Fünf Fehlversuche. Der Hardcore-Versuch ist beendet.","failed","fail")
+
+func wrong_answer(message:String,view:String) -> Dictionary:
+	if failed():return failure_result()
+	w.attempts=int(w.attempts)+1
+	profile.add("mistakes")
+	if mode()=="hardcore":
+		if remaining_attempts()==0:
+			w.failed=true
+			profile.add("failed")
+			return failure_result()
+		message="Falsch · Noch %d Fehlversuche."%remaining_attempts()
+	return result(false,message,view,"fail")
+
+func achievements() -> Array[Dictionary]:
+	return profile.achievements(catalog.rooms,completed)
+
+func earned_count() -> int:
+	var n=0
+	for a in achievements():
+		if a.earned:n+=1
+	return n
+
+func finish_run() -> Dictionary:
+	if failed():return failure_result()
+	if w.door:return result(true,"Bereits entkommen.","win","click")
+	var before={}
+	for a in achievements():
+		if a.earned:before[a.id]=true
+	w.door=true
+	completed[str(w.room)]=true
+	latest_best=profile.win(str(w.room),mode(),int(w.elapsed),int(w.hints),int(w.attempts))
+	latest_awards=[]
+	for a in achievements():
+		if a.earned and not before.has(a.id):latest_awards.append(a)
+	return result(true,"Geschafft! Du bist entkommen.","win","win")
 
 func completion_count() -> int:
 	var count=0
@@ -66,7 +134,8 @@ func completion_count() -> int:
 func status_for(id:String) -> String:
 	var state:Dictionary=w if str(w.room)==id else room_states.get(id,{})
 	if bool(state.get("door",false)):return "Gelöst"
-	if bool(state.get("note",false)) or not state.get("solved",{}).is_empty():return "Fortsetzen"
+	if bool(state.get("failed",false)):return "Neuer Versuch"
+	if bool(state.get("started",false)) or bool(state.get("note",false)) or not state.get("solved",{}).is_empty():return "Fortsetzen"
 	if bool(completed.get(id,false)):return "Gelöst"
 	return "Neu"
 
@@ -76,6 +145,7 @@ func prerequisites_met(h:Dictionary) -> bool:
 	return true
 
 func stage_interact(h:Dictionary) -> Dictionary:
+	if failed():return failure_result()
 	if not prerequisites_met(h):
 		var missing:Array[String]=[]
 		for id in h.get("requires",[]):
@@ -150,6 +220,7 @@ func answer_matches(h:Dictionary,answer:Variant) -> bool:
 	return answer==solution
 
 func solve_stage(id:String,answer:Variant) -> Dictionary:
+	if failed():return failure_result()
 	var h=hotspot(id)
 	if is_legacy() or h.is_empty() or h.get("type","")!="puzzle":
 		return result(false,"Kein Rätsel.","stage_locked","fail")
@@ -158,13 +229,10 @@ func solve_stage(id:String,answer:Variant) -> Dictionary:
 		return stage_interact(h)
 	if bool(w.solved.get(id,false)):return stage_interact(h)
 	if not answer_matches(h,answer):
-		w.attempts=int(w.attempts)+1
-		return result(false,"Noch nicht richtig. Überprüfe deine Hinweise.","challenge","fail")
+		return wrong_answer("Noch nicht richtig. Überprüfe deine Hinweise.","challenge")
 	w.solved[id]=true
 	if bool(h.get("final",false)):
-		w.door=true
-		completed[str(w.room)]=true
-		return result(true,"Geschafft! Du bist entkommen.","win","win")
+		return finish_run()
 	var item=str(h.get("item",""))
 	return result(true,"Rätsel gelöst!"+(" · + "+item if not item.is_empty() else ""),"stage_detail","assemble" if h.mode=="combine" else "unlock")
 
@@ -177,6 +245,7 @@ func hotspot(id:String) -> Dictionary:
 	return {}
 
 func interact(id:String) -> Dictionary:
+	if failed():return failure_result()
 	var h=hotspot(id)
 	if h.is_empty():return result(false,"Hier gibt es nichts zu untersuchen.","","fail")
 	w.last_hotspot=id
@@ -206,22 +275,22 @@ func interact(id:String) -> Dictionary:
 	return result(false,"Unbekannte Aktion.","","fail")
 
 func solve_chest(sequence:Array) -> Dictionary:
+	if failed():return failure_result()
 	if w.chest:return result(true,"Die Truhe ist schon geöffnet.","chest_open")
 	if sequence.size()!=room.chest_solution.size():return result(false,"Wähle zuerst drei Zeichen.","chest","fail")
 	if sequence!=room.chest_solution:
-		w.attempts=int(w.attempts)+1
-		return result(false,"Der Verschluss rührt sich nicht. Prüfe die Reihenfolge.","chest","fail")
+		return wrong_answer("Der Verschluss rührt sich nicht. Prüfe die Reihenfolge.","chest")
 	w.chest=true
 	return result(true,"+ Messingschlüssel · Truhe geöffnet!","chest_open","unlock")
 
 func solve_focus(choices:Array) -> Dictionary:
+	if failed():return failure_result()
 	if not w.lens_installed:return result(false,"Setze zuerst die fehlende Linse ein.","telescope_locked","fail")
 	if w.focus:return result(true,"Messwerte sind bereits sichtbar.","observations")
 	if choices.size()!=room.focus_dials.size():return result(false,"Stelle alle drei Regler ein.","focus","fail")
 	for i in range(choices.size()):
 		if int(choices[i])!=int(room.focus_dials[i].correct):
-			w.attempts=int(w.attempts)+1
-			return result(false,"Das Bild bleibt unscharf. Prüfe die Messnotiz.","focus","fail")
+			return wrong_answer("Das Bild bleibt unscharf. Prüfe die Messnotiz.","focus")
 	w.focus=true
 	return result(true,"Messung gelungen · das Zahlenschloss ist freigegeben!","observations","unlock")
 
@@ -233,14 +302,13 @@ func door_code() -> String:
 	return code
 
 func solve_door(code:String) -> Dictionary:
+	if failed():return failure_result()
+	if w.door:return result(true,"Bereits entkommen.","win","click")
 	if not w.focus:return result(false,"Stelle zuerst das Fernrohr richtig ein.","door_locked","fail")
 	if code.length()!=door_code().length():return result(false,"Gib alle drei Ziffern ein.","door","fail")
 	if code!=door_code():
-		w.attempts=int(w.attempts)+1
-		return result(false,"Falsche Kombination. Die Tür bleibt geschlossen.","door","fail")
-	w.door=true
-	completed[str(w.room)]=true
-	return result(true,"Geschafft! Du bist entkommen.","win","win")
+		return wrong_answer("Falsche Kombination. Die Tür bleibt geschlossen.","door")
+	return finish_run()
 
 func goal_done(id:String) -> bool:
 	return bool(w.get(id,false)) if is_legacy() else bool(w.solved.get(id,false))
@@ -257,11 +325,13 @@ func progress() -> int:
 	return n
 
 func hint_text() -> String:
+	if not hints_allowed():return "Im Hardcore-Modus gibt es keine Hinweise." if mode()=="hardcore" else "Für diesen Versuch sind keine Hinweise verfügbar."
 	var g=goal()
 	if g.is_empty():return "Du bist entkommen!"
 	var i=mini(int(w.hint_stage.get(g.id,0)),g.hints.size()-1)
 	w.hint_stage[g.id]=i+1
 	w.hints=int(w.hints)+1
+	profile.add("hints")
 	return str(g.hints[i])
 
 func inventory() -> Array[String]:
@@ -341,7 +411,9 @@ func journal_entries() -> Array[Dictionary]:
 	return entries
 
 func tick(sec:int=1) -> void:
-	if not w.door:w.elapsed=int(w.elapsed)+maxi(0,sec)
+	if not w.door and not failed() and w.started:
+		w.elapsed=int(w.elapsed)+maxi(0,sec)
+		profile.add("seconds",sec)
 
 func time_text() -> String:
 	var s=int(w.elapsed)
@@ -358,6 +430,7 @@ func save_game(path:String=SAVE_PATH) -> Error:
 	var payload=w.duplicate(true)
 	payload.room_states=room_states
 	payload.completed=completed
+	payload.profile=profile.to_dict()
 	f.store_string(JSON.stringify(payload))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
@@ -388,7 +461,34 @@ func restore_state(v:Dictionary) -> void:
 	if not w.hint_stage is Dictionary:w.hint_stage={}
 	if hotspot(str(w.last_hotspot)).is_empty():w.last_hotspot=str(room.hotspots[0].id)
 	w.version=SAVE_VERSION
+	w.mode=str(w.mode) if str(w.mode) in ProgressData.MODES else "standard"
+	w.started=bool(w.started)
+	w.failed=not w.door and mode()=="hardcore" and (bool(w.failed) or remaining_attempts()==0)
 	if w.door:completed[str(w.room)]=true
+
+func restore_profile(v:Dictionary,version:int) -> void:
+	profile=ProgressData.new()
+	var ids:Array[String]=[]
+	for r in catalog.rooms:ids.append(str(r.id))
+	if version>=4 and profile.load_data(v.get("profile",null),ids):return
+	profile.history_partial=true
+	var snapshots=room_states.duplicate(true)
+	var active_snapshot=w.duplicate(true)
+	# Earlier formats may omit counters entirely. Missing is not zero.
+	for k in ["elapsed","hints","attempts"]:
+		if not v.has(k):active_snapshot.erase(k)
+	snapshots[str(w.room)]=active_snapshot
+	for id in snapshots:
+		var state:Dictionary=snapshots[id]
+		profile.add("seconds",int(state.get("elapsed",0)))
+		profile.add("hints",int(state.get("hints",0)))
+		profile.add("mistakes",int(state.get("attempts",0)))
+		# Completed historic rooms without an intact finished snapshot unlock
+		# room achievements but cannot establish a time or a no-hint record.
+		if bool(state.get("door",false)) and bool(completed.get(id,false)):
+			if state.has("elapsed") and state.has("hints") and state.has("attempts"):
+				profile.win(str(id),str(state.get("mode","standard")) if version>=4 else "standard",maxi(0,int(state.elapsed)),maxi(0,int(state.hints)),maxi(0,int(state.attempts)))
+	profile.totals.wins=maxi(int(profile.totals.wins),completion_count())
 
 func load_game(path:String=SAVE_PATH) -> bool:
 	if not FileAccess.file_exists(path):return false
@@ -409,6 +509,7 @@ func load_game(path:String=SAVE_PATH) -> bool:
 		for id in v.get("completed",{}):
 			if not room_by_id(str(id)).is_empty() and bool(v.completed[id]):completed[id]=true
 	restore_state(v)
+	restore_profile(v,version)
 	music_enabled=bool(v.get("music",w.audio))
 	effects_enabled=bool(v.get("effects",w.audio))
 	audio_enabled=music_enabled or effects_enabled

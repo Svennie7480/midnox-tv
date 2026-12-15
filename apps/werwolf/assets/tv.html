@@ -1,0 +1,691 @@
+<!doctype html><html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>midnox Werwolf</title>
+<style>
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Cinzel;src:url(fonts/cinzel-latin-900-normal.woff2) format('woff2');font-weight:900}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-800-normal.woff2) format('woff2');font-weight:800}
+:root{--gold:#e7c378;--gold2:#fff1c6;--ink:#f2ead8;--mut:#b5ad9c;--wolf:#e0525a;--dorf:#6fb6ff;--glass:rgba(10,12,24,.66);--line:rgba(231,195,120,.35)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#04050b;color:var(--ink);font-family:Alegreya,system-ui,sans-serif;overflow:hidden}
+.bg{position:fixed;inset:0;background-size:cover;background-position:center;transition:opacity 3s ease}
+#bgNight{background-image:url(img/bg_night.webp)}
+#bgDay{background-image:url(img/bg_day.webp);opacity:0}
+body.day #bgDay{opacity:1}
+#dim{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%);transition:background 2s}
+body.day #dim{background:radial-gradient(ellipse at 50% 50%,rgba(6,8,18,.45) 20%,rgba(6,8,18,.7) 100%)}
+body.deep #dim{background:radial-gradient(ellipse at 50% 45%,rgba(0,0,8,.35) 20%,rgba(0,0,8,.85) 100%)}
+#stars{position:fixed;inset:0;pointer-events:none;transition:opacity 3s}
+body.day #stars{opacity:0}
+.fog{position:fixed;left:0;width:200vw;height:37vh;background:url(img/fog.png) repeat-x;background-size:200vw 37vh;pointer-events:none;transition:opacity 3s}
+#fog1{bottom:4vh;opacity:.55;animation:drift 120s linear infinite}
+#fog2{bottom:-6vh;opacity:.4;animation:drift 80s linear infinite reverse}
+body.day .fog{opacity:.12}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-100vw)}}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;padding:5vh 5vw 4vh;transition:opacity .5s}
+#stage.out{opacity:0}
+.brand{font:800 2vh Alegreya;letter-spacing:.45em;color:#c9b8ff;text-shadow:0 .2vh .8vh #000}
+h1,h2,.title{font-family:Cinzel,serif;font-weight:900;margin:0;letter-spacing:.03em}
+.title{font-size:8.5vh;line-height:1.05;background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#b98b3a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .6vh 1.2vh #000c)}
+h2{font-size:4.6vh;color:var(--gold2);text-shadow:0 .4vh 1vh #000}
+.sub{font-size:3vh;color:var(--ink);text-shadow:0 .3vh .8vh #000;max-width:70vw;text-align:center;line-height:1.35}
+.mut{color:var(--mut)}
+.panel{background:var(--glass);border:.15vh solid var(--line);border-radius:2.2vh;box-shadow:0 2vh 6vh #000a, inset 0 0 0 .1vh rgba(255,255,255,.04);backdrop-filter:blur(6px)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center}
+/* Lobby */
+.lobby{flex:1;display:flex;gap:3vw;min-height:0;margin-top:2.5vh}
+.joinbox{width:30vw;padding:3vh;display:flex;flex-direction:column;align-items:center;gap:1.8vh;justify-content:center}
+.qr{background:#f4ecd8;padding:1.6vh;border-radius:1.6vh;box-shadow:0 0 4vh rgba(231,195,120,.25)}
+.qr svg{width:25vh;height:25vh;display:block}
+.url{font:800 3.2vh Alegreya;color:var(--gold)}
+.lright{flex:1;display:flex;flex-direction:column;gap:2vh;min-width:0}
+.plist{flex:1;padding:2.4vh;display:flex;flex-wrap:wrap;gap:1.4vh;align-content:flex-start;overflow:hidden}
+.tok{display:flex;align-items:center;gap:1.1vh;padding:.9vh 1.8vh .9vh .9vh;border-radius:6vh;background:rgba(255,255,255,.06);border:.15vh solid rgba(255,255,255,.1);font:700 2.6vh Alegreya;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.av{width:5vh;height:5vh;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 2.5vh Cinzel;color:#140c02;box-shadow:inset 0 -.4vh .8vh rgba(0,0,0,.35),0 .4vh 1vh #0008;flex:none;position:relative}
+.av.big{width:9vh;height:9vh;font-size:4.4vh}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.menu{padding:1.4vh;display:grid;grid-template-columns:1fr 1fr;gap:1vh}
+.opt{padding:1.3vh 2vh;border-radius:1.4vh;font:700 2.4vh Alegreya;display:flex;justify-content:space-between;gap:1vw;border:.2vh solid transparent;background:rgba(255,255,255,.04);transition:.15s}
+.opt .v{color:var(--gold)}
+.opt.sel{border-color:var(--gold);background:rgba(231,195,120,.14);transform:scale(1.02)}
+.opt.start{grid-column:1/-1;justify-content:center;font:900 3vh Cinzel;color:var(--gold2);background:linear-gradient(180deg,rgba(150,40,50,.65),rgba(80,14,24,.75))}
+.opt.start.sel{box-shadow:0 0 3vh rgba(224,82,90,.5)}
+.opt.off{opacity:.45}
+.hintline{font-size:2.1vh;color:#cfc6b2;text-shadow:0 .2vh .6vh #000;text-align:center}
+/* Rollenmedaillons */
+.medal{width:30vh;height:30vh;filter:drop-shadow(0 2vh 4vh #000)}
+.medal.glow{animation:glow 3s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 5vh rgba(231,195,120,.55)) drop-shadow(0 2vh 4vh #000)}}
+.medals{display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center}
+.medals img{width:11vh;height:11vh}
+/* Spielerfelder bei Tag */
+.grid{display:flex;flex-wrap:wrap;gap:1.6vh;justify-content:center;max-width:88vw}
+.pc{width:15vh;padding:1.6vh 1vh 1.3vh;display:flex;flex-direction:column;align-items:center;gap:.8vh;border-radius:2vh;background:var(--glass);border:.15vh solid var(--line);position:relative;transition:.5s}
+.pc .nm{font:800 2.2vh Alegreya;max-width:13vh;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc.dead{opacity:.45;filter:grayscale(.9)}
+.pc.dead::after{content:'✝';position:absolute;top:.6vh;right:1vh;font-size:2.4vh;color:#ddd}
+.pc .rb{width:5.2vh;height:5.2vh;position:absolute;top:-1.4vh;left:-1.4vh}
+.pc .votes{display:flex;flex-wrap:wrap;gap:.4vh;justify-content:center;min-height:2.8vh}
+.pc .votes .av{width:2.8vh;height:2.8vh;font-size:1.4vh}
+.pc.hot{border-color:var(--wolf);box-shadow:0 0 4vh rgba(224,82,90,.6);transform:scale(1.08)}
+.pc .cnt{font:900 3vh Cinzel;color:var(--wolf)}
+.timer{font:900 9vh Cinzel;color:var(--gold2);text-shadow:0 .6vh 2vh #000}
+.timer.low{color:#ff8a7a;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.progress{display:flex;gap:1vh;justify-content:center}
+.progress .av{opacity:.25;transition:.3s}
+.progress .av.done{opacity:1;box-shadow:0 0 2vh rgba(231,195,120,.6)}
+/* Untertitel / Erzähler */
+#sub{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);max-width:78vw;padding:1.4vh 3vh;font:500 2.9vh Alegreya;font-style:italic;color:#f6eedc;background:rgba(4,5,12,.6);border-radius:1.6vh;border:.1vh solid rgba(231,195,120,.25);opacity:0;transition:opacity .6s;text-align:center}
+#sub.on{opacity:1}
+.deathcard{display:flex;flex-direction:column;align-items:center;gap:2vh;animation:rise 1.2s cubic-bezier(.2,.9,.3,1)}
+@keyframes rise{from{opacity:0;transform:translateY(5vh) scale(.92)}to{opacity:1;transform:none}}
+.flip{animation:flip 1.2s ease}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.winners{display:flex;flex-wrap:wrap;gap:1.6vh;justify-content:center;max-width:90vw}
+.wcard{display:flex;flex-direction:column;align-items:center;gap:.6vh;width:14vh;font:700 2vh Alegreya}
+.wcard img{width:11vh;height:11vh}
+.wcard.lose{opacity:.5;filter:grayscale(.7)}
+.pill{display:inline-block;padding:.6vh 1.6vh;border-radius:3vh;font:800 2vh Alegreya;background:rgba(231,195,120,.15);border:.15vh solid var(--line);color:var(--gold)}
+#pause{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:20}
+#pause.on{display:flex}
+#pause .box{padding:4vh 5vw;display:flex;flex-direction:column;gap:1.4vh;min-width:40vw}
+#toast{position:fixed;top:4vh;left:50%;transform:translateX(-50%);padding:1.2vh 3vh;font:700 2.4vh Alegreya;opacity:0;transition:opacity .4s;z-index:30}
+#toast.on{opacity:1}
+</style></head><body>
+<div class="bg" id="bgNight"></div><div class="bg" id="bgDay"></div>
+<canvas id="stars"></canvas>
+<div class="fog" id="fog1"></div><div class="fog" id="fog2"></div>
+<div id="dim"></div>
+<div id="stage"></div>
+<div id="sub"></div>
+<div id="toast" class="panel"></div>
+<div id="pause"><div class="box panel" id="pausebox"></div></div>
+<script src="lib/qrcode.js"></script>
+<script src="game.js"></script>
+<script>
+"use strict";
+const R = WW.ROLES;
+const $ = s => document.querySelector(s);
+const SPD = Math.max(1, +(new URLSearchParams(location.search).get('speed') || 1));   // nur für automatische Tests
+const sleep = ms => new Promise(r => setTimeout(r, ms / SPD));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const A = window.Android || null;
+
+// ------------------------------------------------------------ Sternenhimmel
+(function(){
+  const c = $('#stars'), x = c.getContext('2d'); let st = [];
+  function size(){ c.width = innerWidth; c.height = innerHeight; st = []; for (let i = 0; i < 140; i++) st.push({x:Math.random()*c.width, y:Math.random()*c.height*.55, r:Math.random()*1.4+.3, p:Math.random()*6.28, s:.5+Math.random()*1.5}); }
+  size(); addEventListener('resize', size);
+  (function f(t){ x.clearRect(0,0,c.width,c.height); for (const s of st){ const a = .25+.75*Math.abs(Math.sin(s.p+t/1000*s.s)); x.globalAlpha=a*.8; x.fillStyle='#fff'; x.beginPath(); x.arc(s.x,s.y,s.r,0,6.28); x.fill(); } requestAnimationFrame(f); })(0);
+})();
+
+// ------------------------------------------------------------ Klang
+const SND = (function(){
+  const cache = {}; let amb = null, mus = null, vol = {amb:.55, mus:.38, sfx:.9}, muted = false;
+  function el(n){ if (!cache[n]) { const a = new Audio('snd/' + n + '.ogg'); a.preload = 'auto'; cache[n] = a; } return cache[n]; }
+  function fade(a, to, ms){ if (!a) return; const from = a.volume, t0 = performance.now(); (function s(){ const k = Math.min(1,(performance.now()-t0)/ms); a.volume = Math.max(0,Math.min(1,from+(to-from)*k)); if (k<1) requestAnimationFrame(s); else if (to===0) a.pause(); })(); }
+  function loop(slot, n){
+    const cur = slot === 'amb' ? amb : mus;
+    if (cur && cur._n === n) return;
+    if (cur) fade(cur, 0, 2000);
+    if (!n) { if (slot==='amb') amb=null; else mus=null; return; }
+    const a = new Audio('snd/' + n + '.ogg'); a.loop = true; a._n = n; a.volume = 0;
+    a.play().catch(()=>{}); fade(a, muted?0:vol[slot], 2500);
+    if (slot === 'amb') amb = a; else mus = a;
+  }
+  function play(n, v){ if (muted) return; try { const a = el(n).cloneNode(); a.volume = (v||1)*vol.sfx; a.play().catch(()=>{}); } catch(e){} }
+  function duck(on){ if (mus) fade(mus, on? vol.mus*.35 : vol.mus, 600); if (amb) fade(amb, on? vol.amb*.5 : vol.amb, 600); }
+  function pauseAll(p){ [amb,mus].forEach(a=>{ if(a){ if(p) a.pause(); else a.play().catch(()=>{}); } }); }
+  return {loop, play, duck, pauseAll};
+})();
+
+// ------------------------------------------------------------ Erzähler
+const VOICE = {
+  welcome:'Willkommen in Mondtal. Ein friedliches Dorf – zumindest bei Tag.',
+  deal:'Jeder schaut nun heimlich auf sein Handy und prägt sich seine Rolle ein.',
+  nightfall:'Die Nacht bricht herein. Das Dorf schläft ein. Alle schließen die Augen.',
+  amor:'Amor erwacht und schießt seine Pfeile auf zwei Verliebte.',
+  lovers:'Die Verliebten schauen auf ihr Handy und erfahren, wem ihr Herz gehört.',
+  waechter:'Der Wächter erwacht und beschützt in dieser Nacht einen Menschen.',
+  seherin:'Die Seherin erwacht und blickt in die Seele eines Mitspielers.',
+  werwolf:'Die Werwölfe erwachen und wählen gemeinsam ihr Opfer.',
+  hexe:'Die Hexe erwacht. Sie sieht das Opfer der Nacht und darf ihre Tränke einsetzen.',
+  dawn:'Der Morgen graut. Das Dorf erwacht.',
+  nobody:'Wie durch ein Wunder hat in dieser Nacht niemand sein Leben verloren.',
+  victims:'Doch nicht alle haben die Nacht überlebt.',
+  talk:'Nun beratet euch. Wer von euch ist ein Werwolf?',
+  vote:'Die Zeit ist um. Stimmt jetzt auf euren Handys ab.',
+  runoff:'Gleichstand! Es kommt zur Stichwahl.',
+  notie:'Das Dorf ist sich uneinig. Heute stirbt niemand.',
+  verdict:'Das Dorf hat entschieden.',
+  hunter:'Der Jäger nimmt mit letzter Kraft jemanden mit in den Tod.',
+  heartbreak:'Vor Kummer stirbt auch der geliebte Mensch.',
+  win_dorf:'Das Dorf hat gesiegt! Alle Werwölfe sind besiegt.',
+  win_wolf:'Die Werwölfe haben gesiegt. Mondtal gehört nun ihnen.',
+  win_love:'Die Liebe hat gesiegt! Das Liebespaar bleibt allein zurück.'
+};
+const NARR = (function(){
+  let waiter = null, idn = 0;
+  function subtitle(t){ const s = $('#sub'); if (!t){ s.classList.remove('on'); return; } s.textContent = t; s.classList.add('on'); }
+  // Spricht eine Zeile: vorab aufgenommene Stimme (voice/<id>.mp3), sonst die Sprachausgabe des Geräts, sonst nur Untertitel.
+  async function say(id, text){
+    text = text || VOICE[id] || id; subtitle(text);
+    if (!G.settings.voice){ await sleep(1500 + text.length * 45); subtitle(''); return; }
+    SND.duck(true);
+    const done = await new Promise(res => {
+      const a = id && VOICE[id] ? new Audio('voice/' + id + '.mp3') : null;
+      const viaTts = () => {
+        if (A && A.canSpeak && A.canSpeak()) {
+          const uid = 'u' + (++idn); waiter = {uid, res};
+          A.say(text, uid);
+          setTimeout(() => { if (waiter && waiter.uid === uid){ waiter = null; res(); } }, 2500 + text.length * 90);
+        } else setTimeout(res, 1400 + text.length * 50);
+      };
+      if (!a) return viaTts();
+      a.onended = () => res(); a.onerror = viaTts;
+      a.play().catch(viaTts);
+    });
+    SND.duck(false); await sleep(250); subtitle('');
+  }
+  function spoken(uid){ if (waiter && waiter.uid === uid){ const r = waiter.res; waiter = null; r(); } }
+  function hush(){ if (A && A.hush) A.hush(); subtitle(''); }
+  return {say, spoken, hush, subtitle};
+})();
+
+// ------------------------------------------------------------ Netz
+const NET = (function(){
+  let seq = 0, base = '';
+  async function loop(){
+    try { await fetch('/reset'); } catch(e){}
+    for(;;){
+      try {
+        const r = await fetch('/tvpoll?since=' + seq); const j = await r.json(); seq = j.seq;
+        for (const e of j.evs) { try { onEvent(e); } catch(err){ console.error(err); } }
+      } catch(e){ await sleep(800); }
+    }
+  }
+  function push(pid, view){ return fetch('/push?to=' + pid, {method:'POST', body:JSON.stringify(view)}).catch(()=>{}); }
+  async function info(){ try { const r = await fetch('/info'); const j = await r.json(); base = 'http://' + j.ip + ':' + j.port + '/p'; } catch(e){ base = location.origin + '/p'; } return base; }
+  return {loop, push, info, get base(){ return base; }};
+})();
+
+// ------------------------------------------------------------ Spielzustand
+const G = {
+  phase:'lobby', players:[], run:0, night:0, lastGuard:null, potions:{heal:true, poison:true}, lovers:null,
+  settings:{wolves:'auto', roles:{seherin:true,hexe:true,jaeger:true,amor:true,waechter:true}, auto:true, talk:180, reveal:true, voice:true},
+  waiting:{}, sel:0, paused:false, log:[]
+};
+function load(){ try { const s = JSON.parse((A && A.store ? A.store('settings') : localStorage.getItem('ww_settings')) || 'null'); if (s) Object.assign(G.settings, s); } catch(e){} }
+function persist(){ const v = JSON.stringify(G.settings); try { if (A && A.save) A.save('settings', v); else localStorage.setItem('ww_settings', v); } catch(e){} }
+const byPid = pid => G.players.find(p => p.pid === pid);
+const alive = () => G.players.filter(p => p.alive);
+const live = r => G.players.filter(p => p.alive && p.role === r);
+function avatar(p, cls){ return `<div class="av ${cls||''}" style="background:radial-gradient(circle at 35% 30%,#fff8,${p.color} 45%,${shade(p.color)})">${esc(p.name.trim()[0]||'?').toUpperCase()}</div>`; }
+function shade(c){ const n = parseInt(c.slice(1),16); const r=(n>>16)*.55|0,g=((n>>8)&255)*.55|0,b=(n&255)*.55|0; return `rgb(${r},${g},${b})`; }
+function roleCount(){
+  const n = G.players.length, s = G.settings, sug = WW.suggest(n);
+  const wolves = s.wolves === 'auto' ? sug.wolves : s.wolves;
+  const roles = s.auto ? sug : s.roles;
+  return {wolves, specials: WW.SPECIAL.filter(r => roles[r])};
+}
+
+// ------------------------------------------------------------ Bildschirm
+let curHtml = '';
+async function show(html, fast){
+  const st = $('#stage');
+  if (!fast){ st.classList.add('out'); await sleep(350); }
+  st.innerHTML = html; curHtml = html; st.classList.remove('out');
+}
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>e.classList.remove('on'), 2600); }
+function setDay(day, deep){ document.body.classList.toggle('day', !!day); document.body.classList.toggle('deep', !!deep); }
+
+// ------------------------------------------------------------ Handy-Ansichten
+function view(p, v){ p.view = v; NET.push(p.pid, Object.assign({me:{name:p.name, color:p.color, role:p.role, alive:p.alive}}, v)); }
+function cardInfo(p){
+  const extra = [];
+  if (p.role === 'werwolf'){ const others = G.players.filter(q => q.role === 'werwolf' && q !== p).map(q => q.name + (q.alive?'':' ✝')); if (others.length) extra.push('Deine Rudel-Gefährten: ' + others.join(', ')); else extra.push('Du jagst allein.'); }
+  if (G.lovers && G.lovers.includes(p.pid)){ const o = byPid(G.lovers.find(x => x !== p.pid)); if (o) extra.push('❤ Du bist verliebt in ' + o.name + '. Stirbt einer, stirbt auch der andere.'); }
+  if (p.role === 'hexe') extra.push('Heiltrank: ' + (G.potions.heal?'bereit':'verbraucht') + ' · Gifttrank: ' + (G.potions.poison?'bereit':'verbraucht'));
+  if (p.seen && p.seen.length) extra.push('Gesehen: ' + p.seen.map(s => s.name + ' – ' + R[s.role].name).join(' · '));
+  return {role:p.role, extra};
+}
+function idleNight(p, title){ view(p, {s:'sleep', title: title || 'Die Nacht', card:cardInfo(p), task:Math.random()*1000|0}); }
+function ghostView(p){ view(p, {s:'dead', all:G.players.map(q => ({name:q.name, color:q.color, role:q.role, alive:q.alive})), card:cardInfo(p)}); }
+function lobbyView(p){ view(p, {s:'lobby', players:G.players.map(q => ({name:q.name, color:q.color})), host:false}); }
+function refreshPhone(p){
+  if (!p.view) return lobbyView(p);
+  NET.push(p.pid, Object.assign({me:{name:p.name, color:p.color, role:p.role, alive:p.alive}}, p.view));
+}
+
+// ------------------------------------------------------------ Ereignisse von den Handys
+function onEvent(e){
+  if (e.t === 'join'){
+    const d = e.d || {};
+    let p = d.uid ? G.players.find(q => q.uid === d.uid) : null;
+    if (p){ p.pid = e.pid; p.online = true; refreshPhone(p); return; }
+    if (G.phase !== 'lobby'){ NET.push(e.pid, {s:'late'}); G.late = G.late || []; G.late.push({pid:e.pid, d}); return; }
+    if (G.players.length >= 18){ NET.push(e.pid, {s:'full'}); return; }
+    let name = String(d.name || 'Gast').trim().slice(0, 14) || 'Gast';
+    let base = name, k = 2; while (G.players.some(q => q.name.toLowerCase() === name.toLowerCase())) name = base + ' ' + k++;
+    const used = G.players.map(q => q.color);
+    const color = WW.COLORS.find(c => !used.includes(c)) || WW.COLORS[G.players.length % WW.COLORS.length];
+    p = {pid:e.pid, uid:d.uid || ('u' + e.pid + Math.random()), name, color, alive:true, role:null, online:true};
+    G.players.push(p); SND.play('chime', .7);
+    G.players.forEach(lobbyView);
+    if (G.phase === 'lobby') renderLobby();
+    return;
+  }
+  if (e.t === 'ev'){
+    const p = G.players.find(q => q.pid === e.pid); if (!p) return;
+    const d = e.d || {};
+    if (d.a === 'leave' && G.phase === 'lobby'){ G.players = G.players.filter(q => q !== p); G.players.forEach(lobbyView); renderLobby(); return; }
+    if (d.a === 'start' && G.phase === 'lobby'){ startGame(); return; }
+    const w = G.waiting[p.pid]; if (w) w(d);
+  }
+}
+// Wartet auf Eingaben bestimmter Spieler, mit Zeitlimit
+function collect(ps, timeoutMs, onInput, tick){
+  return new Promise(res => {
+    const run = G.run; const got = {}; let done = false;
+    const finish = () => { if (done) return; done = true; ps.forEach(p => delete G.waiting[p.pid]); clearInterval(iv); res(got); };
+    ps.forEach(p => { G.waiting[p.pid] = d => { if (done) return; const r = onInput(p, d, got); if (r === true || ps.every(q => got[q.pid] !== undefined)) finish(); }; });
+    const t0 = Date.now(); timeoutMs /= SPD;
+    const iv = setInterval(() => { if (G.run !== run) return finish(); const left = timeoutMs - (Date.now() - t0); if (tick) tick(Math.max(0, left)); if (left <= 0) finish(); }, 250);
+    if (!ps.length) setTimeout(finish, 10);
+  });
+}
+
+// ------------------------------------------------------------ Lobby
+function lobbyItems(){
+  const s = G.settings, rc = roleCount(), n = G.players.length;
+  const items = [
+    {k:'start', label: n >= 5 ? 'Spiel starten' : (n >= 4 ? 'Spiel starten (Probe mit ' + n + ')' : 'Mindestens 5 Spieler'), start:true},
+    {k:'wolves', label:'Werwölfe', v: s.wolves === 'auto' ? 'automatisch (' + rc.wolves + ')' : s.wolves},
+    {k:'auto', label:'Sonderrollen', v: s.auto ? 'automatisch' : 'selbst wählen'}
+  ];
+  if (!s.auto) WW.SPECIAL.forEach(r => items.push({k:'role:' + r, label:R[r].name, v: s.roles[r] ? 'dabei' : 'aus', off: !s.roles[r]}));
+  items.push({k:'talk', label:'Diskussion', v: Math.round(s.talk/60) + ' Min.'});
+  items.push({k:'reveal', label:'Rolle bei Tod zeigen', v: s.reveal ? 'ja' : 'nein'});
+  items.push({k:'voice', label:'Erzählerstimme', v: s.voice ? 'an' : 'aus'});
+  return items;
+}
+function renderLobby(){
+  G.phase = 'lobby'; setDay(false);
+  const items = lobbyItems(); G.sel = Math.min(G.sel, items.length - 1);
+  const rc = roleCount(), n = G.players.length;
+  const qr = window.qrcode ? (() => { const q = qrcode(0, 'M'); q.addData(NET.base); q.make(); return q.createSvgTag({cellSize:6, margin:0, scalable:true}); })() : '';
+  const meds = ['werwolf'].concat(rc.specials).map(r => `<img src="${R[r].img}" title="${R[r].name}">`).join('');
+  const html = `<div class="brand">MIDNOX</div><div class="title" style="font-size:7vh">Werwolf</div>
+  <div class="lobby">
+    <div class="joinbox panel"><h2 style="font-size:3.2vh">Mitspielen</h2><div class="qr">${qr}</div>
+      <div class="url">${esc(NET.base.replace('http://',''))}</div>
+      <div class="hintline">Handy ins selbe WLAN, Code scannen<br>und Namen eingeben</div></div>
+    <div class="lright">
+      <div class="plist panel">${G.players.length ? G.players.map(p => `<div class="tok">${avatar(p)}${esc(p.name)}</div>`).join('') : '<div class="mut" style="margin:auto;font-size:2.6vh">Noch niemand im Dorf … scannt den Code!</div>'}</div>
+      <div class="panel" style="padding:1.4vh 2vh;display:flex;align-items:center;gap:2vw"><div class="medals">${meds}</div>
+        <div class="mut" style="font-size:2.1vh;line-height:1.4">${n} Spieler · ${rc.wolves} ${rc.wolves===1?'Werwolf':'Werwölfe'}<br>${rc.specials.map(r=>R[r].name).join(', ') || 'keine Sonderrollen'}</div></div>
+      <div class="menu panel">${items.map((it, i) => `<div class="opt ${it.start?'start':''} ${i===G.sel?'sel':''} ${it.off?'off':''}">${esc(it.label)}${it.v!==undefined?`<span class="v">${esc(it.v)}</span>`:''}</div>`).join('')}</div>
+    </div></div>`;
+  show(html, true);
+}
+function lobbyKey(k){
+  const items = lobbyItems(); const it = items[G.sel]; const s = G.settings;
+  if (k === 'up') G.sel = Math.max(0, G.sel - (G.sel >= 1 && G.sel <= 2 ? 1 : 2));
+  else if (k === 'down') G.sel = Math.min(items.length - 1, G.sel === 0 ? 1 : G.sel + 2);
+  else if (k === 'left') G.sel = Math.max(0, G.sel - 1);
+  else if (k === 'right') G.sel = Math.min(items.length - 1, G.sel + 1);
+  else if (k === 'ok'){
+    if (it.k === 'start') return startGame();
+    if (it.k === 'wolves'){ const max = Math.max(1, Math.floor((G.players.length - 1) / 2)); s.wolves = s.wolves === 'auto' ? 1 : (s.wolves >= Math.min(4, max) ? 'auto' : s.wolves + 1); }
+    if (it.k === 'auto') s.auto = !s.auto;
+    if (it.k.startsWith('role:')){ const r = it.k.slice(5); s.roles[r] = !s.roles[r]; }
+    if (it.k === 'talk') s.talk = s.talk >= 480 ? 60 : s.talk + 60;
+    if (it.k === 'reveal') s.reveal = !s.reveal;
+    if (it.k === 'voice') s.voice = !s.voice;
+    persist(); SND.play('vote', .6);
+  } else return;
+  SND.play('tick', .5); renderLobby();
+}
+
+// ------------------------------------------------------------ Spielablauf
+async function startGame(){
+  const n = G.players.length;
+  if (n < 4){ toast('Für Werwolf braucht ihr mindestens 5 Spieler.'); return; }
+  const run = ++G.run;
+  G.phase = 'game'; G.night = 0; G.lastGuard = null; G.potions = {heal:true, poison:true}; G.lovers = null; G.log = [];
+  const rc = roleCount();
+  const pool = [];
+  for (let i = 0; i < rc.wolves; i++) pool.push('werwolf');
+  rc.specials.forEach(r => { if (pool.length < n) pool.push(r); });
+  while (pool.length < n) pool.push('dorf');
+  shuffle(pool);
+  G.players.forEach((p, i) => { p.role = pool[i]; p.alive = true; p.seen = []; p.view = null; });
+  const ok = () => G.run === run;
+  SND.loop('mus', 'music_night'); SND.loop('amb', 'amb_night');
+  await deal(); if (!ok()) return;
+  for (;;){
+    await night(); if (!ok()) return;
+    if (await checkWin()) return;
+    await day(); if (!ok()) return;
+    if (await checkWin()) return;
+  }
+}
+
+async function deal(){
+  setDay(false, true);
+  const counts = {}; G.players.forEach(p => counts[p.role] = (counts[p.role]||0) + 1);
+  await show(`<div class="center"><div class="brand">MIDNOX WERWOLF</div><div class="title">Die Rollen</div>
+    <div class="medals">${Object.keys(counts).map(r => `<div style="display:flex;flex-direction:column;align-items:center;gap:.6vh"><img src="${R[r].img}" style="width:14vh;height:14vh"><div style="font:800 2.2vh Alegreya">${counts[r]}× ${R[r].name}</div></div>`).join('')}</div>
+    <div class="sub">Haltet euer Handy verdeckt und haltet die Karte gedrückt, um eure Rolle anzusehen.</div>
+    <div class="progress" id="prog">${G.players.map(p => avatar(p)).join('')}</div></div>`);
+  G.players.forEach(p => view(p, {s:'card', card:cardInfo(p), first:true}));
+  NARR.say('welcome').then(() => NARR.say('deal'));
+  await collect(G.players, 120000, (p, d, got) => { if (d.a === 'seen'){ got[p.pid] = 1; markDone(p); SND.play('vote', .6); } });
+  await sleep(800);
+}
+function markDone(p){ const i = G.players.indexOf(p); const el = document.querySelectorAll('#prog .av')[i]; if (el) el.classList.add('done'); }
+
+async function phaseScreen(role, title, text){
+  await show(`<div class="center"><img class="medal glow" src="${R[role].img}"><div class="title" style="font-size:7vh">${title}</div><div class="sub mut">${text||''}</div></div>`);
+}
+// Nachtphase für eine Rolle: Aktive Spieler wählen, alle anderen bekommen eine Beschäftigung, damit niemand am Handy erkennbar ist.
+async function nightPhase(role, title, voiceId, actors, makeView, onInput, timeoutMs){
+  const run = G.run;
+  await phaseScreen(role, title, R[role].short);
+  const speak = NARR.say(voiceId);
+  const minMs = (9000 + Math.random() * 5000) / SPD, t0 = Date.now();
+  alive().forEach(p => { if (!actors.includes(p)) idleNight(p, title); });
+  G.players.filter(p => !p.alive).forEach(ghostView);
+  actors.forEach(p => view(p, makeView(p)));
+  const got = await collect(actors, timeoutMs, onInput);
+  await speak;
+  const rest = minMs - (Date.now() - t0); if (rest > 0 && G.run === run) await sleep(rest * SPD);
+  return got;
+}
+function targets(exclude){ return alive().filter(p => !(exclude||[]).includes(p)).map(p => ({pid:p.pid, name:p.name, color:p.color})); }
+
+async function night(){
+  G.night++; G.phase = 'night'; setDay(false, true);
+  SND.loop('amb', 'amb_night'); SND.loop('mus', 'music_night');
+  await show(`<div class="center"><div class="brand">${G.night}. NACHT</div><div class="title">Die Nacht bricht herein</div><div class="sub mut">Alle schließen die Augen …</div></div>`);
+  alive().forEach(p => idleNight(p)); G.players.filter(p => !p.alive).forEach(ghostView);
+  SND.play('howl', .8);
+  await NARR.say('nightfall'); await sleep(1200);
+  const has = r => G.players.some(p => p.role === r);   // Rolle im Spiel (auch wenn tot – Phase wird trotzdem gespielt)
+  // Amor (nur in der ersten Nacht)
+  if (G.night === 1 && has('amor')){
+    const actors = live('amor');
+    const got = await nightPhase('amor', 'Amor erwacht', 'amor', actors,
+      p => ({s:'pick', title:'Wähle zwei Verliebte', n:2, self:true, opts:targets([]), card:cardInfo(p)}),
+      (p, d, got) => { if (d.a === 'pick' && d.t && d.t.length === 2){ got[p.pid] = d.t; } }, 60000);
+    let pair = actors.length ? got[actors[0].pid] : null;
+    if (actors.length && !pair){ const a = shuffle(alive().slice()); pair = [a[0].pid, a[1].pid]; }
+    if (pair){
+      G.lovers = pair; SND.play('lovers', .7);
+      const ls = pair.map(byPid);
+      await show(`<div class="center"><img class="medal glow" src="${R.amor.img}"><div class="title" style="font-size:6.5vh">Die Verliebten erwachen</div><div class="sub mut">Nur sie schauen jetzt auf ihr Handy …</div></div>`);
+      ls.forEach(p => view(p, {s:'info', title:'Du bist verliebt!', icon:'amor', text:'Amors Pfeil hat dich getroffen. Dein Herz gehört ' + ls.find(q => q !== p).name + '. Stirbt einer von euch, stirbt auch der andere. Bleibt ihr beide als Letzte übrig, gewinnt ihr gemeinsam.', ok:'Verstanden', card:cardInfo(p)}));
+      alive().forEach(p => { if (!ls.includes(p)) idleNight(p, 'Die Verliebten'); });
+      const sp = NARR.say('lovers');
+      await collect(ls, 45000, (p, d, got) => { if (d.a === 'ok') got[p.pid] = 1; });
+      await sp; await sleep(2000 + Math.random() * 3000);
+    }
+  }
+  // Wächter
+  let guarded = null;
+  if (has('waechter')){
+    const actors = live('waechter');
+    const got = await nightPhase('waechter', 'Der Wächter erwacht', 'waechter', actors,
+      p => ({s:'pick', title:'Wen beschützt du heute Nacht?', n:1, self:true, opts:targets([]).filter(o => o.pid !== G.lastGuard), card:cardInfo(p)}),
+      (p, d, got) => { if (d.a === 'pick' && d.t && d.t.length === 1 && d.t[0] !== G.lastGuard) got[p.pid] = d.t[0]; }, 45000);
+    if (actors.length){ guarded = got[actors[0].pid] || null; G.lastGuard = guarded; }
+  }
+  // Seherin
+  if (has('seherin')){
+    const actors = live('seherin');
+    await nightPhase('seherin', 'Die Seherin erwacht', 'seherin', actors,
+      p => ({s:'pick', title:'In wessen Seele blickst du?', n:1, self:false, opts:targets([p]), card:cardInfo(p)}),
+      (p, d, got) => {
+        if (d.a === 'pick' && d.t && d.t.length === 1 && got[p.pid] === undefined){
+          const q = byPid(d.t[0]); if (!q) return;
+          p.seen.push({name:q.name, role:q.role}); got[p.pid] = 'pending'; SND.play('seer', .5);
+          view(p, {s:'info', title:q.name + ' ist …', icon:q.role, text:R[q.role].name + (q.role === 'werwolf' ? ' – ein Werwolf! Sei vorsichtig, wem du es verrätst.' : '.'), ok:'Verstanden', card:cardInfo(p)});
+          return false;
+        }
+        if (d.a === 'ok' && got[p.pid] === 'pending'){ got[p.pid] = 1; return true; }
+      }, 60000);
+  }
+  // Werwölfe
+  let victim = null;
+  {
+    const wolves = live('werwolf');
+    const picks = {};
+    const wolfView = p => ({s:'pick', title:'Wählt euer Opfer', n:1, self:false, wolf:true, opts:targets(wolves),
+      picks: wolves.filter(w => picks[w.pid]).map(w => ({by:w.name, color:w.color, t:picks[w.pid]})), card:cardInfo(p)});
+    await nightPhase('werwolf', 'Die Werwölfe erwachen', 'werwolf', wolves, wolfView,
+      (p, d, got) => {
+        if (d.a === 'pick' && d.t && d.t.length === 1 && byPid(d.t[0]) && byPid(d.t[0]).role !== 'werwolf'){
+          picks[p.pid] = d.t[0]; SND.play('vote', .3);
+          wolves.forEach(w => { if (w !== p) view(w, wolfView(w)); });
+          const vals = wolves.map(w => picks[w.pid]);
+          if (vals.every(v => v && v === vals[0])){ wolves.forEach(w => got[w.pid] = vals[0]); return true; }
+          return false;
+        }
+      }, 75000);
+    const tally = {}; Object.values(picks).forEach(t => tally[t] = (tally[t]||0) + 1);
+    const max = Math.max(0, ...Object.values(tally));
+    const top = Object.keys(tally).filter(k => tally[k] === max).map(Number);
+    victim = top.length ? shuffle(top)[0] : null;
+    if (victim === null && wolves.length){ const c = shuffle(alive().filter(p => p.role !== 'werwolf')); victim = c.length ? c[0].pid : null; }
+  }
+  if (victim !== null && victim === guarded) victim = null;   // vom Wächter beschützt
+  // Hexe
+  let poisoned = null;
+  if (has('hexe')){
+    const actors = live('hexe');
+    await nightPhase('hexe', 'Die Hexe erwacht', 'hexe', actors,
+      p => ({s:'witch', title:'Deine Tränke', victim: victim !== null ? {pid:victim, name:byPid(victim).name} : null, heal:G.potions.heal, poison:G.potions.poison, opts:targets([p]), card:cardInfo(p)}),
+      (p, d, got) => {
+        if (d.a === 'witch'){
+          if (d.heal && G.potions.heal && victim !== null){ G.potions.heal = false; victim = null; }
+          if (d.poison && G.potions.poison && byPid(d.poison) && byPid(d.poison).alive){ G.potions.poison = false; poisoned = d.poison; }
+          SND.play('potion', .5); got[p.pid] = 1; return true;
+        }
+      }, 60000);
+  }
+  const dead = [];
+  if (victim !== null) dead.push(victim);
+  if (poisoned !== null && !dead.includes(poisoned)) dead.push(poisoned);
+  await dawn(dead);
+}
+
+// Tod eines Spielers inklusive Liebeskummer und Jäger
+async function kill(pid, how, chain){
+  const p = byPid(pid); if (!p || !p.alive) return;
+  p.alive = false; G.log.push({night:G.night, name:p.name, role:p.role, how});
+  SND.play('bell', .8);
+  await show(`<div class="center"><div class="deathcard">${avatar(p, 'big')}<div class="title" style="font-size:7vh">${esc(p.name)}</div>
+    ${G.settings.reveal ? `<img class="medal flip" src="${R[p.role].img}" style="width:24vh;height:24vh"><h2>${R[p.role].name}</h2>` : '<div class="sub mut">Seine Rolle bleibt ein Geheimnis.</div>'}
+    <div class="sub mut">${how}</div></div></div>`);
+  ghostView(p);
+  const art = {werwolf:'ein Werwolf', dorf:'ein Dorfbewohner', seherin:'die Seherin', hexe:'die Hexe', jaeger:'der Jäger', amor:'Amor', waechter:'der Wächter'};
+  if (G.settings.voice && A && A.canSpeak && A.canSpeak()) await NARR.say(null, p.name + ' ' + how + (G.settings.reveal ? ' ' + p.name + ' war ' + art[p.role] + '.' : ''));
+  else await sleep(4500);
+  // Liebeskummer
+  if (G.lovers && G.lovers.includes(pid)){
+    const o = byPid(G.lovers.find(x => x !== pid));
+    if (o && o.alive){ await NARR.say('heartbreak'); SND.play('lovers', .6); await kill(o.pid, 'ist vor Kummer gestorben.', true); }
+  }
+  // Jäger
+  if (p.role === 'jaeger'){
+    await show(`<div class="center"><img class="medal glow" src="${R.jaeger.img}"><div class="title" style="font-size:6.5vh">Der letzte Pfeil</div><div class="sub">${esc(p.name)} wählt, wen er mitnimmt …</div></div>`);
+    NARR.say('hunter');
+    view(p, {s:'pick', title:'Wen nimmst du mit?', n:1, self:false, opts:targets([p]), hunter:true, card:cardInfo(p)});
+    const got = await collect([p], 40000, (q, d, got) => { if (d.a === 'pick' && d.t && d.t.length === 1 && byPid(d.t[0]) && byPid(d.t[0]).alive) got[q.pid] = d.t[0]; });
+    let t = got[p.pid]; if (!t){ const c = shuffle(alive()); t = c.length ? c[0].pid : null; }
+    ghostView(p);
+    if (t){ SND.play('shot', .9); await sleep(700); await kill(t, 'wurde vom Pfeil des Jägers getroffen.', true); }
+  }
+}
+
+async function dawn(dead){
+  G.phase = 'dawn'; setDay(true);
+  SND.loop('mus', null); SND.loop('amb', 'amb_day'); SND.play('morning', .8);
+  await show(`<div class="center"><div class="brand">${G.night}. TAG</div><div class="title">Der Morgen graut</div></div>`);
+  alive().forEach(p => view(p, {s:'wait', title:'Das Dorf erwacht', text:'Schaut auf den Fernseher.', card:cardInfo(p)}));
+  await NARR.say('dawn');
+  if (!dead.length){ await show(`<div class="center"><div class="title" style="font-size:6.5vh">Alle haben überlebt</div><div class="sub">Niemand ist in dieser Nacht gestorben.</div></div>`); await NARR.say('nobody'); return; }
+  await NARR.say('victims');
+  for (const pid of shuffle(dead)) await kill(pid, 'wurde heute Nacht tot aufgefunden.');
+}
+
+function playersGrid(opts){
+  opts = opts || {};
+  return `<div class="grid">${G.players.map(p => {
+    const votes = opts.votes ? Object.keys(opts.votes).filter(v => opts.votes[v] === p.pid).map(v => byPid(Number(v))).filter(Boolean) : [];
+    const hot = opts.hot && opts.hot.includes(p.pid);
+    return `<div class="pc ${p.alive?'':'dead'} ${hot?'hot':''}">${!p.alive && G.settings.reveal ? `<img class="rb" src="${R[p.role].img}">` : ''}${avatar(p, 'big')}<div class="nm">${esc(p.name)}</div>
+    ${opts.votes ? `<div class="votes">${votes.map(v => avatar(v)).join('')}</div>${votes.length ? `<div class="cnt">${votes.length}</div>` : ''}` : ''}</div>`; }).join('')}</div>`;
+}
+
+async function day(){
+  G.phase = 'talk'; setDay(true);
+  SND.loop('mus', 'music_lobby');
+  const run = G.run;
+  const sec = G.settings.talk / SPD;
+  await show(`<div class="center" style="gap:3vh"><div class="brand">${G.night}. TAG · BERATUNG</div><div class="timer" id="tm">${fmt(sec)}</div>${playersGrid()}
+    <div class="hintline">OK auf der Fernbedienung: sofort abstimmen</div></div>`);
+  alive().forEach(p => view(p, {s:'talk', title:'Beratung', text:'Diskutiert gemeinsam: Wer ist ein Werwolf?', card:cardInfo(p)}));
+  G.players.filter(p => !p.alive).forEach(ghostView);
+  NARR.say('talk');
+  G.skip = false;
+  const t0 = Date.now();
+  while (G.run === run && !G.skip){
+    if (G.paused){ await sleep(300); continue; }
+    const left = Math.max(0, sec - (Date.now() - t0) / 1000);
+    const el = $('#tm'); if (el){ el.textContent = fmt(left); el.classList.toggle('low', left <= 15); }
+    if (left <= 10 && Math.floor(left) !== G._tk){ G._tk = Math.floor(left); SND.play('tick', .6); }
+    if (left <= 0) break;
+    await sleep(250);
+  }
+  if (G.run !== run) return;
+  await vote(alive(), alive());
+}
+function fmt(s){ s = Math.ceil(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+async function vote(voters, candidates, runoff){
+  G.phase = 'vote';
+  SND.loop('mus', null); SND.play('heartbeat', .7);
+  await show(`<div class="center" style="gap:3vh"><div class="brand">${runoff ? 'STICHWAHL' : 'ABSTIMMUNG'}</div><div class="title" style="font-size:6.5vh">${runoff ? 'Stichwahl' : 'Wer muss gehen?'}</div>
+    <div class="progress" id="prog">${voters.map(p => avatar(p)).join('')}</div><div class="timer" id="tm" style="font-size:6vh">1:00</div></div>`);
+  NARR.say(runoff ? 'runoff' : 'vote');
+  const hb = setInterval(() => SND.play('heartbeat', .35), 2600);
+  voters.forEach(p => view(p, {s:'vote', title: runoff ? 'Stichwahl' : 'Wer ist ein Werwolf?', opts:candidates.filter(c => c !== p).map(c => ({pid:c.pid, name:c.name, color:c.color})), card:cardInfo(p)}));
+  const votes = await collect(voters, 60000, (p, d, got) => { if (d.a === 'vote'){ got[p.pid] = d.t === null ? 0 : d.t; markDone(p); SND.play('vote', .5); } },
+    left => { const el = $('#tm'); if (el){ el.textContent = fmt(left/1000); el.classList.toggle('low', left < 10000); } });
+  clearInterval(hb);
+  const tally = {};
+  Object.values(votes).forEach(t => { if (t) tally[t] = (tally[t]||0) + 1; });
+  const max = Math.max(0, ...Object.values(tally));
+  const top = Object.keys(tally).filter(k => tally[k] === max).map(Number);
+  const shown = {}; Object.keys(votes).forEach(k => { if (votes[k]) shown[k] = votes[k]; });
+  SND.play('reveal', .8);
+  await show(`<div class="center" style="gap:3vh"><div class="brand">DAS ERGEBNIS</div>${playersGrid({votes:shown, hot:top.length === 1 ? top : top})}</div>`);
+  await sleep(5000);
+  if (!max){ await NARR.say('notie'); return; }
+  if (top.length > 1){
+    if (runoff){ await NARR.say('notie'); return; }
+    return vote(alive(), top.map(byPid), true);
+  }
+  await NARR.say('verdict');
+  await kill(top[0], 'wurde vom Dorf verbannt.');
+}
+
+async function checkWin(){
+  const a = alive(); const wolves = a.filter(p => p.role === 'werwolf').length;
+  let win = null;
+  if (G.lovers && a.length === 2 && G.lovers.every(pid => a.some(p => p.pid === pid)) && new Set(G.lovers.map(pid => byPid(pid).role === 'werwolf')).size === 2) win = 'love';
+  else if (!a.length) win = 'wolf';
+  else if (wolves === 0) win = 'dorf';
+  else if (wolves >= a.length - wolves) win = 'wolf';
+  if (!win) return false;
+  G.phase = 'end'; const run = G.run;
+  const isWinner = p => win === 'love' ? G.lovers.includes(p.pid) : (win === 'wolf' ? p.role === 'werwolf' : p.role !== 'werwolf');
+  setDay(win !== 'wolf', win === 'wolf');
+  SND.loop('mus', null); SND.loop('amb', win === 'wolf' ? 'amb_night' : 'amb_day');
+  SND.play(win === 'wolf' ? 'win_wolves' : 'win_village', 1);
+  const title = {dorf:'Das Dorf gewinnt!', wolf:'Die Werwölfe gewinnen!', love:'Die Liebe gewinnt!'}[win];
+  await show(`<div class="center" style="gap:2.6vh"><img class="medal glow" src="${R[win === 'wolf' ? 'werwolf' : (win === 'love' ? 'amor' : 'dorf')].img}" style="width:22vh;height:22vh">
+    <div class="title">${title}</div>
+    <div class="winners">${G.players.map(p => `<div class="wcard ${isWinner(p)?'':'lose'}"><img src="${R[p.role].img}"><div>${esc(p.name)}${p.alive?'':' ✝'}</div><div class="mut" style="font-size:1.7vh">${R[p.role].name}</div></div>`).join('')}</div>
+    <div class="hintline">OK: neue Runde mit denselben Spielern · Zurück: Lobby</div></div>`);
+  G.players.forEach(p => view(p, {s:'end', win, title, won:isWinner(p), all:G.players.map(q => ({name:q.name, color:q.color, role:q.role, alive:q.alive})), card:cardInfo(p)}));
+  await NARR.say('win_' + win);
+  G.phase = 'end'; G.endRun = run;
+  return true;
+}
+
+function backToLobby(){
+  G.run++; G.phase = 'lobby'; G.waiting = {}; NARR.hush();
+  G.players.forEach(p => { p.role = null; p.alive = true; p.view = null; });
+  (G.late || []).forEach(l => onEvent({t:'join', pid:l.pid, d:l.d})); G.late = [];
+  SND.loop('amb', 'amb_night'); SND.loop('mus', 'music_lobby');
+  G.players.forEach(lobbyView); renderLobby();
+}
+
+// ------------------------------------------------------------ Fernbedienung
+function pauseMenu(on){
+  G.paused = on; $('#pause').classList.toggle('on', on); SND.pauseAll(on);
+  if (on){ G.psel = 0; renderPause(); }
+}
+function renderPause(){
+  const it = ['Weiterspielen', 'Spiel beenden (zur Lobby)', 'Erzählerstimme: ' + (G.settings.voice ? 'an' : 'aus'), 'App schließen'];
+  $('#pausebox').innerHTML = `<h2>Pause</h2>` + it.map((t, i) => `<div class="opt ${i===G.psel?'sel':''}">${t}</div>`).join('');
+}
+window.TV = {
+  key(k){
+    if (G.paused){
+      if (k === 'up') G.psel = Math.max(0, G.psel - 1);
+      else if (k === 'down') G.psel = Math.min(3, G.psel + 1);
+      else if (k === 'back') return pauseMenu(false);
+      else if (k === 'ok'){
+        if (G.psel === 0) return pauseMenu(false);
+        if (G.psel === 1){ pauseMenu(false); return backToLobby(); }
+        if (G.psel === 2){ G.settings.voice = !G.settings.voice; persist(); }
+        if (G.psel === 3){ if (A && A.exit) A.exit(); }
+      }
+      return renderPause();
+    }
+    if (G.phase === 'lobby'){
+      if (k === 'back'){ if (A && A.exit) A.exit(); return; }
+      return lobbyKey(k);
+    }
+    if (G.phase === 'end'){
+      if (k === 'ok'){ backToLobby(); return startGame(); }
+      if (k === 'back') return backToLobby();
+      return;
+    }
+    if (k === 'ok' && G.phase === 'talk'){ G.skip = true; return; }
+    if (k === 'back' || k === 'menu' || k === 'play') return pauseMenu(true);
+  },
+  spoken(id){ NARR.spoken(id); },
+  pause(){ SND.pauseAll(true); },
+  resume(){ if (!G.paused) SND.pauseAll(false); }
+};
+if (!A) addEventListener('keydown', e => { const m = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'ok',Escape:'back',Backspace:'back',m:'menu'}[e.key]; if (m){ e.preventDefault(); TV.key(m); } });
+
+// ------------------------------------------------------------ Start
+(async function(){
+  load();
+  await NET.info();
+  renderLobby();
+  SND.loop('amb', 'amb_night'); SND.loop('mus', 'music_lobby');
+  NET.loop();
+  window.__ww = G;   // für automatische Tests
+})();
+</script></body></html>

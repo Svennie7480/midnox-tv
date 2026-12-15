@@ -1,0 +1,228 @@
+<!doctype html><html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07080f">
+<title>midnox Werwolf</title>
+<style>
+@font-face{font-family:Cinzel;src:url(/fonts/cinzel-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Cinzel;src:url(/fonts/cinzel-latin-900-normal.woff2) format('woff2');font-weight:900}
+@font-face{font-family:Alegreya;src:url(/fonts/alegreya-sans-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Alegreya;src:url(/fonts/alegreya-sans-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Alegreya;src:url(/fonts/alegreya-sans-latin-800-normal.woff2) format('woff2');font-weight:800}
+:root{--gold:#e7c378;--gold2:#fff1c6;--ink:#f2ead8;--mut:#a9a293;--wolf:#e0525a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#06070e;color:var(--ink);font:500 17px Alegreya,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(120% 70% at 50% 0%,#1a2140 0%,#0a0c18 55%,#05060c 100%) fixed}
+body.day{background:radial-gradient(120% 70% at 50% 0%,#3b3220 0%,#16120c 60%,#090806 100%) fixed}
+#app{max-width:520px;margin:0 auto;padding:18px 16px 110px;min-height:100vh;display:flex;flex-direction:column;gap:14px}
+.brand{font:800 12px Alegreya;letter-spacing:.45em;color:#b9a3ff;text-align:center}
+h1{font:900 30px Cinzel;margin:0;text-align:center;background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#b98b3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:900 22px Cinzel;margin:0;color:var(--gold2);text-align:center}
+p{margin:0;line-height:1.45}
+.mut{color:var(--mut)}
+.box{background:rgba(255,255,255,.05);border:1px solid rgba(231,195,120,.25);border-radius:16px;padding:16px}
+input{width:100%;font:700 20px Alegreya;padding:14px 16px;border-radius:12px;border:1px solid rgba(231,195,120,.4);background:#0c0e1a;color:#fff;outline:none}
+button{font:800 18px Alegreya;padding:15px 18px;border-radius:14px;border:1px solid rgba(231,195,120,.45);background:linear-gradient(180deg,#3a2a14,#22180b);color:var(--gold2);width:100%;cursor:pointer}
+button.red{background:linear-gradient(180deg,#7a1d27,#4a0f17);border-color:#e0525a}
+button.ghost{background:transparent;border-color:rgba(255,255,255,.18);color:var(--mut)}
+button:disabled{opacity:.4}
+button:active{transform:scale(.98)}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 20px Cinzel;color:#140c02;flex:none;box-shadow:inset 0 -3px 6px rgba(0,0,0,.35)}
+.av.sm{width:26px;height:26px;font-size:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid transparent;font:800 17px Alegreya;cursor:pointer;min-height:64px;position:relative}
+.opt.sel{border-color:var(--gold);background:rgba(231,195,120,.16)}
+.opt.wolfsel{border-color:var(--wolf);background:rgba(224,82,90,.18)}
+.opt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .wp{position:absolute;right:6px;top:-8px;display:flex;gap:2px}
+.center{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.medal{width:62%;max-width:260px;filter:drop-shadow(0 12px 24px #000)}
+/* Rollenkarte zum Aufdecken */
+.card{position:relative;border-radius:22px;padding:22px 18px;background:linear-gradient(180deg,#1b1630,#0d0b18);border:2px solid rgba(231,195,120,.5);box-shadow:0 18px 40px #000a;overflow:hidden;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.card .back{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:repeating-linear-gradient(45deg,#16122a 0 12px,#120f22 12px 24px);transition:opacity .2s}
+.card .back .moon{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffbe9,#e9dcb0 70%,#bfae78);box-shadow:0 0 50px rgba(255,240,190,.45)}
+.card.open .back{opacity:0}
+.card .team{font:800 13px Alegreya;letter-spacing:.2em;padding:4px 12px;border-radius:20px}
+.team.wolf{background:rgba(224,82,90,.2);color:#ff9aa0}.team.dorf{background:rgba(111,182,255,.15);color:#a9d3ff}
+.extra{font:700 15px Alegreya;color:var(--gold)}
+#peek{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,7,14,0),#06070e 35%);display:none}
+#peek button{font-size:15px;padding:12px}
+#peekCard{position:fixed;inset:0;background:rgba(3,3,8,.92);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#peekCard.on{display:flex}
+#peekCard .card{width:100%;max-width:420px}
+.fly{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ffd23a 35%,rgba(255,180,0,0) 70%);animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translate(10px,-14px)}}
+.night{position:relative;height:300px;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 70% 20%,#2a3a6a,#0a0f20 60%)}
+.pill{display:inline-block;padding:6px 14px;border-radius:20px;background:rgba(231,195,120,.15);border:1px solid rgba(231,195,120,.35);color:var(--gold);font:800 14px Alegreya}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
+.row img{width:40px;height:40px}
+.row.dead{opacity:.5}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid rgba(231,195,120,.4);border-radius:12px;padding:10px 16px;font-weight:800;opacity:0;transition:.3s;z-index:9}
+.toast.on{opacity:1}
+</style></head><body>
+<div id="app"></div>
+<div id="peek"><button class="ghost" id="peekBtn">Meine Rolle – gedrückt halten</button></div>
+<div id="peekCard"></div>
+<div class="toast" id="toast"></div>
+<script src="/game.js"></script>
+<script>
+"use strict";
+const R = WW.ROLES;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const app = $('#app');
+let pid = null, ver = 0, V = null, sel = [], sent = false, lastKey = '';
+const uid = localStorage.getItem('ww_uid') || ('u' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+localStorage.setItem('ww_uid', uid);
+
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
+function shade(c){ const n = parseInt(c.slice(1),16); return `rgb(${(n>>16)*.55|0},${((n>>8)&255)*.55|0},${(n&255)*.55|0})`; }
+function av(p, cls){ return `<div class="av ${cls||''}" style="background:radial-gradient(circle at 35% 30%,#fff8,${p.color} 45%,${shade(p.color)})">${esc((p.name||'?').trim()[0]||'?').toUpperCase()}</div>`; }
+async function send(d){ try { await fetch('/ev?pid=' + pid, {method:'POST', body:JSON.stringify(d)}); } catch(e){ toast('Verbindung wackelt …'); } }
+
+// ------------------------------------------------------------ Beitreten
+function joinScreen(){
+  document.body.classList.remove('day');
+  app.innerHTML = `<div class="brand">MIDNOX</div><h1>Werwolf</h1>
+  <div class="center" style="margin:10px 0"><img class="medal" src="/img/role_werwolf.png" style="width:46%"></div>
+  <div class="box center"><p>Wie heißt du im Dorf?</p><input id="nm" maxlength="14" placeholder="Dein Name" value="${esc(localStorage.getItem('ww_name')||'')}" autocomplete="off">
+  <button id="go">Dem Dorf beitreten</button></div>
+  <p class="mut" style="text-align:center;font-size:14px">Der Fernseher ist der Spielleiter. Dein Handy zeigt dir deine geheime Rolle – lass niemanden draufschauen.</p>`;
+  $('#go').onclick = join; $('#nm').onkeydown = e => { if (e.key === 'Enter') join(); };
+}
+async function join(){
+  const name = ($('#nm') ? $('#nm').value : localStorage.getItem('ww_name') || '').trim();
+  if (!name){ toast('Bitte gib einen Namen ein.'); return; }
+  localStorage.setItem('ww_name', name);
+  try {
+    const r = await fetch('/join', {method:'POST', body:JSON.stringify({name, uid})});
+    const j = await r.json(); pid = j.pid; sessionStorage.setItem('ww_pid', pid);
+    app.innerHTML = '<div class="center" style="margin-top:30vh"><h2>Verbinde …</h2></div>';
+    poll();
+  } catch(e){ toast('Fernseher nicht erreichbar. Gleiches WLAN?'); }
+}
+async function poll(){
+  const my = pid;
+  while (pid === my){
+    try {
+      const r = await fetch('/ppoll?pid=' + pid + '&since=' + ver); const j = await r.json();
+      if (j.ver > ver){ ver = j.ver; if (j.view) render(j.view); }
+    } catch(e){ await new Promise(r => setTimeout(r, 1500)); }
+  }
+}
+
+// ------------------------------------------------------------ Rollenkarte
+function cardHtml(card, open){
+  if (!card || !card.role) return '';
+  const r = R[card.role];
+  return `<div class="card ${open?'open':''}" id="card"><img class="medal" src="/${r.img}"><div class="team ${r.team}">${r.team === 'wolf' ? 'TEAM WERWÖLFE' : 'TEAM DORF'}</div>
+    <h1 style="font-size:28px">${r.name}</h1><p>${r.long}</p>${(card.extra||[]).map(x => `<p class="extra">${esc(x)}</p>`).join('')}
+    <div class="back"><div class="moon"></div><h2>Deine Rolle</h2><p class="mut">Gedrückt halten zum Aufdecken</p></div></div>`;
+}
+function bindHold(el, on, off){
+  const down = e => { e.preventDefault(); on(); }, up = e => { e.preventDefault(); off(); };
+  el.addEventListener('touchstart', down, {passive:false}); el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+  el.addEventListener('mousedown', down); el.addEventListener('mouseup', up); el.addEventListener('mouseleave', up);
+}
+function setupPeek(card){
+  const bar = $('#peek'), pc = $('#peekCard');
+  if (!card || !card.role){ bar.style.display = 'none'; return; }
+  bar.style.display = 'block'; pc.innerHTML = cardHtml(card, true);
+  const b = $('#peekBtn'); const nb = b.cloneNode(true); b.replaceWith(nb);
+  bindHold(nb, () => pc.classList.add('on'), () => pc.classList.remove('on'));
+}
+
+// ------------------------------------------------------------ Ansichten
+function render(v){
+  const key = JSON.stringify([v.s, v.title, v.opts && v.opts.map(o => o.pid), v.victim, v.text, v.first]);
+  const same = key === lastKey; lastKey = key;
+  if (!same){ sel = []; sent = false; }
+  V = v;
+  document.body.classList.toggle('day', ['talk','vote','wait','end'].includes(v.s));
+  setupPeek(['lobby','late','full','card','dead','end'].includes(v.s) ? null : v.card);
+  const f = VIEWS[v.s]; app.innerHTML = f ? f(v) : ''; if (f && AFTER[v.s]) AFTER[v.s](v);
+}
+const VIEWS = {
+  lobby: v => `<div class="brand">MIDNOX WERWOLF</div><h1>Willkommen, ${esc(v.me.name)}</h1>
+    <div class="center">${av(v.me)}<p class="mut">Warte, bis alle da sind. Gestartet wird am Fernseher.</p></div>
+    <div class="box"><p class="mut" style="margin-bottom:10px">Im Dorf (${v.players.length})</p><div class="list">${v.players.map(p => `<div class="row">${av(p,'sm')}<b>${esc(p.name)}</b></div>`).join('')}</div></div>
+    <button class="ghost" id="leave">Doch nicht mitspielen</button>`,
+  late: () => `<h1>Spiel läuft</h1><div class="box center"><p>Gerade wird schon gespielt. Bei der nächsten Runde bist du automatisch dabei.</p></div>`,
+  full: () => `<h1>Das Dorf ist voll</h1><div class="box center"><p>Es können höchstens 18 Personen mitspielen.</p></div>`,
+  card: v => `<div class="brand">DEINE ROLLE</div>${cardHtml(v.card, false)}
+    <p class="mut" style="text-align:center">Halte die Karte gedrückt. Lass niemanden mitschauen!</p>
+    <button id="ok" disabled>Ich kenne meine Rolle</button>`,
+  sleep: v => `<div class="brand">${esc(v.title||'Die Nacht')}</div><h2>Schlaf gut …</h2>
+    <div class="night" id="night"></div><p class="mut" style="text-align:center">Fang die Glühwürmchen, damit niemand merkt, wer gerade wach ist.</p>`,
+  pick: v => `<div class="brand">${v.wolf ? 'DIE WERWÖLFE' : (v.hunter ? 'DER JÄGER' : 'DEINE AUFGABE')}</div><h2>${esc(v.title)}</h2>
+    ${v.wolf ? '<p class="mut" style="text-align:center">Einigt euch auf ein Opfer – eure Stimmen seht ihr gegenseitig.</p>' : ''}
+    <div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span>
+      <span class="wp">${(v.picks||[]).filter(k => k.t === o.pid).map(k => av({name:k.by, color:k.color}, 'sm')).join('')}</span></div>`).join('')}</div>
+    <button id="ok" class="${v.wolf||v.hunter?'red':''}" disabled>${v.n === 2 ? 'Diese zwei verlieben' : 'Bestätigen'}</button>`,
+  info: v => `<div class="center"><img class="medal" src="/${R[v.icon] ? R[v.icon].img : 'img/role_dorf.png'}" style="width:48%"><h2>${esc(v.title)}</h2><p>${esc(v.text)}</p></div><button id="ok">${esc(v.ok||'OK')}</button>`,
+  witch: v => `<div class="brand">DIE HEXE</div><h2>${esc(v.title)}</h2>
+    <div class="box center">${v.victim ? `<p>Die Werwölfe haben <b>${esc(v.victim.name)}</b> angegriffen.</p>` : '<p>In dieser Nacht wurde niemand angegriffen.</p>'}</div>
+    ${v.heal && v.victim ? `<button id="heal">🧪 Heiltrank: ${esc(v.victim.name)} retten</button>` : `<p class="mut" style="text-align:center">${v.heal ? 'Heiltrank bereit – heute nicht nötig.' : 'Dein Heiltrank ist verbraucht.'}</p>`}
+    ${v.poison ? `<p class="mut">Gifttrank – optional jemanden töten:</p><div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span></div>`).join('')}</div>` : '<p class="mut" style="text-align:center">Dein Gifttrank ist verbraucht.</p>'}
+    <button id="ok" class="red">Fertig – weiterschlafen</button>`,
+  wait: v => `<div class="center" style="margin-top:12vh"><h1>${esc(v.title)}</h1><p class="mut">${esc(v.text||'')}</p></div>`,
+  talk: v => `<div class="brand">BERATUNG</div><h1>${esc(v.title)}</h1><div class="box center"><p>${esc(v.text)}</p><p class="mut">Am Ende stimmt ihr hier ab. Deine Rolle kannst du unten jederzeit heimlich ansehen.</p></div>`,
+  vote: v => `<div class="brand">ABSTIMMUNG</div><h2>${esc(v.title)}</h2>
+    <div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span></div>`).join('')}</div>
+    <button id="ok" class="red" disabled>Stimme abgeben</button><button class="ghost" id="abst">Enthalten</button>`,
+  dead: v => `<div class="brand">DU BIST GESTORBEN</div><h1>Als Geist dabei</h1>
+    <p class="mut" style="text-align:center">Du darfst alles sehen – aber nichts verraten!</p>
+    <div class="list">${v.all.map(p => `<div class="row ${p.alive?'':'dead'}"><img src="/${R[p.role].img}">${av(p,'sm')}<b style="flex:1">${esc(p.name)}</b><span class="mut">${R[p.role].name}${p.alive?'':' ✝'}</span></div>`).join('')}</div>`,
+  end: v => `<div class="center"><img class="medal" src="/${R[v.win === 'wolf' ? 'werwolf' : (v.win === 'love' ? 'amor' : 'dorf')].img}" style="width:42%">
+    <h1>${v.won ? 'Gewonnen!' : 'Verloren'}</h1><p>${esc(v.title)}</p></div>
+    <div class="list">${v.all.map(p => `<div class="row ${p.alive?'':'dead'}"><img src="/${R[p.role].img}">${av(p,'sm')}<b style="flex:1">${esc(p.name)}</b><span class="mut">${R[p.role].name}</span></div>`).join('')}</div>
+    <p class="mut" style="text-align:center">Neue Runde? Am Fernseher OK drücken.</p>`
+};
+const AFTER = {
+  lobby: () => { $('#leave').onclick = () => { send({a:'leave'}); pid = null; joinScreen(); }; },
+  card: v => {
+    const c = $('#card'), ok = $('#ok');
+    bindHold(c, () => { c.classList.add('open'); ok.disabled = false; if (navigator.vibrate) navigator.vibrate(30); }, () => c.classList.remove('open'));
+    ok.onclick = () => { ok.disabled = true; ok.textContent = 'Warte auf die anderen …'; send({a:'seen'}); };
+  },
+  sleep: v => {
+    const box = $('#night'); let caught = 0;
+    for (let i = 0; i < 5; i++){
+      const f = document.createElement('div'); f.className = 'fly';
+      f.style.left = (8 + Math.random() * 78) + '%'; f.style.top = (8 + Math.random() * 78) + '%'; f.style.animationDelay = (-Math.random()*3) + 's';
+      f.onclick = () => { f.remove(); if (++caught === 5) box.innerHTML = '<div class="center" style="height:100%;justify-content:center"><p class="mut">Alle gefangen. Ruhe dich aus …</p></div>'; };
+      box.appendChild(f);
+    }
+  },
+  pick: v => {
+    const ok = $('#ok');
+    document.querySelectorAll('.opt').forEach(el => el.onclick = () => {
+      if (sent) return;
+      const p = +el.dataset.pid;
+      if (sel.includes(p)) sel = sel.filter(x => x !== p);
+      else { if (v.n === 1) sel = [p]; else if (sel.length < v.n) sel.push(p); }
+      paint(); if (v.wolf && v.n === 1){ send({a:'pick', t:sel.slice()}); }
+    });
+    const paint = () => { document.querySelectorAll('.opt').forEach(el => el.classList.toggle(v.wolf ? 'wolfsel' : 'sel', sel.includes(+el.dataset.pid))); ok.disabled = sel.length !== v.n || sent; };
+    ok.onclick = () => { sent = true; send({a:'pick', t:sel.slice()}); ok.textContent = v.wolf ? 'Warte auf das Rudel …' : 'Gewählt ✓'; ok.disabled = true; };
+    if (v.wolf){ ok.textContent = 'Wählt alle dasselbe Opfer'; ok.style.display = 'none'; }
+    paint();
+  },
+  info: () => { const ok = $('#ok'); ok.onclick = () => { ok.disabled = true; ok.textContent = '✓'; send({a:'ok'}); }; },
+  witch: v => {
+    let heal = false, poison = null; const hb = $('#heal');
+    if (hb) hb.onclick = () => { heal = !heal; hb.textContent = heal ? '✓ Wird gerettet' : '🧪 Heiltrank: ' + v.victim.name + ' retten'; hb.classList.toggle('red', heal); };
+    document.querySelectorAll('.opt').forEach(el => el.onclick = () => { const p = +el.dataset.pid; poison = poison === p ? null : p; document.querySelectorAll('.opt').forEach(x => x.classList.toggle('wolfsel', +x.dataset.pid === poison)); });
+    $('#ok').onclick = () => { if (sent) return; sent = true; send({a:'witch', heal, poison}); app.innerHTML = '<div class="center" style="margin-top:20vh"><h2>Die Tränke sind verstaut.</h2><p class="mut">Schlaf weiter …</p></div>'; };
+  },
+  vote: v => {
+    const ok = $('#ok');
+    document.querySelectorAll('.opt').forEach(el => el.onclick = () => { if (sent) return; sel = [+el.dataset.pid]; document.querySelectorAll('.opt').forEach(x => x.classList.toggle('wolfsel', sel.includes(+x.dataset.pid))); ok.disabled = false; });
+    const done = t => { sent = true; send({a:'vote', t}); app.innerHTML = `<div class="center" style="margin-top:20vh"><h2>Stimme abgegeben</h2><p class="mut">${t ? 'Du hast gegen ' + esc(v.opts.find(o => o.pid === t).name) + ' gestimmt.' : 'Du hast dich enthalten.'}</p></div>`; };
+    ok.onclick = () => done(sel[0]); $('#abst').onclick = () => done(null);
+  }
+};
+
+// Wiederaufnahme nach Neuladen: gleicher Name & uid → TV ordnet den Spieler wieder zu
+if (localStorage.getItem('ww_name') && sessionStorage.getItem('ww_pid')) join(); else joinScreen();
+</script></body></html>

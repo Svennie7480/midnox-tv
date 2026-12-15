@@ -58,6 +58,9 @@ var start_era := 0
 var trade_from := ""
 var trade_site:Variant=null
 var market_qty := 1
+var shop: Variant = null
+var shop_poll := 0.0
+var shop_return := ""
 var back_button: Button
 var last_back_ms := -1000
 var chatter_timer := 19.0
@@ -73,6 +76,9 @@ var selected_grave := -1
 var selected_quest := ""
 
 func back_action() -> void:
+	if menu=="Vollversion":
+		leave_buy()
+		return
 	if on_title:
 		if menu!="title": show_title()
 		return
@@ -167,6 +173,8 @@ func _ready() -> void:
 	add_child(cave)
 	create_ui()
 	create_audio()
+	city.load_edition()
+	start_shop()
 	if "--selftest" in OS.get_cmdline_user_args():
 		run_selftest()
 		return
@@ -485,17 +493,73 @@ func show_title() -> void:
 	field.text="Deine kleine Welt"
 	status.text="Entdecke die Epochen oder gestalte frei. Keine Zeitnot, keine Pflicht zum Geldverdienen."
 	if FileAccess.file_exists("user://tiny-city-3d.json"): add_button("Weiterspielen",func(): city.load_game();begin())
-	add_button("Spielmodus: "+("Freies Bauen" if start_mode=="creative" else "Entdecken"),func(): start_mode="discover" if start_mode=="creative" else "creative";show_title())
+	if not city.full_version():
+		if start_mode=="creative" or city.era_locked(start_era): start_mode="discover";start_era=0
+	add_button("Spielmodus: "+("Freies Bauen" if start_mode=="creative" else "Entdecken")+("" if city.full_version() else "  (Freies Bauen: Vollversion)"),func():
+		if not city.full_version(): show_buy("title");return
+		start_mode="discover" if start_mode=="creative" else "creative";show_title())
 	add_button("Start: "+city.data.ERAS[start_era],func(): show_eras())
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22.2"
+	if not city.full_version(): add_button("Vollversion freischalten · "+shop_price(),func():show_buy("title"))
+	era_label.text="MIDNOX  ·  TINY CITY    /    "+("BETA " if city.edition=="midnox" else "Version ")+str(ProjectSettings.get_setting("application/config/version"))
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
 	hint.text="Steuerkreuz / OK oder Touch · Wähle deinen Start"
 	focus_first()
+
+# Amazon-Ausgabe: Vollversion per In-App-Kauf (de.midnox.shop.GodotShop, nur im Amazon-APK enthalten)
+func start_shop() -> void:
+	if city.edition=="midnox" or OS.get_name()!="Android": return
+	var cls=JavaClassWrapper.wrap("de.midnox.shop.GodotShop")
+	var runtime=Engine.get_singleton("AndroidRuntime") if Engine.has_singleton("AndroidRuntime") else null
+	if cls==null or runtime==null: return
+	shop=cls
+	shop.start(runtime.getActivity())
+	city.entitled=bool(shop.isPro())
+
+func poll_shop(dt:float) -> void:
+	shop_poll+=dt
+	if shop_poll<1.0: return
+	shop_poll=0.0
+	var pro=bool(shop.isPro())
+	if pro==city.entitled: return
+	city.entitled=pro
+	if not pro: return
+	sfx("collect")
+	hint.text="Vollversion freigeschaltet – alle Epochen und Freies Bauen sind jetzt offen. Viel Spaß!"
+	if menu=="Vollversion": leave_buy()
+
+func shop_price() -> String:
+	if shop==null: return "3,99 €"
+	var p=str(shop.price())
+	return p if not p.is_empty() else "3,99 €"
+
+func show_buy(origin:String) -> void:
+	shop_return=origin
+	var was_title=on_title
+	if was_title:
+		menu="Vollversion"
+		clear_buttons()
+	else:
+		submenu("Vollversion")
+	field.text="Vollversion freischalten"
+	status.text="Stein- und Jungsteinzeit sind gratis. Mit der Vollversion führst du dein Dorf durch alle Epochen – Bronzezeit, Antike, Mittelalter, Industrialisierung, Moderne, Gegenwart und Zukunft – und kannst im Modus „Freies Bauen“ ohne Grenzen gestalten.\n\nEinmal kaufen · keine Werbung · kein Abo · dein Spielstand bleibt erhalten."
+	add_button("Für "+shop_price()+" freischalten",start_purchase)
+	add_button("Später",leave_buy)
+	focus_first()
+
+func start_purchase() -> void:
+	if shop!=null: shop.buy()
+	else: hint.text="Der Kauf ist nur in der Amazon-Ausgabe auf dem Fire TV möglich."
+
+func leave_buy() -> void:
+	if shop!=null: shop.refresh()
+	if shop_return=="title" or on_title: show_title()
+	elif shop_return=="progress": progress_menu()
+	else: open_world()
 
 func confirm_new() -> void:
 	menu="confirm_new"
@@ -510,7 +574,8 @@ func show_eras() -> void:
 	clear_buttons()
 	field.text="Startepoche wählen"
 	for i in range(city.data.ERAS.size()):
-		add_button(city.data.ERAS[i],func(): start_era=i;show_title())
+		if city.era_locked(i): add_button(city.data.ERAS[i]+"  · Vollversion",func(): show_buy("title"))
+		else: add_button(city.data.ERAS[i],func(): start_era=i;show_title())
 	focus_first()
 func new_game() -> void:
 	city.new_world(start_mode,start_era,int(Time.get_unix_time_from_system()))
@@ -1093,7 +1158,7 @@ func resident_list_menu(family_only:bool=false) -> void:
 	for id in ids:
 		var r:Dictionary=city.w.residents[id]
 		var wish=city.wish_text(id)
-		add_button(("%s · wünscht sich %s"%[r.name,wish]) if wish!="" else "%s · %d T. · %s"%[r.name,city.resident_age(id),city.resident_stage(id)],func():resident_menu(id))
+		add_button(("%s: %s"%[r.name,wish]) if wish!="" else "%s · %d T. · %s"%[r.name,city.resident_age(id),city.resident_stage(id)],func():resident_menu(id))
 	add_button("Gedenkbuch",cemetery_menu)
 	focus_first()
 
@@ -1370,7 +1435,9 @@ func progress_menu() -> void:
 	add_button("Kleidung besorgen",func():act(city.clothing()))
 	add_button("Bewerben",func():act(city.job()))
 	add_button("Angel herstellen · "+city.cost_text(city.ROD_COST),func():act(city.craft_rod()))
-	add_button("Nächste Epoche",func():act(city.advance()))
+	add_button("Nächste Epoche"+("  · Vollversion" if city.era_locked(int(city.w.era)+1) and int(city.w.era)<8 else ""),func():
+		if city.era_locked(int(city.w.era)+1) and int(city.w.era)<8: show_buy("progress");return
+		act(city.advance()))
 	add_button("Aufgaben",quest_menu)
 	add_button("Errungenschaften",achievement_menu)
 	add_button("Dorfchronik",chronicle_menu)
@@ -1595,6 +1662,7 @@ func update_labels() -> void:
 
 func _process(dt: float) -> void:
 	if panel!=null: panel.visible=not (world_mode and not on_title)
+	if shop!=null: poll_shop(dt)
 	if city.w.is_empty() or on_title: return
 	chatter_timer-=dt
 	if chatter_timer<=0.0:

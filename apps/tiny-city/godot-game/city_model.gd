@@ -4,6 +4,10 @@ extends RefCounted
 const CATALOG_FILE = "res://catalog.json"
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_FILE))
 var w: Dictionary = {}
+# Ausgabe: "midnox" (alles frei) oder "amazon" (Stein- und Jungsteinzeit gratis, Rest per Vollversion)
+var edition: String = "midnox"
+var entitled := false
+const FREE_ERAS := 2
 const HOUSING := {"huette":3,"haus":5,"hoehle":4,"langhaus":14,"gasthaus":20,"gemeinschaftshaus":36,"arkologie":70}
 const CHILD_GROW_DAYS := 10
 const PREGNANCY_DAYS := 3
@@ -1887,8 +1891,21 @@ func remaining() -> PackedStringArray:
 	for k in data.MILE[int(w.era)]:
 		if not w.milestones.get(k,false): out.append(data.TASK[k])
 	return out
+func load_edition() -> void:
+	var raw=FileAccess.get_file_as_string("res://edition.json")
+	if raw.is_empty(): return
+	var e=JSON.parse_string(raw)
+	if e is Dictionary: edition=str(e.get("edition","midnox"))
+
+func full_version() -> bool:
+	return edition=="midnox" or entitled
+
+func era_locked(era:int) -> bool:
+	return not full_version() and era>=FREE_ERAS
+
 func advance() -> Dictionary:
 	if w.era>=8: return result(false,"Du bist bereits in der Zukunft.")
+	if era_locked(int(w.era)+1): return result(false,"Die "+str(data.ERAS[int(w.era)+1])+" gehört zur Vollversion.")
 	var rem=remaining()
 	if not creative() and not rem.is_empty(): return result(false,"Noch offen: "+", ".join(rem))
 	w.era=int(w.era)+1

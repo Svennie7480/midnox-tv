@@ -10,7 +10,7 @@ P = lambda fmt,*a: struct.pack("<"+fmt,*a)
 U = lambda fmt,b,o=0: struct.unpack_from("<"+fmt,b,o)
 NONE = 0xffffffff
 
-def patch(b):
+def patch(b,package="de.midnox.tinycity3d"):
     assert U("HH",b)==(3,8)
     chunks=[]; off=8
     while off<len(b):
@@ -31,6 +31,9 @@ def patch(b):
     android=idx("http://schemas.android.com/apk/res/android")
     name=idx("name"); required=idx("required")
     banner=idx("banner")
+    authorities=idx("authorities")
+    startup_provider=idx("androidx.startup.InitializationProvider")
+    startup_auth=idx(package+".androidx-startup")
     names=[idx("android.hardware.touchscreen"),idx("android.hardware.faketouch"),idx("android.software.leanback")]
     leanback=idx("android.intent.category.LEANBACK_LAUNCHER")
     uses=idx("uses-feature"); intent=idx("intent-filter"); action=idx("action"); cat=idx("category")
@@ -70,6 +73,15 @@ def patch(b):
                 c=bytearray(c[:36]+b"".join(attrs))
                 struct.pack_into("<I",c,4,len(c)); struct.pack_into("<H",c,28,len(attrs))
                 c=bytes(c)
+            # Godot's export can accidentally assign the FileProvider authority
+            # to AndroidX Startup as well. Keep both provider authorities unique.
+            if tag=="provider":
+                start,sz,num,*_=U("6H",c,24)
+                assert start==sz==20
+                attrs=[c[36+i*20:56+i*20] for i in range(num)]
+                if any(U("I",a,4)[0]==name and U("I",a,16)[0]==startup_provider for a in attrs):
+                    attrs=[string_attr(authorities,startup_auth) if U("I",a,4)[0]==authorities else a for a in attrs]
+                    c=c[:36]+b"".join(attrs)
             stack.append(tag)
         elif ty==0x103:
             tag=strings[U("I",c,20)[0]]
@@ -82,13 +94,14 @@ def patch(b):
     return P("HHI",3,8,8+len(body))+body
 
 def main():
-    src,template,banner,out=sys.argv[1:]
+    src,template,banner,out=sys.argv[1:5]
+    package=sys.argv[5] if len(sys.argv)>5 else "de.midnox.tinycity3d"
     image=Image.open(banner).convert("RGB").resize((320,180))
     buf=io.BytesIO(); image.save(buf,"WEBP",quality=92)
     with zipfile.ZipFile(src) as z, zipfile.ZipFile(template) as tpl, zipfile.ZipFile(out,"w") as dest:
         for info in z.infolist():
             if info.filename.startswith("META-INF/") and info.filename.upper().endswith((".RSA",".DSA",".SF",".EC")): continue
-            if info.filename=="AndroidManifest.xml": payload=patch(z.read(info))
+            if info.filename=="AndroidManifest.xml": payload=patch(z.read(info),package)
             elif info.filename=="res/drawable/splash_branding_image.webp": payload=buf.getvalue()
             else: payload=z.read(info)
             dest.writestr(info,payload)

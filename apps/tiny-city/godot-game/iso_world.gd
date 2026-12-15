@@ -173,6 +173,7 @@ const NO_SNOW := ["elder_man","elder_woman","human_var_man","human_var_woman","s
 const HOMES := ["huette","huette_2","huette_3","haus","haus_2","haus_3","hoehle_2","hoehle_3","langhaus","gasthaus","gemeinschaftshaus","arkologie","lager_2","lager_3","werkstatt","werkstatt_2","werkstatt_3","schule","schule_2","burg","baeckerei","raeucherei"]
 var res_tex: Texture2D
 var trails: Array = []
+var hide_cursor := false
 var asleep: Dictionary = {}
 # Kleine Deko-Objekte bekommen nur einen Kontaktschatten, keinen Hof.
 const SMALL_DECOR := ["sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","fackel","oelschale","stromlampe","regenfass","kompost","pfad","bruecke","garten","acker","bew_graben","friedhof"]
@@ -1082,11 +1083,12 @@ func draw_actors(c: CanvasItem) -> void:
 		var q=p+Vector2(-5,2)*zoom
 		c.draw_line(q-Vector2(length,0)*.5,q+Vector2(length,0)*.5,Color(.84,.90,.84,.20+.12*r),1.4*zoom,true)
 	# Selected tile has a soft golden, non-flashing outline.
-	var shape=diamond(origin,.9)
-	c.draw_colored_polygon(shape,Color(.96,.89,.64,.15))
-	var ring=shape.duplicate()
-	ring.append(shape[0])
-	c.draw_polyline(ring,Color("#f5e8ba"),2.7*zoom,true)
+	if not hide_cursor:
+		var shape=diamond(origin,.9)
+		c.draw_colored_polygon(shape,Color(.96,.89,.64,.15))
+		var ring=shape.duplicate()
+		ring.append(shape[0])
+		c.draw_polyline(ring,Color("#f5e8ba"),2.7*zoom,true)
 	# Draw actors sorted by their ground contacts for correct isometric occlusion.
 	var entries:Array[Dictionary]=[]
 	for e in object_entries:

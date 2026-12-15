@@ -1,6 +1,6 @@
 {
- "versionCode": 74,
- "versionName": "10.14",
+ "versionCode": 75,
+ "versionName": "10.15",
  "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tv.apk",
- "notes": "midnox Store: Detailbereich mit großem App-Symbol (Text wird nicht mehr abgeschnitten), kein abgeschnittener Rand links, Filter (Alle, midnox-Apps, Installiert, Updates, Noch nicht installiert) und „Alle aktualisieren“."
+ "notes": "midnox Store: Apps deinstallieren – OK lang drücken (oder Menü-Taste) öffnet die Optionen mit Öffnen, Aktualisieren und Deinstallieren."
 }

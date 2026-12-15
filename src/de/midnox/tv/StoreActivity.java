@@ -229,10 +229,10 @@ public class StoreActivity extends Activity {
         dDesc.setText(a.desc);
         String v = a.isInstalled() ? "Installiert: " + a.installed + (a.latest != null ? "   ·   Neueste: " + a.latest : "") : a.latest != null ? "Neueste Version: " + a.latest : "";
         if (a.appstore()) {
-            dHint.setText(a.isInstalled() ? "Installiert: " + a.installed + "      OK: öffnen   \u00b7   Updates über den Amazon Appstore" : "OK: im Amazon Appstore öffnen und dort installieren");
+            dHint.setText(a.isInstalled() ? "Installiert: " + a.installed + "      OK: öffnen   \u00b7   OK lang drücken: Optionen" : "OK: im Amazon Appstore öffnen und dort installieren");
             return;
         }
-        String act = a.busy ? "" : a.hasUpdate() ? "OK: aktualisieren" : a.isInstalled() ? "OK: öffnen   ·   Menü-Taste: deinstallieren" : a.apk != null ? "OK: installieren" : "";
+        String act = a.busy ? "" : a.hasUpdate() ? "OK: aktualisieren   ·   OK lang drücken: Optionen" : a.isInstalled() ? "OK: öffnen   ·   OK lang drücken: Optionen (deinstallieren)" : a.apk != null ? "OK: installieren" : "";
         dHint.setText(v + (v.isEmpty() || act.isEmpty() ? "" : "      ") + act + (a.error != null && !a.isInstalled() ? a.error : ""));
     }
 
@@ -268,12 +268,70 @@ public class StoreActivity extends Activity {
         }}).start();
     }
 
-    void uninstall(Store.App a) {
+    void uninstall(final Store.App a) {
         if (!a.isInstalled()) return;
+        if (a.pkg.equals(getPackageName()) && getPackageName().equals("de.midnox.tv")) { Style.toast(this, "midnox TV ist dein Startbildschirm und kann sich nicht selbst entfernen"); return; }
         Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.pkg));
+        i.putExtra(Intent.EXTRA_RETURN_RESULT, false);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); } catch (Exception e) { Style.toast(this, "Deinstallieren nicht möglich"); }
-        SetupActivity.changed = true;
+        try { startActivity(i); return; } catch (Exception ignored) {}
+        // Fallback: App-Info der Fire-TV-Einstellungen, dort „Deinstallieren“
+        try {
+            Intent s = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.pkg));
+            s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(s);
+            Style.toast(this, "Dort „Deinstallieren“ wählen");
+        } catch (Exception e) { Style.toast(this, "Deinstallieren nicht möglich"); }
+    }
+
+    /** Optionen einer App: OK lang drücken oder Menü-Taste. */
+    void options(final Store.App a) {
+        if (a.busy) return;
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0x99000000);
+        LinearLayout card = new LinearLayout(this) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            { setWillNotDraw(false); }
+            @Override protected void onDraw(Canvas c) {
+                float dp = Style.dp; RectF r = new RectF(0, 0, getWidth(), getHeight());
+                p.setStyle(Paint.Style.FILL); p.setShader(null); p.setColor(0xF2121120);
+                c.drawRoundRect(r, 20 * dp, 20 * dp, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * dp); p.setShader(Style.brand(0, getWidth()));
+                c.drawRoundRect(new RectF(dp, dp, getWidth() - dp, getHeight() - dp), 20 * dp, 20 * dp, p);
+            }
+        };
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(Style.px(36), Style.px(28), Style.px(36), Style.px(28));
+        card.addView(new Style.GradientText(this, a.name, 26));
+        String info = a.isInstalled() ? "Installiert: " + a.installed + (a.latest != null && a.hasUpdate() ? "   ·   Neu: " + a.latest : "") : a.latest != null ? "Neueste Version: " + a.latest : "Noch nicht installiert";
+        TextView t = Style.text(this, info, 15, 0xFFE6E8F2);
+        t.setPadding(0, Style.px(10), 0, Style.px(22));
+        card.addView(t);
+        LinearLayout btns = new LinearLayout(this);
+        card.addView(btns);
+        Pill first = null;
+        if (a.isInstalled()) first = option(btns, "Öffnen", d, new Runnable() { public void run() {
+            Intent li = Style.launchIntent(getPackageManager(), a.pkg);
+            if (li != null) Style.start(StoreActivity.this, li); else Style.toast(StoreActivity.this, a.name + " hat kein Startsymbol"); } });
+        if (a.hasUpdate() && !a.appstore()) { Pill u = option(btns, "Aktualisieren", d, new Runnable() { public void run() { act(a); } }); if (first == null) first = u; }
+        if (!a.isInstalled() && !a.appstore() && a.apk != null) first = option(btns, "Installieren", d, new Runnable() { public void run() { act(a); } });
+        if (a.isInstalled()) { Pill del = option(btns, "Deinstallieren", d, new Runnable() { public void run() { uninstall(a); } }); if (first == null) first = del; }
+        Pill close = option(btns, "Abbrechen", d, null);
+        if (first == null) first = close;
+        root.addView(card, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        d.setContentView(root);
+        d.show();
+        first.requestFocus();
+        card.setAlpha(0f); card.setScaleX(0.96f); card.setScaleY(0.96f);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).start();
+    }
+
+    Pill option(LinearLayout row, String s, final android.app.Dialog d, final Runnable r) {
+        Pill p = new Pill(this, s, new Runnable() { public void run() { d.dismiss(); if (r != null) r.run(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.rightMargin = Style.px(12);
+        row.addView(p, lp);
+        return p;
     }
 
     @Override protected void onResume() { super.onResume(); resumed = true; overlay.start(); if (!apps.isEmpty()) { refresh(); summary(); } if (!queue.isEmpty()) h.postDelayed(new Runnable() { public void run() { next(); } }, 1200); }
@@ -311,8 +369,10 @@ public class StoreActivity extends Activity {
                 if (has) detail(Card.this.a);
                 invalidate();
             }});
+            setLongClickable(true);
+            setOnLongClickListener(new OnLongClickListener() { public boolean onLongClick(View v) { options(Card.this.a); return true; } });
             setOnKeyListener(new OnKeyListener() { public boolean onKey(View v, int code, KeyEvent e) {
-                if (code == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) { uninstall(Card.this.a); return true; }
+                if (code == KeyEvent.KEYCODE_MENU && e.getAction() == KeyEvent.ACTION_UP) { options(Card.this.a); return true; }
                 return false;
             }});
             t.setTypeface(Style.POP);

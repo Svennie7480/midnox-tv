@@ -1,0 +1,30 @@
+const A=require("node:assert/strict"),P=require("../assets/model"),I=require("../assets/insights");
+const newState=()=>P.makeState();
+const work=(s,date,start,end,brk=0,extra={})=>P.upsert(s,{date,name:"Dienst",short:"D",kind:"work",start,end,break:brk,...extra});
+const absence=(s,date,kind="off",extra={})=>P.upsert(s,{date,name:kind,short:kind.slice(0,5),kind,...extra});
+let s=newState();
+A.deepEqual(P.parseBackup(JSON.stringify(s)).settings.insights,P.cleanInsights());
+const prior=P.clone(s);delete prior.settings.insights;A.deepEqual(P.parseBackup(prior).settings.insights,P.cleanInsights());
+A.throws(()=>P.cleanInsights({nightStart:"24:00"}));A.throws(()=>P.cleanInsights({rateCents:-1}));A.throws(()=>P.cleanInsights({extraHolidays:["2026-02-30"]}));
+s.settings.insights=P.cleanInsights({rateCents:2000,nightPct:25,holidayPct:100,sundayPct:50,region:"SH",extraHolidays:["2026-11-02"]});
+A.equal(I.easter(2026),"2026-04-05");A.equal(I.easter(2027),"2027-03-28");A.equal(I.holidays(2026,s.settings.insights).get("2026-10-31"),"Reformationstag");A(I.holidays(2026,s.settings.insights).has("2026-04-03"));A.equal(I.holidays(2026,s.settings.insights).size,11);
+const n=work(s,"2026-10-30","22:00","06:00",60,{actual:{start:"22:00",end:"06:00",break:60,correction:10}});
+work(s,"2026-10-31","12:00","16:00",0);
+work(s,"2026-11-01","08:00","16:00",0,{pauseUnknown:true});
+absence(s,"2026-11-07");absence(s,"2026-11-08");absence(s,"2026-11-09","vacation",{units:1,credit:480,confirmed:true});
+s.settings.targets["2026-10"]=600;
+const a=I.stats(s,2026);A.equal(a.workDays,3);A.equal(a.unknown,1);A.equal(a.net,660);A.equal(a.span,1200);A.equal(a.actual,430);A.equal(a.nightDays,1);A.equal(a.holidayDays,1);A.equal(a.holidayMinutes,600);A.equal(a.workedWeekends,1);A.equal(a.freeWeekends,1);A.equal(a.streak,3);A.equal(a.targetBalance,-170);A.equal(a.targetMonths,1);A.equal(a.freeStreak,3);A.equal(a.missingActual,2);A.equal(a.sickDays,0);A(a.unknownWeekends>0);
+const p=I.pay(s,2026,"2026-10","plan");A.equal(p.baseMinutes,660);A.equal(p.nightMin,420);A.equal(p.holidayMin,555);A.equal(p.base,22000);A.equal(p.night,3500);A.equal(p.holiday,18500);A.equal(p.total,44000);
+s.settings.insights.stack="highest";const highest=I.pay(s,2026,"2026-10","plan");A.equal(highest.night,875);A.equal(highest.holiday,18500);A.equal(highest.total,41375);
+const act=I.pay(s,2026,"2026-10","actual");A.equal(act.baseMinutes,430);A.equal(act.correction,10);A.equal(act.skipped,1);A.equal(I.pay(s,2026,"2026-11","plan").skipped,1);
+const r=I.rests(s,2026,"plan");A.equal(r.warnings.length,1);A.equal(r.warnings[0].gap,360);A.equal(I.rests(s,2026,"actual").missing,2);
+A.deepEqual(P.parseBackup(JSON.stringify(s)).settings.insights,s.settings.insights);
+// Year crossing: previous shift counted as workload on New Year's Day, no duplicate base pay.
+s=newState();work(s,"2025-12-31","22:00","04:00");work(s,"2026-01-01","10:00","14:00");A.equal(I.stats(s,2026).holidayMinutes,480);A.equal(I.rests(s,2026,"plan").warnings[0].gap,360);A.equal(I.stats(s,2026).prev.workDays,1);
+A.equal(I.pay(s,2026,"","plan").baseMinutes,240);
+s=newState();work(s,"2027-03-25","06:00","14:00");absence(s,"2027-03-26");absence(s,"2027-03-27");absence(s,"2027-03-28");absence(s,"2027-03-29","vacation",{units:1});work(s,"2027-03-30","06:00","14:00");
+let ideas=I.vacationIdeas(s,2027,1,"schedule","2027-03-25");A.equal(ideas[0].days,5);A.equal(ideas[0].cost,1);A.equal(ideas[0].assumed,0);A.deepEqual(ideas[0].requests,["2027-03-25"]);A.equal(I.vacationIdeas(newState(),2027,3,"schedule","2026-12-15").length,0);
+ideas=I.vacationIdeas(newState(),2027,3,"weekdays","2026-12-15");A(ideas[0].days>=7);A(ideas[0].assumed>0);A.equal(I.vacationIdeas(s,2025,2,"weekdays","2026-12-15").length,0);
+// No phantom free first day following a night shift from outside the proposed interval.
+s=newState();work(s,"2027-05-01","22:00","06:00");absence(s,"2027-05-02");work(s,"2027-05-03","08:00","14:00");absence(s,"2027-05-04");const list=I.vacationIdeas(s,2027,1,"schedule","2027-05-02");A(list.every(x=>x.start!=="2027-05-02"));
+console.log("INSIGHTS PASS: backup migrations, weekday/holiday boundaries, year crossing, paid minutes, stacked/highest premiums, unknown breaks, rest intervals, explicit-free weekends, streaks and vacation suggestions");

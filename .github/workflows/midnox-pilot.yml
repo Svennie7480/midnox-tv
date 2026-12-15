@@ -27,6 +27,7 @@ jobs:
           tools/prepare_ocr.sh
           node tests/roster.test.js
           node tests/csv.test.js
+          node tests/insights.test.js
           export CHROMIUM="$(command -v google-chrome || command -v chromium || true)"
           if [[ -z "$CHROMIUM" ]]; then
             npx playwright install --with-deps chromium
@@ -35,6 +36,7 @@ jobs:
           node tests/ui.test.js
           node tests/perdis-ui.test.js
           node tests/update04-ui.test.js
+          node tests/insights-ui.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

@@ -29,7 +29,21 @@ function hoursInput(v, max=744, min=0){if(v===null||v===undefined||String(v).tri
 const s=String(v).trim().replace(",",".");if(!/^-?\d+(?:\.\d{1,2})?$/.test(s))throw new Error("Bitte Stunden als Zahl eingeben (z. B. 7,5).");const num=Number(s);if(num<min||num>max)throw new Error("Stundenzahl liegt außerhalb des gültigen Bereichs.");return Math.round(num*60)}
 function formatMinutes(m,sign=false){if(m==null)return "—";const v=Math.abs(Math.round(m)),prefix=m<0?"−":sign&&m>0?"+":"";return prefix+Math.floor(v/60)+" h "+String(v%60).padStart(2,"0")+" min"}
 function decimalHours(m){if(m==null)return "";return String(Math.round(m/60*100)/100).replace(".",",")}
-function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{}}}}
+const INSIGHT_DEFAULTS={rateCents:null,nightPct:0,sundayPct:0,holidayPct:0,nightStart:"22:00",nightEnd:"06:00",stack:"sum",region:"DE",extraHolidays:[],restMinutes:660,includeSplit:false};
+function cleanInsights(raw){
+ const x={...clone(INSIGHT_DEFAULTS),...(raw||{})},out={};
+ out.rateCents=x.rateCents===null?null:whole(x.rateCents,0,100000,"Stundenlohn (Cent)");
+ for(const k of ["nightPct","sundayPct","holidayPct"])out[k]=whole(x[k],0,500,"Zuschlag");
+ clock(x.nightStart);clock(x.nightEnd);if(x.nightStart===x.nightEnd)throw Error("Nachtzeit: Beginn und Ende müssen unterschiedlich sein.");
+ out.nightStart=x.nightStart;out.nightEnd=x.nightEnd;
+ if(!["sum","highest"].includes(x.stack)||!["DE","SH","custom"].includes(x.region))throw Error("Ungültige Zuschlags- oder Feiertagseinstellung.");
+ out.stack=x.stack;out.region=x.region;
+ if(!Array.isArray(x.extraHolidays)||x.extraHolidays.length>500||x.extraHolidays.some(d=>!parseDate(d)))throw Error("Ungültiges Feiertagsdatum.");
+ out.extraHolidays=[...new Set(x.extraHolidays)].sort();
+ out.restMinutes=whole(x.restMinutes,0,2880,"Ruhezeit-Schwelle");out.includeSplit=x.includeSplit===true;
+ return out;
+}
+function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{},insights:cleanInsights()}}}
 function cleanTemplate(t){
 if(!t||!KINDS.includes(t.kind))throw new Error("Ungültige Vorlage.");
 const result={id:safeText(t.id,80)||id(),name:safeText(t.name,50),short:safeText(t.short,5),kind:t.kind,color:COLORS.includes(t.color)?t.color:COLORS[5]};
@@ -82,10 +96,11 @@ const st=data.settings||{};for(const [m,v] of Object.entries(st.targets||{})){if
 for(const [m,v] of Object.entries(st.opening||{})){if(parseDate(m+"-01"))s.settings.opening[m]=whole(v,-600000,600000,"Anfangssaldo");}
 for(const [y,v] of Object.entries(st.vacation||{})){if(/^\d{4}$/.test(y)&&Number(y)>=1900&&Number(y)<=2200){
 const allot=Number(v.allot),carry=Number(v.carry??0);if(v.allot===null||!Number.isFinite(allot)||allot<0||allot>366||!Number.isFinite(carry)||carry<0||carry>366||!Number.isInteger(allot*2)||!Number.isInteger(carry*2))throw new Error("Ungültiges Urlaubskonto.");s.settings.vacation[y]={allot,carry};}}
+s.settings.insights=cleanInsights(st.insights);
 return s}
 function csvCell(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz","Kürzel"]];
 for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.pauseUnknown?"":e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note,e.short])}
 return "\uFEFF"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")}
-return {VERSION,STORE_KEY,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
+return {VERSION,STORE_KEY,INSIGHT_DEFAULTS,cleanInsights,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
 });

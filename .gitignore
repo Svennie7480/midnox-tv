@@ -4,3 +4,4 @@ midnox.jks
 .cloudkey
 __pycache__/
 apps/quiz/src/de/midnox/quiz/Secret.java
+apps/emby/libs/

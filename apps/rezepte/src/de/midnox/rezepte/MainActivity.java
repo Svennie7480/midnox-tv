@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        de.midnox.common.MidnoxIntro.show(this);
         UiModeManager um = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         tv = (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) || getPackageManager().hasSystemFeature("android.software.leanback");
         Srv.start(this);

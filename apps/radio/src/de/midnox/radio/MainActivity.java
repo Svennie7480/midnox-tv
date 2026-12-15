@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        de.midnox.common.MidnoxIntro.show(this);
         U.init(this); Img.init(this);
         if (b != null) restoreId = b.getString("nav");
         if (U.tv) {

@@ -3,7 +3,7 @@
 set -e
 B=${ANDROID_HOME:-$HOME/sdk}/build-tools/35.0.0; J=${ANDROID_HOME:-$HOME/sdk}/platforms/android-35/android.jar
 
-rm -rf build && mkdir -p build/res build/classes build/dex
+rm -rf build && mkdir -p build/res build/classes build/dex assets
 $B/aapt2 compile --dir res -o build/res/
 $B/aapt2 link -o build/base.apk -I $J --manifest AndroidManifest.xml -A assets build/res/*.flat --java build/gen
 javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $J -classpath $J -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v "^Note:\|^warning: \[options\]\|^1 warning\|^Picked up" || true

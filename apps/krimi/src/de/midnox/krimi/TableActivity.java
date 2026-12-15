@@ -15,6 +15,7 @@ public class TableActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        de.midnox.common.MidnoxIntro.show(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Web.start(this);
         try { tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() { public void onInit(int st) {

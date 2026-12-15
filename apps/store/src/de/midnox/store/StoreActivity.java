@@ -30,6 +30,7 @@ public class StoreActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        de.midnox.common.MidnoxIntro.show(this);
         Style.init(this);
         Theme theme = Theme.current(this);
         theme.apply();

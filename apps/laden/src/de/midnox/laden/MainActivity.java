@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        de.midnox.common.MidnoxIntro.show(this);
         wv = new WebView(this);
         wv.setBackgroundColor(0xFF0B0A14);
         WebSettings s = wv.getSettings();

@@ -1,0 +1,123 @@
+package de.midnox.common;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+
+/**
+ * Kurzes midnox.de-Intro beim Start jeder midnox-App (einmal pro App-Start, ca. 2 Sekunden).
+ * Liegt als Ebene über der App, startet nichts neu und gibt den Fokus danach zurück.
+ * Jede Taste oder Berührung überspringt es. Quelle: apps/common/MidnoxIntro.java.in
+ * (wird mit tools/sync_intro.py in alle Apps kopiert – dort nicht von Hand ändern).
+ */
+public final class MidnoxIntro {
+    private static boolean shown;
+    private static final long HOLD = 1600, FADE = 350, SKIP_AFTER = 250;
+    private static final String LOGO = "@@LOGO@@";
+
+    private MidnoxIntro() {}
+
+    public static void show(final Activity a) {
+        if (shown || a == null) return;
+        shown = true;
+        // Erst nach onCreate einhängen: so bleiben requestWindowFeature & Co. der App unberührt,
+        // und das Intro ist trotzdem schon im ersten gezeichneten Bild.
+        new Handler(Looper.getMainLooper()).post(new Runnable() { public void run() { attach(a); } });
+    }
+
+    private static void attach(final Activity a) {
+        if (a.isFinishing()) return;
+        Window w = a.getWindow();
+        if (w == null) return;
+        final ViewGroup decor = (ViewGroup) w.getDecorView();
+        final View before = a.getCurrentFocus();
+        final Layer layer = new Layer(a);
+        decor.addView(layer, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layer.bringToFront();
+        layer.requestFocus();
+        layer.setAlpha(0f);
+        layer.animate().alpha(1f).setDuration(FADE).start();
+        final Runnable close = new Runnable() {
+            boolean done;
+            public void run() {
+                if (done) return;
+                done = true;
+                layer.animate().alpha(0f).setDuration(FADE).withEndAction(new Runnable() { public void run() {
+                    decor.removeView(layer);
+                    // Fokus zurück an die App – sonst reagiert die Fernbedienung erst nach einem weiteren Tastendruck
+                    View target = before != null && before.isAttachedToWindow() ? before : null;
+                    if (target != null && target.requestFocus()) return;
+                    View content = decor.findViewById(android.R.id.content);
+                    if (content != null) content.requestFocus(View.FOCUS_DOWN);
+                }}).start();
+            }
+        };
+        layer.close = close;
+        layer.postDelayed(close, FADE + HOLD);
+    }
+
+    private static final class Layer extends View {
+        final Paint bg = new Paint(), line = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG), img = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        final long start = System.currentTimeMillis();
+        Bitmap logo;
+        Runnable close;
+
+        Layer(Activity a) {
+            super(a);
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            setClickable(true);
+            bg.setColor(0xFF0F1018);
+            text.setColor(0xFFB9BDCC);
+            text.setTextAlign(Paint.Align.CENTER);
+            try {
+                byte[] b = Base64.decode(LOGO, Base64.DEFAULT);
+                logo = BitmapFactory.decodeByteArray(b, 0, b.length);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            c.drawRect(0, 0, w, h, bg);
+            float lw = Math.min(w * 0.62f, h * 1.45f);
+            float lh = logo != null ? lw * logo.getHeight() / logo.getWidth() : lw * 0.15f;
+            float top = h * 0.5f - lh * 0.75f;
+            if (logo != null) c.drawBitmap(logo, null, new RectF((w - lw) / 2f, top, (w + lw) / 2f, top + lh), img);
+            // Leuchtender Verlaufsstrich, der sich während des Intros füllt
+            float t = Math.min(1f, (System.currentTimeMillis() - start) / (float) (FADE + HOLD));
+            float bw = lw * 0.42f, by = top + lh + h * 0.07f, bx = (w - bw) / 2f, bh = Math.max(3f, h * 0.0045f);
+            line.setShader(null);
+            line.setColor(0x22FFFFFF);
+            c.drawRoundRect(new RectF(bx, by, bx + bw, by + bh), bh, bh, line);
+            line.setShader(new LinearGradient(bx, 0, bx + bw, 0, 0xFF8A2BE2, 0xFF00E5FF, Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(bx, by, bx + bw * t, by + bh), bh, bh, line);
+            text.setTextSize(Math.max(14f, h * 0.03f));
+            c.drawText("Apps, Spiele & mehr auf midnox.de", w / 2f, by + bh + h * 0.075f, text);
+            if (t < 1f) postInvalidateOnAnimation();
+        }
+
+        private boolean skip() {
+            if (System.currentTimeMillis() - start < SKIP_AFTER || close == null) return true;
+            removeCallbacks(close);
+            close.run();
+            return true;
+        }
+
+        @Override public boolean onKeyDown(int code, KeyEvent e) { return skip(); }
+        @Override public boolean onKeyUp(int code, KeyEvent e) { return true; }
+        @Override public boolean onTouchEvent(MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_UP) skip(); return true; }
+    }
+}

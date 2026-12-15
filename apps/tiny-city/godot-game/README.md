@@ -181,3 +181,10 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 ### Beta 0.22.2 – Fehlerbehebung
 
 - Ereignisse (z. B. Unwetter), die beim Laufen auftauchten, hatten keinen Fokus – das Spiel reagierte nicht mehr auf die Fernbedienung. Behoben.
+
+### Beta 0.22.3 – Pflege
+
+- Flüssiger: Der Boden (Wiese, Ufer, Höfe, Pfade, Felder) wird nur noch neu gezeichnet, wenn sich daran etwas ändert – bisher bei jedem Spieltakt einmal pro Sekunde.
+- Steuerkreuz: Nach dem Wechsel eines Menüs zeigte „Zurück“ manchmal auf gelöschte Knöpfe; Hoch/Runter blieb dort hängen. Behoben.
+- Markt: kürzere Preiszeilen mit ↑ teuer / ↓ günstig; Wunschliste zeigt „Name: Wunsch“.
+- Werkzeuge: `tools/fuzz_remote.gd` (Zufalls-Fernbedienung, findet Hänger) und `tools/soak.gd` (Langzeitlauf über ein Spieljahr). Alte Spielstände (0.20) laden weiterhin.

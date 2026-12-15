@@ -174,6 +174,9 @@ const HOMES := ["huette","huette_2","huette_3","haus","haus_2","haus_3","hoehle_
 var res_tex: Texture2D
 var trails: Array = []
 var hide_cursor := false
+# Der Boden (Wiese, Ufer, Höfe, Pfade, Felder) wird nur neu gezeichnet, wenn sich daran etwas ändert –
+# vorher geschah das bei jedem Spieltakt (1×/s) und kostete auf dem Fire TV spürbar Zeit.
+var ground_sig := 0
 var asleep: Dictionary = {}
 # Kleine Deko-Objekte bekommen nur einen Kontaktschatten, keinen Hof.
 const SMALL_DECOR := ["sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","fackel","oelschale","stromlampe","regenfass","kompost","pfad","bruecke","garten","acker","bew_graben","friedhof"]
@@ -315,6 +318,8 @@ func recenter(tile: Vector2i, animate: bool=false) -> void:
 
 func refresh() -> void:
 	if not initialized or model==null or model.w.is_empty(): return
+	var sig_parts:Array=[selected,zoom,model.season_index(),int(model.w.era),rotation_steps,model.w.get("fields",{}).hash(),int(model.w.tick/10) if not model.w.get("fields",{}).is_empty() else 0]
+	var ground_chars:=PackedByteArray()
 	rows.clear()
 	visible_tiles.clear()
 	object_entries.clear()
@@ -335,6 +340,8 @@ func refresh() -> void:
 			var rand2: float=model.rand_at(t,32)
 			var row={"tile":t,"point":p,"ground":ground,"build":build,"r":rand1}
 			rows.append(row)
+			ground_chars.append(ground.unicode_at(0) if ground!="" else 32)
+			if build!="" or model.occupied_plot(t): sig_parts.append([t,build,model.construction_at(t).is_empty(),model.tile(t).get("level",0),model.garden_ready(t)])
 			visible_tiles[t]=row
 			if ground=="water":
 				water_points.append(p)
@@ -466,7 +473,11 @@ func refresh() -> void:
 	for id in walk_tracks.keys():
 		if not live.has(id): walk_tracks.erase(id)
 	object_entries.sort_custom(func(a,b):return a.point.y<b.point.y)
-	queue_redraw()
+	sig_parts.append(ground_chars.hex_encode().hash())
+	var sig=sig_parts.hash()
+	if sig!=ground_sig:
+		ground_sig=sig
+		queue_redraw()
 	actors.queue_redraw()
 	light_layer.queue_redraw()
 

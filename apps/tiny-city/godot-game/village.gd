@@ -457,6 +457,10 @@ func float_text(msg: String,t: Vector2i) -> void:
 	tw.chain().tween_callback(l.queue_free)
 
 func clear_buttons() -> void:
+	# Alte Fokus-Nachbarn verweisen sonst auf gelöschte Knöpfe (Steuerkreuz hängt an „Zurück“ fest).
+	if back_button!=null:
+		back_button.focus_neighbor_top=NodePath()
+		back_button.focus_neighbor_bottom=NodePath()
 	for b in actions.get_children():
 		actions.remove_child(b)
 		b.queue_free()
@@ -1461,7 +1465,7 @@ func market_menu(site:Variant) -> void:
 func market_list(sell:bool,focus_index:int=1) -> void:
 	submenu("Markt: verkaufen" if sell else "Markt: kaufen")
 	field.text="Verkaufen" if sell else "Kaufen"
-	status.text="Münzen: %d · Menge pro Druck: %d"%[int(city.w.res.get("Münzen",0)),market_qty]
+	status.text="Münzen: %d · Menge pro Druck: %d\n↑ teuer  ·  ↓ günstig (Jahreszeit)"%[int(city.w.res.get("Münzen",0)),market_qty]
 	add_button("Menge ändern: %d → %d"%[market_qty,{1:5,5:10,10:1}[market_qty]],func():market_qty={1:5,5:10,10:1}[market_qty];market_list(sell,0))
 	var shown=0
 	for r in city.MARKET_BASE:
@@ -1471,7 +1475,8 @@ func market_list(sell:bool,focus_index:int=1) -> void:
 		var price=city.market_sell_price(r,trade_site) if sell else city.market_buy_price(r)
 		var trend=city.market_trend(r)
 		var idx=actions.get_child_count()
-		add_button("%s (%d) · %d %s%s"%[r,have,price,"Münze" if price==1 else "Münzen",(" · "+trend) if trend!="" else ""],func():
+		var mark={"teuer":" ↑","günstig":" ↓","Angebot":" · Angebot","gesucht":" · gesucht"}.get(trend,"")
+		add_button("%s (%d) · %d %s%s"%[r,have,price,"Münze" if price==1 else "Münzen",mark],func():
 			act(city.market_sell(r,market_qty,trade_site) if sell else city.market_buy(r,market_qty))
 			market_list(sell,idx))
 		shown+=1

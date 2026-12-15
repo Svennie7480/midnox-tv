@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#101921">
+<title>MIDNOX SchichtPilot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-icon" aria-hidden="true"><span></span></div><div><div class="eyebrow">MIDNOX</div><h1>SchichtPilot</h1></div></div>
+  <button class="icon-btn" id="headerAction" aria-label="Heute anzeigen" title="Heute anzeigen"><span data-icon="calendar"></span></button>
+</header>
+<main id="app" tabindex="-1"></main>
+<nav class="bottom-nav" aria-label="Hauptnavigation">
+  <button data-nav="plan"><span data-icon="calendar"></span><span>Plan</span></button>
+  <button data-nav="time"><span data-icon="clock"></span><span>Zeiten</span></button>
+  <button data-nav="vacation"><span data-icon="sun"></span><span>Urlaub</span></button>
+  <button data-nav="more"><span data-icon="settings"></span><span>Mehr</span></button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+  <header class="sheet-head"><div><h2 id="modalTitle"></h2><p id="modalSub"></p></div><button id="modalClose" class="icon-btn" aria-label="Schließen"><span data-icon="x"></span></button></header>
+  <div id="modalBody" class="sheet-body"></div>
+</section></div>
+<input type="file" id="fileInput" accept="application/json,.json" hidden>
+<script src="model.js"></script><script src="app.js"></script>
+</body></html>

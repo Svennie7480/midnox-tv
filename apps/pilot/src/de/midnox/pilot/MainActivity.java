@@ -1,0 +1,197 @@
+package de.midnox.pilot;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import org.json.JSONObject;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Offline WebView shell. No Internet permission, no remote pages, no file access in JS. */
+public final class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/assets/index.html";
+    private static final int EXPORT = 901, IMPORT = 902, LIMIT = 8 * 1024 * 1024;
+    private static final int BACKGROUND = Color.rgb(16, 25, 33);
+    private WebView web;
+    private String pendingExport;
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BACKGROUND);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                view.setPadding(Math.max(bars.left, ime.left), bars.top,
+                        Math.max(bars.right, ime.right), Math.max(bars.bottom, ime.bottom));
+                return insets;
+            });
+        }
+        web = new WebView(this);
+        web.setBackgroundColor(BACKGROUND);
+        web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
+                return !HOME.equals(request.getUrl().toString());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView w, String url) {
+                return !HOME.equals(url);
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
+                return serve(request.getUrl());
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView w, String url) {
+                return serve(Uri.parse(url));
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient());
+        web.addJavascriptInterface(new LocalDocuments(), "AndroidPilot");
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        root.requestApplyInsets();
+        web.loadUrl(HOME);
+    }
+
+    private WebResourceResponse serve(Uri uri) {
+        if (!"https".equals(uri.getScheme()) || !HOST.equals(uri.getHost()) ||
+                uri.getPort() != -1 || uri.getQuery() != null || uri.getFragment() != null)
+            return denied();
+        String path = uri.getPath();
+        String mime;
+        if ("/assets/index.html".equals(path)) mime = "text/html";
+        else if ("/assets/style.css".equals(path)) mime = "text/css";
+        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path)) mime = "application/javascript";
+        else return denied();
+        try {
+            Map<String,String> headers = new HashMap<>();
+            headers.put("Cache-Control", "no-store");
+            headers.put("X-Content-Type-Options", "nosniff");
+            headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+            return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open(path.substring(8)));
+        } catch (Exception ex) { return denied(); }
+    }
+
+    private static WebResourceResponse denied() {
+        return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", new HashMap<>(),
+                new ByteArrayInputStream(new byte[0]));
+    }
+
+    private void result(boolean ok, String message) {
+        if (web != null) web.evaluateJavascript("window.PilotNativeResult&&window.PilotNativeResult(" + ok + "," + JSONObject.quote(message) + ")", null);
+        else Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private final class LocalDocuments {
+        @JavascriptInterface public void exportFile(String name, String content, String mime) {
+            runOnUiThread(() -> {
+                if (name == null || !name.matches("schichtpilot-(backup-)?[0-9]{4}-[0-9]{2}(-[0-9]{2})?\\.(csv|json)") ||
+                        content == null || content.getBytes(StandardCharsets.UTF_8).length > LIMIT ||
+                        !("application/json".equals(mime) || "text/csv".equals(mime))) {
+                    result(false, "Export nicht möglich: Datei ungültig oder zu groß."); return;
+                }
+                if (pendingExport != null) { result(false, "Ein Export ist bereits geöffnet."); return; }
+                pendingExport = content;
+                try {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType(mime);
+                    intent.putExtra(Intent.EXTRA_TITLE, name);
+                    startActivityForResult(intent, EXPORT);
+                } catch (Exception ex) {
+                    pendingExport = null; result(false, "Kein Dateidialog verfügbar.");
+                }
+            });
+        }
+
+        @JavascriptInterface public void importBackup() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    startActivityForResult(intent, IMPORT);
+                } catch (Exception ex) { result(false, "Kein Dateidialog verfügbar."); }
+            });
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == EXPORT) {
+            String content = pendingExport;
+            pendingExport = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+            if (content == null) { result(false, "Export wurde unterbrochen. Bitte wiederholen."); return; }
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (out == null) throw new IllegalStateException();
+                out.write(content.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                result(true, "Datei gespeichert.");
+            } catch (Exception ex) { result(false, "Datei konnte nicht gespeichert werden."); }
+        } else if (requestCode == IMPORT && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final Uri uri = data.getData();
+            new Thread(() -> {
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    if (in == null) throw new IllegalStateException();
+                    byte[] chunk = new byte[8192]; int n;
+                    while ((n = in.read(chunk)) != -1) {
+                        if (out.size() + n > LIMIT) throw new IllegalStateException("too large");
+                        out.write(chunk, 0, n);
+                    }
+                    String content = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                    runOnUiThread(() -> {
+                        if (web != null) web.evaluateJavascript("window.PilotNativeImport&&window.PilotNativeImport(" + JSONObject.quote(content) + ")", null);
+                    });
+                } catch (Exception ex) { runOnUiThread(() -> result(false, "Sicherung konnte nicht gelesen werden (maximal 8 MB).")); }
+            }, "pilot-import").start();
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.pilotBack?window.pilotBack():false", handled -> {
+            if (!"true".equals(handled)) super.onBackPressed();
+        });
+    }
+
+    @Override protected void onDestroy() {
+        if (web != null) {
+            web.removeJavascriptInterface("AndroidPilot");
+            web.destroy(); web = null;
+        }
+        super.onDestroy();
+    }
+}

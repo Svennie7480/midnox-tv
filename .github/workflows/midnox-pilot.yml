@@ -1,0 +1,127 @@
+name: MIDNOX SchichtPilot — Android build
+on:
+  push:
+    branches: [main]
+    paths: ['apps/pilot/**', '.github/workflows/midnox-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: midnox-pilot
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Model and browser tests
+        working-directory: apps/pilot
+        run: |
+          node tests/model.test.js
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          export CHROMIUM="$(command -v google-chrome || command -v chromium || true)"
+          if [[ -z "$CHROMIUM" ]]; then
+            npx playwright install --with-deps chromium
+            export CHROMIUM="$(node -p 'require("playwright").chromium.executablePath()')"
+          fi
+          node tests/ui.test.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK
+        run: |
+          sdk="$RUNNER_TEMP/pilot-android-sdk"
+          dl="$RUNNER_TEMP/pilot-sdk-downloads"
+          mkdir -p "$sdk/platforms" "$sdk/build-tools" "$dl"
+          base="https://dl.google.com/android/repository"
+          curl -fL --retry 3 -o "$dl/platform.zip" "$base/platform-36_r02.zip"
+          curl -fL --retry 3 -o "$dl/build-tools.zip" "$base/build-tools_r36_linux.zip"
+          unzip -q "$dl/platform.zip" -d "$sdk/platforms"
+          unzip -q "$dl/build-tools.zip" -d "$sdk/build-tools"
+          if [[ ! -d "$sdk/build-tools/36.0.0" ]]; then
+            mv "$sdk/build-tools/android-16" "$sdk/build-tools/36.0.0"
+          fi
+          test -f "$sdk/platforms/android-36/android.jar"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
+          printf 'ANDROID_SDK_ROOT=%s\nANDROID_HOME=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+      - name: Build and verify signed APK
+        id: build
+        working-directory: apps/pilot
+        env:
+          PILOT_KEYSTORE_B64: ${{ secrets.PILOT_KEYSTORE_B64 }}
+          PILOT_KEY_ALIAS: ${{ secrets.PILOT_KEY_ALIAS }}
+          PILOT_KEY_PASS: ${{ secrets.PILOT_KEY_PASS }}
+        run: |
+          umask 077
+          export PILOT_KEYSTORE_PATH="$RUNNER_TEMP/pilot-signing.p12"
+          trap 'rm -f "$PILOT_KEYSTORE_PATH"' EXIT
+          if [[ -n "$PILOT_KEYSTORE_B64" && -n "$PILOT_KEY_ALIAS" && -n "$PILOT_KEY_PASS" ]]; then
+            printf '%s' "$PILOT_KEYSTORE_B64" | base64 -d > "$PILOT_KEYSTORE_PATH"
+            mode=release
+          else
+            # A preview never uses the production package ID, so a temporary
+            # preview certificate cannot strand future Store update installs.
+            mode=preview
+            export PILOT_KEY_ALIAS=pilot-preview
+            export PILOT_KEY_PASS="$(openssl rand -hex 24)"
+            keytool -genkeypair -storetype PKCS12 -keystore "$PILOT_KEYSTORE_PATH" -storepass:env PILOT_KEY_PASS -keypass:env PILOT_KEY_PASS -alias "$PILOT_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 365 -dname "CN=MIDNOX SchichtPilot Preview"
+          fi
+          unset PILOT_KEYSTORE_B64
+          tools/build_android.sh "$mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnox-pilot-${{ steps.build.outputs.mode }}
+          path: |
+            apps/pilot/build/midnox-pilot-${{ steps.build.outputs.mode }}.apk
+            apps/pilot/build/certificate.txt
+            apps/pilot/build/badging.txt
+      - name: Publish verified build
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ steps.build.outputs.mode }}
+        run: |
+          version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' apps/pilot/AndroidManifest.xml | head -1)"
+          test -n "$version"
+          if [[ "$MODE" == release ]]; then
+            tag="midnox-pilot-v$version"
+            asset="midnox-pilot.apk"
+            title="MIDNOX SchichtPilot $version Beta"
+            notes="Signierter, kostenloser MIDNOX Store-Build für Android-Smartphones und Tablets."
+          else
+            tag="midnox-pilot-preview-v$version"
+            asset="midnox-pilot-preview.apk"
+            title="MIDNOX SchichtPilot $version Vorschau"
+            notes="Installierbare Vorschau mit eigener Paket-ID und temporärer Signatur. Keine Store-Produktivversion. Dienste können per JSON gesichert und später importiert werden."
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Version already released; bump the version for a new build."
+            exit 0
+          fi
+          git config user.name "MIDNOX SchichtPilot CI"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          cp "apps/pilot/build/midnox-pilot-$MODE.apk" "$RUNNER_TEMP/$asset"
+          gh release create "$tag" "$RUNNER_TEMP/$asset" --title "$title" --notes "$notes" --prerelease --latest=false
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset"
+          curl -fL --retry 4 -o "$RUNNER_TEMP/pilot-check.apk" "$url"
+          cmp "$RUNNER_TEMP/$asset" "$RUNNER_TEMP/pilot-check.apk"
+          if [[ "$MODE" == release ]]; then
+            for attempt in 1 2 3; do
+              git fetch origin main
+              location="$RUNNER_TEMP/pilot-store-$attempt"
+              git worktree add --detach "$location" origin/main
+              python3 apps/pilot/tools/publish_store.py "$location/store.json" "$version" "$url"
+              (cd "$location" && git add store.json && git commit -m "SchichtPilot: signed beta $version in MIDNOX Store" && git push origin HEAD:main) && break
+              if [[ "$attempt" == 3 ]]; then exit 1; fi
+              sleep 2
+            done
+          fi

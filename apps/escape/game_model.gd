@@ -262,7 +262,7 @@ func inventory_details() -> Array[Dictionary]:
 	if room.get("interaction_pack",false):
 		var entries:Array[Dictionary]=[]
 		for item in physical_items(true):
-			entries.append({"title":str(item.name),"text":str(item.description)+("\n\nBereits kombiniert." if item.used else "\n\nIm Inventar verfügbar."),"art":str(item.get("art",""))})
+			entries.append({"id":str(item.id),"used":bool(item.used),"title":str(item.name),"text":str(item.description)+("\n\nBereits kombiniert." if item.used else "\n\nIm Inventar verfügbar."),"art":str(item.get("art",""))})
 		return entries
 	# Earlier chapters retain original gameplay. Notes remain inspectable.
 	if is_legacy():

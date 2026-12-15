@@ -38,6 +38,11 @@ var screen_ready := false
 var target_marker: Panel
 var target_description: Label
 var target_tag: Label
+var zoom_point:=Vector2(-1,-1)
+var zoom_return:=false
+var zoom_bg:TextureRect
+var use_item_id:=""
+const ZOOM:=2.2
 var audio_status: Label
 const SOUNDS = {
 	"click": preload("res://audio/click.wav"),
@@ -52,7 +57,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.12.0"
+const VERSION = "0.13.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -231,6 +236,12 @@ func back() -> void:
 		"inventory":
 			show_room()
 		"room","win":
+			if screen_kind=="room" and not use_item_id.is_empty():
+				use_item_id=""
+				feedback_text="Benutzen abgebrochen."
+				feedback_color=MUTED
+				show_room()
+				return
 			store_game()
 			show_title()
 		"title":get_tree().quit()
@@ -332,7 +343,9 @@ func button(t:String,x:float,y:float,w:float,h:float,cb:Callable,action:String="
 
 func set_footer(action:String) -> void:
 	if is_instance_valid(footer):
-		if screen_kind=="room":
+		if screen_kind=="room" and not use_item_id.is_empty() and action not in ["Inventar","Hinweis","Notizen","Menü"]:
+			footer.text="OK: hier benutzen   ·   Zurück: abbrechen"
+		elif screen_kind=="room":
 			footer.text="OK: "+action+"   ·   Zurück   ·   Menü: Optionen"
 		else:
 			footer.text="Steuerkreuz: wählen   ·   OK: "+action+"   ·   Zurück"
@@ -358,9 +371,14 @@ func start_screen(kind:String) -> void:
 	stop_signal()
 	puzzle_board=null
 	board_status=null
+	var previous=screen_kind
 	if is_instance_valid(screen):
 		remove_child(screen)
 		screen.queue_free()
+	var zoomed=kind in ["modal","inventory"] and zoom_point.x>=0 and modal_kind not in ["menu","restart","hint","hint_blocked"]
+	if not zoomed and is_instance_valid(zoom_bg):
+		zoom_bg.queue_free()
+		zoom_bg=null
 	screen_kind=kind
 	update_story_audio()
 	screen_ready=false
@@ -378,6 +396,32 @@ func start_screen(kind:String) -> void:
 	clock_label=null
 	if kind=="room":
 		shade(Color("#0c141e"))
+	elif zoomed:
+		# Kamerafahrt: das Raumbild zoomt auf den gewählten Gegenstand, das Fenster wächst aus dem Ring heraus.
+		if not is_instance_valid(zoom_bg):
+			zoom_bg=TextureRect.new()
+			var path=ART+model.current_art()+".webp"
+			if not ResourceLoader.exists(path):path=ART+"room.webp"
+			zoom_bg.texture=load(path)
+			zoom_bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			zoom_bg.stretch_mode=TextureRect.STRETCH_SCALE
+			zoom_bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			zoom_bg.size=Vector2(1920,1080)
+			zoom_bg.pivot_offset=zoom_point
+			zoom_bg.z_index=-20
+			add_child(zoom_bg)
+			move_child(zoom_bg,0)
+		if previous=="room":
+			zoom_bg.scale=Vector2.ONE
+			var t=zoom_bg.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			t.tween_property(zoom_bg,"scale",Vector2(ZOOM,ZOOM),0.45)
+			screen.pivot_offset=zoom_point
+			screen.scale=Vector2(0.25,0.25)
+			screen.modulate.a=0.0
+			var u=screen.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			u.tween_property(screen,"scale",Vector2.ONE,0.38)
+			u.tween_property(screen,"modulate:a",1.0,0.3)
+		else:zoom_bg.scale=Vector2(ZOOM,ZOOM)
 	else:
 		var bg=prop(str(model.room.get("art","room")),0,0,1920,1080)
 		bg.z_index=-10
@@ -725,12 +769,20 @@ func show_room() -> void:
 	picture.z_index=-4
 	picture.set_meta("decorative_background",true)
 	var amount=float(model.progress())/float(maxi(1,model.room.goals.size()))
+	# Der Raum wird mit jedem gelösten Rätsel heller und wärmer.
+	var dim=Color(.74+.26*amount,.76+.24*amount,.84+.16*amount)
+	picture.modulate=dim
 	if model.room.get("story",0):
-		var dim=Color(.86+.12*amount,.88+.10*amount,.92+.08*amount)
-		picture.modulate=dim
 		var glow=screen.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		glow.tween_property(picture,"modulate",Color.WHITE,2.4)
 		glow.tween_property(picture,"modulate",dim,2.4)
+	var returning=zoom_return and zoom_point.x>=0
+	if returning:
+		picture.pivot_offset=zoom_point
+		picture.scale=Vector2(ZOOM,ZOOM)
+		picture.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(picture,"scale",Vector2.ONE,0.45)
+	zoom_point=Vector2(-1,-1)
+	zoom_return=false
 	panel(48,24,1824,118,Color(0.063,0.102,0.149,.86),LINE,16)
 	label(("VERMÄCHTNIS "+str(model.room.get("story",0))+"/8" if model.room.get("story",0) else "MIDNOX ESCAPE")+"  /  "+str(model.room.short_title)+"  ·  "+model.mode_name(),76,28,1340,54,34,GOLD)
 	var g=model.goal()
@@ -741,7 +793,9 @@ func show_room() -> void:
 	elif model.mode()=="standard" and not model.room.get("expert_pack",false):
 		target=str(g.get("title","Du bist entkommen!"))
 	if model.mode()=="hardcore":target="Keine Tipps · Fehlversuche übrig: "+str(model.remaining_attempts())
-	label("Ziel: "+target,76,82,1340,52,32)
+	if not use_item_id.is_empty():
+		label("Benutzen: "+model.item_name(use_item_id)+" – wähle eine Stelle · Zurück bricht ab",76,82,1340,52,32,Color("#9fd4ff"))
+	else:label("Ziel: "+target,76,82,1340,52,32)
 	label(str(model.progress())+" / "+str(model.room.goals.size()),1440,28,190,56,36,GOLD,true)
 	clock_label=label(room_clock_text(),1650,28,200,56,34,MUTED,true)
 	var zoned=model.room.has("zones")
@@ -764,8 +818,15 @@ func show_room() -> void:
 		var c:Vector2=points[i]
 		h=h.duplicate()
 		h["_point"]=c
+		if model.goal_done(id):room_glow(c,h.get("type","")=="puzzle")
 		var b=button("",c.x-HOTSPOT/2.0,c.y-HOTSPOT/2.0,HOTSPOT,HOTSPOT,func():interact(id),str(h.action),"",30)
 		style_hotspot(b,model.goal_done(id))
+		if not use_item_id.is_empty():
+			var r=int(HOTSPOT/2.0)
+			b.add_theme_stylebox_override("normal",box_style(Color(.1,.25,.4,.45),Color("#9fd4ff"),4,r))
+		if returning:
+			b.modulate.a=0.0
+			b.create_tween().tween_property(b,"modulate:a",1.0,0.3).set_delay(0.35)
 		b.set_meta("hotspot",h)
 		b.focus_entered.connect(func():select_target(h))
 		b.focus_exited.connect(func():hide_target_tag())
@@ -889,6 +950,78 @@ func _wrap_spot(centers:Array,i:int,leftmost_wanted:bool) -> int:
 		if not leftmost_wanted and centers[j].x<centers[best].x:best=j
 	return best
 
+func use_item_here(id:String) -> void:
+	var item=use_item_id
+	use_item_id=""
+	var h=model.hotspot(id)
+	var name=model.item_name(item)
+	if h.get("mode","")=="use_item" and not model.goal_done(id) and model.prerequisites_met(h) and model.station_in_zone(h):
+		model.w.last_hotspot=id
+		var r=model.solve_stage(id,item)
+		if r.ok:
+			r.message=name+" benutzt – "+str(r.message)
+			apply_result(r)
+			return
+		feedback_text=str(r.message)
+		feedback_color=Color("#f0ad91")
+		sound(str(r.sound))
+		store_game()
+		zoom_point=Vector2(-1,-1)
+		zoom_return=false
+		if model.failed():show_failed()
+		else:show_room()
+		return
+	feedback_text=name+" passt hier nicht. Versuch es an einer anderen Stelle."
+	feedback_color=Color("#f0ad91")
+	sound("fail")
+	zoom_point=Vector2(-1,-1)
+	zoom_return=false
+	show_room()
+
+func start_item_use(id:String) -> void:
+	use_item_id=id
+	feedback_text="Wähle die Stelle im Raum, an der du "+model.item_name(id)+" benutzen willst."
+	feedback_color=GOLD
+	zoom_point=Vector2(-1,-1)
+	zoom_return=false
+	show_room()
+
+var glow_texture:GradientTexture2D
+
+func room_glow(c:Vector2,strong:bool) -> void:
+	# Gelöste Stellen leuchten warm im Bild nach – so sieht man, was im Raum schon geöffnet ist.
+	if glow_texture==null:
+		var g=Gradient.new()
+		g.set_color(0,Color(1,.82,.45,.85))
+		g.set_color(1,Color(1,.7,.3,0))
+		g.add_point(.45,Color(1,.78,.4,.35))
+		glow_texture=GradientTexture2D.new()
+		glow_texture.gradient=g
+		glow_texture.fill=GradientTexture2D.FILL_RADIAL
+		glow_texture.fill_from=Vector2(.5,.5)
+		glow_texture.fill_to=Vector2(1,.5)
+		glow_texture.width=128
+		glow_texture.height=128
+	var size=260.0 if strong else 180.0
+	var t=TextureRect.new()
+	t.texture=glow_texture
+	t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode=TextureRect.STRETCH_SCALE
+	t.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var m=CanvasItemMaterial.new()
+	m.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
+	t.material=m
+	t.z_index=-3
+	t.set_meta("decorative_background",true)
+	screen.add_child(t)
+	t.position=c-Vector2(size,size)/2.0
+	t.size=Vector2(size,size)
+	t.pivot_offset=Vector2(size,size)/2.0
+	t.modulate.a=.55 if strong else .4
+	var tw=t.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(t,"modulate:a",t.modulate.a+.25,1.6)
+	tw.tween_property(t,"modulate:a",t.modulate.a,1.6)
+
 func hide_target_tag() -> void:
 	if is_instance_valid(target_marker):target_marker.visible=false
 
@@ -919,6 +1052,14 @@ func select_target(h:Dictionary) -> void:
 		target_description.add_theme_color_override("font_color",MUTED)
 
 func interact(id:String) -> void:
+	var h=model.hotspot(id)
+	zoom_point=hotspot_point(h) if not h.is_empty() else Vector2(-1,-1)
+	for b in room_buttons:
+		if b.has_meta("hotspot") and str(b.get_meta("hotspot").id)==id:zoom_point=b.position+b.size/2.0
+	zoom_return=zoom_point.x>=0
+	if not use_item_id.is_empty():
+		use_item_here(id)
+		return
 	var r=model.interact(id)
 	feedback_text=str(r.message)
 	feedback_color=GOLD if r.ok else Color("#f0ad91")
@@ -949,8 +1090,8 @@ func apply_result(r:Dictionary) -> void:
 
 func modal_base(title:String,subtitle:String) -> void:
 	start_screen("modal")
-	shade(Color(0.015,0.025,0.045,.82))
-	panel(48,34,1824,940,INK,GOLD,22)
+	shade(Color(0.015,0.025,0.045,.55 if is_instance_valid(zoom_bg) else .82))
+	panel(48,34,1824,940,Color(INK,.94) if is_instance_valid(zoom_bg) else INK,GOLD,22)
 	label(title,92,54,1736,82,56,GOLD)
 	label(subtitle,92,151,1736,86,38)
 	bottom_bar()
@@ -1131,18 +1272,51 @@ func show_inventory() -> void:
 		var n=i
 		var many=entries.size()>6
 		var b=button(str(e.title),92,260+i*(72 if many else 96),600,64 if many else 84,func():inventory_index=n;show_inventory_item(e),"Gegenstand ansehen","",32 if many else 35)
+		b.focus_entered.connect(func():inventory_index=n;show_inventory_item(e))
 		rows.append([b])
 	if entries.is_empty():
 		inventory_title.text="Noch nichts gefunden"
 		inventory_description.text="Untersuche den Raum und sammle Gegenstände ein."
 	else:show_inventory_item(entries[inventory_index])
+	var usable:=false
+	if physical and not entries.is_empty():
+		for e in entries:
+			if not bool(e.get("used",true)):usable=true
 	var recipe=model.combination_station()
-	if not recipe.is_empty():
+	if usable:
+		var row:Array=[button("Im Raum benutzen",92,872,560,82,func():use_selected_item(),"Gegenstand im Raum anwenden","",36)]
+		if not recipe.is_empty():row.append(button("Kombinieren",668,872,560,82,func():interact(recipe),"Gegenstände kombinieren","",36))
+		row.append(button("Zurück",1244 if not recipe.is_empty() else 668,872,584 if not recipe.is_empty() else 1160,82,show_room,"Zum Raum zurück","",36))
+		rows.append(row)
+	elif not recipe.is_empty():
 		rows.append([button("Kombinieren",92,872,856,82,func():interact(recipe),"Gegenstände kombinieren","",38),button("Zurück",972,872,856,82,show_room,"Zum Raum zurück","",38)])
 	else:rows.append([button("Zurück",92,872,1736,82,show_room,"Zum Raum zurück","",38)])
 	bottom_bar()
 	rows_focus(rows)
 	initial_focus(rows[inventory_index if not entries.is_empty() else 0][0])
+
+func close_up(tex:Texture2D,h:Dictionary) -> Texture2D:
+	# Nahansicht: Ausschnitt des Raumbilds rund um den untersuchten Gegenstand.
+	if tex==null or not h.has("x"):return tex
+	var size=tex.get_size()
+	var region=Vector2(size.x*0.42,size.y*0.42)
+	var center=Vector2(float(h.x)*size.x,float(h.y)*size.y)
+	var pos=Vector2(clampf(center.x-region.x/2.0,0,size.x-region.x),clampf(center.y-region.y/2.0,0,size.y-region.y))
+	var a=AtlasTexture.new()
+	a.atlas=tex
+	a.region=Rect2(pos,region)
+	return a
+
+func use_selected_item() -> void:
+	var entries=model.inventory_details()
+	if entries.is_empty():return
+	var e=entries[clampi(inventory_index,0,entries.size()-1)]
+	if bool(e.get("used",true)) or str(e.get("id","")).is_empty():
+		feedback_text=str(e.title)+" ist bereits verbraucht."
+		feedback_color=MUTED
+		show_room()
+		return
+	start_item_use(str(e.id))
 
 func show_inventory_item(entry:Dictionary) -> void:
 	inventory_title.text=str(entry.title)
@@ -1380,6 +1554,7 @@ func show_stage(kind:String) -> void:
 		var subtitle="Noch nicht zugänglich" if locked else ("Hinweis gefunden" if h.type=="clue" else "Rätsel gelöst")
 		modal_base(title,subtitle)
 		var detail_art=prop(model.current_art(),92,330,626,352)
+		detail_art.texture=close_up(detail_art.texture,h)
 		var detail=label(text,760,266,1068,570,36 if str(text).length()>200 else 41)
 		if not locked and h.get("effect","")=="uv":
 			detail_art.modulate=Color(.42,.32,.92)

@@ -1,5 +1,6 @@
 extends SceneTree
 var failures=0
+var use_checks=0
 func check(c:bool,msg:String) -> void:
 	if not c:
 		failures+=1
@@ -179,6 +180,33 @@ func run() -> void:
 					await layout(scene)
 				for b in scene.actions:
 					if b.text=="Kombinieren":b.pressed.emit();break
+			elif h.get("mode","")=="use_item" and r.get("interaction_pack",false) and use_checks<3:
+				use_checks+=1
+				scene.show_room()
+				scene.show_inventory()
+				await layout(scene)
+				var used:=false
+				var entries=scene.model.inventory_details()
+				for i in range(entries.size()):
+					if str(entries[i].get("id",""))==str(h.solution):
+						scene.inventory_index=i
+						for b in scene.actions:
+							if b.text=="Im Raum benutzen":b.pressed.emit();used=true;break
+				check(used,"inventory offers use in room "+str(h.id))
+				check(scene.screen_kind=="room" and scene.use_item_id==str(h.solution),"use mode active")
+				await layout(scene)
+				var wrong=""
+				for o in scene.model.room.hotspots:
+					if o.get("mode","")!="use_item" and str(o.id)!=str(h.id) and str(o.get("zone",""))==str(scene.model.w.zone):wrong=str(o.id);break
+				if wrong!="":
+					var before=scene.model.progress()
+					scene.interact(wrong)
+					check(scene.screen_kind=="room" and scene.use_item_id=="" and scene.model.progress()==before,"wrong spot rejected softly")
+					scene.start_item_use(str(h.solution))
+				scene.interact(str(h.id))
+				await layout(scene)
+				check(scene.model.goal_done(str(h.id)),"item used in room "+str(h.id))
+				continue
 			else:scene.interact(str(h.id))
 			await layout(scene)
 			if h.type=="puzzle":

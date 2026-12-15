@@ -1,8 +1,15 @@
-# MIDNOX Escape — Beta 0.12.0
+# MIDNOX Escape — Beta 0.13.0
 
 **Paket:** de.midnox.escape · **Store-ID:** midnox-escape · **Godot:** 4.7.2 stable · Fire TV / Android-Tablet, Querformat.
 
 49 Kapitel mit insgesamt 363 Rätselstationen und 108 Erfolgen: sieben Einstiegsräume, acht Expertenräume, acht Meisterräume, zwei Inventar-Kapitel, acht Mechanikkapitel acht mehrteilige Abenteuer und acht zusammenhängende Kampagnenkapitel. 40 Kapitel sind direkt auswählbar, zwei Bonuskapitel werden durch Geheimsiegel freigeschaltet, sieben durch Kampagnenfortschritt. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
+
+## Beta 0.13.0 – Lebendige Räume
+
+- **Zoom statt Fenster:** Beim Untersuchen fährt die Kamera auf die gewählte Stelle, das Fenster wächst aus dem Ring heraus; beim Zurückgehen zoomt der Raum wieder heraus.
+- **Nahansicht:** Rätselstationen zeigen einen Bildausschnitt rund um den Gegenstand statt des ganzen Raums.
+- **Sichtbare Veränderungen:** Gelöste Stellen leuchten warm im Bild nach, und der Raum wird mit jedem Fortschritt heller.
+- **Im Raum benutzen:** Im Inventar „Im Raum benutzen“ wählen, dann die passende Stelle im Bild anklicken. Falsche Stellen kosten nichts.
 
 ## Beta 0.12.0 – Point & Click
 - Das Raumbild füllt jetzt den ganzen Fernseher. Gegenstände werden direkt im Bild angewählt: leuchtende Ringe markieren alles Untersuchbare, das Steuerkreuz springt räumlich von Gegenstand zu Gegenstand, ein Namensschild zeigt die Auswahl. Erledigte Stellen haben einen grünen Ring.

@@ -28,6 +28,7 @@ Führerschein, Netz, Leitstelle, Arcade, Zoo und Pfote haben in ihrem Quellcode 
 | midnox Arcade | Neon Snake, Mauerbrecher, Memory-Duell, Minenfeld, Sudoku, Patience | alle 26 Spiele – `de.midnox.arcade.vollversion` | 2,99 € |
 | midnox Zoo | Ziegen, Hirsche, Kängurus, Papageien, Pinguine, Eulen, Zebras + alle Stände, Deko, Gelände | alle 21 Tierarten und die 4 Häuser – `de.midnox.zoo.vollversion` | 3,99 € |
 | midnox Pfote | Hund und Katze mit allen Spielen und Zubehör | Ente, Fuchs, Hase + Krone, Waldhütte, Strand, Weltall – `de.midnox.pfote.vollversion` | 1,99 € |
+| midnox Escape | die 7 Einstiegsräume (Sternwarte bis Raumstation) | alle 49 Kapitel inkl. Kampagne und Bonuskapitel – `de.midnox.escape.vollversion` | 2,99 € |
 | midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
@@ -190,6 +191,20 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 - **Inhalte/Daten:** keine; sendet keine Daten. Zielgruppe: alle Altersgruppen (bei Kinder-Zielgruppe gelten Amazons Kinder-Regeln für In-App-Käufe – Kauf nur über Amazons eigene Kindersicherung).
 - **Geräte:** Fire TV und Fire-Tablets.
 
+### midnox Escape
+- **Titel:** midnox Escape – Escape Room für den Fernseher
+- **Kurzbeschreibung:** 49 Escape-Rooms mit über 360 Rätselstationen: Untersuche Gegenstände, kombiniere Hinweise, knacke Schlösser und entkomme – bequem mit der Fernbedienung.
+- **Beschreibung:**
+  Das Escape-Room-Spiel fürs Wohnzimmer. Jeder Raum ist ein großes, detailreiches Bild: Steuere mit der Fernbedienung von Gegenstand zu Gegenstand, untersuche Schreibtische, Uhren und Truhen, sammle Werkzeuge und setze sie im Raum ein.
+  Über 360 Rätselstationen: Zahlenschlösser, Logik- und Chiffrenrätsel, Licht-, Klang- und Elektrikrätsel, Schiebe- und Labyrinthpuzzles, Getriebe, Ventile und Takträtsel. Dazu verbundene Zimmer, verborgene Fächer, sechs Geheimsiegel für zwei Bonuskapitel und die achtteilige Kampagne „Das verlorene Vermächtnis“ mit zwei Pfaden.
+  Gestaffelte Hinweise, wenn du nicht weiterkommst, drei Spielmodi, 108 Erfolge, Statistiken und persönliche Bestzeiten. Spielt komplett offline. Auf dem Fire-Tablet einfach antippen.
+  Gratis: die sieben Einstiegsräume. Die Vollversion schaltet alle 49 Kapitel dauerhaft frei – einmal kaufen, keine Werbung, kein Abo.
+- **Stichpunkte:** 49 Escape-Rooms · Über 360 Rätsel · Bedienung mit der Fernbedienung · Kampagne mit zwei Pfaden · Offline, keine Werbung
+- **Suchbegriffe:** escape room, escape game, rätsel, puzzle, rätselspiel, point and click, adventure, knobeln, logik, exit
+- **In-App-Item:** Titel „Vollversion – alle 49 Kapitel“ · Beschreibung „Schaltet alle Escape-Rooms, die Bonuskapitel und die Kampagne dauerhaft frei.“ · 2,99 €
+- **Inhalte/Daten:** keine; sendet keine Daten, Spielstände nur lokal. Zielgruppe: ab 6 Jahren (keine Gewalt).
+- **Geräte:** Fire TV und Fire-Tablets. **Paket:** `de.midnox.escape.fire`. Bauen: GitHub Actions → „MIDNOX Escape — source build“ mit Edition `amazon` (braucht `keys/escape.pem`), Grafiken in `listing/escape/`.
+
 ## Nicht für den Verkauf geeignet
 - **Hitster, Musik-Quiz:** Hörproben über die Deezer-Schnittstelle, die nur nicht-kommerziell genutzt werden darf.
 - **Retro:** Snes9x darf nicht kommerziell vertrieben werden.
@@ -208,5 +223,7 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 > **midnox Party, midnox Krimi-Abend, midnox Kartentisch:** Die Apps verbinden die Handys der Mitspieler ausschließlich über das eigene WLAN mit dem Fernseher. Spielernamen, Eingaben und – bei „Blitzlicht“ – Fotos werden nur im Arbeitsspeicher des Fernsehers verarbeitet. Sie verlassen das Heimnetz nicht und werden beim Beenden gelöscht. Es gibt keine Konten, keine Werbung und kein Tracking.
 >
 > **midnox Quiz:** Für Bestenliste, Tages-Duell, Herausforderungen und Gruppen sendet die App den gewählten Spielernamen, Punktzahl und Spielzeit sowie eine zufällig erzeugte App-Kennung (keine Geräte- oder Werbe-ID) an den Server von midnox.de. Neue Fragen lädt die App von GitHub. Dabei wird technisch bedingt die IP-Adresse übertragen. Weitere personenbezogene Daten werden nicht erhoben. Einträge löschen wir auf Anfrage per E-Mail.
+>
+> **midnox Escape:** Das Spiel läuft vollständig offline. Spielstände, Erfolge und Bestzeiten werden nur auf dem Gerät gespeichert. Es werden keine Daten gesendet, es gibt keine Konten, keine Werbung und kein Tracking.
 >
 > **Käufe:** In-App-Käufe werden vollständig von Amazon abgewickelt. Wir erhalten keine Zahlungsdaten.

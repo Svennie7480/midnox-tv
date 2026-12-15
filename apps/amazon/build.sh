@@ -16,7 +16,7 @@ cd "$(dirname "$0")"; HERE=$(pwd)
 SDK=${ANDROID_HOME:-$HOME/sdk}; B=$SDK/build-tools/35.0.0; J=$SDK/platforms/android-36/android.jar
 IAP_VER=3.0.9; IAP_JAR=$HERE/lib/amazon-appstore-sdk-$IAP_VER.jar
 
-if [ "$1" = "alle" ]; then for a in $(grep -v "^#" apps.conf | cut -d"|" -f1); do sh "$HERE/build.sh" $a; done; exit 0; fi
+if [ "$1" = "alle" ]; then for a in $(grep -v "^#" apps.conf | cut -d"|" -f1 | grep -vx escape); do sh "$HERE/build.sh" $a; done; exit 0; fi
 APP=$1; [ -n "$APP" ] && [ -d "../$APP" ] || { echo "Aufruf: sh build.sh <app aus apps.conf>|alle"; exit 1; }
 LINE=$(grep "^$APP|" apps.conf) || { echo "$APP fehlt in apps.conf"; exit 1; }
 SKU=$(echo "$LINE" | cut -d'|' -f2); PRICE=$(echo "$LINE" | cut -d'|' -f3); VC=$(echo "$LINE" | cut -d'|' -f4); VN=$(echo "$LINE" | cut -d'|' -f5)

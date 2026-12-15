@@ -367,6 +367,26 @@ func run() -> void:
 		if b.text=="Entspannt":b.pressed.emit();break
 	check(scene.model.mode()=="relaxed" and not scene.model.failed(),"relaxed restart")
 	await layout(scene)
+	# Amazon-Ausgabe: Einstiegsräume frei, Vollversions-Kapitel öffnen die Kaufseite
+	scene.model.edition="amazon"
+	scene.model.entitled=false
+	scene.show_chapters("title",0)
+	await layout(scene)
+	check(scene.actions.size()==9,"amazon: starter rooms playable")
+	scene.show_chapters("title",1)
+	await layout(scene)
+	check(scene.actions.size()==10 and not scene.model.is_unlocked(scene.model.catalog.rooms[7]),"amazon: locked rooms lead to purchase")
+	scene.show_buy("chapters")
+	await layout(scene)
+	check(scene.screen_kind=="buy" and scene.actions.size()==2,"amazon: purchase screen")
+	scene.back()
+	check(scene.screen_kind=="chapters","amazon: back from purchase screen")
+	scene.model.entitled=true
+	scene.show_chapters("title",1)
+	await layout(scene)
+	check(scene.actions.size()==10,"amazon: full version unlocks rooms")
+	scene.model.edition="midnox"
+	scene.model.entitled=false
 	scene.fx.stop()
 	scene.ambience.stop()
 	await create_timer(0.35).timeout

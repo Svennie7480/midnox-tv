@@ -10,7 +10,7 @@ P = lambda fmt,*a: struct.pack("<"+fmt,*a)
 U = lambda fmt,b,o=0: struct.unpack_from("<"+fmt,b,o)
 NONE = 0xffffffff
 
-def patch(b):
+def patch(b,package="de.midnox.escape"):
     assert U("HH",b)==(3,8)
     chunks=[]; off=8
     while off<len(b):
@@ -33,7 +33,7 @@ def patch(b):
     banner=idx("banner")
     authorities=idx("authorities")
     startup_provider=idx("androidx.startup.InitializationProvider")
-    startup_auth=idx("de.midnox.escape.androidx-startup")
+    startup_auth=idx(package+".androidx-startup")
     names=[idx("android.hardware.touchscreen"),idx("android.hardware.faketouch"),idx("android.software.leanback")]
     leanback=idx("android.intent.category.LEANBACK_LAUNCHER")
     uses=idx("uses-feature"); intent=idx("intent-filter"); action=idx("action"); cat=idx("category")
@@ -94,13 +94,14 @@ def patch(b):
     return P("HHI",3,8,8+len(body))+body
 
 def main():
-    src,template,banner,out=sys.argv[1:]
+    src,template,banner,out=sys.argv[1:5]
+    package=sys.argv[5] if len(sys.argv)>5 else "de.midnox.escape"
     image=Image.open(banner).convert("RGB").resize((320,180))
     buf=io.BytesIO(); image.save(buf,"WEBP",quality=92)
     with zipfile.ZipFile(src) as z, zipfile.ZipFile(template) as tpl, zipfile.ZipFile(out,"w") as dest:
         for info in z.infolist():
             if info.filename.startswith("META-INF/") and info.filename.upper().endswith((".RSA",".DSA",".SF",".EC")): continue
-            if info.filename=="AndroidManifest.xml": payload=patch(z.read(info))
+            if info.filename=="AndroidManifest.xml": payload=patch(z.read(info),package)
             elif info.filename=="res/drawable/splash_branding_image.webp": payload=buf.getvalue()
             else: payload=z.read(info)
             dest.writestr(info,payload)

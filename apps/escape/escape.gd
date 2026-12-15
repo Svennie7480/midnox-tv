@@ -14,6 +14,10 @@ var clock_label: Label
 var actions: Array[Button] = []
 var room_buttons: Array[Button] = []
 var screen_kind = "title"
+# Amazon-Ausgabe: Vollversion per In-App-Kauf (de.midnox.shop.GodotShop, nur im Amazon-APK enthalten)
+var shop = null
+var shop_poll := 0.0
+var shop_return := ""
 var modal_kind = ""
 var restart_origin = "title"
 var has_save = false
@@ -132,6 +136,7 @@ func _ready() -> void:
 	add_child(story_audio)
 	story_audio.volume_db=-13
 	has_save=model.load_game()
+	start_shop()
 	update_audio()
 	show_title()
 
@@ -180,6 +185,7 @@ func initial_focus(b:Button) -> void:
 	screen_ready=true
 
 func _process(delta:float) -> void:
+	if shop!=null:poll_shop(delta)
 	if screen_kind not in ["room","modal","journal","inventory"] or model.w.door or model.failed():return
 	if screen_kind=="modal" and modal_kind in ["menu","restart"]:return
 	elapsed_fraction+=delta
@@ -228,6 +234,8 @@ func back() -> void:
 			return_from_story()
 		"story_restart":
 			show_story(story_origin)
+		"buy":
+			leave_buy()
 		"mode":
 			cancel_mode()
 		"profile":
@@ -436,6 +444,58 @@ func bottom_bar() -> void:
 	panel(48,986,1824,74,Color("#0f1824"),Color("#66543e"),12)
 	footer=label("Steuerkreuz: wählen   ·   OK: bestätigen   ·   Zurück",72,996,1776,54,32,MUTED)
 
+func start_shop() -> void:
+	if model.edition=="midnox" or OS.get_name()!="Android":return
+	var cls=JavaClassWrapper.wrap("de.midnox.shop.GodotShop")
+	var runtime=Engine.get_singleton("AndroidRuntime") if Engine.has_singleton("AndroidRuntime") else null
+	if cls==null or runtime==null:return
+	shop=cls
+	shop.start(runtime.getActivity())
+	model.entitled=bool(shop.isPro())
+
+func poll_shop(delta:float) -> void:
+	shop_poll+=delta
+	if shop_poll<1.0:return
+	shop_poll=0.0
+	var pro=bool(shop.isPro())
+	if pro==model.entitled:return
+	model.entitled=pro
+	if not pro:return
+	feedback_text="Vollversion freigeschaltet – viel Spaß mit allen Kapiteln!"
+	feedback_color=GOLD
+	sound("win")
+	match screen_kind:
+		"buy":leave_buy()
+		"chapters":show_chapters(chapter_origin,chapter_page)
+		"story":show_story(story_origin)
+
+func shop_price() -> String:
+	if shop==null:return "2,99 €"
+	var p=str(shop.price())
+	return p if not p.is_empty() else "2,99 €"
+
+func show_buy(origin:String) -> void:
+	shop_return=origin
+	start_screen("buy")
+	shade(Color(0.02,0.03,0.06,.88))
+	panel(208,150,1504,780,INK,GOLD,24)
+	label("Vollversion freischalten",260,196,1400,104,60,GOLD,true)
+	label("Die sieben Einstiegsräume sind gratis. Mit der Vollversion spielst du alle "+str(model.catalog.rooms.size())+" Kapitel: Experten-, Meister- und Mechanikräume, die mehrteiligen Abenteuer, die zwei Bonuskapitel und die Kampagne „Das verlorene Vermächtnis“.",260,318,1400,230,40,PAPER,true)
+	label("Einmal kaufen · keine Werbung · kein Abo · Spielstände bleiben erhalten",260,560,1400,60,33,MUTED,true)
+	var buy=button("Für "+shop_price()+" freischalten",260,680,880,116,start_purchase,"Vollversion kaufen","",44)
+	var back_button=button("Zurück",1160,680,500,116,leave_buy,"Zurück","",43)
+	bottom_bar()
+	row_focus([buy,back_button])
+	initial_focus(buy)
+
+func start_purchase() -> void:
+	if shop!=null:shop.buy()
+
+func leave_buy() -> void:
+	if shop!=null:shop.refresh()
+	if shop_return=="story":show_story(story_origin)
+	else:show_chapters(chapter_origin,chapter_page)
+
 func show_title() -> void:
 	start_screen("title")
 	shade(Color(0.02,0.03,0.06,0.42))
@@ -506,8 +566,9 @@ func show_story(origin:String="title") -> void:
 			panel(x,cy,444,312,INK,GOLD if model.is_unlocked(r) else LINE)
 			prop(str(r.art),x+14,cy+10,416,170)
 			label(str(i+1)+" / "+model.story_status(r),x+14,cy+182,416,50,32,MUTED,true)
-			var b=button(str(r.short_title),x+14,cy+237,416,63,func():open_story_chapter(id),"Kapitel öffnen","",35)
-			b.disabled=not model.is_unlocked(r)
+			var paid=not model.is_unlocked(r) and model.paywalled(r)
+			var b=button(str(r.short_title),x+14,cy+237,416,63,(func():show_buy("story")) if paid else (func():open_story_chapter(id)),"Vollversion ansehen" if paid else "Kapitel öffnen","",35)
+			b.disabled=not model.is_unlocked(r) and not paid
 			if not b.disabled:row.append(b)
 		if not row.is_empty():rows.append(row)
 	var reset=button("Neue Kampagne",48,850,892,92,confirm_story_restart,"Kampagne neu beginnen","",39)
@@ -567,9 +628,10 @@ func show_chapters(origin:String="title",page:int=-1) -> void:
 		var available=model.is_unlocked(r)
 		var status=model.story_status(r) if r.get("story",0) else (model.status_for(room_id) if available else ("Siegel "+str(model.bonus_count(r))+" / "+str(r.bonus_requires.size()) if r.has("bonus_requires") else "Vollversion"))
 		label(status,x+254,y+66,326,57,36,GOLD)
-		var b=button(str(r.short_title),x+16,y+142,564,68,func():open_chapter(room_id),"Raum öffnen","",38)
-		b.disabled=not available
-		if available:row.append(b)
+		var paid=not available and model.paywalled(r)
+		var b=button(str(r.short_title),x+16,y+142,564,68,(func():show_buy("chapters")) if paid else (func():open_chapter(room_id)),"Vollversion ansehen" if paid else "Raum öffnen","",38)
+		b.disabled=not available and not paid
+		if not b.disabled:row.append(b)
 		if i%3==2 or i==visible_rooms.size()-1:
 			if not row.is_empty():rows.append(row)
 			row=[]

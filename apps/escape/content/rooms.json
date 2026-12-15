@@ -192,7 +192,7 @@
       "intro": "Der alte Archivar ist verschwunden. In der Bibliothek verbirgt sich ein geheimer Ausgang.",
       "summary": "Der alte Archivar ist verschwunden. In der Bibliothek verbirgt sich ein geheimer Ausgang.",
       "victory": "Ein Bücherregal gleitet lautlos zur Seite. Dahinter liegt der geheime Gang der Archivare.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "journal",
@@ -403,7 +403,7 @@
       "intro": "Die Glastür ist verriegelt. Nur die richtige Pflanzenpflege aktiviert den alten Öffnungsmechanismus.",
       "summary": "Die Glastür ist verriegelt. Nur die richtige Pflanzenpflege aktiviert den alten Öffnungsmechanismus.",
       "victory": "Wasser rauscht durch die Anlage, die Glastür fährt auf. Die Pflanzen sind gerettet.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "notes",
@@ -624,7 +624,7 @@
       "intro": "Das Schiff liegt im Nebel. Der Kapitän hat einen Fluchtweg in seinen Seekarten versteckt.",
       "summary": "Das Schiff liegt im Nebel. Der Kapitän hat einen Fluchtweg in seinen Seekarten versteckt.",
       "victory": "Das Schott öffnet sich. Du trittst aufs Deck und siehst den ersten Streifen Morgenlicht.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "map",
@@ -815,7 +815,7 @@
       "intro": "Unter der Wüste führt eine geheimnisvolle Steinplatte den Weg aus der vergessenen Grabkammer.",
       "summary": "Unter der Wüste führt eine geheimnisvolle Steinplatte den Weg aus der vergessenen Grabkammer.",
       "victory": "Die Steinplatte versinkt langsam im Boden. Ein warmer Lichtstrahl weist dir den Weg ins Freie.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "wall",
@@ -1026,7 +1026,7 @@
       "intro": "Ein Schneesturm hat die Hütte eingeschlossen. Eine Notfallanlage kann die Tür wieder entriegeln.",
       "summary": "Ein Schneesturm hat die Hütte eingeschlossen. Eine Notfallanlage kann die Tür wieder entriegeln.",
       "victory": "Die Notöffnung funktioniert. Draußen ist der Sturm vorüber, und im Tal leuchten die Lichter.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "snow",
@@ -1238,7 +1238,7 @@
       "intro": "Die automatische KI hat die Module gesperrt. Löse die Sicherheitsprüfungen, bevor du die Luftschleuse öffnest.",
       "summary": "Die automatische KI hat die Module gesperrt. Löse die Sicherheitsprüfungen, bevor du die Luftschleuse öffnest.",
       "victory": "Das Kontrollsystem schaltet auf sicheren Betrieb. Die Luftschleuse führt zur wartenden Rettungskapsel.",
-      "premium": true,
+      "premium": false,
       "hotspots": [
         {
           "id": "log",

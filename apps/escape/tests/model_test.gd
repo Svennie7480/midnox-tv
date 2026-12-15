@@ -302,6 +302,14 @@ func _initialize() -> void:
 	loaded.edition="amazon"
 	check(not loaded.is_unlocked({"premium":true}),"paywall switch")
 	check(loaded.is_unlocked({"premium":true},true),"entitlement switch")
+	var free_rooms=0
+	for r in loaded.catalog.rooms:
+		if loaded.is_unlocked(r):free_rooms+=1
+	check(free_rooms>=7 and loaded.is_unlocked(loaded.catalog.rooms[6]) and not loaded.is_unlocked(loaded.catalog.rooms[7]),"seven starter rooms free on Amazon")
+	check(loaded.paywalled(loaded.catalog.rooms[7]),"paywalled room")
+	loaded.entitled=true
+	check(loaded.is_unlocked(loaded.catalog.rooms[7]) and not loaded.paywalled(loaded.catalog.rooms[7]),"purchase unlocks")
+	loaded.entitled=false
 	loaded.edition="midnox"
 	check(loaded.is_unlocked({"premium":true}),"free edition")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))

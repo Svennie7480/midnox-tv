@@ -6,6 +6,8 @@ const SAVE_PATH := "user://escape-save.json"
 const EDITION_PATH := "res://edition.json"
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/rooms.json"))
 var edition: String = "midnox"
+## Amazon-Ausgabe: Vollversion per In-App-Kauf gekauft (wird von escape.gd aus dem Shop gesetzt).
+var entitled := false
 var room: Dictionary
 var w: Dictionary = {}
 var room_states: Dictionary = {}
@@ -40,7 +42,16 @@ func is_unlocked(r:Dictionary,entitled:bool=false) -> bool:
 	if not prev.is_empty() and not bool(story_cleared.get(prev,false)):return false
 	for token in r.get("bonus_requires",[]):
 		if not bool(seals.get(str(token),false)):return false
-	return edition=="midnox" or not bool(r.get("premium",false)) or entitled
+	return edition=="midnox" or not bool(r.get("premium",false)) or entitled or self.entitled
+
+## Gesperrt nur wegen der Vollversion (Kampagnen- und Siegelvoraussetzungen sind erfüllt).
+func paywalled(r:Dictionary) -> bool:
+	if edition=="midnox" or entitled or not bool(r.get("premium",false)):return false
+	var prev=str(r.get("story_prev",""))
+	if not prev.is_empty() and not bool(story_cleared.get(prev,false)):return false
+	for token in r.get("bonus_requires",[]):
+		if not bool(seals.get(str(token),false)):return false
+	return true
 
 
 func bonus_count(r:Dictionary) -> int:

@@ -177,3 +177,7 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Beim Laufen über die Karte ist die rechte Aktionsleiste ausgeblendet; Feldname und OK-Aktion stehen unten in der Fußzeile. Mit OK/≡ erscheint die Leiste wie gewohnt.
 - Zielkarte schmaler; die Anleitung erscheint nur 12 Sekunden bei einem neuen Ziel, danach bleibt nur die Überschrift.
 - Kopf- und Fußzeile flacher, Karte mittiger.
+
+### Beta 0.22.2 – Fehlerbehebung
+
+- Ereignisse (z. B. Unwetter), die beim Laufen auftauchten, hatten keinen Fokus – das Spiel reagierte nicht mehr auf die Fernbedienung. Behoben.

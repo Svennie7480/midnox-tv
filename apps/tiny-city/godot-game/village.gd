@@ -465,6 +465,8 @@ func add_button(t: String,cb: Callable) -> Button:
 	return b
 
 func focus_first() -> void:
+	# Die Leiste ist beim Laufen ausgeblendet; unsichtbare Knöpfe können keinen Fokus bekommen.
+	if not world_mode: panel.visible=true
 	update_back()
 	for n in actions.get_children():
 		if n is Button:
@@ -488,7 +490,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22.1"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22.2"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -699,6 +701,7 @@ func submenu(s: String) -> void:
 		interior.hide()
 		world.show()
 	world_mode=false
+	panel.visible=true
 	menu=s
 	if s!="Bewohner": world.highlight_resident=""
 	clear_buttons()

@@ -49,7 +49,7 @@ var visible_tiles: Dictionary = {}
 var object_entries: Array[Dictionary] = []
 var water_points: Array[Vector2] = []
 var actors: ActorLayer
-var origin := Vector2(450,385)
+var origin := Vector2(560,390)
 var clock := 0.0
 var frame_timer := 0.0
 var effect_time := 5.0

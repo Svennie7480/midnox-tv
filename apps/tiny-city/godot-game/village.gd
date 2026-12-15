@@ -308,12 +308,12 @@ func create_ui() -> void:
 	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	header.offset_left=34
 	header.offset_right=-34
-	header.offset_top=22
-	header.offset_bottom=122
+	header.offset_top=14
+	header.offset_bottom=100
 	header.add_theme_stylebox_override("panel",style_box("#efe6cfee",15))
 	var top=VBoxContainer.new()
 	header.add_child(top)
-	era_label=label("MIDNOX  ·  TINY CITY",23)
+	era_label=label("MIDNOX  ·  TINY CITY",20)
 	era_label.add_theme_color_override("font_color",Color("#41513b"))
 	top.add_child(era_label)
 	hud=label("",21)
@@ -335,9 +335,9 @@ func create_ui() -> void:
 		ic.texture=tex
 		ic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size=Vector2(34,34)
+		ic.custom_minimum_size=Vector2(28,28)
 		box.add_child(ic)
-		var n=label("0",23)
+		var n=label("0",20)
 		n.add_theme_color_override("font_color",Color("#3f4a32"))
 		box.add_child(n)
 		res_row.add_child(box)
@@ -362,7 +362,7 @@ func create_ui() -> void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	panel.offset_left=-436
 	panel.offset_right=-34
-	panel.offset_top=142
+	panel.offset_top=116
 	panel.offset_bottom=-82
 	panel.add_theme_stylebox_override("panel",style_box("#f1e8d3fa",15))
 	var v=VBoxContainer.new()
@@ -395,9 +395,9 @@ func create_ui() -> void:
 	# Zielkarte links oben: immer das nächste Ziel mit Anleitung
 	goal_panel=PanelContainer.new()
 	ui.add_child(goal_panel)
-	goal_panel.position=Vector2(34,142)
-	goal_panel.custom_minimum_size=Vector2(440,0)
-	goal_panel.size=Vector2(440,0)
+	goal_panel.position=Vector2(34,114)
+	goal_panel.custom_minimum_size=Vector2(360,0)
+	goal_panel.size=Vector2(360,0)
 	goal_panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var gsb=style_box("#efe6cfe8",14)
 	gsb.border_color=Color("#b9a46a"); gsb.border_width_left=6
@@ -405,18 +405,18 @@ func create_ui() -> void:
 	var gv=VBoxContainer.new()
 	gv.add_theme_constant_override("separation",4)
 	goal_panel.add_child(gv)
-	var gh=label("NÄCHSTES ZIEL",15)
+	var gh=label("NÄCHSTES ZIEL",13)
 	gh.add_theme_color_override("font_color",Color("#8a7a4a"))
 	gv.add_child(gh)
-	goal_title=label("",21)
+	goal_title=label("",18)
 	goal_title.add_theme_color_override("font_color",Color("#3d4a2c"))
 	goal_title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	goal_title.custom_minimum_size.x=410
+	goal_title.custom_minimum_size.x=330
 	gv.add_child(goal_title)
-	goal_how=label("",17)
+	goal_how=label("",15)
 	goal_how.add_theme_color_override("font_color",Color("#5d5340"))
 	goal_how.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	goal_how.custom_minimum_size.x=410
+	goal_how.custom_minimum_size.x=330
 	gv.add_child(goal_how)
 	goal_panel.visible=false
 	var foot=PanelContainer.new()
@@ -424,10 +424,10 @@ func create_ui() -> void:
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	foot.offset_left=34
 	foot.offset_right=-34
-	foot.offset_top=-70
-	foot.offset_bottom=-22
+	foot.offset_top=-58
+	foot.offset_bottom=-14
 	foot.add_theme_stylebox_override("panel",style_box("#efe6cfef",12))
-	hint=label("",20)
+	hint=label("",18)
 	hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	foot.add_child(hint)
 
@@ -488,7 +488,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22.1"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -901,10 +901,18 @@ func update_goal() -> void:
 	if g.is_empty(): return
 	if goal_id!="" and goal_id!=str(g.id):
 		celebrate("Ziel geschafft!")
+	# Die Anleitung erscheint nur kurz bei einem neuen Ziel; danach bleibt nur die Überschrift sichtbar.
+	if goal_id!=str(g.id):
+		goal_how.visible=true
+		var gid=str(g.id)
+		get_tree().create_timer(12.0).timeout.connect(func():
+			if goal_id==gid:
+				goal_how.visible=false
+				goal_panel.size=Vector2(360,0))
 	goal_id=str(g.id)
 	goal_title.text=str(g.title)
 	goal_how.text=str(g.how)
-	goal_panel.size=Vector2(440,0)
+	goal_panel.size=Vector2(360,0)
 
 func celebrate(t: String) -> void:
 	if DisplayServer.get_name()=="headless": return
@@ -999,7 +1007,8 @@ func gather_here() -> void:
 func world_hint(msg: String="") -> void:
 	if not world_mode or on_title: return
 	var q=quick_label()
-	var keys="Steuerkreuz: gehen   ·   "+("OK: "+q+"   ·   ≡ Menü: alle Aktionen" if q!="" else "OK: Aktionen")+"   ·   Zurück: Hauptmenü"
+	var place=field.text.split("\n")[0] if field!=null else ""
+	var keys=(place+"   ·   " if place!="" else "")+("OK: "+q+"   ·   ≡ Menü: alle Aktionen" if q!="" else "OK: Aktionen")+"   ·   Zurück: Hauptmenü"
 	hint.text=(msg+"   ·   " if msg!="" else "")+keys
 
 func if_ok_tile(r: Dictionary) -> void:
@@ -1582,6 +1591,7 @@ func update_labels() -> void:
 		if b=="sitzbank": status.text="Holzbank · Erholung und gute Stimmung."
 
 func _process(dt: float) -> void:
+	if panel!=null: panel.visible=not (world_mode and not on_title)
 	if city.w.is_empty() or on_title: return
 	chatter_timer-=dt
 	if chatter_timer<=0.0:

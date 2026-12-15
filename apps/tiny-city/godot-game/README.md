@@ -171,3 +171,9 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Händlerkarren: bringt drei seltene Angebote (Rohstoffe, ein Tier, Saatgut) für die Dauer des Besuchs.
 - Jahreszeiten am Dorf: Schneehauben auf Dächern, Bäumen und Felsen (auch zur Weihnachtszeit), Rauch aus Schornsteinen im Herbst/Winter und abends, warme Fenster bei Nacht, Herbstlaub und Frühlingsblüten unter Bäumen, verschneite Pfade.
 - Neue Erfolge „Markttag“ und „Kaufmann“.
+
+### Beta 0.22.1 – Mehr Sicht aufs Dorf
+
+- Beim Laufen über die Karte ist die rechte Aktionsleiste ausgeblendet; Feldname und OK-Aktion stehen unten in der Fußzeile. Mit OK/≡ erscheint die Leiste wie gewohnt.
+- Zielkarte schmaler; die Anleitung erscheint nur 12 Sekunden bei einem neuen Ziel, danach bleibt nur die Überschrift.
+- Kopf- und Fußzeile flacher, Karte mittiger.

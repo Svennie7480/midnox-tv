@@ -29,6 +29,7 @@ Führerschein, Netz, Leitstelle, Arcade, Zoo und Pfote haben in ihrem Quellcode 
 | midnox Zoo | Ziegen, Hirsche, Kängurus, Papageien, Pinguine, Eulen, Zebras + alle Stände, Deko, Gelände | alle 21 Tierarten und die 4 Häuser – `de.midnox.zoo.vollversion` | 3,99 € |
 | midnox Pfote | Hund und Katze mit allen Spielen und Zubehör | Ente, Fuchs, Hase + Krone, Waldhütte, Strand, Weltall – `de.midnox.pfote.vollversion` | 1,99 € |
 | midnox Escape | die 7 Einstiegsräume (Sternwarte bis Raumstation) | alle 49 Kapitel inkl. Kampagne und Bonuskapitel – `de.midnox.escape.vollversion` | 2,99 € |
+| midnox Tiny City | Entdecken in Altsteinzeit und Jungsteinzeit | alle 9 Epochen bis zur Zukunft + Freies Bauen – `de.midnox.tinycity.vollversion` | 3,99 € |
 | midnox Netz | die ersten 5 Städte (Timmendorf bis Travemünde) mit ihren Kampagnen-Aufträgen, Tageschallenge, Rangliste | alle 28 Städte und Spezialkarten, ganze Kampagne, Kreativmodus – `de.midnox.netz.vollversion` | 3,99 € |
 
 Die SKUs und Notnagel-Preise stehen in `apps.conf`. Der echte Preis kommt beim Start aus dem Appstore.
@@ -204,6 +205,21 @@ Grafiken neu erzeugen: `python3 listing/assets.py` (Partyspiele) und `python3 li
 - **In-App-Item:** Titel „Vollversion – alle 49 Kapitel“ · Beschreibung „Schaltet alle Escape-Rooms, die Bonuskapitel und die Kampagne dauerhaft frei.“ · 2,99 €
 - **Inhalte/Daten:** keine; sendet keine Daten, Spielstände nur lokal. Zielgruppe: ab 6 Jahren (keine Gewalt).
 - **Geräte:** Fire TV und Fire-Tablets. **Paket:** `de.midnox.escape.fire`. Bauen: GitHub Actions → „MIDNOX Escape — source build“ mit Edition `amazon` (braucht `keys/escape.pem`), Grafiken in `listing/escape/`.
+
+### midnox Tiny City
+- **Titel:** midnox Tiny City – Aufbauspiel von der Steinzeit bis zur Zukunft
+- **Kurzbeschreibung:** Gemütliches Aufbauspiel für den Fernseher: Gründe ein Dorf in der Steinzeit, kümmere dich um deine Bewohner und führe es durch neun Epochen bis in die Zukunft.
+- **Beschreibung:**
+  Du beginnst allein an einer Höhle: Früchte sammeln, Steinwerkzeug bauen, ein Lagerfeuer entzünden. Bald ziehen Bewohner zu, es entstehen Hütten, Felder und ein Marktplatz – und Epoche für Epoche wächst daraus eine Stadt.
+  Jeder Bewohner hat Namen, Beruf, Stimmung und eigene Wünsche: Eine Sitzbank vor dem Haus, ein Haustier oder einfach ein Gespräch mit dir. Sie gehen zur Arbeit, plaudern mit den Nachbarn und kehren abends heim, wenn die Fenster leuchten.
+  48 Gebäude, Felder mit 12 Feldfrüchten, Tiere, Bergbau, ein Technologiebaum mit 63 Entdeckungen, ein Marktplatz mit Preisen je nach Jahreszeit und Händlerkarren mit seltenen Waren. Frühling, Sommer, Herbst und Winter verändern das Dorf sichtbar – mit Schnee auf den Dächern und Laub auf den Wegen.
+  Keine Zeitnot, keine Pflicht zum Geldverdienen: Spiel in deinem Tempo, komplett offline, bequem mit der Fernbedienung oder per Touch auf dem Fire-Tablet.
+  Gratis: Altsteinzeit und Jungsteinzeit im Modus „Entdecken“. Die Vollversion schaltet alle neun Epochen bis zur Zukunft und den Modus „Freies Bauen“ dauerhaft frei – einmal kaufen, keine Werbung, kein Abo.
+- **Stichpunkte:** 9 Epochen von der Steinzeit bis zur Zukunft · Bewohner mit Berufen, Stimmung und Wünschen · Jahreszeiten, Markt und Händler · 178 Erfolge · Offline, keine Werbung
+- **Suchbegriffe:** aufbauspiel, städtebau, siedlung, dorf, simulation, steinzeit, epochen, wirtschaft, gemütlich, cozy, strategie, familie
+- **In-App-Item:** Titel „Vollversion – alle Epochen“ · Beschreibung „Schaltet alle neun Epochen bis zur Zukunft und den Modus Freies Bauen dauerhaft frei.“ · 3,99 €
+- **Inhalte/Daten:** keine Konten, keine Werbung, sendet keine Daten; Spielstand nur lokal. Altersfreigabe: „Cartoon-Gewalt: mild“ (Wölfe, Jagd auf Wild, keine Darstellung von Blut). Zielgruppe: ab 6 Jahren.
+- **Geräte:** Fire TV (Fire OS) und Fire-Tablets. **Paket:** `de.midnox.tinycity3d.fire`. Bauen (Quellcode auf `dev/tiny-city-claude`, `apps/tiny-city/godot-game`): `AMAZON_DIR=<repo>/apps/amazon tools/build_android.sh amazon` (braucht `keys/tinycity.pem`), Grafiken in `listing/tinycity/`.
 
 ## Nicht für den Verkauf geeignet
 - **Hitster, Musik-Quiz:** Hörproben über die Deezer-Schnittstelle, die nur nicht-kommerziell genutzt werden darf.

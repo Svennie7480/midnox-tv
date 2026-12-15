@@ -175,6 +175,9 @@ func _ready() -> void:
 	create_audio()
 	city.load_edition()
 	start_shop()
+	# midnox.de-Intro beim Start (nicht in automatischen Tests ohne Bildschirm)
+	if DisplayServer.get_name()!="headless" and not ("--selftest" in OS.get_cmdline_user_args()):
+		add_child(preload("res://midnox_intro.gd").new())
 	if "--selftest" in OS.get_cmdline_user_args():
 		run_selftest()
 		return

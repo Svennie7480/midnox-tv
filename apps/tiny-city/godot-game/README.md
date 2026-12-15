@@ -188,3 +188,7 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Steuerkreuz: Nach dem Wechsel eines Menüs zeigte „Zurück“ manchmal auf gelöschte Knöpfe; Hoch/Runter blieb dort hängen. Behoben.
 - Markt: kürzere Preiszeilen mit ↑ teuer / ↓ günstig; Wunschliste zeigt „Name: Wunsch“.
 - Werkzeuge: `tools/fuzz_remote.gd` (Zufalls-Fernbedienung, findet Hänger) und `tools/soak.gd` (Langzeitlauf über ein Spieljahr). Alte Spielstände (0.20) laden weiterhin.
+
+### Beta 0.22.4
+
+- Kurzes midnox.de-Intro beim Start (ca. 2 Sekunden, jede Taste überspringt es).

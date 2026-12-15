@@ -42,7 +42,7 @@ var sounds: Dictionary = {}
 var hud: Label
 var res_row: HBoxContainer
 var res_slots := {}
-const RES_ORDER := ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen"]
+const RES_ORDER := ["Holz","Stein","Früchte","Fleisch","Mahlzeiten","Fische","Metall","Wissen","Münzen"]
 var era_label: Label
 var status: Label
 var field: Label
@@ -57,6 +57,7 @@ var start_mode := "discover"
 var start_era := 0
 var trade_from := ""
 var trade_site:Variant=null
+var market_qty := 1
 var back_button: Button
 var last_back_ms := -1000
 var chatter_timer := 19.0
@@ -105,6 +106,11 @@ func back_action() -> void:
 		family_menu()
 	elif menu=="Tausch: erhalten":
 		trade_menu(trade_site)
+	elif menu in ["Markt: verkaufen","Markt: kaufen","Tausch: abgeben"] and trade_site!=null:
+		market_menu(trade_site)
+	elif menu=="Marktplatz" and trade_site!=null:
+		cursor=trade_site
+		tile_menu()
 	elif menu=="Ereignis" and not current_event.is_empty():
 		choose_event(current_event.choices.back())
 	elif menu in VILLAGE_MENUS:
@@ -482,7 +488,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.21"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.22"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -626,7 +632,7 @@ func tile_menu() -> void:
 			add_button("Produktion ein / aus",func():act(city.facility_toggle(cursor)))
 			add_button("Gebäudelager abholen",func():act(city.collect(cursor)))
 		if b=="friedhof": add_button("Gräber ansehen",func():cemetery_menu(city.key(cursor)))
-		if b=="markt": add_button("Tauschen",func():trade_menu(cursor))
+		if b=="markt": add_button("Marktplatz · kaufen & verkaufen",func():market_menu(cursor))
 		if b in ["lager","gasthaus","raeucherei","baeckerei"]:
 			add_button("Fleisch zubereiten",func():act(city.cook_meat(cursor)))
 			add_button("Pflanzliche Mahlzeit kochen",func():act(city.cook_simple(cursor)))
@@ -1205,6 +1211,11 @@ func event_menu() -> void:
 		add_button("Dorffest veranstalten · 4 Früchte",func():act(city.arrange_festival());event_menu())
 	else:
 		status.text="Noch %d Tage · %s"%[maxi(0,int(city.w.event.until)-int(city.w.day)),"Bereits teilgenommen" if city.w.event.used else "Du bist eingeladen!"]
+		if city.w.event.kind=="haendler" and city.w.event.has("offers"):
+			status.text="Noch %d Tage · Münzen: %d · Der Händlerkarren hat seltene Waren dabei."%[maxi(0,int(city.w.event.until)-int(city.w.day)),int(city.w.res.get("Münzen",0))]
+			for i in range(city.w.event.offers.size()):
+				var o:Dictionary=city.w.event.offers[i]
+				add_button(city.offer_text(o)+(" · verkauft" if o.sold else " · %d Münzen"%int(o.price)),func():act(city.buy_offer(i));event_menu())
 		if not city.w.event.used:
 			add_button("Holz gegen Früchte tauschen" if city.w.event.kind=="haendler" else "Mitfeiern · 2 Früchte",func():act(city.join_event());event_menu())
 		add_button("Ereignis auf der Karte zeigen",func():
@@ -1230,7 +1241,7 @@ func enter_interior() -> void:
 	if city.tile(cursor).has("facility"):
 		add_button("Produktion ein / aus",func():interior.move_to(Vector2(680,510));act(city.facility_toggle(cursor)))
 		add_button("Gebäudelager abholen",func():interior.move_to(Vector2(680,510));act(city.collect(cursor)))
-	if city.building(cursor)=="markt": add_button("Tauschen",func():trade_menu(cursor))
+	if city.building(cursor)=="markt": add_button("Marktplatz · kaufen & verkaufen",func():market_menu(cursor))
 	add_button("Durch den Raum gehen",func():interior.move_to(Vector2(180,600) if interior.point.x>450 else Vector2(740,570)))
 	add_button("Gebäude verlassen",leave_interior)
 	focus_first()
@@ -1353,6 +1364,44 @@ func progress_menu() -> void:
 	add_button("Dorfchronik",chronicle_menu)
 	add_button("Dorfereignisse",event_menu)
 	focus_first()
+func market_menu(site:Variant) -> void:
+	trade_site=site
+	submenu("Marktplatz")
+	field.text="Marktplatz · "+city.season_name()
+	var deals=city.market_deals()
+	status.text="Münzen: %d"%int(city.w.res.get("Münzen",0))
+	if deals.deal!="": status.text+="\nAngebot des Tages: %s für %d Münzen"%[deals.deal,city.market_buy_price(deals.deal)]
+	if deals.wanted!="": status.text+="\nGesucht: %s – Händler zahlen %d Münzen"%[deals.wanted,city.market_sell_price(deals.wanted,site)]
+	add_button("Waren verkaufen",func():market_list(true))
+	add_button("Waren kaufen",func():market_list(false))
+	add_button("Tauschen ohne Münzen",func():trade_menu(site))
+	add_button("Preise je nach Jahreszeit erklären",func():
+		hint.text="Im Winter sind Essen und Brennholz teuer, im Herbst nach der Ernte sind Getreide, Gemüse und Früchte günstig. Jeden Tag gibt es ein Angebot und eine gesuchte Ware. Ein ausgebauter Markt zahlt beim Verkauf mehr.")
+	focus_first()
+
+func market_list(sell:bool,focus_index:int=1) -> void:
+	submenu("Markt: verkaufen" if sell else "Markt: kaufen")
+	field.text="Verkaufen" if sell else "Kaufen"
+	status.text="Münzen: %d · Menge pro Druck: %d"%[int(city.w.res.get("Münzen",0)),market_qty]
+	add_button("Menge ändern: %d → %d"%[market_qty,{1:5,5:10,10:1}[market_qty]],func():market_qty={1:5,5:10,10:1}[market_qty];market_list(sell,0))
+	var shown=0
+	for r in city.MARKET_BASE:
+		if not city.market_known(r): continue
+		var have=int(city.w.res.get(r,0))
+		if sell and have<=0: continue
+		var price=city.market_sell_price(r,trade_site) if sell else city.market_buy_price(r)
+		var trend=city.market_trend(r)
+		var idx=actions.get_child_count()
+		add_button("%s (%d) · %d %s%s"%[r,have,price,"Münze" if price==1 else "Münzen",(" · "+trend) if trend!="" else ""],func():
+			act(city.market_sell(r,market_qty,trade_site) if sell else city.market_buy(r,market_qty))
+			market_list(sell,idx))
+		shown+=1
+	if shown==0: status.text+="\nNichts zu verkaufen – sammle oder produziere zuerst Waren."
+	update_back()
+	var kids=actions.get_children().filter(func(n):return n is Button)
+	if kids.is_empty(): focus_first()
+	else: kids[clampi(focus_index,0,kids.size()-1)].grab_focus()
+
 func trade_menu(market:Variant=null) -> void:
 	trade_site=market
 	submenu("Tausch: abgeben")

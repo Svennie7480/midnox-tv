@@ -1152,7 +1152,9 @@
     "deposit_relic": "Archäologischer Fund gefunden",
     "weihnachten": "Ho ho ho – ein Geschenk vom Weihnachtsmann",
     "wunsch": "Herzenswunsch",
-    "wunschkonzert": "Wunschkonzert – 10 Wünsche erfüllt"
+    "wunschkonzert": "Wunschkonzert – 10 Wünsche erfüllt",
+    "markttag": "Markttag – erstes Geschäft auf dem Marktplatz",
+    "kaufmann": "Kaufmann – 200 Münzen auf dem Markt verdient"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",

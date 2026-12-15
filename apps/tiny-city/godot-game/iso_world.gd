@@ -166,6 +166,11 @@ var grass := Color("#a3ae7c")
 var shadow := Color("#4b513b")
 var path_color := Color("#cdb58b")
 var mood_tex: Texture2D
+var snow_tex: Dictionary = {}
+var snow_amount := 0.0
+const SNOW_SOURCES := ["oak","pine","birch","rock","huette","lager","haus","markt","werkstatt","brunnen","schule","burg","fabrik","labor","buero","kuppel","hoehle","village_atlas","landscape_atlas","large_buildings","farm_atlas","mining_buildings","life_props"]
+const NO_SNOW := ["elder_man","elder_woman","human_var_man","human_var_woman","schmetterling","libelle","marienkaefer","heuschrecke","trader","strauss","erdbeere","heidelbeere","himbeere"]
+const HOMES := ["huette","huette_2","huette_3","haus","haus_2","haus_3","hoehle_2","hoehle_3","langhaus","gasthaus","gemeinschaftshaus","arkologie","lager_2","lager_3","werkstatt","werkstatt_2","werkstatt_3","schule","schule_2","burg","baeckerei","raeucherei"]
 var res_tex: Texture2D
 var trails: Array = []
 var asleep: Dictionary = {}
@@ -220,6 +225,10 @@ func _ready() -> void:
 			for sex in ["m","f"]:
 				for frame in range(2): textures["action_%s_%s_%s_%d"%[age,action,sex,frame]]=atlas
 	mood_tex=load("res://art/mood_icons.png") as Texture2D
+	for n in SNOW_SOURCES:
+		var base=load("res://art/"+n+".webp") as Texture2D
+		var cover=load("res://art/snow/"+n+".webp") as Texture2D
+		if base!=null and cover!=null: snow_tex[base]=cover
 	res_tex=load("res://art/res_icons.png") as Texture2D
 	season_tex=load("res://art/seasons.webp") as Texture2D
 	# Noise texture is continuous and independent of the tile colors.
@@ -495,6 +504,25 @@ func build_trails() -> void:
 			if ok: trails.append([ca,cb,model.rand_at(a,77)])
 			if trails.size()>=60: return
 
+# Herbstlaub und Frühlingsblüten auf der Wiese, dichter in der Nähe von Bäumen
+func season_ground(t:Vector2i,p:Vector2,r:float) -> void:
+	var season:int=model.season_index()
+	if season!=0 and season!=2: return
+	var near_tree=false
+	for d in model.DIRECTIONS:
+		if model.ground(t+d)=="wood": near_tree=true;break
+	var n=(5 if near_tree else 0)+(1 if r>.7 else 0)
+	if n==0: return
+	for i in range(n):
+		var q=p+Vector2((model.rand_at(t,1300+i)-.5)*W*.7,(model.rand_at(t,1310+i)-.5)*H*.6)*zoom
+		var k=model.rand_at(t,1320+i)
+		if season==2:
+			var col=[Color("#c8642c"),Color("#e0a33a"),Color("#a8452a"),Color("#d9832f")][int(k*4.0)%4]
+			ellipse(self,q,3.4*zoom,1.7*zoom,col,8)
+		else:
+			var col=Color("#f6d9e6") if k<.6 else Color("#fdfbf2")
+			for b in range(3): ellipse(self,q+Vector2((b-1)*2.2,(b%2)*1.2)*zoom,1.5*zoom,1.0*zoom,col,6)
+
 func yard(t:Vector2i,build:String) -> void:
 	var foot:int=model.footprint_size(t)
 	var c=project(Vector2(t)+Vector2.ONE*float(foot-1)*.5)
@@ -503,10 +531,12 @@ func yard(t:Vector2i,build:String) -> void:
 	var ry=H*.5*float(foot)*zoom
 	if build in SMALL_DECOR:
 		if build in ["sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","fackel","oelschale","stromlampe","regenfass","kompost"]:
-			ellipse(self,c+Vector2(0,3)*zoom,rx*.32,ry*.28,Color(.12,.16,.06,.22),16)
+			ellipse(self,c+Vector2(0,3)*zoom,rx*.32,ry*.28,Color(.30,.36,.48,.16) if model.season_index()==3 else Color(.12,.16,.06,.22),16)
 		return
 	# Hof: festgetretene Erde (früh), Kopfsteinpflaster (Mittelalter) oder Plattenweg (Moderne)
 	var base=Color(.58,.47,.32,.24) if era<4 else (Color(.60,.55,.45,.22) if era<6 else Color(.66,.62,.54,.20))
+	var winter:bool=model.season_index()==3
+	if winter: base=Color(.62,.64,.70,.16)
 	for i in range(3):
 		var j=Vector2((model.rand_at(t,701+i)-.5)*.16*rx,(model.rand_at(t,711+i)-.5)*.16*ry)
 		var col=base
@@ -518,14 +548,14 @@ func yard(t:Vector2i,build:String) -> void:
 			var d=sqrt(model.rand_at(t,760+i))*.82
 			var q=c+Vector2(cos(a)*rx*d,sin(a)*ry*d+4*zoom)
 			ellipse(self,q,3.2*zoom,1.7*zoom,Color(.42,.40,.36,.22) if i%2==0 else Color(.92,.90,.84,.25),8)
-	else:
+	elif not winter:
 		for i in range(int(6*foot)):
 			var a=model.rand_at(t,730+i)*TAU
 			var d=.55+model.rand_at(t,760+i)*.45
 			var q=c+Vector2(cos(a)*rx*d,sin(a)*ry*d+4*zoom)
 			for b in range(3): draw_line(q,q+Vector2((b-1)*2.0,-4.0-b%2*2.0)*zoom,Color(.36,.47,.25,.45),1.2*zoom,true)
 	# Kontaktschatten: das Gebäude steht auf dem Boden statt darüber zu schweben
-	ellipse(self,c+Vector2(0,6)*zoom,rx*.62,ry*.5,Color(.10,.12,.05,.20),24)
+	ellipse(self,c+Vector2(0,6)*zoom,rx*.62,ry*.5,Color(.30,.36,.48,.16) if winter else Color(.10,.12,.05,.20),24)
 
 func draw_trail(tr:Array) -> void:
 	var a:Vector2=tr[0]; var b:Vector2=tr[1]; var r:float=tr[2]
@@ -537,6 +567,7 @@ func draw_trail(tr:Array) -> void:
 		pts.append(project(q)+Vector2(0,4)*zoom)
 	var era:int=int(model.w.era)
 	var col=Color(.66,.55,.38,.26) if era<4 else (Color(.66,.62,.54,.30) if era<6 else Color(.74,.72,.66,.34))
+	if model.season_index()==3: col=Color(.60,.64,.72,.30)
 	draw_polyline(pts,col,15*zoom,true)
 	col.a*=.9
 	draw_polyline(pts,col.lightened(.12),7*zoom,true)
@@ -784,6 +815,7 @@ func _draw() -> void:
 			for i in range(3):
 				var color=Color(.86,.86,.59,.20) if i==0 else Color(.48,.60,.34,.19)
 				ellipse(self,q+Vector2((i-1)*4,2-i)*zoom,2.0*zoom,1.0*zoom,color,8)
+		if row.build=="" and row.ground in ["grass","wild"]: season_ground(t,p,r)
 		if row.build=="garten": garden_surface(t)
 		if row.build=="pfad":
 			ellipse(self,p,15*zoom,9*zoom,path_color)
@@ -845,6 +877,9 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 		ellipse(c,q,rx*.67,ry*.60,Color(.25,.30,.19,strength),12)
 	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,1.0))
 	c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h,w,h),src,tint)
+	# Winter: Schneehauben auf Dächern, Baumkronen und Felsen
+	if snow_amount>0.01 and frame<0 and snow_tex.has(tex) and kind not in NO_SNOW and not kind.begins_with("crop_"):
+		c.draw_texture_rect_region(snow_tex[tex],Rect2(-w*float(meta.pivot),-h,w,h),src,Color(1,1,1,snow_amount*tint.a))
 	c.draw_set_transform(Vector2.ZERO)
 
 func height_for(kind:String) -> float:
@@ -878,6 +913,24 @@ func action_sprite(id:String,walking:bool) -> String:
 		if resident_position(id).distance_to(Vector2(model.pos(model.w.event.place)))<2.5: action="dance"
 	if action=="": return ""
 	return "action_%s_%s_%s_%d"%["early" if int(model.w.era)<2 else "late",action,"f" if r.female else "m",floori(clock*(1.1 if action=="sleep" else 3.0))%2]
+
+func season_snow() -> float:
+	if model==null or model.w.is_empty(): return 0.0
+	if model.season_index()==3: return 1.0
+	if model.has_method("xmas_day") and model.xmas_day()>0: return .8
+	return 0.0
+
+# Rauch aus Schornsteinen: im Herbst und Winter, abends und zur Weihnachtszeit
+func chimney(c:CanvasItem,kind:String,p:Vector2,size_v:float,r:float) -> void:
+	if kind not in HOMES: return
+	var cold:bool=model.season_index()>=2 or snow_amount>0.0
+	if not cold and night_strength<.3: return
+	var h=float(HEIGHTS.get(kind,90.0))*size_v*zoom
+	var top=p+Vector2((r-.5)*h*.35+h*.12,-h*.9)
+	for j in range(4):
+		var ph=fposmod(clock*.18+j*.25+r,1.0)
+		var drift=Vector2(10+ph*26+sin(clock*.9+j+r*6.0)*5,-ph*58)*zoom
+		ellipse(c,top+drift,(6+10*ph)*zoom,(4+7*ph)*zoom,Color(.90,.90,.88,.5*(1-ph)),14)
 
 func resident_working(id:String,walking:bool) -> bool:
 	if walking: return false
@@ -931,7 +984,7 @@ func sleigh(c:CanvasItem) -> void:
 	var fur:=Color("#8a5a36"); var fur_dark:=Color("#5e3b22"); var antler:=Color("#d9c39a")
 	var red:=Color("#c4312f"); var gold:=Color("#e8c25a"); var ink:=Color(.18,.12,.1,.9)
 	# Schatten tief unten auf der Wiese
-	ellipse(c,Vector2(x-70,y+190),120,10,Color(.05,.08,.03,.13),24)
+	ellipse(c,Vector2(x-70,y+190),120,9,Color(.05,.08,.03,.07),24)
 	# Sternenstaub hinter dem Schlitten
 	for i in range(14):
 		var f:=float(i)/14.0
@@ -1108,6 +1161,7 @@ func draw_actors(c: CanvasItem) -> void:
 			if model.season_index()==2: tint=Color(1.0,.79,.52)
 			elif model.season_index()==3: tint=Color(.85,.88,.89)
 		sprite(c,art if art!="" else kind,p,size_v,tint,step,walking,face,lift)
+		if not e.actor: chimney(c,kind,p,size_v,r)
 		if not e.actor and model.tile(e.tile).has("facility"):
 			var f: Dictionary=model.tile(e.tile).get("facility",{})
 			if f.get("active",false) and f.get("remaining",0)>0:
@@ -1205,12 +1259,19 @@ func draw_lights(c:CanvasItem) -> void:
 			c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,.92,.7,night_strength*flicker*.80))
 			if kind in ["fackel","oelschale","laterne","stromlampe"]: c.draw_circle(at,2.5*zoom,Color(1,.76,.35,night_strength*.7))
 			count+=1
-		elif kind in ["huette_2","huette_3","haus","haus_2","haus_3","hoehle_2","hoehle_3","markt_3"]:
-			var at=p+Vector2(11,-h*.42)
-			var radius=36.0*zoom
-			c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,.78,.48,night_strength*.33))
+		elif kind in HOMES or kind in ["markt_3","warenhaus","fabrik","labor","buero","kuppel","gewaechshaus"]:
+			# Warme Fenster: mehrere kleine Lichter über die Gebäudebreite verteilt
+			var n=1 if kind.begins_with("huette") or kind.begins_with("hoehle") else (3 if kind in LARGE_NAMES else 2)
+			var cool=kind in ["buero","labor","kuppel","fabrik","warenhaus","arkologie"]
+			for j in range(n):
+				var dx=(float(j)-float(n-1)*.5)*h*.42+(11*zoom if n==1 else 0.0)
+				var at=p+Vector2(dx,-h*(.34+.06*float(j%2)))
+				var radius=(30.0+6.0*float(n))*zoom
+				var flick=.9+.1*sin(clock*2.3+float(j)*1.7+float(e.r)*9.0)
+				c.draw_texture_rect(glow_tex,Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),false,(Color(.75,.85,1,night_strength*.55) if cool else Color(1,.78,.48,night_strength*.68))*Color(1,1,1,flick))
+				c.draw_circle(at,2.2*zoom,Color(1,.86,.55,night_strength*.75*flick) if not cool else Color(.85,.92,1,night_strength*.7))
 			count+=1
-		if count>=18: break
+		if count>=26: break
 	# A handful of tiny wandering fireflies, on the grass rather than buildings.
 	var emitted=0
 	for row in rows:
@@ -1235,6 +1296,7 @@ func _process(dt: float) -> void:
 	clock+=dt
 	effect_time+=dt
 	night_strength=lerpf(night_strength,float(model.night_amount()),minf(1.0,dt*1.7))
+	snow_amount=season_snow()
 	var tint=Color.WHITE.lerp(Color("#7786ad"),night_strength)
 	# Warm evening light before moonlight. Only the world is tinted, not the HUD.
 	var dusk=sin(night_strength*PI)*.19

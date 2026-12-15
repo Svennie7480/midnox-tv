@@ -164,3 +164,10 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Arbeitsbewegung mit Staub bei Tätigkeiten ohne eigene Animation.
 - Grafik: ausgetretene Trampelpfade zwischen Gebäuden, Höfe je Epoche (Erde, Pflaster, Platten) und Kontaktschatten – Gebäude stehen auf dem Boden.
 - Der Weihnachtsschlitten fliegt jetzt in Farbe mit Rudolph, Sternenstaub und Schatten.
+
+### Beta 0.22.0 – Handel & Jahreszeiten
+
+- Marktplatz mit Münzen: Waren verkaufen und kaufen, Menge 1/5/10 pro Druck, Münzen in der Kopfzeile. Preise schwanken täglich und nach Jahreszeit (Winter: Essen und Brennholz teuer; Herbst: Ernte günstig). Täglich ein Angebot und eine gesuchte Ware; ein ausgebauter Markt zahlt mehr. Tauschen ohne Münzen bleibt erhalten.
+- Händlerkarren: bringt drei seltene Angebote (Rohstoffe, ein Tier, Saatgut) für die Dauer des Besuchs.
+- Jahreszeiten am Dorf: Schneehauben auf Dächern, Bäumen und Felsen (auch zur Weihnachtszeit), Rauch aus Schornsteinen im Herbst/Winter und abends, warme Fenster bei Nacht, Herbstlaub und Frühlingsblüten unter Bäumen, verschneite Pfade.
+- Neue Erfolge „Markttag“ und „Kaufmann“.

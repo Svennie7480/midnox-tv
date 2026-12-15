@@ -855,6 +855,11 @@ const WISHES := {
 	"fest":{"text":"ein Dorffest","fest":true,"era":1,"icon":15}
 }
 const WISH_RADIUS := 5
+# Marktplatz: Grundpreise in Münzen; Jahreszeit, Tagesschwankung und Tagesangebote verändern sie.
+const MARKET_BASE := {"Holz":4,"Stein":4,"Früchte":4,"Getreide":6,"Gemüse":6,"Hülsenfrüchte":6,"Fleisch":8,"Fische":6,"Mahlzeiten":8,"Honig":12,"Kräuter":10,"Wolle":10,"Fasern":6,"Wintervorräte":14,"Metall":16,"Werkzeuge":20,"Waren":24,"Feuerstein":6,"Kohle":8,"Holzkohle":8,"Salz":12,"Kupfererz":8,"Zinnerz":10,"Eisenerz":10,"Kupfer":18,"Zinn":20,"Bronze":28,"Eisen":24,"Golderz":24,"Gold":50,"Kristalle":40,"Fundstücke":60}
+const MARKET_FOOD := ["Früchte","Getreide","Gemüse","Hülsenfrüchte","Fleisch","Fische","Mahlzeiten","Honig","Kräuter"]
+const MARKET_FUEL := ["Holz","Kohle","Holzkohle"]
+const TRADER_ANIMALS := ["huhn","schaf","kuh","pferd","hund","katze","affe","elefant"]
 const WISH_DAYS := 6
 const SEASONS := ["Frühling","Sommer","Herbst","Winter"]
 const WEATHER_NAMES := {"sonne":"Sonnig","regen":"Regen","nebel":"Nebel","schnee":"Schnee","gewitter":"Gewitter","wolken":"Bewölkt"}
@@ -1144,7 +1149,8 @@ func life_day() -> bool:
 		var spot=home if home!="" else key(Vector2i(int(w.cursor[0]),int(w.cursor[1])))
 		w.event={"kind":"haendler" if (int(w.day)+int(w.seed))%2==0 else "fest","until":int(w.day)+3,"used":false,"place":spot}
 		w.event_next=int(w.day)+7
-		animal_news(event_name()+" im Dorf! Öffne Dorfereignisse.")
+		if w.event.kind=="haendler": w.event.offers=trader_offers()
+		animal_news("Ein Händlerkarren mit seltenen Waren ist da! Öffne Dorfereignisse." if w.event.kind=="haendler" else event_name()+" im Dorf! Öffne Dorfereignisse.")
 		record_event("Ereignis",event_name()+" beginnt.")
 		changed=true
 	# Calm spontaneous friendships among nearby neighbours; romance is a player choice.
@@ -1436,6 +1442,134 @@ func facility_spec(t:Dictionary) -> Dictionary:
 	f.duration=maxi(2,int(base.duration)-level+1)
 	f.capacity=30+15*(level-1)
 	return f
+
+func season_factor(r:String) -> float:
+	var season=season_index()
+	var f=1.0
+	if r in MARKET_FOOD: f=[1.15,0.8,0.85,1.4][season]
+	if r in ["Getreide","Gemüse","Früchte"] and season==2: f=0.7
+	if r in MARKET_FUEL: f=[1.0,0.85,1.15,1.5][season]
+	if r=="Wintervorräte": f=[0.8,1.0,1.25,1.6][season]
+	if r=="Wolle": f=[1.0,0.9,1.1,1.3][season]
+	return f
+
+func market_deals() -> Dictionary:
+	var keys=MARKET_BASE.keys().filter(func(k):return market_known(k))
+	if keys.size()<2: return {"deal":"","wanted":""}
+	var a=posmod(int(w.day)*13+int(w.seed),keys.size())
+	var b=posmod(int(w.day)*7+int(w.seed)*3+5,keys.size())
+	if b==a: b=(a+1)%keys.size()
+	return {"deal":keys[a],"wanted":keys[b]}
+
+# Waren, die man in dieser Epoche schon kennt (sonst bleibt die Marktliste übersichtlich)
+func market_known(r:String) -> bool:
+	if creative(): return true
+	if int(w.res.get(r,0))>0: return true
+	if r in ["Holz","Stein","Früchte","Fleisch","Fische","Mahlzeiten","Feuerstein","Honig","Kräuter"]: return true
+	if r in ["Getreide","Gemüse","Hülsenfrüchte","Wolle","Fasern","Wintervorräte"]: return int(w.era)>=1
+	if r in ["Kupfererz","Kupfer","Zinnerz","Zinn","Bronze","Metall","Kohle","Holzkohle","Salz"]: return int(w.era)>=2
+	if r in ["Eisenerz","Eisen","Werkzeuge"]: return int(w.era)>=3
+	return int(w.era)>=5
+
+func market_buy_price(r:String) -> int:
+	if not MARKET_BASE.has(r): return 0
+	var fluct=0.85+rand_at(Vector2i(int(w.day),r.hash()%997),41)*0.3
+	var price=float(MARKET_BASE[r])*season_factor(r)*fluct
+	if market_deals().deal==r: price*=0.6
+	return maxi(1,int(round(price)))
+
+func market_sell_price(r:String,market:Variant=null) -> int:
+	if not MARKET_BASE.has(r): return 0
+	var level=building_level(market) if market!=null and building(market)=="markt" else 1
+	var spread=[0.55,0.65,0.75][clampi(level-1,0,2)]
+	var price=float(market_buy_price(r))*spread
+	if market_deals().deal==r: price=float(MARKET_BASE[r])*season_factor(r)*spread*0.8
+	if market_deals().wanted==r: price*=1.6
+	return maxi(1,int(round(price)))
+
+func market_trend(r:String) -> String:
+	var f=season_factor(r)
+	if market_deals().deal==r: return "Angebot"
+	if market_deals().wanted==r: return "gesucht"
+	if f>=1.2: return "teuer"
+	if f<=0.85: return "günstig"
+	return ""
+
+func market_sell(r:String,n:int,market:Variant=null) -> Dictionary:
+	if not MARKET_BASE.has(r): return result(false,"Das kauft der Markt nicht.")
+	n=mini(n,int(w.res.get(r,0)))
+	if n<=0: return result(false,"Kein "+r+" im Lager.")
+	var price=market_sell_price(r,market)
+	pay({r:n})
+	add("Münzen",price*n)
+	w.market_earned=int(w.get("market_earned",0))+price*n
+	award("markttag")
+	if int(w.market_earned)>=200: award("kaufmann")
+	mark("handel","tausch")
+	return result(true,"%d %s verkauft · +%d Münzen."%[n,r,price*n],"coin")
+
+func market_buy(r:String,n:int) -> Dictionary:
+	if not MARKET_BASE.has(r): return result(false,"Das gibt es auf dem Markt nicht.")
+	var price=market_buy_price(r)
+	if not creative():
+		var afford=int(int(w.res.get("Münzen",0))/price)
+		n=mini(n,afford)
+		if n<=0: return result(false,"%d Münzen nötig."%price)
+		pay({"Münzen":price*n})
+	add(r,n)
+	award("markttag")
+	mark("handel","tausch")
+	return result(true,"%d %s gekauft · −%d Münzen."%[n,r,price*n],"collect")
+
+# Händlerkarren: drei seltene Angebote, die nur während des Besuchs gelten
+func trader_offers() -> Array:
+	var offers:Array=[]
+	var day=int(w.day)
+	var rare=["Honig","Salz","Kräuter","Wolle","Werkzeuge","Kristalle","Gold","Fundstücke"].filter(func(r):return market_known(r) or int(w.era)>=2)
+	if not rare.is_empty():
+		var r:String=rare[posmod(day*3+int(w.seed),rare.size())]
+		var amount=maxi(1,int(48/MARKET_BASE[r]))
+		offers.append({"kind":"res","res":r,"amount":amount,"price":maxi(2,int(MARKET_BASE[r]*amount*0.7)),"sold":false})
+	var animals=TRADER_ANIMALS.filter(func(k):return data.ANIMALS.has(k) and int(data.ANIMALS[k].era)<=int(w.era)+1)
+	if not animals.is_empty():
+		var k:String=animals[posmod(day*5+int(w.seed)*7,animals.size())]
+		offers.append({"kind":"animal","type":k,"price":24+12*int(data.ANIMALS[k].era),"sold":false})
+	var crops:Array=[]
+	if w.has("seeds"):
+		for c in data.CROPS:
+			if crop_available(c): crops.append(c)
+	if not crops.is_empty():
+		var c:String=crops[posmod(day*11+int(w.seed),crops.size())]
+		offers.append({"kind":"seed","crop":c,"amount":6,"price":10,"sold":false})
+	return offers
+
+func offer_text(o:Dictionary) -> String:
+	match str(o.kind):
+		"res": return "%d %s"%[int(o.amount),o.res]
+		"animal": return str(data.ANIMALS[o.type].name)
+		"seed": return "6× Saatgut "+str(data.CROPS[o.crop].name)
+	return "?"
+
+func buy_offer(i:int) -> Dictionary:
+	if w.event.get("kind","")!="haendler" or not w.event.has("offers"): return result(false,"Gerade ist kein Händler im Dorf.")
+	if i<0 or i>=w.event.offers.size(): return result(false,"Dieses Angebot gibt es nicht.")
+	var o:Dictionary=w.event.offers[i]
+	if o.sold: return result(false,"Schon verkauft.")
+	if not creative() and int(w.res.get("Münzen",0))<int(o.price): return result(false,"%d Münzen nötig."%int(o.price))
+	match str(o.kind):
+		"res": add(o.res,int(o.amount))
+		"seed": w.seeds[o.crop]=int(w.seeds.get(o.crop,0))+int(o.amount)
+		"animal":
+			var spot:Variant=empty_near(pos(w.event.place),true)
+			if spot==null: return result(false,"Kein freier Platz für das Tier neben dem Händlerkarren.")
+			w.animals[key(spot)]={"type":o.type,"trust":1,"generation":1,"skill":1+int(rand_at(spot,17)*3),"speed":1+int(rand_at(spot,18)*3),"lastBreed":-1}
+			reset_animal(w.animals[key(spot)],spot)
+			mark("tier","tier")
+	if not creative(): pay({"Münzen":int(o.price)})
+	o.sold=true
+	award("haendler")
+	record_event("Handel","Vom Händlerkarren gekauft: "+offer_text(o)+".")
+	return result(true,offer_text(o)+" gekauft!","collect")
 
 func trade_terms(market:Variant=null) -> Array[int]:
 	if market!=null and building(market)=="markt":

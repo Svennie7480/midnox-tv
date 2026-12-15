@@ -84,8 +84,8 @@ for(const [y,v] of Object.entries(st.vacation||{})){if(/^\d{4}$/.test(y)&&Number
 const allot=Number(v.allot),carry=Number(v.carry??0);if(v.allot===null||!Number.isFinite(allot)||allot<0||allot>366||!Number.isFinite(carry)||carry<0||carry>366||!Number.isInteger(allot*2)||!Number.isInteger(carry*2))throw new Error("Ungültiges Urlaubskonto.");s.settings.vacation[y]={allot,carry};}}
 return s}
 function csvCell(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
-function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz"]];
-for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.pauseUnknown?"":e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note])}
+function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz","Kürzel"]];
+for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.pauseUnknown?"":e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note,e.short])}
 return "\uFEFF"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")}
 return {VERSION,STORE_KEY,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
 });

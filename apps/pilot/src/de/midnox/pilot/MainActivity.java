@@ -39,7 +39,7 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final int EXPORT = 901, IMPORT = 902, PHOTO = 903, LIMIT = 8 * 1024 * 1024;
+    private static final int EXPORT = 901, IMPORT = 902, PHOTO = 903, CSV = 904, ALARM_NOTIFICATIONS = 905, LIMIT = 8 * 1024 * 1024;
     private static final int BACKGROUND = Color.rgb(247, 248, 252);
     private WebView web;
     private String pendingExport;
@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view,String url){if(HOME.equals(url)&&getIntent()!=null&&AlarmScheduler.SHOW.equals(getIntent().getAction()))web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);}
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 return !HOME.equals(request.getUrl().toString());
             }
@@ -105,7 +106,7 @@ public final class MainActivity extends Activity {
         String mime;
         if ("/assets/index.html".equals(path)) mime = "text/html";
         else if ("/assets/style.css".equals(path)) mime = "text/css";
-        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) || "/assets/perdis.js".equals(path) ||
+        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) || "/assets/perdis.js".equals(path) || "/assets/csv-import.js".equals(path) ||
             "/assets/ocr/tesseract.min.js".equals(path) || "/assets/ocr/worker.min.js".equals(path) || "/assets/ocr/tesseract-core-lstm.wasm.js".equals(path)) mime = "application/javascript";
         else if ("/assets/ocr/deu.traineddata.gz".equals(path)) mime = "application/octet-stream";
         else return denied();
@@ -191,6 +192,13 @@ public final class MainActivity extends Activity {
                 }
             }});
         }
+        @JavascriptInterface public boolean isTv(){return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)==android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || getPackageManager().hasSystemFeature("android.software.leanback");}
+        @JavascriptInterface public void pickCsv(){runOnUiThread(new Runnable(){@Override public void run(){try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values","text/plain","application/vnd.ms-excel","application/octet-stream"});startActivityForResult(i,CSV);}catch(Exception e){result(false,"CSV-Dateidialog nicht verfügbar.");}}});}
+        @JavascriptInterface public void syncAlarms(final boolean enabled,final int lead,final String shifts){runOnUiThread(new Runnable(){@Override public void run(){try{AlarmScheduler.sync(MainActivity.this,enabled,lead,shifts);}catch(Exception e){result(false,"Schichtwecker konnte nicht gespeichert werden.");}sendAlarmStatus();}});}
+        @JavascriptInterface public void alarmStatus(){runOnUiThread(new Runnable(){@Override public void run(){sendAlarmStatus();}});}
+        @JavascriptInterface public void alarmPermissions(){runOnUiThread(new Runnable(){@Override public void run(){requestAlarmPermissions();}});}
+        @JavascriptInterface public void testAlarm(){runOnUiThread(new Runnable(){@Override public void run(){if(!AlarmScheduler.notificationsAllowed(MainActivity.this)){requestAlarmPermissions();return;}try{AlarmSoundService.start(MainActivity.this,"Test",0,true);result(true,"Testalarm für maximal 15 Sekunden gestartet.");}catch(Exception e){result(false,"Testalarm konnte nicht gestartet werden.");}sendAlarmStatus();}});}
+        @JavascriptInterface public void stopAlarm(){runOnUiThread(new Runnable(){@Override public void run(){stopService(new Intent(MainActivity.this,AlarmSoundService.class));result(true,"Alarm gestoppt.");sendAlarmStatus();}});}
         @JavascriptInterface public void pickRosterImage() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
@@ -230,6 +238,10 @@ public final class MainActivity extends Activity {
                 out.flush();
                 result(true, "Datei gespeichert.");
             } catch (Exception ex) { result(false, "Datei konnte nicht gespeichert werden."); }
+        } else if (requestCode == CSV && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final Uri uri=data.getData();new Thread(new Runnable(){@Override public void run(){try(InputStream in=getContentResolver().openInputStream(uri);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                if(in==null)throw new IllegalStateException();byte[] buf=new byte[8192];int count;while((count=in.read(buf))!=-1){if(out.size()+count>4000000)throw new IllegalStateException();out.write(buf,0,count);}byte[] bytes=out.toByteArray();String decoded=new String(bytes,StandardCharsets.UTF_8);if(decoded.indexOf('\uFFFD')>=0)decoded=new String(bytes,java.nio.charset.Charset.forName("windows-1252"));final String raw=decoded;runOnUiThread(new Runnable(){@Override public void run(){if(web==null)return;web.evaluateJavascript("window.PilotCsvBegin()",null);for(int i=0;i<raw.length();i+=32000)web.evaluateJavascript("window.PilotCsvChunk("+JSONObject.quote(raw.substring(i,Math.min(i+32000,raw.length())))+")",null);web.evaluateJavascript("window.PilotCsvEnd()",null);}});
+            }catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){result(false,"CSV-Datei konnte nicht gelesen werden (maximal 4 MB).");}});}}},"pilot-csv").start();
         } else if (requestCode == PHOTO && resultCode == RESULT_OK && data != null && data.getData() != null) {
             final Uri uri = data.getData();
             new Thread(new Runnable() {
@@ -289,6 +301,16 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void sendAlarmStatus(){if(web!=null)web.evaluateJavascript("window.PilotAlarmStatus&&window.PilotAlarmStatus("+AlarmScheduler.status(this).toString()+")",null);}
+    private void requestAlarmPermissions(){try{
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},ALARM_NOTIFICATIONS);return;}
+        if(!AlarmScheduler.notificationsAllowed(this)){Intent i=Build.VERSION.SDK_INT>=26?new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()):new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));startActivity(i);return;}
+        if(Build.VERSION.SDK_INT>=31&&!AlarmScheduler.exactAllowed(this)){startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));return;}
+        AlarmScheduler.reschedule(this);sendAlarmStatus();
+    }catch(Exception e){result(false,"Gerät bietet diese Wecker-Berechtigung nicht an. Bitte System-Einstellungen prüfen.");sendAlarmStatus();}}
+    @Override protected void onResume(){super.onResume();AlarmScheduler.reschedule(this);sendAlarmStatus();}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);if(code==ALARM_NOTIFICATIONS){AlarmScheduler.reschedule(this);sendAlarmStatus();}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&AlarmScheduler.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);}
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("window.pilotBack?window.pilotBack():false", new ValueCallback<String>() {

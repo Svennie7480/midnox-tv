@@ -4,7 +4,7 @@ import json,sys
 from pathlib import Path
 p=Path(sys.argv[1]);version,url=sys.argv[2:4]
 data=json.loads(p.read_text())
-entry={"id":"midnox-pilot","name":"midnox SchichtPilot (Beta)","cat":"midnox","pkg":"de.midnox.pilot","url":url,"version":version,"desc":"Privater Schichtplaner für Android-Handys und Tablets: Monatskalender, flexible Vorlagen, wiederkehrende Schichtmuster, geteilte Dienste und Nachtdienste, Plan-/Ist-Zeiten, Stundenkonto, Urlaubskonto, CSV-Export und JSON-Backup. Offline, ohne Konto und Werbung. Kostenlose Beta."}
+entry={"id":"midnox-pilot","name":"midnox SchichtPilot (Beta)","cat":"midnox","pkg":"de.midnox.pilot","url":url,"version":version,"desc":"Privater Schichtplaner für Android-Handys und Tablets: Foto-/Screenshotimport mit lokaler Texterkennung und Prüfansicht, neuer Monatskalender, flexible Vorlagen, wiederkehrende Schichtmuster, geteilte Dienste und Nachtdienste, Plan-/Ist-Zeiten, Stundenkonto, Urlaubskonto, CSV-Export und JSON-Backup. Offline, ohne Konto und Werbung. Kostenlose Beta."}
 matches=[i for i,a in enumerate(data["apps"]) if a.get("id")==entry["id"]]
 if len(matches)>1:raise SystemExit("Duplicate Store entry")
 if matches:

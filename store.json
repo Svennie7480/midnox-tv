@@ -455,6 +455,15 @@
       "url": "https://github.com/Svennie7480/midnox-tv/releases/download/midnox-escape-v0.14.1/midnox-escape.apk",
       "version": "0.14.1",
       "desc": "Escape Room für Fire TV und Tablet mit 49 Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logik-, Licht-, Klang-, Schiebe-, Labyrinth-, Getriebe-, Ventil- und Takträtsel. Entdecke verborgene Fächer, verbundene Zimmer und sechs Geheimsiegel für zwei Bonuskapitel. Neue achtteilige Kampagne mit zwei Pfaden, raumübergreifenden Relikten und variablen Codes. Drei Spielmodi, 108 Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."
+    },
+    {
+      "id": "midnox-pilot",
+      "name": "midnox SchichtPilot (Beta)",
+      "cat": "midnox",
+      "pkg": "de.midnox.pilot",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/pilot/releases/midnox-pilot-0.2.0.apk",
+      "version": "0.2.0",
+      "desc": "Privater Schichtplaner für Android-Handys und Tablets: Foto-/Screenshotimport mit lokaler Texterkennung und Prüfansicht, neuer Monatskalender, flexible Vorlagen, wiederkehrende Schichtmuster, geteilte Dienste und Nachtdienste, Plan-/Ist-Zeiten, Stundenkonto, Urlaubskonto, CSV-Export und JSON-Backup. Offline, ohne Konto und Werbung. Kostenlose Beta."
     }
   ]
 }

@@ -3,6 +3,9 @@ package de.midnox.pilot;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -32,8 +35,8 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final int EXPORT = 901, IMPORT = 902, LIMIT = 8 * 1024 * 1024;
-    private static final int BACKGROUND = Color.rgb(16, 25, 33);
+    private static final int EXPORT = 901, IMPORT = 902, PHOTO = 903, LIMIT = 8 * 1024 * 1024;
+    private static final int BACKGROUND = Color.rgb(247, 248, 252);
     private WebView web;
     private String pendingExport;
 
@@ -96,14 +99,16 @@ public final class MainActivity extends Activity {
         String mime;
         if ("/assets/index.html".equals(path)) mime = "text/html";
         else if ("/assets/style.css".equals(path)) mime = "text/css";
-        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path)) mime = "application/javascript";
+        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) ||
+            "/assets/ocr/tesseract.min.js".equals(path) || "/assets/ocr/worker.min.js".equals(path) || "/assets/ocr/tesseract-core-lstm.wasm.js".equals(path)) mime = "application/javascript";
+        else if ("/assets/ocr/deu.traineddata.gz".equals(path)) mime = "application/octet-stream";
         else return denied();
         try {
             Map<String,String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
-            headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
-            return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open(path.substring(8)));
+            headers.put("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+            return new WebResourceResponse(mime, mime.equals("application/octet-stream") ? null : "UTF-8", 200, "OK", headers, getAssets().open(path.substring(8)));
         } catch (Exception ex) { return denied(); }
     }
 
@@ -141,6 +146,18 @@ public final class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public void pickRosterImage() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("image/*");
+                        startActivityForResult(intent, PHOTO);
+                    } catch (Exception ex) { result(false, "Kein Foto-Dateidialog verfügbar."); }
+                }
+            });
+        }
         @JavascriptInterface public void importBackup() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
@@ -168,6 +185,37 @@ public final class MainActivity extends Activity {
                 out.flush();
                 result(true, "Datei gespeichert.");
             } catch (Exception ex) { result(false, "Datei konnte nicht gespeichert werden."); }
+        } else if (requestCode == PHOTO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            final Uri uri = data.getData();
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        BitmapFactory.Options opts = new BitmapFactory.Options();
+                        opts.inJustDecodeBounds = true;
+                        try (InputStream in = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, opts); }
+                        if (opts.outWidth <= 0 || opts.outHeight <= 0) throw new IllegalStateException();
+                        opts.inJustDecodeBounds = false;
+                        opts.inSampleSize = 1;
+                        while (Math.max(opts.outWidth, opts.outHeight) / opts.inSampleSize > 3500) opts.inSampleSize *= 2;
+                        Bitmap bmp;
+                        try (InputStream in = getContentResolver().openInputStream(uri)) { bmp = BitmapFactory.decodeStream(in, null, opts); }
+                        if (bmp == null) throw new IllegalStateException();
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 88, out); bmp.recycle();
+                        final String encoded = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (web == null) return;
+                                web.evaluateJavascript("window.PilotImageBegin()", null);
+                                for(int i=0;i<encoded.length();i+=48000) {
+                                    web.evaluateJavascript("window.PilotImageChunk("+JSONObject.quote(encoded.substring(i, Math.min(i+48000,encoded.length())))+")", null);
+                                }
+                                web.evaluateJavascript("window.PilotImageEnd()", null);
+                            }
+                        });
+                    } catch (Exception ex) {runOnUiThread(new Runnable() {@Override public void run(){result(false,"Foto konnte nicht gelesen werden.");}});}
+                }
+            },"pilot-roster").start();
         } else if (requestCode == IMPORT && resultCode == RESULT_OK && data != null && data.getData() != null) {
             final Uri uri = data.getData();
             new Thread(new Runnable() {

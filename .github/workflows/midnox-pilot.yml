@@ -23,7 +23,9 @@ jobs:
         working-directory: apps/pilot
         run: |
           node tests/model.test.js
-          npm install --no-save --ignore-scripts playwright@1.62.1
+          npm ci --ignore-scripts
+          tools/prepare_ocr.sh
+          node tests/roster.test.js
           export CHROMIUM="$(command -v google-chrome || command -v chromium || true)"
           if [[ -z "$CHROMIUM" ]]; then
             npx playwright install --with-deps chromium
@@ -61,7 +63,18 @@ jobs:
           umask 077
           export PILOT_KEYSTORE_PATH="$RUNNER_TEMP/pilot-signing.p12"
           trap 'rm -f "$PILOT_KEYSTORE_PATH"' EXIT
-          if [[ -n "$PILOT_KEYSTORE_B64" && -n "$PILOT_KEY_ALIAS" && -n "$PILOT_KEY_PASS" ]]; then
+          version="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
+          staged="releases/midnox-pilot-$version.apk"
+          if [[ -f "$staged" ]]; then
+            mkdir -p build
+            cp "$staged" build/midnox-pilot-release.apk
+            mode=release
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs build/midnox-pilot-release.apk > build/certificate.txt
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging build/midnox-pilot-release.apk > build/badging.txt
+            code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
+            grep -Fq "name='de.midnox.pilot' versionCode='$code' versionName='$version'" build/badging.txt
+            if grep -q 'android.permission.INTERNET\|android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then exit 1; fi
+          elif [[ -n "$PILOT_KEYSTORE_B64" && -n "$PILOT_KEY_ALIAS" && -n "$PILOT_KEY_PASS" ]]; then
             printf '%s' "$PILOT_KEYSTORE_B64" | base64 -d > "$PILOT_KEYSTORE_PATH"
             mode=release
           else
@@ -73,7 +86,10 @@ jobs:
             keytool -genkeypair -storetype PKCS12 -keystore "$PILOT_KEYSTORE_PATH" -storepass:env PILOT_KEY_PASS -keypass:env PILOT_KEY_PASS -alias "$PILOT_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 365 -dname "CN=MIDNOX SchichtPilot Preview"
           fi
           unset PILOT_KEYSTORE_B64
-          tools/build_android.sh "$mode"
+          if [[ ! -f "$staged" ]]; then tools/build_android.sh "$mode"; fi
+          if [[ "$mode" == release ]]; then
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: bf6188cf9bd3d1f53fc1a0fbe12433be6c3414a9f5cd50adca2b21c6b5ec4a16' build/certificate.txt
+          fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:

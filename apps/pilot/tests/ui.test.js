@@ -1,11 +1,13 @@
 const assert=require("node:assert/strict");
 const { chromium }=require("playwright");
-const path=require("node:path");
+const path=require("node:path");const http=require('node:http'),fs=require('node:fs');
+const assets=path.resolve(__dirname,'../assets');const server=http.createServer((req,res)=>{const file=path.join(assets,req.url.split('?')[0]);if(!file.startsWith(assets+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}const ext=path.extname(file);res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.gz':'application/octet-stream'})[ext]||'application/octet-stream');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");fs.createReadStream(file).pipe(res)});
 (async()=>{
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium",headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
 const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
 let errors=[];page.on("pageerror",err=>errors.push(err.message));
-await page.goto("file://"+path.resolve(__dirname,"../assets/index.html"));
+await page.goto("http://127.0.0.1:"+server.address().port+"/index.html");
 await page.evaluate(()=>localStorage.clear());await page.reload();
 await page.locator('[data-action="day"][data-date="2026-12-15"]').count(); // run independently of system date
 const today=await page.evaluate(()=>Pilot.today());
@@ -15,7 +17,7 @@ await page.locator('[data-action="quick"][data-id="early"]').click();await page.
 await page.locator('#f-recorded').check();await page.locator('[data-modal-action="copy"]').click();
 await page.locator('#f-actualStart').fill("05:15");await page.locator('#f-actualEnd').fill("13:45");await page.locator('#f-correction').fill("5");await noOverflow();
 await page.locator('#modalForm button[type=submit]').click();await page.getByText("Früh 901",{exact:true}).waitFor();await page.locator('[data-action="targets"]').click();
-await page.locator('#f-target').fill("160");await page.locator('#f-opening').fill("545");await page.locator('#modalForm button[type=submit]').click();
+await page.locator('#f-target').fill("160");await page.locator('#f-opening').fill("40");await page.locator('#modalForm button[type=submit]').click();
 await page.locator('[data-action="quick"][data-id="night"]').click();await page.locator('#f-note').fill("Dienst über Mitternacht");await page.locator('#modalForm button[type=submit]').click();
 await page.locator('[data-nav="time"]').click();await page.getByText("Stundenkonto",{exact:true}).waitFor();assert(await page.getByText("8 h 05 min",{exact:true}).count()>0);await noOverflow();await page.screenshot({path:"/tmp/pilot-time.png",fullPage:true});
 await page.locator('[data-nav="plan"]').click();await page.locator('[data-action="pattern"]').click();await page.locator('[data-pattern="0"]').selectOption("late");
@@ -25,7 +27,12 @@ await page.locator('[data-nav="more"]').click();await page.locator('[data-action
 const download=page.waitForEvent("download");await page.locator('[data-action="export-json"]').click();assert((await download).suggestedFilename().endsWith(".json"));
 const backup=await page.evaluate(()=>localStorage.getItem(Pilot.STORE_KEY));await page.reload();await page.locator('[data-nav="more"]').click();await page.getByText("Leitstelle",{exact:true}).waitFor();
 await page.evaluate(raw=>PilotNativeImport(raw),backup);await page.locator('[data-modal-action="confirm"]').click();assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem(Pilot.STORE_KEY))),JSON.parse(backup));
-for(const [w,h] of [[320,740],[768,1024],[1080,800]]){await page.setViewportSize({width:w,height:h});for(const tab of ["plan","time","vacation","more"]){await page.locator('[data-nav="'+tab+'"]').click();await noOverflow();}await page.locator('[data-nav="plan"]').click();await page.getByRole("button",{name:"Dienst hinzufügen",exact:true}).click();await noOverflow();await page.locator('#modalClose').click();}
+for(const [w,h] of [[320,740],[768,1024],[1080,800]]){await page.setViewportSize({width:w,height:h});for(const tab of ["plan","scan","time","vacation","more"]){await page.locator('[data-nav="'+tab+'"]').click();await noOverflow();}await page.locator('[data-nav="plan"]').click();await page.getByRole("button",{name:"Dienst hinzufügen",exact:true}).click();await noOverflow();await page.locator('#modalClose').click();}
 await page.setViewportSize({width:900,height:900});await page.locator('[data-nav="plan"]').click();await page.screenshot({path:"/tmp/pilot-tablet.png",fullPage:true});assert.deepEqual(errors,[]);
-await browser.close();console.log("UI PASS: calendar, editing, pattern, overtime, leave, templates, export/import, 320–1080px");
+await page.setViewportSize({width:390,height:844});await page.locator('[data-nav="scan"]').click();
+const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1250;c.height=340;const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black';g.font='44px Arial';g.fillText('20.01.2027 06:00 - 14:00 Pause 30',30,100);g.fillText('21.01.2027 Frei',30,190);return c.toDataURL('image/png').split(',')[1]});
+await page.locator('#rosterInput').setInputFiles({name:'dienstplan.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});await page.waitForFunction(()=>document.querySelector('#scanStatus').textContent.startsWith('Text erkannt'),{timeout:120000});const recognized=await page.locator('#scanText').inputValue();assert.match(recognized,/20[.]01[.]2027/);assert.match(recognized,/06:00/);console.log('OCR:',recognized.trim());
+await page.locator('#scanAnalyze').click();assert.equal(await page.locator('[data-row]').count(),2);await page.locator('[data-row="0"] [data-rfield="selected"]').check();await page.screenshot({path:'/tmp/pilot-scan.png',fullPage:true});await page.locator('#scanCommit').click();await page.locator('[data-nav="plan"][aria-current="page"]').waitFor();await page.getByText('Importierter Dienst',{exact:true}).waitFor();assert(await page.evaluate(()=>Pilot.parseBackup(localStorage.getItem(Pilot.STORE_KEY)).entries.some(e=>e.date==='2027-01-20'&&e.start==='06:00'&&e.end==='14:00'&&e.break===30&&!e.actual)));
+await page.locator('[data-nav="scan"]').click();await page.locator('#scanText').fill('20.01.2027 06:00 - 14:00 Pause 30');await page.locator('#scanAnalyze').click();await page.locator('[data-row="0"] [data-rfield="selected"]').check();assert(await page.locator('#scanCommit').isDisabled());assert.match(await page.locator('[data-issue="0"]').textContent(),/Datum bereits belegt/);
+assert.deepEqual(errors,[]);await browser.close();server.close();console.log("UI PASS: calendar, editing, pattern, overtime, leave, templates, export/import, 320–1080px");
 })().catch(err=>{console.error(err);process.exit(1)});

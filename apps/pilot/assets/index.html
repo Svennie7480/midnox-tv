@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark"><meta name="theme-color" content="#101921">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f7f8fc">
 <title>MIDNOX SchichtPilot</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,6 +14,7 @@
 <main id="app" tabindex="-1"></main>
 <nav class="bottom-nav" aria-label="Hauptnavigation">
   <button data-nav="plan"><span data-icon="calendar"></span><span>Plan</span></button>
+  <button data-nav="scan"><span data-icon="scan"></span><span>Import</span></button>
   <button data-nav="time"><span data-icon="clock"></span><span>Zeiten</span></button>
   <button data-nav="vacation"><span data-icon="sun"></span><span>Urlaub</span></button>
   <button data-nav="more"><span data-icon="settings"></span><span>Mehr</span></button>
@@ -24,5 +25,6 @@
   <div id="modalBody" class="sheet-body"></div>
 </section></div>
 <input type="file" id="fileInput" accept="application/json,.json" hidden>
-<script src="model.js"></script><script src="app.js"></script>
+<input type="file" id="rosterInput" accept="image/*" hidden>
+<script src="model.js"></script><script src="roster.js"></script><script src="ocr/tesseract.min.js"></script><script src="app.js"></script>
 </body></html>

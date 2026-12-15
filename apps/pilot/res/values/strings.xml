@@ -1,13 +1,13 @@
 <resources>
   <string name="app_name">MIDNOX SchichtPilot</string>
   <string name="preview_name">MIDNOX SchichtPilot Vorschau</string>
-  <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+  <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:fontFamily">sans</item>
-    <item name="android:windowBackground">#101921</item>
-    <item name="android:statusBarColor">#101921</item>
-    <item name="android:navigationBarColor">#101921</item>
-    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowBackground">#f7f8fc</item>
+    <item name="android:statusBarColor">#f7f8fc</item>
+    <item name="android:navigationBarColor">#164258</item>
+    <item name="android:windowLightStatusBar">true</item>
     <item name="android:windowActionModeOverlay">true</item>
-    <item name="android:colorAccent">#4cd8bd</item>
+    <item name="android:colorAccent">#0f766e</item>
   </style>
 </resources>

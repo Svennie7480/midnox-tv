@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowInsets;
+import android.view.View;
+import android.webkit.ValueCallback;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -41,12 +43,14 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(BACKGROUND);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            root.setOnApplyWindowInsetsListener((view, insets) -> {
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
                 Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 Insets ime = insets.getInsets(WindowInsets.Type.ime());
                 view.setPadding(Math.max(bars.left, ime.left), bars.top,
                         Math.max(bars.right, ime.right), Math.max(bars.bottom, ime.bottom));
                 return insets;
+                }
             });
         }
         web = new WebView(this);
@@ -115,7 +119,8 @@ public final class MainActivity extends Activity {
 
     private final class LocalDocuments {
         @JavascriptInterface public void exportFile(String name, String content, String mime) {
-            runOnUiThread(() -> {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
                 if (name == null || !name.matches("schichtpilot-(backup-)?[0-9]{4}-[0-9]{2}(-[0-9]{2})?\\.(csv|json)") ||
                         content == null || content.getBytes(StandardCharsets.UTF_8).length > LIMIT ||
                         !("application/json".equals(mime) || "text/csv".equals(mime))) {
@@ -132,17 +137,20 @@ public final class MainActivity extends Activity {
                 } catch (Exception ex) {
                     pendingExport = null; result(false, "Kein Dateidialog verfügbar.");
                 }
+                }
             });
         }
 
         @JavascriptInterface public void importBackup() {
-            runOnUiThread(() -> {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
                 try {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
                     startActivityForResult(intent, IMPORT);
                 } catch (Exception ex) { result(false, "Kein Dateidialog verfügbar."); }
+                }
             });
         }
     }
@@ -162,7 +170,8 @@ public final class MainActivity extends Activity {
             } catch (Exception ex) { result(false, "Datei konnte nicht gespeichert werden."); }
         } else if (requestCode == IMPORT && resultCode == RESULT_OK && data != null && data.getData() != null) {
             final Uri uri = data.getData();
-            new Thread(() -> {
+            new Thread(new Runnable() {
+                @Override public void run() {
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                     if (in == null) throw new IllegalStateException();
@@ -172,18 +181,27 @@ public final class MainActivity extends Activity {
                         out.write(chunk, 0, n);
                     }
                     String content = new String(out.toByteArray(), StandardCharsets.UTF_8);
-                    runOnUiThread(() -> {
+                    runOnUiThread(new Runnable() {
+                @Override public void run() {
                         if (web != null) web.evaluateJavascript("window.PilotNativeImport&&window.PilotNativeImport(" + JSONObject.quote(content) + ")", null);
+                        }
                     });
-                } catch (Exception ex) { runOnUiThread(() -> result(false, "Sicherung konnte nicht gelesen werden (maximal 8 MB).")); }
+                } catch (Exception ex) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() { result(false, "Sicherung konnte nicht gelesen werden (maximal 8 MB)."); }
+                    });
+                }
+                }
             }, "pilot-import").start();
         }
     }
 
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("window.pilotBack?window.pilotBack():false", handled -> {
-            if (!"true".equals(handled)) super.onBackPressed();
+        web.evaluateJavascript("window.pilotBack?window.pilotBack():false", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String handled) {
+                if (!"true".equals(handled)) MainActivity.super.onBackPressed();
+            }
         });
     }
 

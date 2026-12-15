@@ -44,3 +44,6 @@ Originalgrafik und Klänge sind für dieses Projekt vorgesehen. Vor kommerzielle
 ## Beta 0.11.0 – Das verlorene Vermächtnis
 - `art/legacy_*.webp`: acht Original-Raumansichten, ChatGPT ImageGen (eingebautes Werkzeug, 14.12.2026); ein randloser 2×4-Atlas, auf 1116×628 Pixel pro Raum zugeschnitten und als WebP gespeichert. Motive: stürmischer Leuchtturm mit Messinglaterne und Kartentisch, überflutetes Geheimarchiv, industrielle Schmiede, alter Signalbunker, Kupfer-Drucklabor, gefrorene Kapelle, astronomische Sternenkammer, unterirdischer Reliquientresor. Fotorealistisch-malerisch, keine Schrift, Personen, Logos oder Fremdspielgrafiken.
 - `story_ambience.gd`: acht unterschiedliche, mathematisch synthetisierte nahtlos geloopte PCM-Raumtexturen ohne fremde Samples. Leichte dynamische Beleuchtung per Godot-Tween.
+
+## Beta 0.14.1 – Hochauflösende Raumbilder
+- Alle bisherigen Raumhintergründe (50 × 1116×628, `room.webp` 1600×900) wurden ohne neue Motive mit dem quelloffenen Real-ESRGAN-Modell `realesr-general-x4v3` (BSD-3-Clause, xinntao/Real-ESRGAN) vierfach hochgerechnet, auf 2560×1440 verkleinert und als WebP (Qualität 88) gespeichert. Bildinhalt und Herkunft wie oben dokumentiert; keine fremden Bilder hinzugefügt.

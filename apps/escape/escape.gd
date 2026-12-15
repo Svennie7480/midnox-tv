@@ -61,7 +61,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.14.0"
+const VERSION = "0.14.1"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"

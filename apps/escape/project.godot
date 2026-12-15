@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="MIDNOX Escape"
-config/version="0.14.0"
+config/version="0.14.1"
 boot_splash/image="res://art/midnox_logo.png"
 boot_splash/bg_color=Color(0.035,0.052,0.065,1)
 boot_splash/fullsize=false

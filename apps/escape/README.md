@@ -4,6 +4,10 @@
 
 49 Kapitel mit insgesamt 363 Rätselstationen und 108 Erfolgen: sieben Einstiegsräume, acht Expertenräume, acht Meisterräume, zwei Inventar-Kapitel, acht Mechanikkapitel acht mehrteilige Abenteuer und acht zusammenhängende Kampagnenkapitel. 40 Kapitel sind direkt auswählbar, zwei Bonuskapitel werden durch Geheimsiegel freigeschaltet, sieben durch Kampagnenfortschritt. Keine Zeitbegrenzung. OK öffnet die fokussierte Aktion, Zurück schließt die Detailansicht, Menü öffnet die Optionen. Alternativ direkt antippen. Alle Menüs sind per Steuerkreuz erreichbar.
 
+## Beta 0.14.2
+
+- Kurzes midnox.de-Intro beim Start (ca. 2 Sekunden, jede Taste überspringt es).
+
 ## Beta 0.14.1 – Schärfere Raumbilder
 
 - **Hintergründe in hoher Auflösung:** Alle 51 Raumbilder liegen jetzt in 2560×1440 statt 1116×628 vor. Auf dem Fernseher wirken sie nicht mehr aufgezoomt und unscharf, auch die Kamerafahrt beim Untersuchen und die Nahansichten bleiben deutlich schärfer.

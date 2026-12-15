@@ -65,7 +65,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.14.1"
+const VERSION = "0.14.2"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -115,6 +115,8 @@ const DIRECTION_NAMES=["Norden","Osten","Süden","Westen"]
 const CHAPTERS_PER_PAGE := 7
 
 func _ready() -> void:
+	# midnox.de-Intro beim Start (nicht in automatischen Tests ohne Bildschirm)
+	if DisplayServer.get_name()!="headless": add_child(preload("res://midnox_intro.gd").new())
 	tone_player=AudioStreamPlayer.new()
 	add_child(tone_player)
 	tone_player.volume_db=-5

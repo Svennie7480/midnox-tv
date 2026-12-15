@@ -42,6 +42,10 @@ var zoom_point:=Vector2(-1,-1)
 var zoom_return:=false
 var zoom_bg:TextureRect
 var use_item_id:=""
+var hint_spot:=""
+var seen_done:={}
+var seen_room:=""
+var room_picture:TextureRect
 const ZOOM:=2.2
 var audio_status: Label
 const SOUNDS = {
@@ -57,7 +61,7 @@ const SOUNDS = {
 	"assemble": preload("res://audio/assemble.wav")
 }
 const ROOM_RECT = Rect2(70,174,1116,628)
-const VERSION = "0.13.0"
+const VERSION = "0.14.0"
 var chapter_origin := "title"
 var mode_room_id:=""
 var mode_origin:="chapters"
@@ -765,6 +769,7 @@ func show_room() -> void:
 	start_screen("room")
 	# Point & Click: das Raumbild füllt den Fernseher, Gegenstände werden direkt im Bild angewählt.
 	var picture=prop(model.current_art(),0,0,1920,1080)
+	room_picture=picture
 	picture.stretch_mode=TextureRect.STRETCH_SCALE
 	picture.z_index=-4
 	picture.set_meta("decorative_background",true)
@@ -857,11 +862,95 @@ func show_room() -> void:
 	var index=0
 	for i in range(visible.size()):
 		if str(visible[i].id)==str(model.w.last_hotspot):index=i
+	# Neu gelöste Stellen feiern: Funken am Ring, bei der letzten Station bebt der Raum kurz.
+	var done_now:={}
+	for h in model.room.hotspots:
+		if model.goal_done(str(h.id)):done_now[str(h.id)]=true
+	if seen_room==str(model.room.id):
+		for b in room_buttons:
+			var hid=str(b.get_meta("hotspot").id)
+			if done_now.has(hid) and not seen_done.has(hid):
+				celebrate(b.position+b.size/2.0,model.goal().is_empty())
+	seen_room=str(model.room.id)
+	seen_done=done_now
+	# Hinweis zeigt auf die Stelle: Kamera schwenkt kurz hin, der Ring pulsiert.
+	if not hint_spot.is_empty():
+		for i in range(room_buttons.size()):
+			if str(room_buttons[i].get_meta("hotspot").id)==hint_spot:
+				index=i
+				point_at(room_buttons[i])
+		hint_spot=""
 	if not room_buttons.is_empty():initial_focus(room_buttons[index])
 	elif not zone_buttons.is_empty():initial_focus(zone_buttons[0])
 	else:initial_focus(inventory_btn)
 
 const HOTSPOT := 56.0
+
+func ring_wave(c:Vector2,color:Color,delay:float,start:float,end:float,time:float) -> void:
+	var r=Panel.new()
+	r.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	r.add_theme_stylebox_override("panel",box_style(Color(0,0,0,0),color,5,int(start)))
+	r.size=Vector2(start,start)*2.0
+	r.position=c-r.size/2.0
+	r.pivot_offset=r.size/2.0
+	r.z_index=3
+	r.modulate.a=0.0
+	screen.add_child(r)
+	var t=r.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(r,"modulate:a",1.0,0.08).set_delay(delay)
+	t.tween_property(r,"scale",Vector2.ONE*(end/start),time).set_delay(delay)
+	t.tween_property(r,"modulate:a",0.0,time*0.8).set_delay(delay+time*0.2)
+	t.chain().tween_callback(r.queue_free)
+
+func point_at(b:Button) -> void:
+	var c=b.position+b.size/2.0
+	if is_instance_valid(room_picture):
+		room_picture.pivot_offset=c
+		var t=room_picture.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		t.tween_property(room_picture,"scale",Vector2(1.14,1.14),0.6)
+		t.tween_interval(0.5)
+		t.tween_property(room_picture,"scale",Vector2.ONE,0.7)
+	for k in range(3):ring_wave(c,Color("#ffe39a"),0.25+k*0.55,28,130,0.9)
+	var p=b.create_tween().set_loops(4).set_trans(Tween.TRANS_SINE)
+	p.tween_property(b,"scale",Vector2(1.35,1.35),0.3)
+	p.tween_property(b,"scale",Vector2.ONE,0.3)
+
+func celebrate(c:Vector2,finale:bool) -> void:
+	var sparks=CPUParticles2D.new()
+	sparks.position=c
+	sparks.z_index=4
+	sparks.amount=70 if finale else 42
+	sparks.lifetime=0.9
+	sparks.one_shot=true
+	sparks.explosiveness=0.92
+	sparks.spread=180.0
+	sparks.direction=Vector2(0,-1)
+	sparks.initial_velocity_min=220.0
+	sparks.initial_velocity_max=520.0 if finale else 420.0
+	sparks.gravity=Vector2(0,620)
+	sparks.damping_min=40.0
+	sparks.damping_max=90.0
+	sparks.scale_amount_min=3.0
+	sparks.scale_amount_max=7.0
+	var ramp=Gradient.new()
+	ramp.set_color(0,Color(1,.95,.7,1))
+	ramp.set_color(1,Color(1,.55,.15,0))
+	sparks.color_ramp=ramp
+	screen.add_child(sparks)
+	sparks.emitting=true
+	sparks.finished.connect(sparks.queue_free)
+	ring_wave(c,Color("#9fd49a"),0.0,28,160,0.7)
+	if finale:
+		ring_wave(c,GOLD,0.15,28,320,1.1)
+		shake(14.0)
+
+func shake(strength:float) -> void:
+	if not is_instance_valid(room_picture):return
+	var t=room_picture.create_tween()
+	for i in range(8):
+		var f=strength*(1.0-i/8.0)
+		t.tween_property(room_picture,"position",Vector2(randf_range(-f,f),randf_range(-f,f)),0.045)
+	t.tween_property(room_picture,"position",Vector2.ZERO,0.06)
 
 func spread_points(visible:Array) -> Array:
 	# Dicht beieinander liegende Gegenstände leicht auseinanderschieben, damit jeder Ring einzeln wählbar bleibt.
@@ -1075,6 +1164,8 @@ func show_hint() -> void:
 		if model.failed():show_failed()
 		else:show_modal("hint_blocked")
 		return
+	var g=model.goal()
+	hint_spot=str(g.get("id","")) if not g.is_empty() else ""
 	feedback_text=model.hint_text()
 	feedback_color=GOLD
 	sound("hint")
@@ -1868,6 +1959,42 @@ func show_stage(kind:String) -> void:
 
 func show_win() -> void:
 	start_screen("win")
+	var drift=TextureRect.new()
+	var path=ART+model.current_art()+".webp"
+	if not ResourceLoader.exists(path):path=ART+"room.webp"
+	drift.texture=load(path)
+	drift.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	drift.stretch_mode=TextureRect.STRETCH_SCALE
+	drift.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	drift.set_meta("decorative_background",true)
+	drift.size=Vector2(1920,1080)
+	drift.pivot_offset=Vector2(960,540)
+	drift.z_index=-9
+	drift.scale=Vector2(1.25,1.25)
+	screen.add_child(drift)
+	var dt=drift.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	dt.tween_property(drift,"scale",Vector2(1.04,1.04),7.0)
+	dt.parallel().tween_property(drift,"position",Vector2(-40,10),7.0)
+	for k in range(3):
+		var fx=CPUParticles2D.new()
+		fx.position=Vector2(360+k*600,-20)
+		fx.z_index=2
+		fx.amount=40
+		fx.lifetime=3.5
+		fx.emission_shape=CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		fx.emission_rect_extents=Vector2(300,10)
+		fx.direction=Vector2(0,1)
+		fx.spread=25.0
+		fx.initial_velocity_min=80.0
+		fx.initial_velocity_max=180.0
+		fx.gravity=Vector2(0,40)
+		fx.scale_amount_min=3.0
+		fx.scale_amount_max=6.0
+		fx.color=Color(1,.84,.45,.8)
+		fx.one_shot=true
+		fx.explosiveness=0.3
+		screen.add_child(fx)
+		fx.emitting=true
 	shade(Color(0.02,0.04,0.06,0.7))
 	panel(208,70,1504,898,INK,GOLD,24)
 	label("ENTKOMMEN!",260,126,1400,150,92,GOLD,true)

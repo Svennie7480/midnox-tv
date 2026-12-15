@@ -42,7 +42,8 @@ function validateEntry(e){
 if(!e||!parseDate(e.date)||!KINDS.includes(e.kind))throw new Error("Datum oder Diensttyp ungültig.");
 const x={id:safeText(e.id,80)||id(),date:e.date,name:safeText(e.name,50),short:safeText(e.short,5),kind:e.kind,color:COLORS.includes(e.color)?e.color:COLORS[5],note:safeText(e.note,600),templateId:safeText(e.templateId,80)};
 if(!x.name||!x.short)throw new Error("Name und Kürzel fehlen.");
-if(x.kind==="work"){duration(e.start,e.end,e.break);Object.assign(x,{start:e.start,end:e.end,break:Number(e.break),actual:null});
+if(e.source==='perdis'&&/^[0-9a-f]{64}$/.test(e.sourceKey||'')&&parseDate(e.sourceDate)){x.source='perdis';x.sourceKey=e.sourceKey;x.sourceDate=e.sourceDate;}
+if(x.kind==="work"){duration(e.start,e.end,e.break);Object.assign(x,{start:e.start,end:e.end,break:Number(e.break),actual:null});if(e.pauseUnknown===true)x.pauseUnknown=true;
 if(e.actual){const a=e.actual,base=duration(a.start,a.end,a.break),correction=whole(a.correction??0,-720,720,"Korrektur");if(base+correction<0||base+correction>1440)throw new Error("Korrigierte Ist-Zeit ungültig.");x.actual={start:a.start,end:a.end,break:Number(a.break),correction};}
 }else if(x.kind==="vacation"||x.kind==="sick"){x.credit=whole(e.credit??0,0,1440,"Gutschrift");x.confirmed=e.confirmed===true;if(x.kind==="vacation"){x.units=Number(e.units??1);if(![0.5,1].includes(x.units))throw new Error("Urlaub: 0,5 oder 1 Tag wählen.");}}
 return x}
@@ -62,12 +63,12 @@ function datesBetween(start,end,max=366){if(!parseDate(start)||!parseDate(end)||
 function patternPreview(state,start,end,pattern){if(!Array.isArray(pattern)||!pattern.length||pattern.length>28)throw new Error("Muster benötigt 1–28 Positionen.");
 const copy=state.entries.slice(),newEntries=[];let skipped=0,empty=0;datesBetween(start,end).forEach((date,i)=>{const tid=pattern[i%pattern.length];if(!tid){empty++;return;}const t=state.templates.find(x=>x.id===tid);if(!t)throw new Error("Eine Vorlage fehlt.");if(copy.some(x=>x.date===date)){skipped++;return;}const e=fromTemplate(t,date);if(conflicts(copy,e)){skipped++;return;}copy.push(e);newEntries.push(e)});return {entries:newEntries,skipped,empty}}
 function entriesOn(state,date){return state.entries.filter(x=>x.date===date).sort((a,b)=>(a.start||"00:00").localeCompare(b.start||"00:00")||a.name.localeCompare(b.name))}
-function planMinutes(e){return e.kind==="work"?duration(e.start,e.end,e.break):e.credit||0}
+function planMinutes(e){return e.kind==="work"?(e.pauseUnknown?null:duration(e.start,e.end,e.break)):e.credit||0}
 function actualMinutes(e){return e.kind==="work"&&e.actual?duration(e.actual.start,e.actual.end,e.actual.break)+e.actual.correction:0}
 function stats(state,month){
 const entries=state.entries.filter(x=>x.date.slice(0,7)===month),work=entries.filter(x=>x.kind==="work"),abs=entries.filter(x=>["vacation","sick"].includes(x.kind));
 const planned=entries.reduce((s,e)=>s+planMinutes(e),0),actual=work.reduce((s,e)=>s+actualMinutes(e),0),credits=abs.reduce((s,e)=>s+(e.confirmed?e.credit:0),0),target=state.settings.targets[month]??null,opening=state.settings.opening[month]??null;
-return {planned,actual,credits,accounted:actual+credits,target,opening,balance:target===null?null:actual+credits-target,totalBalance:target===null||opening===null?null:opening+actual+credits-target,workDays:new Set(work.map(e=>e.date)).size,workEntries:work.length,recorded:work.filter(e=>e.actual).length,unrecorded:work.filter(e=>!e.actual).length,entries}}
+return {planned,actual,credits,accounted:actual+credits,target,opening,balance:target===null?null:actual+credits-target,totalBalance:target===null||opening===null?null:opening+actual+credits-target,unknown:work.filter(e=>e.pauseUnknown).length,workDays:new Set(work.map(e=>e.date)).size,workEntries:work.length,recorded:work.filter(e=>e.actual).length,unrecorded:work.filter(e=>!e.actual).length,entries}}
 function vacation(state,year,now=today()){
 year=String(year);const e=state.entries.filter(x=>x.kind==="vacation"&&x.date.slice(0,4)===year);const used=e.filter(x=>x.confirmed&&x.date<=now).reduce((s,x)=>s+x.units,0),planned=e.reduce((s,x)=>s+x.units,0)-used;
 const cfg=state.settings.vacation[year]||{};const allot=cfg.allot??null,carry=cfg.carry??0;return {used,planned,allot,carry,remaining:allot===null?null:allot+carry-used-planned,entries:e.sort((a,b)=>a.date.localeCompare(b.date))}}
@@ -84,7 +85,7 @@ const allot=Number(v.allot),carry=Number(v.carry??0);if(v.allot===null||!Number.
 return s}
 function csvCell(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz"]];
-for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note])}
+for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.pauseUnknown?"":e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note])}
 return "\uFEFF"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")}
 return {VERSION,STORE_KEY,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
 });

@@ -32,6 +32,7 @@ cp build/base.apk build/unsigned.apk
 version_code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
 version_name="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
 grep -Fq "name='$pkg' versionCode='$version_code' versionName='$version_name'" build/badging.txt
-# This app deliberately never requests network access or broad file access.
-if grep -q 'android.permission.INTERNET\|android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then echo "Unexpected permission"; exit 1; fi
+# Only the explicit PERDIS import uses network access; no broad file access.
+if grep -q 'android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then echo "Unexpected permission"; exit 1; fi
+grep -Fq "android.permission.INTERNET" build/badging.txt
 echo "Verified $pkg ($mode)"

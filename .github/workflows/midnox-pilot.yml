@@ -32,10 +32,14 @@ jobs:
             export CHROMIUM="$(node -p 'require("playwright").chromium.executablePath()')"
           fi
           node tests/ui.test.js
+          node tests/perdis-ui.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+      - name: PERDIS HTTPS session tests
+        working-directory: apps/pilot
+        run: tools/test_perdis.sh
       - name: Android SDK
         run: |
           sdk="$RUNNER_TEMP/pilot-android-sdk"
@@ -73,7 +77,8 @@ jobs:
             "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging build/midnox-pilot-release.apk > build/badging.txt
             code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' AndroidManifest.xml | head -1)"
             grep -Fq "name='de.midnox.pilot' versionCode='$code' versionName='$version'" build/badging.txt
-            if grep -q 'android.permission.INTERNET\|android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then exit 1; fi
+            if grep -q 'android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then exit 1; fi
+            grep -Fq "android.permission.INTERNET" build/badging.txt
           elif [[ -n "$PILOT_KEYSTORE_B64" && -n "$PILOT_KEY_ALIAS" && -n "$PILOT_KEY_PASS" ]]; then
             printf '%s' "$PILOT_KEYSTORE_B64" | base64 -d > "$PILOT_KEYSTORE_PATH"
             mode=release

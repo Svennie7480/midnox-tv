@@ -30,6 +30,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Offline WebView shell. No Internet permission, no remote pages, no file access in JS. */
 public final class MainActivity extends Activity {
@@ -39,6 +43,8 @@ public final class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(247, 248, 252);
     private WebView web;
     private String pendingExport;
+    private final ExecutorService perdisExecutor=Executors.newSingleThreadExecutor();
+    private PerdisSession perdisSession;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -99,7 +105,7 @@ public final class MainActivity extends Activity {
         String mime;
         if ("/assets/index.html".equals(path)) mime = "text/html";
         else if ("/assets/style.css".equals(path)) mime = "text/css";
-        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) ||
+        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) || "/assets/perdis.js".equals(path) ||
             "/assets/ocr/tesseract.min.js".equals(path) || "/assets/ocr/worker.min.js".equals(path) || "/assets/ocr/tesseract-core-lstm.wasm.js".equals(path)) mime = "application/javascript";
         else if ("/assets/ocr/deu.traineddata.gz".equals(path)) mime = "application/octet-stream";
         else return denied();
@@ -112,6 +118,15 @@ public final class MainActivity extends Activity {
         } catch (Exception ex) { return denied(); }
     }
 
+    private void perdisReply(final String id,final String data,final boolean error){
+        runOnUiThread(new Runnable(){@Override public void run(){
+            if(web==null)return;
+            for(int i=0;i<Math.max(1,data.length());i+=32000){
+                int end=Math.min(i+32000,data.length());
+                web.evaluateJavascript("window.PilotPerdisReply&&window.PilotPerdisReply("+JSONObject.quote(id)+","+JSONObject.quote(data.substring(i,end))+","+(end==data.length())+","+error+")",null);
+            }
+        }});
+    }
     private static WebResourceResponse denied() {
         return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", new HashMap<>(),
                 new ByteArrayInputStream(new byte[0]));
@@ -146,6 +161,36 @@ public final class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public void perdisRequest(final String id, final String action, final String json) {
+            if(id==null||!id.matches("[0-9]{1,14}")||action==null||json==null||json.length()>2100000)return;
+            if(perdisExecutor.isShutdown())return;
+            perdisExecutor.execute(new Runnable(){@Override public void run(){
+                try{
+                    JSONObject input=new JSONObject(json); PerdisSession.Page page=null;
+                    if("begin".equals(action)){
+                        if(perdisSession!=null)perdisSession.close();
+                        perdisSession=new PerdisSession(input.getString("url"),input.getString("username"),input.getString("password"));
+                        page=perdisSession.begin();
+                    } else if("end".equals(action)){
+                        if(perdisSession!=null)perdisSession.close();perdisSession=null;
+                    } else {
+                        if(perdisSession==null)throw new IllegalStateException("Bitte neu anmelden.");
+                        if("login".equals(action)){
+                            JSONObject raw=input.getJSONObject("hidden"); Map<String,String> fields=new LinkedHashMap<>();Iterator<String> it=raw.keys();
+                            while(it.hasNext()){String k=it.next();fields.put(k,raw.getString(k));}
+                            page=perdisSession.login(fields,input.getString("userField"),input.getString("passField"),input.getString("buttonField"),input.optString("buttonValue","Anmelden"));
+                        }else if("month".equals(action))page=perdisSession.month(input.getString("month"));
+                        else throw new IllegalArgumentException("Ungültiger Importvorgang.");
+                    }
+                    if(page==null)perdisReply(id,"",false);
+                    else perdisReply(id,page.html,false);
+                }catch(Exception e){
+                    if(perdisSession!=null)perdisSession.close();perdisSession=null;
+                    String message=(e instanceof IllegalArgumentException||e instanceof IllegalStateException||e instanceof SecurityException)?e.getMessage():"Verbindung zum Portal fehlgeschlagen. Prüfe Adresse, Internet und HTTPS-Zertifikat.";
+                    perdisReply(id,message==null?"PERDIS-Import fehlgeschlagen.":message,true);
+                }
+            }});
+        }
         @JavascriptInterface public void pickRosterImage() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
@@ -254,6 +299,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if(!perdisExecutor.isShutdown()){perdisExecutor.execute(new Runnable(){@Override public void run(){if(perdisSession!=null)perdisSession.close();perdisSession=null;}});perdisExecutor.shutdown();}
         if (web != null) {
             web.removeJavascriptInterface("AndroidPilot");
             web.destroy(); web = null;

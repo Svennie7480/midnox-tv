@@ -165,6 +165,13 @@ func actor_tile_from_screen(p: Vector2) -> Variant:
 var grass := Color("#a3ae7c")
 var shadow := Color("#4b513b")
 var path_color := Color("#cdb58b")
+var mood_tex: Texture2D
+var res_tex: Texture2D
+var trails: Array = []
+var asleep: Dictionary = {}
+# Kleine Deko-Objekte bekommen nur einen Kontaktschatten, keinen Hof.
+const SMALL_DECOR := ["sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","blumenbeet","fackel","oelschale","stromlampe","regenfass","kompost","pfad","bruecke","garten","acker","bew_graben","friedhof"]
+const WORK_ICON := {"holz":3,"stein":4,"bergbau":4,"bau":5,"bauer":6,"ernte":6,"sammeln":7,"wasser":8,"pflege":-4,"kochen":-4,"fisch":-5,"jagd":-3}
 
 class ActorLayer extends Node2D:
 	var host: Node2D
@@ -212,6 +219,8 @@ func _ready() -> void:
 		for action in ["chop","cook","sleep","dance"]:
 			for sex in ["m","f"]:
 				for frame in range(2): textures["action_%s_%s_%s_%d"%[age,action,sex,frame]]=atlas
+	mood_tex=load("res://art/mood_icons.png") as Texture2D
+	res_tex=load("res://art/res_icons.png") as Texture2D
 	season_tex=load("res://art/seasons.webp") as Texture2D
 	# Noise texture is continuous and independent of the tile colors.
 	terrain_tex=load("res://art/meadow_detail.webp") as Texture2D
@@ -377,7 +386,10 @@ func refresh() -> void:
 			var dir=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i(1,1),Vector2i.DOWN][i]
 			if model.ground(cell+dir)=="water": mask|=1<<i
 		if mask!=0: shoreline_cells.append({"cell":cell,"mask":mask})
+	build_trails()
 	# All villagers have individual profiles and independent positions.
+	var night:bool=model.night_amount()>.6
+	asleep.clear()
 	for id in model.w.residents:
 		if id=="founder": continue
 		var r:Dictionary=model.w.residents[id]
@@ -386,6 +398,24 @@ func refresh() -> void:
 		var goal=person_goal(t,int(r.uid))
 		if target!=null: goal=standing_point(target)
 		if r.job in ["ruhe","tanzen"]: goal=Vector2(t)+Vector2(.28,.28)
+		# Freizeit: ab und zu den Trampelpfad entlang zum Nachbarn spazieren
+		elif target==null and r.job in ["frei","spielen"] and not trails.is_empty():
+			var slot=int(model.w.tick/9.0)+int(r.uid)*5
+			if posmod(slot,3)!=0:
+				var near:Array=[]
+				for tr in trails:
+					if Vector2(t).distance_to(tr[0])<2.2: near.append(tr[1])
+					elif Vector2(t).distance_to(tr[1])<2.2: near.append(tr[0])
+				if not near.is_empty():
+					var dest:Vector2=near[posmod(slot+int(r.uid),near.size())]
+					var mid=Vector2(t).lerp(dest,.5+.08*float(posmod(int(r.uid),3)-1))
+					goal=mid if posmod(slot,3)==1 else dest+Vector2(.55,.55)
+		# Tagesablauf: nachts gehen alle ohne laufende Arbeit nach Hause und schlafen drinnen.
+		if night and target==null and not (id=="partner" and romantic()) and model.resident_home(id)!="":
+			goal=Vector2(model.pos(model.resident_home(id)))+Vector2(.3,.3)
+			if walk_tracks.has(id) and walk_tracks[id].pos.distance_to(goal)<.12:
+				asleep[id]=true
+				continue
 		if id=="partner" and romantic(): goal=romance_spot+Vector2(.16,-.03)
 		var q=project(goal)
 		if q.x< -200 or q.x>1480 or q.y< -200 or q.y>960: continue
@@ -429,6 +459,87 @@ func refresh() -> void:
 	queue_redraw()
 	actors.queue_redraw()
 	light_layer.queue_redraw()
+
+# Ausgetretene Trampelpfade zwischen benachbarten Gebäuden: das Dorf wirkt verbunden statt verstreut.
+func build_trails() -> void:
+	trails.clear()
+	var spots:Array[Vector2i]=[]
+	for row in rows:
+		if row.build=="" or row.build in SMALL_DECOR or row.ground=="water": continue
+		spots.append(row.tile)
+	var seen:={}
+	for a in spots:
+		var best:=Vector2i(9999,9999)
+		var best_d:=999.0
+		var second:=Vector2i(9999,9999)
+		var second_d:=999.0
+		for b in spots:
+			if b==a: continue
+			var d=Vector2(a).distance_to(Vector2(b))
+			if d<best_d:
+				second=best;second_d=best_d
+				best=b;best_d=d
+			elif d<second_d: second=b;second_d=d
+		for pair in [[best,best_d],[second,second_d]]:
+			var b:Vector2i=pair[0]
+			if float(pair[1])>7.5 or b.x==9999: continue
+			var key_v=str(mini(a.x*10000+a.y,b.x*10000+b.y))+"|"+str(maxi(a.x*10000+a.y,b.x*10000+b.y))
+			if seen.has(key_v): continue
+			seen[key_v]=true
+			var ca=Vector2(a)+Vector2.ONE*float(model.footprint_size(a)-1)*.5
+			var cb=Vector2(b)+Vector2.ONE*float(model.footprint_size(b)-1)*.5
+			var ok=true
+			for k in range(1,8):
+				var q=Vector2i(ca.lerp(cb,float(k)/8.0).round())
+				if model.ground(q) in ["water","wood","rock","cave"] or (model.building(model.plot_anchor(q)) not in ["","pfad"] and model.plot_anchor(q)!=a and model.plot_anchor(q)!=b): ok=false;break
+			if ok: trails.append([ca,cb,model.rand_at(a,77)])
+			if trails.size()>=60: return
+
+func yard(t:Vector2i,build:String) -> void:
+	var foot:int=model.footprint_size(t)
+	var c=project(Vector2(t)+Vector2.ONE*float(foot-1)*.5)
+	var era:int=int(model.w.era)
+	var rx=W*.5*float(foot)*zoom
+	var ry=H*.5*float(foot)*zoom
+	if build in SMALL_DECOR:
+		if build in ["sitzbank","laterne","blumenkasten","holzstapel","vogeltraenke","fackel","oelschale","stromlampe","regenfass","kompost"]:
+			ellipse(self,c+Vector2(0,3)*zoom,rx*.32,ry*.28,Color(.12,.16,.06,.22),16)
+		return
+	# Hof: festgetretene Erde (früh), Kopfsteinpflaster (Mittelalter) oder Plattenweg (Moderne)
+	var base=Color(.58,.47,.32,.24) if era<4 else (Color(.60,.55,.45,.22) if era<6 else Color(.66,.62,.54,.20))
+	for i in range(3):
+		var j=Vector2((model.rand_at(t,701+i)-.5)*.16*rx,(model.rand_at(t,711+i)-.5)*.16*ry)
+		var col=base
+		col.a*=[.55,.8,1.0][i]
+		ellipse(self,c+j+Vector2(0,2)*zoom,rx*[.92,.78,.6][i],ry*[.9,.76,.58][i],col,28)
+	if era>=4:
+		for i in range(int(6*foot)):
+			var a=model.rand_at(t,730+i)*TAU
+			var d=sqrt(model.rand_at(t,760+i))*.82
+			var q=c+Vector2(cos(a)*rx*d,sin(a)*ry*d+4*zoom)
+			ellipse(self,q,3.2*zoom,1.7*zoom,Color(.42,.40,.36,.22) if i%2==0 else Color(.92,.90,.84,.25),8)
+	else:
+		for i in range(int(6*foot)):
+			var a=model.rand_at(t,730+i)*TAU
+			var d=.55+model.rand_at(t,760+i)*.45
+			var q=c+Vector2(cos(a)*rx*d,sin(a)*ry*d+4*zoom)
+			for b in range(3): draw_line(q,q+Vector2((b-1)*2.0,-4.0-b%2*2.0)*zoom,Color(.36,.47,.25,.45),1.2*zoom,true)
+	# Kontaktschatten: das Gebäude steht auf dem Boden statt darüber zu schweben
+	ellipse(self,c+Vector2(0,6)*zoom,rx*.62,ry*.5,Color(.10,.12,.05,.20),24)
+
+func draw_trail(tr:Array) -> void:
+	var a:Vector2=tr[0]; var b:Vector2=tr[1]; var r:float=tr[2]
+	var mid=a.lerp(b,.5)+Vector2(b.y-a.y,a.x-b.x).normalized()*(r-.5)*.8
+	var pts=PackedVector2Array()
+	for k in range(17):
+		var f=float(k)/16.0
+		var q=a.lerp(mid,f).lerp(mid.lerp(b,f),f)
+		pts.append(project(q)+Vector2(0,4)*zoom)
+	var era:int=int(model.w.era)
+	var col=Color(.66,.55,.38,.26) if era<4 else (Color(.66,.62,.54,.30) if era<6 else Color(.74,.72,.66,.34))
+	draw_polyline(pts,col,15*zoom,true)
+	col.a*=.9
+	draw_polyline(pts,col.lightened(.12),7*zoom,true)
 
 func ellipse(c: CanvasItem,p: Vector2,rx: float,ry: float,col: Color,segments: int=20) -> void:
 	var points=PackedVector2Array()
@@ -639,6 +750,9 @@ func _draw() -> void:
 		for cell in shoreline_cells:
 			var poly=shore_polygon(cell.cell,int(cell.mask),float(band[0]))
 			if poly.size()>=3: draw_colored_polygon(poly,band[1])
+	for tr in trails: draw_trail(tr)
+	for row in rows:
+		if row.build!="" and row.ground!="water" and model.construction_at(row.tile).is_empty(): yard(row.tile,row.build)
 	for row in rows:
 		var p: Vector2=row.point
 		var t: Vector2i=row.tile
@@ -765,31 +879,101 @@ func action_sprite(id:String,walking:bool) -> String:
 	if action=="": return ""
 	return "action_%s_%s_%s_%d"%["early" if int(model.w.era)<2 else "late",action,"f" if r.female else "m",floori(clock*(1.1 if action=="sleep" else 3.0))%2]
 
+func resident_working(id:String,walking:bool) -> bool:
+	if walking: return false
+	var target:Variant=model.resident_target(id)
+	return target!=null and resident_position(id).distance_to(standing_point(target))<.8
+
+# Gedankenblase: zeigt, was ein Bewohner gerade tut, braucht oder sich wünscht (-99 = nichts).
+func bubble_icon(id:String,working:bool,phase:float) -> int:
+	var r:Dictionary=model.w.residents[id]
+	var t=clock+phase*20.0
+	if int(r.get("wish_joy",-1))>int(model.w.tick): return 0
+	if r.job=="ruhe" or int(r.energy)<15: return 1 if fposmod(t,5.0)<3.2 else -99
+	if working and WORK_ICON.has(r.job): return WORK_ICON[r.job] if fposmod(t,7.0)<3.0 else -99
+	if int(r.get("hunger",0))>=50: return -2 if fposmod(t,6.0)<3.0 else -99
+	if int(r.mood)<35: return 2 if fposmod(t,8.0)<3.0 else -99
+	if not working and r.job in ["frei","spielen"] and walk_tracks.has(id) and not walk_tracks[id].walking:
+		for other in walk_tracks:
+			if other!=id and model.w.residents.has(other) and walk_tracks[other].pos.distance_to(walk_tracks[id].pos)<.75:
+				if fposmod(t,6.0)<3.0: return 9
+				break
+	var wish=str(r.get("wish",""))
+	if model.WISHES.has(wish):
+		if fposmod(t,9.0)>=4.0: return -99
+		var ic=int(model.WISHES[wish].icon)
+		return ic if ic>=0 else -4
+	if int(r.mood)>=85 and fposmod(t,15.0)<2.0: return 16
+	return -99
+
+func thought(c:CanvasItem,p:Vector2,icon:int,phase:float) -> void:
+	var pop=1.0+sin(clock*3.0+phase*9.0)*.04
+	var sz=34.0*zoom*pop
+	var q=p+Vector2(14,-sin(clock*2.0+phase*5.0)*2.0)*zoom
+	var box=Rect2(q-Vector2(sz*.5+6*zoom,sz*.5+5*zoom),Vector2(sz+12*zoom,sz+10*zoom))
+	ellipse(c,box.get_center()+Vector2(1,3)*zoom,box.size.x*.52,box.size.y*.52,Color(0,0,0,.16),22)
+	ellipse(c,box.get_center(),box.size.x*.52,box.size.y*.52,Color("#fbf6e8"),22)
+	c.draw_circle(q+Vector2(-12*zoom,sz*.5+7*zoom),3.6*zoom,Color("#fbf6e8"),true)
+	c.draw_circle(q+Vector2(-17*zoom,sz*.5+14*zoom),2.3*zoom,Color("#fbf6e8"),true)
+	var tex:Texture2D=mood_tex if icon>=0 else res_tex
+	var idx=icon if icon>=0 else -icon
+	if icon==0:
+		var glow=.5+.5*sin(clock*6.0)
+		ellipse(c,q,sz*.62,sz*.62,Color(1,.86,.35,.18+.18*glow),18)
+	c.draw_texture_rect_region(tex,Rect2(q-Vector2(sz,sz)*.5,Vector2(sz,sz)),Rect2(idx*96,0,96,96))
+
 func sleigh(c:CanvasItem) -> void:
-	# Alle 45 s zieht der Weihnachtsmann mit seinen Rentieren als Silhouette über den Himmel.
+	# Alle 45 s fliegt der Weihnachtsmann mit seinen Rentieren übers Dorf – in Farbe, mit Schatten am Boden und Sternenstaub.
 	var t:=fposmod(clock,45.0)
 	if t>11.0: return
 	var x:=1400.0-t*150.0
 	var y:=230.0+sin(t*1.7)*16.0
-	var col:=Color(.17,.14,.2,.62)
+	var fur:=Color("#8a5a36"); var fur_dark:=Color("#5e3b22"); var antler:=Color("#d9c39a")
+	var red:=Color("#c4312f"); var gold:=Color("#e8c25a"); var ink:=Color(.18,.12,.1,.9)
+	# Schatten tief unten auf der Wiese
+	ellipse(c,Vector2(x-70,y+190),120,10,Color(.05,.08,.03,.13),24)
+	# Sternenstaub hinter dem Schlitten
+	for i in range(14):
+		var f:=float(i)/14.0
+		var tw:=.5+.5*sin(clock*9.0+float(i)*1.7)
+		var q:=Vector2(x+34+f*150.0,y-4+sin(f*9.0+t*3.0)*9.0)
+		c.draw_circle(q,(2.6-f*1.8)*(.6+tw*.4),Color(1,.92,.6,(1.0-f)*.85*tw),true)
 	for i in range(4):
 		var rx:=x-62.0-float(i)*40.0
 		var ry:=y+sin(t*6.0+float(i))*3.0
-		c.draw_line(Vector2(x-14,y-2),Vector2(rx+10,ry-4),Color(.17,.14,.2,.35),1.2,true)
-		ellipse(c,Vector2(rx,ry),11,5,col)
-		c.draw_circle(Vector2(rx-11,ry-7),3.6,col,true)
-		c.draw_line(Vector2(rx-12,ry-10),Vector2(rx-16,ry-17),col,1.6,true)
-		c.draw_line(Vector2(rx-10,ry-10),Vector2(rx-8,ry-17),col,1.6,true)
+		c.draw_line(Vector2(x-14,y-2),Vector2(rx+10,ry-4),Color("#7a4a2a"),1.6,true)
 		var leg:=sin(t*14.0+float(i)*1.3)*4.0
-		c.draw_line(Vector2(rx-6,ry+3),Vector2(rx-9+leg,ry+12),col,1.8,true)
-		c.draw_line(Vector2(rx+6,ry+3),Vector2(rx+9-leg,ry+12),col,1.8,true)
-		if i==3: c.draw_circle(Vector2(rx-15,ry-7),2.2,Color(.85,.2,.2,.85),true)
+		c.draw_line(Vector2(rx-6,ry+3),Vector2(rx-9+leg,ry+12),fur_dark,2.4,true)
+		c.draw_line(Vector2(rx+6,ry+3),Vector2(rx+9-leg,ry+12),fur_dark,2.4,true)
+		ellipse(c,Vector2(rx,ry),12,6,ink)
+		ellipse(c,Vector2(rx,ry),11,5,fur)
+		ellipse(c,Vector2(rx+1,ry+2),7,2.5,Color("#c9a27a"))
+		c.draw_line(Vector2(rx-8,ry-2),Vector2(rx-11,ry-6),fur,4.0,true)
+		c.draw_circle(Vector2(rx-11,ry-7),4.0,fur,true)
+		c.draw_line(Vector2(rx-12,ry-10),Vector2(rx-16,ry-18),antler,1.8,true)
+		c.draw_line(Vector2(rx-14,ry-15),Vector2(rx-19,ry-16),antler,1.4,true)
+		c.draw_line(Vector2(rx-10,ry-10),Vector2(rx-8,ry-18),antler,1.8,true)
+		c.draw_line(Vector2(rx-9,ry-15),Vector2(rx-4,ry-17),antler,1.4,true)
+		c.draw_line(Vector2(rx-6,ry-2),Vector2(rx+2,ry-1),gold,1.6,true)
+		if i==3:
+			var glow:=.6+.4*sin(clock*5.0)
+			c.draw_circle(Vector2(rx-15,ry-7),5.5,Color(1,.25,.2,.25*glow),true)
+			c.draw_circle(Vector2(rx-15,ry-7),2.6,Color(1,.25,.2,.95),true)
+		else: c.draw_circle(Vector2(rx-15,ry-7),1.6,fur_dark,true)
+	# Schlitten mit Kufe und Geschenkesack
+	c.draw_circle(Vector2(x+20,y-14),9.0,Color("#7b5a3a"),true)
+	c.draw_circle(Vector2(x+20,y-14),7.5,Color("#a5794c"),true)
 	var sl:=PackedVector2Array([Vector2(x-18,y-8),Vector2(x+22,y-8),Vector2(x+26,y-18),Vector2(x+30,y+4),Vector2(x-14,y+4)])
-	c.draw_colored_polygon(sl,col)
-	c.draw_line(Vector2(x-24,y+9),Vector2(x+30,y+9),col,2.0,true)
-	c.draw_circle(Vector2(x+4,y-16),6.0,col,true)
-	c.draw_circle(Vector2(x+4,y-24),4.2,col,true)
-	c.draw_circle(Vector2(x+14,y-14),7.0,col,true)
+	c.draw_colored_polygon(sl,red)
+	c.draw_polyline(PackedVector2Array([Vector2(x-18,y-8),Vector2(x+22,y-8),Vector2(x+26,y-18)]),gold,2.0,true)
+	c.draw_line(Vector2(x-24,y+9),Vector2(x+30,y+9),gold,2.4,true)
+	c.draw_arc(Vector2(x+30,y+5),4.0,-PI*.5,PI*.5,8,gold,2.4,true)
+	# Weihnachtsmann
+	c.draw_circle(Vector2(x+4,y-16),6.5,red,true)
+	c.draw_circle(Vector2(x+4,y-24),4.4,Color("#f1c9a5"),true)
+	c.draw_circle(Vector2(x+4,y-21),3.4,Color.WHITE,true)
+	c.draw_colored_polygon(PackedVector2Array([Vector2(x,y-27),Vector2(x+9,y-27),Vector2(x+12,y-33)]),red)
+	c.draw_circle(Vector2(x+12,y-33),1.6,Color.WHITE,true)
 
 func weather_overlay(c:CanvasItem) -> void:
 	var xmas:bool=model.has_method("xmas_day") and model.xmas_day()>0
@@ -870,6 +1054,7 @@ func draw_actors(c: CanvasItem) -> void:
 	else:
 		entries.append({"tile":selected,"kind":resident_kind("founder"),"point":person_pos,"scale":1.0,"actor":true,"r":.36,"id":"founder"})
 	entries.sort_custom(func(a,b):return a.point.y<b.point.y)
+	var bubbles:Array=[]
 	for e in entries:
 		var kind: String=e.kind
 		var p: Vector2=e.point
@@ -901,6 +1086,19 @@ func draw_actors(c: CanvasItem) -> void:
 		if e.get("id","")!="" and e.get("id","")==highlight_resident:
 			c.draw_arc(p-Vector2(0,1)*zoom,15*zoom,0,TAU,28,Color("#f6e3a1"),2*zoom,true)
 		var art=action_sprite(str(e.get("id","")),walking)
+		var rid:String=str(e.get("id",""))
+		if rid!="" and rid!="founder" and model.w.residents.has(rid):
+			var working=resident_working(rid,walking)
+			if working and art=="":
+				# Arbeitsbewegung: kurzes Bücken/Ausholen und etwas Staub an den Füßen
+				lift=absf(sin(clock*6.5+r*7.0))*3.5*zoom
+				var ph=fposmod(clock*1.6+r*3.0,1.0)
+				if ph<.5:
+					for j in range(3):
+						var q=p+Vector2((j-1)*7+ph*10*(j-1),-ph*10)*zoom
+						c.draw_circle(q,(2.6-ph*2.5)*zoom,Color(.78,.68,.5,.5*(1.0-ph*2.0)),true)
+			var icon=bubble_icon(rid,working,r)
+			if icon!=-99: bubbles.append([p-Vector2(0,float(HEIGHTS.get(kind,62.0))*size_v+18)*zoom,icon,r])
 		if kind=="eule":
 			if walking: art="eule_flug";lift=20*zoom
 			else: lift=0.0
@@ -917,6 +1115,7 @@ func draw_actors(c: CanvasItem) -> void:
 					var ph=fposmod(clock*.23+j*.31,1.0)
 					var rise=(float(HEIGHTS.get(kind,90.0))*.66+ph*42)*zoom
 					ellipse(c,p+Vector2(12+ph*14+sin(clock+j)*4,-rise)*zoom,5+6*ph,3+4*ph,Color(.84,.83,.77,.20*(1-ph)),14)
+	for b in bubbles: thought(c,b[0],int(b[1]),float(b[2]))
 	if not model.w.fishing.is_empty():
 		var water:Vector2i=model.pos(model.w.fishing.water)
 		if visible_tiles.has(water):

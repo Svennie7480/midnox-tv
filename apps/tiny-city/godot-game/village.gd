@@ -482,7 +482,7 @@ func show_title() -> void:
 	add_button("Neue Welt",func(): 
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
-	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.20"
+	era_label.text="MIDNOX  ·  TINY CITY    /    BETA 0.21"
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
 	if res_row: res_row.visible=false
@@ -658,7 +658,7 @@ func tile_menu() -> void:
 	if city.w.insects.has(k): add_button("Insekt beobachten",func():act(city.insect_observe(cursor)))
 	if city.ground(cursor) in ["grass","wild","water"]: add_button("Insekten anlocken",insect_menu)
 	for id in near_residents:
-		add_button("Bewohner: "+str(city.w.residents[id].name),func():resident_menu(id))
+		add_button("Bewohner: "+str(city.w.residents[id].name)+(" · hat einen Wunsch" if city.wish_text(id)!="" else ""),func():resident_menu(id))
 	# Alles, was nicht zu diesem Feld gehört, steckt gesammelt in einem Untermenü
 	add_button("Dorf & Übersicht ›",village_menu)
 	add_button("Kamera & Einstellungen",settings_menu)
@@ -1065,11 +1065,17 @@ func family_members_menu() -> void:
 
 func resident_list_menu(family_only:bool=false) -> void:
 	submenu("Familienmitglieder" if family_only else "Dorfbewohner")
-	status.text="%d lebende Dorfbewohner · %d Verstorbene"%[city.w.people,city.w.graves.size()]
+	var wishes=0
+	var ids:Array=[]
 	for id in city.w.residents:
 		if family_only and str(id).begins_with("settler:"): continue
+		if city.wish_text(id)!="": wishes+=1;ids.push_front(id)
+		else: ids.append(id)
+	status.text="%d lebende Dorfbewohner · %d Verstorbene"%[city.w.people,city.w.graves.size()]+("\n%d offene Wünsche – erfülle sie für bessere Stimmung."%wishes if wishes>0 else "")
+	for id in ids:
 		var r:Dictionary=city.w.residents[id]
-		add_button("%s · %d T. · %s"%[r.name,city.resident_age(id),city.resident_stage(id)],func():resident_menu(id))
+		var wish=city.wish_text(id)
+		add_button(("%s · wünscht sich %s"%[r.name,wish]) if wish!="" else "%s · %d T. · %s"%[r.name,city.resident_age(id),city.resident_stage(id)],func():resident_menu(id))
 	add_button("Gedenkbuch",cemetery_menu)
 	focus_first()
 

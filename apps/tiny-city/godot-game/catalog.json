@@ -1150,7 +1150,9 @@
     "deposit_salt": "Steinsalz gefunden",
     "deposit_fungus": "Höhlenpilze gefunden",
     "deposit_relic": "Archäologischer Fund gefunden",
-    "weihnachten": "Ho ho ho – ein Geschenk vom Weihnachtsmann"
+    "weihnachten": "Ho ho ho – ein Geschenk vom Weihnachtsmann",
+    "wunsch": "Herzenswunsch",
+    "wunschkonzert": "Wunschkonzert – 10 Wünsche erfüllt"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",

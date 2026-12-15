@@ -155,3 +155,12 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 - Kohlemeiler, Schmelzofen, Bronzegießerei, Eisenschmiede, Bergwerk und große Erzaufbereitung. Zwölf Produktionsrezepte (inkl. Rezeptwahl), echte Rohstoffe und separate Metallprodukte; beim Abholen von Kupfer, Bronze und Eisen entsteht zugleich der bisherige allgemeine Baurohstoff Metall. Die frühe vereinfachte Metallgewinnung benötigt nun Kupfererz statt beliebiger Steine.
 - Siebter Forschungszweig Geologie/Bergbau, insgesamt 63 Technologien, 40 neue Errungenschaften und 8 neue Aufgaben. Vorhandene Spielstände werden ergänzt; Gebäude, Felder und Einwohner bleiben bestehen. 
 - Neue automatische Tests: `tests/mining_test.gd` und `tests/mining_ui_test.gd`; Modell-, Landwirtschafts- und bisherige UI-Tests laufen weiter. 
+
+### Beta 0.21.0 – Lebendiges Dorf
+
+- Gedankenblasen über den Bewohnern: Arbeit (Axt, Spitzhacke, Hammer, Korb …), Müdigkeit, Hunger, schlechte Laune, Plaudern und Freude.
+- Herzenswünsche: Bewohner wünschen sich Sitzbank, Blumen, Licht, Brunnen, ein Haustier, ein Gespräch, eine Mahlzeit oder ein Fest. Erfüllte Wünsche heben die Stimmung (Erfolge „Herzenswunsch“, „Wunschkonzert“); unerfüllte verfallen nach 6 Tagen.
+- Tagesablauf: Nachts gehen Bewohner ohne laufende Arbeit nach Hause und schlafen drinnen; in der Freizeit spazieren sie über die Trampelpfade zu den Nachbarn.
+- Arbeitsbewegung mit Staub bei Tätigkeiten ohne eigene Animation.
+- Grafik: ausgetretene Trampelpfade zwischen Gebäuden, Höfe je Epoche (Erde, Pflaster, Platten) und Kontaktschatten – Gebäude stehen auf dem Boden.
+- Der Weihnachtsschlitten fliegt jetzt in Farbe mit Rudolph, Sternenstaub und Schatten.

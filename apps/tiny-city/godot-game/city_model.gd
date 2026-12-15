@@ -440,7 +440,7 @@ func resident_anchor(id:String) -> Vector2i:
 func resident_status(id:String) -> String:
 	if not w.residents.has(id): return "Dieser Bewohner lebt nicht mehr."
 	var r:Dictionary=w.residents[id]
-	return "%s · %d Spieltage · %s\n%s · Energie %d%% · Stimmung %d%%\n%s"%[resident_stage(id),resident_age(id),str(r.get("trait","ruhig")).capitalize(),JOBS.get(r.job,"Freizeit"),int(r.energy),int(r.mood),str(r.last_work) if r.last_work!="" else "Bereit"]+"\nHunger %d%%"%int(r.get("hunger",0))
+	return "%s · %d Spieltage · %s\n%s · Energie %d%% · Stimmung %d%%\n%s"%[resident_stage(id),resident_age(id),str(r.get("trait","ruhig")).capitalize(),JOBS.get(r.job,"Freizeit"),int(r.energy),int(r.mood),str(r.last_work) if r.last_work!="" else "Bereit"]+"\nHunger %d%%"%int(r.get("hunger",0))+("\nWunsch: "+wish_text(id) if wish_text(id)!="" else "")
 
 func invite_resident(p:Vector2i) -> Dictionary:
 	if housing_capacity(p)<=housing_occupancy(p): return result(false,"Wähle ein Wohnhaus mit freiem Schlafplatz.")
@@ -476,6 +476,7 @@ func resident_talk(id:String) -> Dictionary:
 	var r:Dictionary=w.residents[id]
 	if int(r.last_talk)==int(w.day): return result(false,"Ihr habt euch heute schon unterhalten.")
 	r.last_talk=int(w.day)
+	r.talk_tick=int(w.tick)
 	r.mood=mini(100,int(r.mood)+12)
 	r.last_work="Hat sich über das Gespräch gefreut."
 	award("gespraech")
@@ -487,6 +488,7 @@ func resident_feed(id:String) -> Dictionary:
 	if int(r.energy)>=100 and int(r.mood)>=100 and int(r.get("hunger",0))==0: return result(false,"Bereits satt und zufrieden.")
 	if not consume_food(): return result(false,"Keine Nahrung im Vorrat. Sammle, angle oder koche.")
 	r.hunger=maxi(0,int(r.get("hunger",0))-50)
+	r.fed_tick=int(w.tick)
 	r.energy=mini(100,int(r.energy)+30)
 	r.mood=mini(100,int(r.mood)+10)
 	r.last_work="Hat eine leckere Mahlzeit gegessen."
@@ -601,6 +603,81 @@ func resident_work() -> bool:
 			r.mood=mini(100,int(r.mood)+1)
 			award("arbeit")
 			changed=true
+	return changed
+
+func wish_text(id:String) -> String:
+	if not w.residents.has(id): return ""
+	var k=str(w.residents[id].get("wish",""))
+	return str(WISHES[k].text) if WISHES.has(k) else ""
+
+func wish_met(id:String,k:String) -> bool:
+	var spec:Dictionary=WISHES[k]
+	var r:Dictionary=w.residents[id]
+	if spec.has("build"):
+		var c=resident_anchor(id)
+		for y in range(-WISH_RADIUS,WISH_RADIUS+1):
+			for x in range(-WISH_RADIUS,WISH_RADIUS+1):
+				if building(c+Vector2i(x,y)) in spec.build: return true
+		return false
+	if spec.has("animal"):
+		for a in w.animals.values():
+			if str(a.type) in spec.animal: return true
+		return false
+	if spec.has("talk"): return int(r.get("talk_tick",-1))>=int(r.get("wish_tick",0))
+	if spec.has("meal"): return int(r.get("fed_tick",-1))>=int(r.get("wish_tick",0))
+	if spec.has("fest"): return w.event.get("kind","")=="fest" and bool(w.event.get("used",false))
+	return false
+
+func fulfil_wish(id:String) -> void:
+	var r:Dictionary=w.residents[id]
+	var text=wish_text(id)
+	r.wish=""
+	r.wish_next=int(w.day)+2
+	r.wish_joy=int(w.tick)+14
+	r.mood=mini(100,int(r.mood)+15)
+	r.last_work="Wunsch erfüllt: "+text+"!"
+	w.wishes_done=int(w.get("wishes_done",0))+1
+	award("wunsch")
+	if int(w.wishes_done)>=10: award("wunschkonzert")
+	record_event("Wunsch",str(r.name)+" freut sich über "+text+".")
+	animal_news(str(r.name)+" freut sich: "+text+"!")
+
+func check_wishes() -> bool:
+	var changed=false
+	for id in w.residents.keys():
+		var k=str(w.residents[id].get("wish",""))
+		if WISHES.has(k) and wish_met(id,k):
+			fulfil_wish(id)
+			changed=true
+	return changed
+
+func wish_day() -> bool:
+	var changed=false
+	for id in w.residents.keys():
+		if id=="founder" or resident_stage(id)=="Kind": continue
+		var r:Dictionary=w.residents[id]
+		var k=str(r.get("wish",""))
+		if WISHES.has(k):
+			if int(w.day)-int(r.wish_day)>=WISH_DAYS:
+				r.wish=""
+				r.wish_next=int(w.day)+3
+				r.mood=maxi(0,int(r.mood)-5)
+				r.last_work="Ist ein wenig enttäuscht – der Wunsch blieb unerfüllt."
+				changed=true
+			continue
+		if int(w.day)<int(r.get("wish_next",0)) or (int(w.day)+int(r.uid))%3!=0: continue
+		var options:Array[String]=[]
+		for key_v in WISHES:
+			var spec:Dictionary=WISHES[key_v]
+			if int(spec.era)>int(w.era): continue
+			if key_v=="fest" and not w.event.is_empty(): continue
+			if spec.has("talk") or spec.has("meal") or not wish_met(id,key_v): options.append(key_v)
+		if options.is_empty(): continue
+		r.wish=options[posmod(int(w.day)*7+int(r.uid)*3+int(w.seed),options.size())]
+		r.wish_day=int(w.day)
+		r.wish_tick=int(w.tick)
+		r.last_work="Wünscht sich "+wish_text(id)+"."
+		changed=true
 	return changed
 
 func cemetery_capacity(p:Vector2i) -> int:
@@ -766,6 +843,19 @@ func quest_claim(id:String) -> Dictionary:
 
 # Village social simulation and chronicle are indexed by stable resident UID.
 const TRAITS := ["fleißig","gesellig","ruhig","naturverbunden","kreativ"]
+# Herzenswünsche der Bewohner: erfüllbar durch Bauen in der Nähe des Zuhauses, Tiere, Feste oder Zuwendung.
+const WISHES := {
+	"bank":{"text":"eine Sitzbank in der Nähe","build":["sitzbank"],"era":1,"icon":10},
+	"blumen":{"text":"Blumen vor dem Haus","build":["blumenbeet","blumenkasten","garten"],"era":1,"icon":11},
+	"licht":{"text":"Licht für den Abend","build":["fackel","oelschale","laterne","stromlampe"],"era":0,"icon":13},
+	"brunnen":{"text":"einen Brunnen in der Nähe","build":["brunnen","vogeltraenke"],"era":3,"icon":12},
+	"tier":{"text":"ein Haustier im Dorf","animal":["hund","katze"],"era":0,"icon":14},
+	"gespraech":{"text":"ein Gespräch mit dir","talk":true,"era":0,"icon":9},
+	"essen":{"text":"eine warme Mahlzeit","meal":true,"era":0,"icon":-1},
+	"fest":{"text":"ein Dorffest","fest":true,"era":1,"icon":15}
+}
+const WISH_RADIUS := 5
+const WISH_DAYS := 6
 const SEASONS := ["Frühling","Sommer","Herbst","Winter"]
 const WEATHER_NAMES := {"sonne":"Sonnig","regen":"Regen","nebel":"Nebel","schnee":"Schnee","gewitter":"Gewitter","wolken":"Bewölkt"}
 const INDOOR_TYPES := ["hoehle","huette","haus","lager","werkstatt","schule","labor","fabrik","buero","burg","kuppel","langhaus","speicher","gasthaus","warenhaus","gemeinschaftshaus","arkologie","raeucherei","baeckerei","saegewerk"]
@@ -1690,6 +1780,7 @@ func tick() -> bool:
 		if life_day(): changed=true
 		if auto_relationship_day(): changed=true
 		if resident_day(): changed=true
+		if wish_day(): changed=true
 		comfort_day()
 	if construction_tick(): changed=true
 	if farm_tick(day_changed): changed=true
@@ -1697,6 +1788,7 @@ func tick() -> bool:
 	if wildlife_tick(): changed=true
 	if resident_work(): changed=true
 	if insect_tick(): changed=true
+	if int(w.tick)%3==0 and check_wishes(): changed=true
 	if fishing_ready() and int(w.fishing.ready)==int(w.tick): animal_news("Ein Fisch beißt an! Öffne Angeln und hole ihn ein.")
 	for t in w.tiles.values():
 		if not t.has("facility") or not t.facility.active: continue

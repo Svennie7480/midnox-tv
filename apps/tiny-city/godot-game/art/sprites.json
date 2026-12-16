@@ -1829,6 +1829,105 @@
       ],
       "pivot": 0.5072,
       "contact": 0.5529
+    },
+    "wonder_ahnenfeuer": {
+      "rect": [
+        4,
+        4,
+        250,
+        238
+      ],
+      "pivot": 0.512,
+      "contact": 0.7,
+      "height": 203.4
+    },
+    "wonder_steinkreis": {
+      "rect": [
+        424,
+        4,
+        251,
+        172
+      ],
+      "pivot": 0.5139,
+      "contact": 0.7,
+      "height": 146.4
+    },
+    "wonder_sternwarte": {
+      "rect": [
+        844,
+        4,
+        247,
+        234
+      ],
+      "pivot": 0.5142,
+      "contact": 0.7,
+      "height": 202.4
+    },
+    "wonder_fuerstenburg": {
+      "rect": [
+        4,
+        424,
+        315,
+        193
+      ],
+      "pivot": 0.4921,
+      "contact": 0.7,
+      "height": 130.9
+    },
+    "wonder_amphitheater": {
+      "rect": [
+        424,
+        424,
+        287,
+        210
+      ],
+      "pivot": 0.554,
+      "contact": 0.7,
+      "height": 156.3
+    },
+    "wonder_kathedrale": {
+      "rect": [
+        844,
+        424,
+        247,
+        250
+      ],
+      "pivot": 0.5142,
+      "contact": 0.7,
+      "height": 216.2
+    },
+    "wonder_bahnhof": {
+      "rect": [
+        4,
+        844,
+        263,
+        230
+      ],
+      "pivot": 0.5361,
+      "contact": 0.7,
+      "height": 186.8
+    },
+    "wonder_fernsehturm": {
+      "rect": [
+        424,
+        844,
+        279,
+        386
+      ],
+      "pivot": 0.4767,
+      "contact": 0.7,
+      "height": 295.6
+    },
+    "wonder_raumhafen": {
+      "rect": [
+        844,
+        844,
+        253,
+        238
+      ],
+      "pivot": 0.5059,
+      "contact": 0.7,
+      "height": 201.0
     }
   },
   "walk": {

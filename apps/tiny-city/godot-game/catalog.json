@@ -753,6 +753,123 @@
       "tech": "bergbau_5",
       "duration": 24,
       "footprint": 2
+    },
+    "wunder_ahnenfeuer": {
+      "name": "Ahnenfeuer",
+      "era": 0,
+      "cost": {
+        "Holz": 8,
+        "Stein": 6
+      },
+      "color": "#b8452f",
+      "footprint": 2,
+      "duration": 30,
+      "art": "wonder_ahnenfeuer",
+      "wonder": true
+    },
+    "wunder_steinkreis": {
+      "name": "Steinkreis",
+      "era": 1,
+      "cost": {
+        "Stein": 12,
+        "Holz": 6
+      },
+      "color": "#a09b8c",
+      "footprint": 2,
+      "duration": 36,
+      "art": "wonder_steinkreis",
+      "wonder": true
+    },
+    "wunder_sternwarte": {
+      "name": "Sternwarte",
+      "era": 2,
+      "cost": {
+        "Holz": 12,
+        "Stein": 10
+      },
+      "color": "#c99a3a",
+      "footprint": 2,
+      "duration": 40,
+      "art": "wonder_sternwarte",
+      "wonder": true
+    },
+    "wunder_fuerstenburg": {
+      "name": "Fürstenburg",
+      "era": 3,
+      "cost": {
+        "Holz": 16,
+        "Stein": 8
+      },
+      "color": "#8a6238",
+      "footprint": 2,
+      "duration": 44,
+      "art": "wonder_fuerstenburg",
+      "wonder": true
+    },
+    "wunder_amphitheater": {
+      "name": "Amphitheater",
+      "era": 4,
+      "cost": {
+        "Stein": 20,
+        "Holz": 6
+      },
+      "color": "#d9c49a",
+      "footprint": 2,
+      "duration": 48,
+      "art": "wonder_amphitheater",
+      "wonder": true
+    },
+    "wunder_kathedrale": {
+      "name": "Kathedrale",
+      "era": 5,
+      "cost": {
+        "Stein": 24,
+        "Holz": 10
+      },
+      "color": "#cdbfa0",
+      "footprint": 2,
+      "duration": 52,
+      "art": "wonder_kathedrale",
+      "wonder": true
+    },
+    "wunder_bahnhof": {
+      "name": "Bahnhof mit Uhrturm",
+      "era": 6,
+      "cost": {
+        "Stein": 24,
+        "Metall": 10
+      },
+      "color": "#b0553a",
+      "footprint": 2,
+      "duration": 56,
+      "art": "wonder_bahnhof",
+      "wonder": true
+    },
+    "wunder_fernsehturm": {
+      "name": "Fernsehturm",
+      "era": 7,
+      "cost": {
+        "Stein": 30,
+        "Metall": 16
+      },
+      "color": "#d8d6d0",
+      "footprint": 2,
+      "duration": 60,
+      "art": "wonder_fernsehturm",
+      "wonder": true
+    },
+    "wunder_raumhafen": {
+      "name": "Raumhafen",
+      "era": 8,
+      "cost": {
+        "Metall": 30,
+        "Wissen": 12
+      },
+      "color": "#cfd6dc",
+      "footprint": 2,
+      "duration": 64,
+      "art": "wonder_raumhafen",
+      "wonder": true
     }
   },
   "FACILITIES": {
@@ -1154,7 +1271,16 @@
     "wunsch": "Herzenswunsch",
     "wunschkonzert": "Wunschkonzert – 10 Wünsche erfüllt",
     "markttag": "Markttag – erstes Geschäft auf dem Marktplatz",
-    "kaufmann": "Kaufmann – 200 Münzen auf dem Markt verdient"
+    "kaufmann": "Kaufmann – 200 Münzen auf dem Markt verdient",
+    "wunder_ahnenfeuer": "Ahnenfeuer vollendet",
+    "wunder_steinkreis": "Steinkreis vollendet",
+    "wunder_sternwarte": "Sternwarte vollendet",
+    "wunder_fuerstenburg": "Fürstenburg vollendet",
+    "wunder_amphitheater": "Amphitheater vollendet",
+    "wunder_kathedrale": "Kathedrale vollendet",
+    "wunder_bahnhof": "Bahnhof mit Uhrturm vollendet",
+    "wunder_fernsehturm": "Fernsehturm vollendet",
+    "wunder_raumhafen": "Raumhafen vollendet"
   },
   "TASK": {
     "werkzeug": "Steinwerkzeug herstellen",

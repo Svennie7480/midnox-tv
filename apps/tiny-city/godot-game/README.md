@@ -192,3 +192,12 @@ Game artwork and audio were made for MIDNOX Tiny City. See ART_SOURCES.md.
 ### Beta 0.22.4
 
 - Kurzes midnox.de-Intro beim Start (ca. 2 Sekunden, jede Taste überspringt es).
+
+### Beta 0.23.0 – Dorfstufe, Wunder und Rückkehr-Bericht
+
+- **Dorfstufe** (bis 40): Jedes Gebäude bringt Dorfpunkte in Wohnen, Versorgung, Handwerk und Schönheit; neue Gebäudearten zählen extra, doppelte immer weniger, Bewohner und Ausbau zählen mit. Fortschrittsbalken oben, Belohnung bei jeder Stufe, Dorffest bei jeder dritten. Für jede neue Epoche ist eine Mindest-Dorfstufe nötig (zeigt das Zielfeld an).
+- **Neun Wunder der Epochen** (2×2): Ahnenfeuer, Steinkreis, Sternwarte, Fürstenburg, Amphitheater, Kathedrale, Bahnhof mit Uhrturm, Fernsehturm, Raumhafen. Fundament bauen, dann vier Bauabschnitte liefern – das Bauwerk wächst sichtbar aus dem Gerüst. Vollendet gibt es einen dauerhaften Bonus (z. B. schnelleres Wachstum, tägliche Rohstoffe, kürzere Bauzeiten, mehr Ruhm). Grafik: `tools/make_wonders.py` → `art/wonders.webp`.
+- **Rückkehr-Bericht**: Nach mehr als 10 Minuten Pause zeigt „Willkommen zurück!“, was Bewohner, Tiere, Werkstätten und Wunder geschafft haben (höchstens 8 Stunden werden gezählt). Pflanzen und Gärten sind dann reif.
+- **Spiel beenden**: Knopf im Hauptmenü, „Speichern & Spiel beenden“ unter Dorf & Übersicht, zweimal Zurück im Hauptmenü beendet das Spiel. Gespeichert wird immer vorher.
+- Neue Übersicht: Dorf & Übersicht › Dorfstufe & Wunder.
+- Tests: `tests/progress_test.gd`; Bildschirmfotos: `tools/shot_progress.gd`.

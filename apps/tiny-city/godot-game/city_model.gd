@@ -2,6 +2,7 @@ class_name CityModel
 extends RefCounted
 ## Original Tiny City rules ported to native GDScript; all coordinates are unbounded.
 const CATALOG_FILE = "res://catalog.json"
+const PROG = preload("res://progress.gd")
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_FILE))
 var w: Dictionary = {}
 # Ausgabe: "midnox" (alles frei) oder "amazon" (Stein- und Jungsteinzeit gratis, Rest per Vollversion)
@@ -1072,8 +1073,9 @@ func season_index() -> int:
 func season_name() -> String: return SEASONS[season_index()]
 func weather_name() -> String: return WEATHER_NAMES.get(w.weather,"Sonnig") if w.weather_enabled else "Sonnig"
 func weather_growth_bonus() -> int:
-	if not w.weather_enabled: return 0
-	return 1 if w.weather in ["regen","gewitter"] else (-1 if w.weather=="schnee" else 0)
+	var g:=PROG.growth_bonus(self)
+	if not w.weather_enabled: return g
+	return g+(1 if w.weather in ["regen","gewitter"] else (-1 if w.weather=="schnee" else 0))
 
 func migrate_lighting() -> void:
 	for t in w.tiles.values():
@@ -1654,6 +1656,7 @@ func mark(k: String, a: String="") -> void:
 	if a!="": award(a)
 func place(k: String,p: Vector2i) -> Dictionary:
 	var b=data.BUILD[k]
+	if b.get("wonder",false) and PROG.wonder_built(self,k): return result(false,str(b.name)+" gibt es bereits – jedes Wunder nur einmal.")
 	if (b.get("period_light",false) or b.get("period_build",false)) and int(w.era)<int(b.era): return result(false,"Dieses Bauwerk ist erst ab "+str(data.ERAS[int(b.era)])+" verfügbar.")
 	if not farm_build_allowed(k): return result(false,"Erforsche zuerst "+tech_name(str(b.tech))+".")
 	if w.fences.has(key(p)): return result(false,"Entferne zuerst den Zaun.")
@@ -1684,6 +1687,7 @@ func finish_place(k:String,p:Vector2i) -> Dictionary:
 	if k=="garten": w.tiles[key(p)].garden_ready=int(w.tick)+8
 	if k=="friedhof": assign_graves();award("friedhof")
 	if b.get("decor",false): award("dorfkunst")
+	if b.get("wonder",false): w.tiles[key(p)].stage=1;record_event("Wunder",str(b.name)+": das Fundament steht.")
 	if b.get("period_light",false): award("licht")
 	if data.FACILITIES.has(k): w.tiles[key(p)].facility={"active":false,"remaining":0,"stock":0}
 	if HOUSING.has(k):
@@ -1908,6 +1912,8 @@ func advance() -> Dictionary:
 	if era_locked(int(w.era)+1): return result(false,"Die "+str(data.ERAS[int(w.era)+1])+" gehört zur Vollversion.")
 	var rem=remaining()
 	if not creative() and not rem.is_empty(): return result(false,"Noch offen: "+", ".join(rem))
+	var need:=PROG.era_requirement(int(w.era))
+	if not creative() and PROG.level(self)<need: return result(false,"Erreiche zuerst Dorfstufe %d (jetzt %d) – baue mehr und vielfältiger."%[need,PROG.level(self)])
 	w.era=int(w.era)+1
 	for k in ["heim","handel","metall","forschung","beruf"]: w.milestones[k]=false
 	award("epoche")
@@ -1933,6 +1939,7 @@ func tick() -> bool:
 		if resident_day(): changed=true
 		if wish_day(): changed=true
 		comfort_day()
+		if not creative(): PROG.wonder_day(self)
 	if construction_tick(): changed=true
 	if farm_tick(day_changed): changed=true
 	if move_animals(day_changed): changed=true
@@ -2194,7 +2201,7 @@ func begin_construction(k:String,p:Vector2i,spec:Dictionary,upgrade:bool) -> Dic
 	if not pay(spec.cost): return result(false,"Es fehlen "+cost_text(spec.cost)+".")
 	for k2 in cells: w.footprints[k2]=anchor
 	w.footprints[anchor]=anchor
-	var duration:int=maxi(2,ceili(float(spec.get("duration",20))*(1.0-.05*tech_level("bau"))))
+	var duration:int=maxi(2,ceili(float(spec.get("duration",20))*(1.0-.05*tech_level("bau"))*PROG.build_factor(self)))
 	w.construction[anchor]={"kind":k,"until":int(w.tick)+duration,"duration":duration,"size":size,"upgrade":upgrade,"cost":spec.cost.duplicate(),"new_cells":cells,"old_size":old_size}
 	record_event("Baubeginn",str(spec.name)+" wird gebaut.")
 	return result(true,"Baustelle angelegt · %d×%d Felder · etwa %d s."%[size,size,duration],"build")

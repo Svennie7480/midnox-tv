@@ -38,6 +38,7 @@ var shoreline_cells: Array[Dictionary] = []
 var light_layer: AtmosphereLayer
 var glow_tex: GradientTexture2D
 var night_strength := 0.0
+var sprite_reveal := 1.0
 var highlight_resident := ""
 var sprite_meta: Dictionary
 var person_idle := 0.0
@@ -221,6 +222,9 @@ func _ready() -> void:
 	for k in ["meiler","kupferofen","bronzegiesserei","eisenschmiede","bergwerk","aufbereitung"]: textures[k]=mine_build
 	var mine_ores=load("res://art/mining_deposits.webp") as Texture2D
 	for k in ["ore_flint","ore_copper","ore_tin","ore_iron","ore_coal","ore_gold","ore_crystal","ore_salt","cave_fungus","cave_relic","cave_stalagmite","cave_pool"]: textures[k]=mine_ores
+	var wonders=load("res://art/wonders.webp") as Texture2D
+	for k in sprite_meta.static:
+		if str(k).begins_with("wonder_"): textures[k]=wonders
 	var props=load("res://art/life_props.webp") as Texture2D
 	for k in LIFE_PROPS: textures[k]=props
 	for age in ["early","late"]:
@@ -878,6 +882,13 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	var src=Rect2(float(r[0]),float(r[1]),float(r[2]),float(r[3]))
 	var h=height_for(kind)*zoom*sz
 	var w=h*src.size.x/src.size.y
+	if sprite_reveal<.999:
+		var cut=src.size.y*(1.0-sprite_reveal)
+		src=Rect2(src.position+Vector2(0,cut),Vector2(src.size.x,src.size.y-cut))
+		c.draw_set_transform(p,0.0,Vector2(face,1.0))
+		c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h*sprite_reveal,w,h*sprite_reveal),src,tint)
+		c.draw_set_transform(Vector2.ZERO)
+		return
 	# Shadows touch the visible soles, trunk, or building foundation.
 	# No remote oval on the grass below a transparent sprite margin.
 	if kind in ["hund","katze","affe","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_man_late","human_woman_early","child_early","child_late","wolf","wildschwein","fuchs","elder_man","elder_woman","human_var_man","human_var_woman"]:
@@ -894,7 +905,24 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 		c.draw_texture_rect_region(snow_tex[tex],Rect2(-w*float(meta.pivot),-h,w,h),src,Color(1,1,1,snow_amount*tint.a))
 	c.draw_set_transform(Vector2.ZERO)
 
+# Baugerüst um ein Wunder im Bau: Holzstangen bis knapp über die fertige Höhe
+func scaffold(c:CanvasItem,p:Vector2,sz:float,reveal:float,kind:String) -> void:
+	var h=height_for(kind)*zoom*sz
+	var top=h*minf(1.0,reveal+.18)
+	var half=W*.92*zoom
+	var col=Color("#8a6238")
+	for i in range(5):
+		var x=lerpf(-half,half,float(i)/4.0)
+		var y=-absf(x)*.5*H/W*0.0
+		c.draw_line(p+Vector2(x,y),p+Vector2(x,y-top),col,3.0*zoom,true)
+	for j in range(1,5):
+		var yy=-top*float(j)/4.6
+		c.draw_line(p+Vector2(-half,yy),p+Vector2(half,yy),Color("#a57b48"),2.4*zoom,true)
+		c.draw_line(p+Vector2(-half,yy),p+Vector2(-half*.5,yy-top*.2),Color(.55,.4,.25,.6),1.6*zoom,true)
+	c.draw_rect(Rect2(p+Vector2(-half*.35,-top-8*zoom),Vector2(half*.7,6*zoom)),Color("#c9a46a"))
+
 func height_for(kind:String) -> float:
+	if kind.begins_with("wonder_"): return float(sprite_meta.static[kind].get("height",150.0))
 	if kind.begins_with("ore_"): return 42.0
 	if kind in ["cave_pool","cave_fungus","cave_relic"]: return 31.0
 	if kind=="cave_stalagmite": return 55.0
@@ -1173,7 +1201,13 @@ func draw_actors(c: CanvasItem) -> void:
 		if kind in ["oak","birch","apfel","birne","beere","heidelbeere","himbeere","erdbeere","weizen","blume","farn","ufergras"]:
 			if model.season_index()==2: tint=Color(1.0,.79,.52)
 			elif model.season_index()==3: tint=Color(.85,.88,.89)
-		sprite(c,art if art!="" else kind,p,size_v,tint,step,walking,face,lift)
+		if kind.begins_with("wonder_") and not e.actor:
+			var wt:Vector2i=model.plot_anchor(e.tile)
+			sprite_reveal=model.PROG.wonder_reveal(model,wt)
+			sprite(c,kind,p,size_v,tint)
+			if sprite_reveal<.999: scaffold(c,p,size_v,sprite_reveal,kind)
+			sprite_reveal=1.0
+		else: sprite(c,art if art!="" else kind,p,size_v,tint,step,walking,face,lift)
 		if not e.actor: chimney(c,kind,p,size_v,r)
 		if not e.actor and model.tile(e.tile).has("facility"):
 			var f: Dictionary=model.tile(e.tile).get("facility",{})

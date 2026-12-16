@@ -11,6 +11,7 @@ var MAX=int(OS.get_environment("STEPS")) if OS.get_environment("STEPS")!="" else
 func _initialize():
 	rng.seed=int(OS.get_environment("SEED")) if OS.get_environment("SEED")!="" else 7
 	v=load("res://main.tscn").instantiate()
+	v.set_meta("no_quit",true)
 	root.add_child(v)
 func press(action:String) -> void:
 	var e=InputEventAction.new(); e.action=action; e.pressed=true
@@ -30,7 +31,7 @@ func check() -> void:
 		var ok=f!=null and f.is_visible_in_tree()
 		if not ok:
 			var k=mode
-			if not stuck.has(k): print("STUCK at step ",step," in ",k," focus=",f," panel=",v.panel.visible," cave=",v.cave.visible," interior=",v.interior.visible)
+			if not stuck.has(k): print("STUCK at step ",step," in ",k," focus=",f," panel=",v.panel.visible," cave=",v.cave.visible," interior=",v.interior.visible," field=",v.field.text," hint=",v.hint.text," buttons=",v.actions.get_child_count())
 			stuck[k]=stuck.get(k,0)+1
 func _process(_dt) -> bool:
 	n+=1

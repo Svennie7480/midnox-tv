@@ -71,6 +71,13 @@ static func next_goal(city) -> Dictionary:
 		if not city.w.milestones.get(k,false): rem.append(k)
 	if int(city.w.era)>=8 and rem.is_empty():
 		return {"id":"ende","title":"Deine Stadt ist in der Zukunft angekommen","how":"Alle Epochen geschafft! Bau weiter, gründe Familien und sammle Errungenschaften."}
+	if rem.is_empty() and int(city.w.era)<8:
+		var PROG=load("res://progress.gd")
+		var need:int=PROG.era_requirement(int(city.w.era))
+		var lv:int=PROG.level(city)
+		if lv<need:
+			return {"id":"dorfstufe-"+str(need),"title":"Dorfstufe %d erreichen (jetzt %d)"%[need,lv],
+				"how":"Baue neue Gebäudearten, baue Gebäude aus und beginne das Wunder der Epoche (Bauen › Wunder der Epochen). Übersicht: Dorf & Übersicht › Dorfstufe & Wunder."}
 	if rem.is_empty():
 		return {"id":"epoche","title":"Bereit für "+str(city.data.ERAS[int(city.w.era)+1])+"!",
 			"how":M+" › Dorf & Übersicht › Welt & Fortschritt › „Nächste Epoche“. Neue Gebäude, Tiere und Pflanzen warten."}

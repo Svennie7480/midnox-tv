@@ -17,7 +17,7 @@ func _initialize() -> void:
 	for i in range(8): assert(c.advance().ok)
 	assert(c.w.era==8)
 	for k in c.data.BUILD:
-		if c.data.BUILD[k].get("period_build",false): continue
+		if c.data.BUILD[k].get("period_build",false) or c.data.BUILD[k].get("wonder",false): continue
 		p=Vector2i(40+int(c.data.BUILD[k].era)*4,40+int(c.data.BUILD[k].era))
 		while not c.tile_free(p) or c.building(p)!="": p.y+=1
 		if c.data.BUILD[k].get("water",false): assert(c.landscape(p,"water").ok)

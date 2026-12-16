@@ -7,6 +7,11 @@ var float_layer: CanvasLayer
 var xmas_timer := 3.0
 const GUIDE := preload("res://guide.gd")
 const FUN := preload("res://fun.gd")
+const PROG := preload("res://progress.gd")
+var village_label: Label
+var village_bar: ProgressBar
+var quit_armed_ms := -10000
+var away_info := {}
 var fame_label: Label
 var fame_bar: ProgressBar
 var current_event := {}
@@ -80,7 +85,11 @@ func back_action() -> void:
 		leave_buy()
 		return
 	if on_title:
-		if menu!="title": show_title()
+		if menu!="title": show_title();return
+		var now=Time.get_ticks_msec()
+		if now-quit_armed_ms<2500: quit_game();return
+		quit_armed_ms=now
+		hint.text="Noch einmal Zurück drücken, um das Spiel zu beenden."
 		return
 	if world_mode:
 		save()
@@ -119,6 +128,10 @@ func back_action() -> void:
 		tile_menu()
 	elif menu=="Ereignis" and not current_event.is_empty():
 		choose_event(current_event.choices.back())
+	elif menu=="Dorfstufe & Wunder":
+		village_menu()
+	elif menu=="Willkommen zurück":
+		open_world()
 	elif menu in VILLAGE_MENUS:
 		village_menu()
 	elif menu=="Tageslicht":
@@ -331,7 +344,7 @@ func create_ui() -> void:
 	top.add_child(hud)
 	# Rohstoffe als Symbol + Zahl (am Fernseher schneller erfasst als eine Textzeile)
 	res_row=HBoxContainer.new()
-	res_row.add_theme_constant_override("separation",26)
+	res_row.add_theme_constant_override("separation",18)
 	res_row.visible=false
 	top.add_child(res_row)
 	var atlas=load("res://art/res_icons.png")
@@ -356,12 +369,25 @@ func create_ui() -> void:
 	var spacer=Control.new()
 	spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	res_row.add_child(spacer)
+	village_label=label("Dorf 1",20)
+	village_label.add_theme_color_override("font_color",Color("#3f5a32"))
+	res_row.add_child(village_label)
+	village_bar=ProgressBar.new()
+	village_bar.show_percentage=false
+	village_bar.custom_minimum_size=Vector2(100,14)
+	village_bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var vbg=StyleBoxFlat.new(); vbg.bg_color=Color("#d9cdaa"); vbg.set_corner_radius_all(7)
+	var vfg=StyleBoxFlat.new(); vfg.bg_color=Color("#6f9a45"); vfg.set_corner_radius_all(7)
+	village_bar.add_theme_stylebox_override("background",vbg)
+	village_bar.add_theme_stylebox_override("fill",vfg)
+	res_row.add_child(village_bar)
+	var gap=Control.new(); gap.custom_minimum_size=Vector2(14,0); res_row.add_child(gap)
 	fame_label=label("Ruhm-Stufe 1",20)
 	fame_label.add_theme_color_override("font_color",Color("#6b5a2a"))
 	res_row.add_child(fame_label)
 	fame_bar=ProgressBar.new()
 	fame_bar.show_percentage=false
-	fame_bar.custom_minimum_size=Vector2(150,14)
+	fame_bar.custom_minimum_size=Vector2(100,14)
 	fame_bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	var bg=StyleBoxFlat.new(); bg.bg_color=Color("#d9cdaa"); bg.set_corner_radius_all(7)
 	var fg=StyleBoxFlat.new(); fg.bg_color=Color("#c9a13b"); fg.set_corner_radius_all(7)
@@ -495,6 +521,7 @@ func show_title() -> void:
 	world.show()
 	on_title=true
 	world_mode=false
+	if goal_panel: goal_panel.visible=false
 	menu="title"
 	clear_buttons()
 	field.text="Deine kleine Welt"
@@ -510,6 +537,7 @@ func show_title() -> void:
 		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
 		else: new_game())
 	if not city.full_version(): add_button("Vollversion freischalten · "+shop_price(),func():show_buy("title"))
+	add_button("Spiel beenden",quit_game)
 	era_label.text="MIDNOX  ·  TINY CITY    /    "+("BETA " if city.edition=="midnox" else "Version ")+str(ProjectSettings.get_setting("application/config/version"))
 	hud.text="Eine Welt voller kleiner Wunder"
 	hud.visible=true
@@ -595,12 +623,16 @@ func begin() -> void:
 	cursor=Vector2i(int(city.w.cursor[0]),int(city.w.cursor[1]))
 	sync_world(true)
 	music.stream_paused=not city.w.music
+	away_info=PROG.away_report(city)
+	PROG.new_levels(city)
 	save()
 	open_world()
+	if not away_info.is_empty(): away_menu()
 	if DisplayServer.get_name()!="headless": call_deferred("daily_check")
 func save() -> void:
 	if on_title: return
 	city.w.cursor=[cursor.x,cursor.y]
+	PROG.mark_seen(city)
 	var err=city.save_game()
 	if err!=OK: hint.text="Speichern nicht möglich. Fehler "+str(err)
 
@@ -688,6 +720,7 @@ func tile_menu() -> void:
 		add_button("Ernten",func():act(city.harvest(cursor)))
 		add_button("Pflanzen kreuzen",func():act(city.cross(cursor,false)))
 	elif b!="":
+		if PROG.is_wonder(city,b): wonder_buttons()
 		if b in ["hoehle","bergwerk"]: add_button("Höhle erkunden",enter_cave)
 		if b=="bergwerk":
 			add_button("Erz fördern",func():act(city.mine_work(cursor)))
@@ -745,12 +778,33 @@ func tile_menu() -> void:
 	update_labels()
 	update_back()
 
+func wonder_buttons() -> void:
+	var st=PROG.wonder_stage(city,cursor)
+	var name=str(city.data.BUILD[city.building(cursor)].name)
+	field.text=name
+	if PROG.wonder_done(city,cursor):
+		status.text="Vollendet! Dauerhaft: "+str(PROG.WONDERS[city.building(cursor)].bonus)+"."
+		return
+	var part=PROG.wonder_next(city,cursor)
+	status.text="Bauabschnitt %d von %d · Nächster Schritt: „%s“\nBenötigt: %s\nVollendet: %s"%[st,PROG.STAGES,str(part[0]),city.cost_text(part[1]),str(PROG.WONDERS[city.building(cursor)].bonus)]
+	var ok=city.can_pay(part[1])
+	var b=add_button("„%s“ · %s"%[str(part[0]),city.cost_text(part[1]) if ok else "fehlt "+missing_text(part[1])],func():
+		var r=PROG.wonder_deliver(city,cursor)
+		act(r)
+		if r.ok:
+			celebrate("Wunder vollendet!" if PROG.wonder_done(city,cursor) else "Bauabschnitt geschafft!")
+			gain_fame(10)
+		open_menu())
+	if not ok:
+		for cn in ["font_color","font_hover_color"]: b.add_theme_color_override(cn,Color("#9a9078"))
+
 const VILLAGE_MENUS := ["Wie geht …?","Familie & Beziehung","Dorfbewohner","Aufgaben","Dorfereignisse","Dorfchronik","Gedenkbuch","Bergbau & Höhlen","Landwirtschaft","Nahrung & Jagd","Baustellen","Vorräte & Rohstoffe","Welt & Fortschritt"]
 
 func village_menu() -> void:
 	submenu("Dorf & Übersicht")
 	field.text="Dorf & Übersicht"
 	status.text="%d Bewohner · %s · Tag %d"%[city.w.people,city.data.ERAS[int(city.w.era)],int(city.w.day)]
+	add_button("Dorfstufe & Wunder · Stufe %d"%PROG.level(city),village_level_menu)
 	add_button("Wie geht …? (Hilfe)",help_menu)
 	add_button("Dorfbewohner (%d)"%city.w.people,resident_list_menu)
 	add_button("Familie & Beziehung",family_menu)
@@ -764,8 +818,51 @@ func village_menu() -> void:
 	add_button("Dorfereignisse · "+city.event_name(),event_menu)
 	add_button("Dorfchronik",chronicle_menu)
 	add_button("Gedenkbuch",cemetery_menu)
+	add_button("Speichern & zum Hauptmenü",func():save();show_title())
+	add_button("Speichern & Spiel beenden",quit_game)
 	update_labels()
 	focus_first()
+
+func village_level_menu() -> void:
+	submenu("Dorfstufe & Wunder")
+	var sc=PROG.score(city)
+	var lv=int(sc.level)
+	field.text="Dorfstufe %d · %s"%[lv,PROG.level_title(lv)]
+	var need=PROG.era_requirement(int(city.w.era))
+	var txt="%d Dorfpunkte · nächste Stufe bei %d\n"%[int(sc.total),int(sc.to)]
+	txt+="Wohnen %d · Versorgung %d · Handwerk %d · Schönheit %d · Wunder %d\n"%[int(sc.cats.wohnen),int(sc.cats.versorgung),int(sc.cats.handwerk),int(sc.cats.schoenheit),int(sc.cats.wunder)]
+	txt+="%d verschiedene Gebäudearten (+%d) · %d Bewohner (+%d)\n"%[int(sc.variety),int(sc.variety)*4,int(sc.residents),int(sc.residents)*2]
+	if int(city.w.era)<8: txt+="Für die %s brauchst du Dorfstufe %d."%[city.data.ERAS[int(city.w.era)+1],need]
+	status.text=txt
+	section("Wunder der Epochen")
+	for k in PROG.WONDERS:
+		var d=city.data.BUILD[k]
+		var where=Vector2i(99999,99999)
+		for key in city.w.tiles:
+			if str(city.w.tiles[key].get("build",""))==k: where=city.pos(key)
+		var state=""
+		if where.x!=99999:
+			var st=int(city.tile(where).get("stage",1))
+			state="vollendet ✓" if st>=PROG.STAGES else "Abschnitt %d/%d"%[st,PROG.STAGES]
+		elif PROG.wonder_built(city,k): state="im Bau"
+		elif int(city.w.era)<int(d.era): state="ab "+str(city.data.ERAS[int(d.era)])
+		else: state="offen"
+		var info=str(d.name)+" – "+state+"\nVollendet: "+str(PROG.WONDERS[k].bonus)+"\nBau: freie Wiese (2×2) › Bauen › Wunder"
+		var wb=add_button(str(d.name)+" · "+state,func():
+			if where.x!=99999:
+				cursor=where;sync_world(true);open_menu()
+			else: hint.text=info.replace("\n"," · "))
+		wb.focus_entered.connect(func():hint.text=info.replace("\n"," · "))
+		if where.x==99999 and int(city.w.era)<int(d.era):
+			for cn in ["font_color","font_hover_color"]: wb.add_theme_color_override(cn,Color("#9a9078"))
+	section("Tipps")
+	add_button("Wie bekomme ich Dorfpunkte?",func():hint.text="Jede NEUE Gebäudeart +4 extra · spätere Epochen und Ausbau zählen mehr · doppelte Gebäude immer weniger · Bewohner +2 · Wunder besonders viel · jede Stufe eine Belohnung, jede dritte ein Dorffest.")
+	focus_first()
+
+func quit_game() -> void:
+	save()
+	if has_meta("no_quit"): hint.text="(Spiel würde jetzt beendet)";return   # für automatische Tests
+	get_tree().quit()
 
 func submenu(s: String) -> void:
 	if s not in ["Höhle","Höhlenwerkzeug"]: cave.hide()
@@ -820,6 +917,7 @@ const BUILD_GROUPS := [
 	["Essen & Handwerk",["lager","garten","raeucherei","baeckerei","speicher","werkstatt","saegewerk","schule","fabrik","warenhaus","labor","kuppel","brunnen"]],
 	["Landwirtschaft",["acker","regenfass","bew_graben","kompost","trockenspeicher","wassermuehle","gewaechshaus"]],
 	["Bergbau & Metall",["meiler","kupferofen","bronzegiesserei","eisenschmiede","aufbereitung"]],
+	["Wunder der Epochen",["wunder_ahnenfeuer","wunder_steinkreis","wunder_sternwarte","wunder_fuerstenburg","wunder_amphitheater","wunder_kathedrale","wunder_bahnhof","wunder_fernsehturm","wunder_raumhafen"]],
 ]
 const BUILD_INFO := {
 	"pfad":"Weg – Bewohner laufen darauf schneller, das Dorf wirkt geordneter.",
@@ -851,6 +949,7 @@ func build_info(k: String) -> String:
 		var inp=PackedStringArray()
 		for r in f.input: inp.append("%d %s"%[int(f.input[r]),r])
 		t=str(f.desc).trim_suffix(".")+". "+(" + ".join(inp)+" → " if not inp.is_empty() else "Liefert ")+"%d %s."%[int(f.amount),f.output]
+	elif d.get("wonder",false): t="Wunder der Epoche (2×2) – in %d Bauabschnitten errichten. Vollendet: %s. Bringt viele Dorfpunkte."%[PROG.STAGES,str(PROG.WONDERS[k].bonus)]
 	else: t=BUILD_INFO.get(k,d.name)
 	if d.has("footprint"): t+="  Bauzeit %d s, %d×%d Felder."%[int(d.duration),int(d.footprint),int(d.footprint)]
 	var m=missing_text(d.cost)
@@ -881,6 +980,7 @@ func build_menu() -> void:
 		if not city.creative() and (city.w.era<d.era or (d.has("need") and not city.w.milestones.get(d.need,false))): continue
 		if bool(d.get("water",false))!=(city.ground(cursor)=="water"): continue
 		if not city.farm_build_allowed(k): continue
+		if d.get("wonder",false) and PROG.wonder_built(city,k): continue
 		avail.append(k)
 	var groups=BUILD_GROUPS.duplicate(true)
 	var used=[]
@@ -1015,7 +1115,16 @@ func help_menu() -> void:
 		info_button(str(t[0]),str(t[1]),func():status.text=str(t[1]))
 	focus_first()
 
+func check_village_level() -> void:
+	for lv in PROG.new_levels(city):
+		var gift=PROG.level_reward(city,lv)
+		sfx("levelup")
+		celebrate("Dorfstufe %d – %s!"%[lv,PROG.level_title(lv)])
+		hint.text="Dorfstufe %d erreicht! Belohnung: %s"%[lv,gift]
+		save()
+
 func gain_fame(n: int) -> void:
+	n=int(round(float(n)*PROG.fame_factor(city)))
 	for lv in FUN.add_fame(city,n):
 		var gift=FUN.level_reward(city,lv)
 		sfx("levelup")
@@ -1032,6 +1141,19 @@ func try_lucky_find() -> void:
 	celebrate(f.text)
 	hint.text="Glücksfund! "+str(f.text)+" "+str(f.gain)
 	gain_fame(3)
+
+func away_menu() -> void:
+	submenu("Willkommen zurück")
+	field.text="Willkommen zurück!"
+	var txt="Du warst %s weg. Dein Dorf war fleißig:"%str(away_info.span)
+	for l in away_info.lines: txt+="\n• "+str(l)
+	if str(away_info.gain)!="": txt+="\n\nErtrag: "+str(away_info.gain)
+	if away_info.get("capped",false): txt+="\n(Gezählt werden höchstens 8 Stunden – schau öfter vorbei!)"
+	status.text=txt
+	add_button("Weiter",func():open_world())
+	add_button("Dorfstufe & Wunder ansehen",village_level_menu)
+	sfx("reward")
+	focus_first()
 
 func daily_check() -> void:
 	var d=FUN.daily_bonus(city)
@@ -1430,7 +1552,9 @@ func insect_menu() -> void:
 func progress_menu() -> void:
 	submenu("Welt & Fortschritt")
 	var rem=city.remaining()
-	status.text="Nächste Epoche: "+("bereit" if rem.is_empty() else ", ".join(rem))
+	var need=PROG.era_requirement(int(city.w.era))
+	var lv=PROG.level(city)
+	status.text="Nächste Epoche: "+("bereit" if rem.is_empty() else ", ".join(rem))+("" if city.creative() or int(city.w.era)>=8 else "\nDorfstufe %d/%d %s"%[lv,need,"✓" if lv>=need else "– baue mehr und vielfältiger"])
 	for k in ["werkzeug","feuer","metall"]:
 		add_button(city.data.TASK[k],func():act(city.learn(k)))
 	add_button("Liebe erforschen",func():act(city.discover_love()))
@@ -1587,6 +1711,7 @@ func show_license(path: String) -> void:
 
 func update_labels() -> void:
 	if on_title: return
+	check_village_level()
 	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
 	update_goal()
 	hud.visible=city.creative()
@@ -1597,8 +1722,12 @@ func update_labels() -> void:
 			var n=int(city.w.res[r])
 			res_slots[r].box.visible=n>0 or r in ["Holz","Stein","Früchte"]
 			res_slots[r].num.text=str(n)
+		var vs=PROG.score(city)
+		village_label.text="Dorf %d"%int(vs.level)
+		village_bar.max_value=maxi(1,int(vs.to)-int(vs.from))
+		village_bar.value=int(vs.total)-int(vs.from)
 		var fi=FUN.fame_info(city)
-		fame_label.text="Ruhm-Stufe %d"%int(fi.level)
+		fame_label.text="Ruhm %d"%int(fi.level)
 		fame_bar.max_value=FUN.fame_need(int(fi.level))
 		fame_bar.value=int(fi.xp)
 	if menu=="Familie & Beziehung": status.text=family_text()

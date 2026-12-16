@@ -301,8 +301,104 @@ def shot():
     return reverb(twang + whoosh + thud * 1.3, 1.0, 0.25)
 
 
+# ---------------------------------------------------------------- Rollen-Stinger (kurze Erkennungsmelodien beim Aufwachen)
+def saw(f, d, det=0.004, warm=1800):
+    tt = t_(d)
+    y = sum(2 * ((tt * f * (1 + dd)) % 1) - 1 for dd in (-det, 0, det))
+    return lp(y, warm)
+
+def brass(ms, at_list, d, warm=1400, vol=.2):
+    out = np.zeros((2, int((max(at_list) + d + 3) * SR)))
+    for m, at in zip(ms, at_list):
+        y = saw(note(m), d, .003, warm) * adsr(int(d * SR), .05, .15, .75, .35)
+        place(out, pan(y * vol, 0), at)
+    return out
+
+def sting_werwolf():
+    out = np.zeros((2, int(4 * SR)))
+    place(out, pan(pad([note(38), note(41), note(45), note(50)], 2.6, 520, .01) * .45, 0), 0)
+    tt = t_(2.2); growl = lp(rng.standard_normal(len(tt)), 180) * (1 + .6 * np.sin(2 * np.pi * 23 * tt)) * env(len(tt), .3, .9)
+    place(out, pan(growl * .9, 0), .15)
+    tt = t_(2.4); place(out, pan(np.sin(2 * np.pi * 36.7 * tt) * env(len(tt), .05, 1.6) * .7, 0), 0)
+    return reverb(out, 2.4, .35)
+
+def sting_weisswolf():
+    out = np.zeros((2, int(4.2 * SR)))
+    tt = t_(3.2)
+    for k, (m, p) in enumerate([(86, -.5), (87, .5), (93, 0)]):
+        y = np.sin(2 * np.pi * note(m) * tt) * env(len(tt), .8, 1.6) * (1 + .3 * np.sin(2 * np.pi * (3 + k) * tt))
+        place(out, pan(y * .16, p), 0)
+    place(out, pan(pad([note(37), note(44)], 3, 400, .012) * .35, 0), 0)
+    return reverb(out, 3.2, .5)
+
+def sting_seherin():
+    out = np.zeros((2, int(4 * SR)))
+    for k, m in enumerate([74, 78, 81, 85, 86, 90]):
+        place(out, pan(bellsound(note(m), 2.2) * .16, -.6 + k * .24), k * .11)
+    place(out, pan(pad([note(62), note(66), note(69)], 2.6, 1400, .004) * .18, 0), 0)
+    return reverb(out, 2.8, .45)
+
+def sting_hexe():
+    out = np.zeros((2, int(4 * SR)))
+    for k, m in enumerate([76, 75, 74, 73, 70]):
+        place(out, pan(pluck(note(m), 1.4, .9) * .32, .5 - k * .25), k * .16)
+    b = potion()[:, :int(2 * SR)] * .5
+    place(out, b, .3)
+    place(out, pan(pad([note(45), note(48), note(52)], 2.4, 700, .008) * .2, 0), 0)
+    return reverb(out, 2.2, .4)
+
+def sting_amor():
+    out = np.zeros((2, int(3.6 * SR)))
+    for k, m in enumerate([60, 64, 67, 71, 72, 76, 79, 83, 84]):
+        place(out, pan(pluck(note(m), 1.8, .7) * .26, -.7 + k * .17), k * .06)
+    return reverb(out, 2.4, .45)
+
+def sting_waechter():
+    return reverb(brass([55, 62, 67, 67], [0, .32, .64, 1.1], 1.0, 1500, .22), 2.4, .35)
+
+def sting_jaeger():
+    return reverb(brass([60, 67, 72, 67, 72], [0, .22, .44, .7, .92], .7, 1700, .2), 2.2, .35)
+
+def sting_dorfdepp():
+    out = np.zeros((2, int(3.4 * SR)))
+    for k, m in enumerate([55, 54, 53, 47]):
+        d = .32 if k < 3 else .9; tt = t_(d)
+        f = note(m) * (1 + (.03 * np.sin(2 * np.pi * 6 * tt) if k == 3 else 0))
+        y = lp(2 * ((np.cumsum(f * np.ones_like(tt)) / SR) % 1) - 1, 900) * adsr(len(tt), .02, .05, .8, .12)
+        place(out, pan(y * .3, 0), k * .34)
+    return reverb(out, 1.4, .25)
+
+def sting_ritter():
+    out = np.zeros((2, int(4 * SR)))
+    tt = t_(2.5); clang = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * dcy) for f, dcy in ((1180, 4), (1745, 5), (2630, 6.5), (3412, 8))) * .25
+    clang += hp(rng.standard_normal(len(tt)), 3000) * np.exp(-tt * 40) * .4
+    place(out, pan(clang, .2), 0)
+    place(out, brass([50, 57, 62], [.15, .15, .15], 1.8, 1100, .18)[:, :int(3.5 * SR)], 0)
+    return reverb(out, 2.4, .35)
+
+def sting_grossmutter():
+    out = np.zeros((2, int(3.4 * SR)))
+    for k, m in enumerate([79, 76, 72, 74, 79]):
+        place(out, pan(pluck(note(m), 1.3, .35) * .3, 0), k * .2)
+    return reverb(out, 1.8, .4)
+
+def award():
+    out = np.zeros((2, int(3 * SR)))
+    for k, m in enumerate([84, 88, 91, 96, 100]):
+        place(out, pan(bellsound(note(m), 1.6) * .18, -.6 + .3 * k), k * .05)
+    tt = t_(1.2); place(out, pan(hp(rng.standard_normal(len(tt)), 6000) * np.exp(-tt * 4) * .15, 0), 0)
+    return reverb(out, 2, .4)
+
+STINGS = ["werwolf", "weisswolf", "seherin", "hexe", "amor", "waechter", "jaeger", "dorfdepp", "ritter", "grossmutter"]
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    import sys
+    if "--stings" in sys.argv:   # nur die Rollen-Stinger und den Auszeichnungs-Klang (bestehende Klänge bleiben unverändert)
+        for r in STINGS:
+            save("sting_" + r, globals()["sting_" + r](), .9); print(r, end=" ", flush=True)
+        save("award", award(), .85); print("award"); sys.exit()
     items = [("amb_night", amb_night(), .7, True), ("amb_day", amb_day(), .6, True), ("music_lobby", music_lobby(), .75, True),
              ("music_night", music_night(), .7, True), ("howl", howl(), .95, False), ("bell", bell(), .9, False),
              ("morning", morning(), .85, False), ("heartbeat", heartbeat(), .9, False), ("reveal", reveal(), .95, False),

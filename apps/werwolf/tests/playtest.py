@@ -19,7 +19,7 @@ BOT = r"""(seed) => {
       const target = (V.picks && V.picks.length && rnd() < .8) ? V.picks[0].t : null;
       const el = target ? opts.find(o => +o.dataset.pid === target) : opts[Math.floor(rnd()*opts.length)];
       click(el); window.__acted = key; }
-    else { if (window.__acted === key) return 'pick'; const s = opts.sort(() => rnd() - .5).slice(0, V.n); s.forEach(click); click(document.querySelector('#ok')); window.__acted = key; }
+    else { if (window.__acted === key) return 'pick'; if (V.skip && (!opts.length || rnd() < .4)){ click(document.querySelector('#skip')); window.__acted = key; return 'pick'; } const s = opts.sort(() => rnd() - .5).slice(0, V.n); s.forEach(click); click(document.querySelector('#ok')); window.__acted = key; }
   }
   else if (V.s === 'info'){ click(document.querySelector('#ok')); window.__acted = key; }
   else if (V.s === 'witch'){ if (rnd() < .5) click(document.querySelector('#heal')); if (rnd() < .3 && opts.length) click(opts[Math.floor(rnd()*opts.length)]); click(document.querySelector('#ok')); window.__acted = key; }
@@ -40,7 +40,7 @@ async def main():
         tv.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errors.append('TV console: ' + m.text))
         await tv.goto(f'http://127.0.0.1:{PORT}/tv?speed={SPEED}'); await asyncio.sleep(1.5)
         await tv.screenshot(path=f'{SHOTS}/00_lobby_empty.png')
-        names = ['Anna','Ben','Clara','Dennis','Emma','Finn','Greta','Hannes','Ida','Jonas','Kim','Lea'][:N]
+        names = ['Anna','Ben','Clara','Dennis','Emma','Finn','Greta','Hannes','Ida','Jonas','Kim','Lea','Mia','Nils','Olga','Paul'][:N]
         phones = []
         for i, nm in enumerate(names):
             ctx = await b.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=False)

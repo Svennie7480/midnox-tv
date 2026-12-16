@@ -172,7 +172,9 @@ const VIEWS = {
     ${v.wolf ? '<p class="mut" style="text-align:center">Einigt euch auf ein Opfer – eure Stimmen seht ihr gegenseitig.</p>' : ''}
     <div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span>
       <span class="wp">${(v.picks||[]).filter(k => k.t === o.pid).map(k => av({name:k.by, color:k.color}, 'sm')).join('')}</span></div>`).join('')}</div>
-    <button id="ok" class="${v.wolf||v.hunter?'red':''}" disabled>${v.n === 2 ? 'Diese zwei verlieben' : 'Bestätigen'}</button>`,
+    ${v.opts.length ? '' : '<p class="mut" style="text-align:center">Niemand zur Auswahl.</p>'}
+    <button id="ok" class="${v.wolf||v.hunter?'red':''}" disabled>${v.n === 2 ? 'Diese zwei verlieben' : 'Bestätigen'}</button>
+    ${v.skip ? `<button class="ghost" id="skip">${esc(v.skip)}</button>` : ''}`,
   info: v => `<div class="center"><img class="medal" src="/${R[v.icon] ? R[v.icon].img : 'img/role_dorf.png'}" style="width:48%"><h2>${esc(v.title)}</h2><p>${esc(v.text)}</p></div><button id="ok">${esc(v.ok||'OK')}</button>`,
   witch: v => `<div class="brand">DIE HEXE</div><h2>${esc(v.title)}</h2>
     <div class="box center">${v.victim ? `<p>Die Werwölfe haben <b>${esc(v.victim.name)}</b> angegriffen.</p>` : '<p>In dieser Nacht wurde niemand angegriffen.</p>'}</div>
@@ -190,8 +192,10 @@ const VIEWS = {
   end: v => `<div class="center"><img class="medal" src="/${R[v.win === 'wolf' ? 'werwolf' : (v.win === 'love' ? 'amor' : 'dorf')].img}" style="width:42%">
     <h1>${v.won ? 'Gewonnen!' : 'Verloren'}</h1><p>${esc(v.title)}</p></div>
     <div class="list">${v.all.map(p => `<div class="row ${p.alive?'':'dead'}"><img src="/${R[p.role].img}">${av(p,'sm')}<b style="flex:1">${esc(p.name)}</b><span class="mut">${R[p.role].name}</span></div>`).join('')}</div>
+    ${(v.awards && v.awards.length) ? `<div class="box"><p class="mut" style="margin-bottom:8px">Auszeichnungen</p><div class="list">${v.awards.map(a => `<div class="row" style="${a.mine ? 'border:1px solid var(--gold);background:rgba(231,195,120,.12)' : ''}"><span style="font-size:26px">${a.icon}</span><span style="flex:1"><b>${esc(a.title)}</b>: ${esc(a.name)}<br><span class="mut" style="font-size:14px">${esc(a.text)}</span></span></div>`).join('')}</div></div>` : ''}
+    ${(v.rank && v.rank.length > 1) ? `<div class="box"><p class="mut" style="margin-bottom:8px">Rangliste des Abends</p><div class="list">${v.rank.map((r, i) => `<div class="row" style="font-size:15px"><b style="width:22px;color:var(--gold)">${i + 1}.</b>${av(r,'sm')}<b style="flex:1">${esc(r.name)}</b><span class="mut">${r.wins} Siege · ${r.games} Spiele</span></div>`).join('')}</div></div>` : ''}
     ${(v.chron && v.chron.length) ? `<div class="box"><p class="mut" style="margin-bottom:8px">Chronik der Partie</p><div class="list">${v.chron.map(c => `<div class="row" style="font-size:14px">${c.icon ? `<img src="/${R[c.icon].img}" style="width:28px;height:28px">` : ''}<span><b class="mut">${esc(c.ph)}:</b> ${esc(c.text)}</span></div>`).join('')}</div></div>` : ''}
-    ${v.me.host ? `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div><div class="two"><button class="red" data-h="again">Neue Runde</button><button data-h="lobby">Zur Lobby</button></div><button class="ghost" data-h="chron">Chronik am TV zeigen</button></div>` : '<p class="mut" style="text-align:center">Neue Runde? Der Spielleiter oder OK am Fernseher.</p>'}`
+    ${v.me.host ? `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div><div class="two"><button class="red" data-h="again">Neue Runde</button><button data-h="lobby">Zur Lobby</button></div><button class="ghost" data-h="chron">Nächste Seite am TV</button></div>` : '<p class="mut" style="text-align:center">Neue Runde? Der Spielleiter oder OK am Fernseher.</p>'}`
 };
 const AFTER = {
   kicked: () => { pid = null; $('#rejoin').onclick = () => joinScreen(); },
@@ -222,6 +226,7 @@ const AFTER = {
     const paint = () => { document.querySelectorAll('.opt').forEach(el => el.classList.toggle(v.wolf ? 'wolfsel' : 'sel', sel.includes(+el.dataset.pid))); ok.disabled = sel.length !== v.n || sent; };
     ok.onclick = () => { sent = true; send({a:'pick', t:sel.slice()}); ok.textContent = v.wolf ? 'Warte auf das Rudel …' : 'Gewählt ✓'; ok.disabled = true; };
     if (v.wolf){ ok.textContent = 'Wählt alle dasselbe Opfer'; ok.style.display = 'none'; }
+    const sk = $('#skip'); if (sk) sk.onclick = () => { if (sent) return; sent = true; send({a:'pick', t:[]}); sk.textContent = 'Verschont ✓'; ok.disabled = true; };
     paint();
   },
   info: () => { const ok = $('#ok'); ok.onclick = () => { ok.disabled = true; ok.textContent = '✓'; send({a:'ok'}); }; },

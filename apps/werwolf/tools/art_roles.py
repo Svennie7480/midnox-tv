@@ -26,6 +26,15 @@ DEFS = """<defs>
 <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a7488"/><stop offset=".55" stop-color="#323848"/><stop offset="1" stop-color="#171a24"/></linearGradient>
 <linearGradient id="houseWall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c49a"/><stop offset="1" stop-color="#f3e4c0"/></linearGradient>
 <radialGradient id="warm"><stop offset="0" stop-color="#ffcf70" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
+<radialGradient id="bgWW" cx=".5" cy=".38"><stop offset="0" stop-color="#3a3f5a"/><stop offset=".65" stop-color="#1a1c2c"/><stop offset="1" stop-color="#0b0c14"/></radialGradient>
+<radialGradient id="bgD" cx=".5" cy=".38"><stop offset="0" stop-color="#2f6a3a"/><stop offset=".65" stop-color="#173420"/><stop offset="1" stop-color="#0a160e"/></radialGradient>
+<linearGradient id="furW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cfd6e4"/><stop offset="1" stop-color="#7c8599"/></linearGradient>
+<radialGradient id="moonR"><stop offset="0" stop-color="#ffd0c0"/><stop offset=".7" stop-color="#d84a3a"/><stop offset="1" stop-color="#8a1e18"/></radialGradient>
+<linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b939e"/><stop offset=".5" stop-color="#e4e8ee"/><stop offset="1" stop-color="#7a828c"/></linearGradient>
+<linearGradient id="helm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b525e"/><stop offset=".45" stop-color="#a9b2c0"/><stop offset="1" stop-color="#3a404a"/></linearGradient>
+<radialGradient id="yarn" cx=".4" cy=".35"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".7" stop-color="#c8323c"/><stop offset="1" stop-color="#7a1a22"/></radialGradient>
+<linearGradient id="capA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a6a"/><stop offset="1" stop-color="#a01c2c"/></linearGradient>
+<linearGradient id="capB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#c08a10"/></linearGradient>
 <clipPath id="clip"><circle cx="300" cy="300" r="244"/></clipPath>
 <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".55"/></filter>
@@ -172,10 +181,61 @@ GUARD = """
 <path d="M300,180 v-28 M368,206 l18,-20 M232,206 l-18,-20" stroke="#f3d48a" stroke-width="8" stroke-linecap="round"/>
 """
 
+
+WHITEWOLF = WOLF.replace('url(#moonG)', 'url(#moonR)').replace('url(#fur)', 'url(#furW)').replace('#8a94a8', '#ffffff').replace('#1a1d28', '#b8c0d0').replace('#454c60', '#e8edf5').replace('#cdbb86', '#8a1e18').replace('#0d0507', '#08090f')
+
+JESTER = """
+<circle cx="300" cy="320" r="190" fill="#ffd84a" opacity=".12" filter="url(#soft)"/>
+<path d="M190,360 C170,290 120,230 80,210 C130,200 190,230 225,290 Z" fill="url(#capA)"/>
+<path d="M240,330 C250,250 270,170 300,120 C330,170 350,250 360,330 Z" fill="url(#capB)"/>
+<path d="M410,360 C430,290 480,230 520,210 C470,200 410,230 375,290 Z" fill="url(#capA)"/>
+<path d="M190,330 C230,300 370,300 410,330 L410,380 C370,360 230,360 190,380 Z" fill="#3a2a5a"/>
+<g fill="#f3d48a" stroke="#9c7124" stroke-width="3">
+<circle cx="80" cy="210" r="20"/><circle cx="300" cy="118" r="20"/><circle cx="520" cy="210" r="20"/>
+<circle cx="210" cy="360" r="12"/><circle cx="255" cy="352" r="12"/><circle cx="300" cy="350" r="12"/><circle cx="345" cy="352" r="12"/><circle cx="390" cy="360" r="12"/></g>
+<g fill="#7a4a10"><path d="M72,214 h16 M292,122 h16 M512,214 h16" stroke="#7a4a10" stroke-width="3"/></g>
+<ellipse cx="300" cy="445" rx="110" ry="80" fill="#f2d2b0"/>
+<circle cx="258" cy="430" r="14" fill="#fff"/><circle cx="342" cy="430" r="14" fill="#fff"/><circle cx="262" cy="434" r="7" fill="#1a1a1a"/><circle cx="338" cy="426" r="7" fill="#1a1a1a"/>
+<path d="M250,475 Q300,520 350,475" stroke="#7a2a2a" stroke-width="8" fill="none" stroke-linecap="round"/>
+<circle cx="236" cy="468" r="14" fill="#ff8a8a" opacity=".5"/><circle cx="364" cy="468" r="14" fill="#ff8a8a" opacity=".5"/>
+"""
+
+KNIGHT = """
+<circle cx="300" cy="300" r="190" fill="#c87a3a" opacity=".14" filter="url(#soft)"/>
+<path d="M190,250 C190,160 410,160 410,250 L410,420 C410,450 380,470 300,470 C220,470 190,450 190,420 Z" fill="url(#helm)"/>
+<path d="M300,175 L300,470" stroke="#2a2e36" stroke-width="8" opacity=".5"/>
+<rect x="215" y="290" width="170" height="20" rx="8" fill="#14161c"/>
+<g fill="#14161c"><rect x="240" y="340" width="10" height="60" rx="5"/><rect x="270" y="340" width="10" height="70" rx="5"/><rect x="320" y="340" width="10" height="70" rx="5"/><rect x="350" y="340" width="10" height="60" rx="5"/></g>
+<path d="M300,175 C280,120 330,90 360,110 C330,115 315,140 312,178 Z" fill="#c8323c"/>
+<g transform="rotate(-38 300 300)">
+<path d="M288,70 L312,70 L316,400 L300,440 L284,400 Z" fill="url(#blade)" stroke="#4a4f58" stroke-width="3"/>
+<path d="M300,80 L300,420" stroke="#ffffff" stroke-width="3" opacity=".5"/>
+<g fill="#8a4a1e" opacity=".85"><ellipse cx="294" cy="150" rx="9" ry="14"/><ellipse cx="306" cy="230" rx="11" ry="8"/><ellipse cx="292" cy="300" rx="8" ry="16"/><ellipse cx="305" cy="360" rx="7" ry="10"/><circle cx="296" cy="390" r="6"/></g>
+<rect x="232" y="440" width="136" height="20" rx="8" fill="url(#gold)"/>
+<rect x="290" y="458" width="20" height="70" rx="6" fill="#4a2a12"/>
+<circle cx="300" cy="538" r="16" fill="url(#gold)"/>
+</g>
+"""
+
+GRANNY = """
+<circle cx="300" cy="330" r="190" fill="url(#warm)" opacity=".3"/>
+<path d="M90,520 C200,490 400,490 510,520 L520,560 L80,560 Z" fill="#2a1a24"/>
+<circle cx="290" cy="380" r="110" fill="url(#yarn)"/>
+<g fill="none" stroke="#7a1a22" stroke-width="5" opacity=".7">
+<path d="M190,350 C240,300 330,300 390,360"/><path d="M185,395 C240,340 340,340 398,400"/><path d="M200,440 C250,390 340,390 385,445"/><path d="M240,285 C220,340 230,420 270,485"/><path d="M320,275 C350,340 350,420 320,488"/></g>
+<path d="M392,420 C440,450 470,500 430,530 C400,550 380,520 420,500" stroke="#c8323c" stroke-width="6" fill="none"/>
+<path d="M150,250 L420,470" stroke="#d9b070" stroke-width="10" stroke-linecap="round"/><circle cx="150" cy="250" r="12" fill="#f3d48a"/>
+<path d="M440,250 L200,480" stroke="#d9b070" stroke-width="10" stroke-linecap="round"/><circle cx="440" cy="250" r="12" fill="#f3d48a"/>
+<g fill="none" stroke="url(#gold)" stroke-width="10"><circle cx="235" cy="170" r="48"/><circle cx="365" cy="170" r="48"/><path d="M283,165 Q300,150 317,165"/><path d="M187,160 L140,140"/><path d="M413,160 L460,140"/></g>
+<g fill="#fff" opacity=".35"><ellipse cx="220" cy="155" rx="18" ry="10" transform="rotate(-25 220 155)"/><ellipse cx="350" cy="155" rx="18" ry="10" transform="rotate(-25 350 155)"/></g>
+"""
+
 ROLES = {"werwolf": ("bgW", WOLF), "dorf": ("bgV", VILLAGER), "seherin": ("bgS", SEER), "hexe": ("bgS", WITCH),
-         "jaeger": ("bgV", HUNTER), "amor": ("bgS", CUPID), "waechter": ("bgV", GUARD)}
+         "jaeger": ("bgV", HUNTER), "amor": ("bgS", CUPID), "waechter": ("bgV", GUARD),
+         "weisswolf": ("bgWW", WHITEWOLF), "dorfdepp": ("bgD", JESTER), "ritter": ("bgW", KNIGHT), "grossmutter": ("bgS", GRANNY)}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    run([(medal(bg, art), os.path.join(OUT, "role_%s.png" % k), 600, 600, True) for k, (bg, art) in ROLES.items()])
+    only = sys.argv[1:] or list(ROLES)
+    run([(medal(bg, art), os.path.join(OUT, "role_%s.png" % k), 600, 600, True) for k, (bg, art) in ROLES.items() if k in only])
     print("ok")

@@ -63,6 +63,12 @@ button:active{transform:scale(.98)}
 .hostbar button{font-size:16px;padding:12px}
 .kick{margin-left:auto;background:none;border:none;color:#ff9aa0;font:800 18px Alegreya;width:auto;padding:4px 10px}
 .crown{font-size:14px;margin-left:4px}
+.row.inv{align-items:flex-start}
+.stick{position:sticky;bottom:10px;z-index:3;filter:drop-shadow(0 6px 14px #000)}.row.inv svg{flex:none}
+.said{display:block;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(231,195,120,.1);border-left:3px solid var(--gold);font-size:15px;line-height:1.35}
+.askb{width:auto;padding:10px 12px;font-size:15px;flex:none;align-self:center}
+.tag{font:800 12px Alegreya;padding:2px 8px;border-radius:10px;margin-left:4px}.tag.dead{background:#5a1a1e;color:#ffb3b3}.tag.wolf{background:#7a1820;color:#fff}.tag.inno{background:#1e3a5a;color:#bfe0ff}
+.ptdead{filter:grayscale(1)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid rgba(231,195,120,.4);border-radius:12px;padding:10px 16px;font-weight:800;opacity:0;transition:.3s;z-index:9}
 .toast.on{opacity:1}
 </style></head><body>
@@ -71,6 +77,7 @@ button:active{transform:scale(.98)}
 <div id="peekCard"></div>
 <div class="toast" id="toast"></div>
 <script src="/game.js"></script>
+<script src="/inv_engine.js"></script>
 <script>
 "use strict";
 const R = WW.ROLES;
@@ -143,10 +150,12 @@ function render(v){
   const key = JSON.stringify([v.s, v.title, v.opts && v.opts.map(o => o.pid), v.victim, v.text, v.first]);
   const same = key === lastKey; lastKey = key;
   if (!same){ sel = []; sent = false; }
+  const keepScroll = V && V.s === v.s ? window.scrollY : 0;
   V = v;
-  document.body.classList.toggle('day', ['talk','vote','wait','end'].includes(v.s));
+  document.body.classList.toggle('day', ['talk','vote','wait','end','inv_day','inv_accuse','inv_end'].includes(v.s));
   setupPeek(['lobby','late','full','card','dead','end','kicked'].includes(v.s) ? null : v.card);
   const f = VIEWS[v.s]; app.innerHTML = f ? f(v) : ''; if (f && AFTER[v.s]) AFTER[v.s](v);
+  window.scrollTo(0, keepScroll);
 }
 function hostBar(v){
   if (!v.me || !v.me.host) return '';
@@ -154,8 +163,36 @@ function hostBar(v){
   return `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div>${talk ? `<div class="two"><button data-h="more">+1 Minute</button><button class="red" data-h="skip">Jetzt abstimmen</button></div>` : ''}
     <div class="two"><button class="ghost" data-h="pause">${v.paused ? 'Weiter' : 'Pause'}</button><button class="ghost" data-h="stop" data-confirm="1">Spiel beenden</button></div></div>`;
 }
+// ---- Ermittler-Modus
+const PT = (n, s) => INV.portrait(n, s);
+const TRTH = (n, cl) => { const hit = (k, t) => cl.some(c => c.key === k && c.val === n[k]) ? `<b style="color:#ffcf6a">${t}</b>` : t; return `${hit('hair', n.hair)} · ${hit('head', n.head === 'keine' ? 'ohne Kopfbedeckung' : n.head)} · ${hit('shoes', n.shoes)}`; };
+const TRT = n => `${n.hair} · ${n.head === 'keine' ? 'ohne Kopfbedeckung' : n.head} · ${n.shoes}`;
+function npcStatus(n){ return n.out === 'killed' ? '<span class="tag dead">✝ Opfer</span>' : n.out === 'banished' ? (n.wolf ? '<span class="tag wolf">🐺 Werwolf</span>' : '<span class="tag inno">unschuldig</span>') : ''; }
+function cluesBox(v){ return v.clues.length ? `<div class="box"><p class="mut" style="margin-bottom:6px">🔎 Spuren</p>${v.clues.map(c => `<p style="font-size:15px;margin:4px 0"><b style="color:var(--gold)">${c.night}.</b> ${esc(c.text)}</p>`).join('')}</div>` : ''; }
 const VIEWS = {
+  inv_intro: v => `<div class="brand">MONDTAL ERMITTELT</div><h1>Ihr seid die Ermittler</h1>
+    <div class="box center"><p>${v.wolves === 1 ? 'Ein Werwolf versteckt sich' : v.wolves + ' Werwölfe verstecken sich'} unter diesen Bewohnern. Merkt euch die Gesichter!</p></div>
+    <div class="list">${v.npcs.map(n => `<div class="row">${PT(n, 48)}<span style="flex:1"><b>${esc(n.name)}</b> <span class="mut">· ${esc(n.job)}</span><br><span class="mut" style="font-size:13px">${TRT(n)}</span></span></div>`).join('')}</div>
+    <button id="go">Los geht's</button>`,
+  inv_day: v => `<div class="brand">${v.night}. TAG · VERHÖRE</div><h2>Wer lügt?</h2>
+    <div class="center"><span class="pill">${v.q} von ${v.qmax} Verhören übrig</span></div>
+    ${cluesBox(v)}
+    <div class="list">${v.npcs.map(n => { const a = v.ans.find(x => x.id === n.id); return `<div class="row inv ${n.alive ? '' : 'dead'}">${PT(n, 52)}<span style="flex:1;min-width:0"><b>${esc(n.name)}</b> <span class="mut">· ${esc(n.job)}</span> ${npcStatus(n)}<br><span class="mut" style="font-size:13px">${TRTH(n, v.clues)}</span>
+      ${a ? `<span class="said">„${esc(a.text)}“</span>` : ''}</span>${n.alive && !a ? `<button class="askb" data-ask="${n.id}" ${v.q ? '' : 'disabled'}>Verhören</button>` : ''}</div>`; }).join('')}</div>
+    <div class="stick"><button class="${v.ready ? 'ghost' : 'red'}" id="ready">${v.ready ? 'Doch weiter ermitteln' : 'Bereit zur Anklage'} (${v.readyN}/${v.total})</button></div>`,
+  inv_accuse: v => `<div class="brand">ANKLAGE</div><h2>Wen klagt ihr an?</h2>
+    <p class="mut" style="text-align:center">${v.others.length ? 'Nur wenn alle dieselbe Person wählen, wird verbannt.' : 'Wähle mit Bedacht.'}</p>
+    <div class="opts">${v.npcs.filter(n => n.alive).map(n => `<div class="opt ${v.pick === n.id ? 'wolfsel' : ''}" data-pick="${n.id}">${PT(n, 44)}<span class="nm">${esc(n.name)}</span>
+      <span class="wp">${v.others.filter(o => o.pick === n.id).map(o => av(o, 'sm')).join('')}</span></div>`).join('')}
+      <div class="opt ${v.pick === 0 ? 'sel' : ''}" data-pick="0"><span style="font-size:28px">🕊️</span><span class="nm">Niemanden</span><span class="wp">${v.others.filter(o => o.pick === 0).map(o => av(o, 'sm')).join('')}</span></div></div>
+    ${v.others.length ? `<div class="box" style="font-size:14px">${v.others.map(o => `<div>${esc(o.name)}: ${o.pick === undefined ? '<span class="mut">wählt noch …</span>' : '<b>' + esc(o.pick ? v.npcs.find(n => n.id === o.pick).name : 'niemanden') + '</b>'}${o.locked ? ' ✓' : ''}</div>`).join('')}</div>` : ''}
+    <button class="red" id="lock" ${v.pick === undefined ? 'disabled' : ''}>${v.locked ? 'Ändern' : 'Anklage festlegen'}</button>`,
+  inv_end: v => `<div class="center"><img class="medal" src="/${v.win ? 'img/role_dorf.png' : 'img/role_werwolf.png'}" style="width:40%"><h1>${v.win ? 'Mondtal ist gerettet!' : 'Verloren …'}</h1></div>
+    <div class="box"><p class="mut" style="margin-bottom:8px">${v.wolvesAll.length === 1 ? 'Der Werwolf war' : 'Die Werwölfe waren'}</p><div class="list">${v.wolvesAll.map(n => `<div class="row">${PT(Object.assign({}, n, {alive:true}), 48)}<b style="flex:1">${esc(n.name)}</b><span class="mut">${esc(n.job)}</span></div>`).join('')}</div></div>
+    ${v.me.host ? `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div><div class="two"><button class="red" data-h="again">Neuer Fall</button><button data-h="lobby">Zur Lobby</button></div></div>` : '<p class="mut" style="text-align:center">Neuer Fall? Der Spielleiter oder OK am Fernseher.</p>'}`,
+
   lobby: v => `<div class="brand">MIDNOX WERWOLF</div><h1>Willkommen, ${esc(v.me.name)}</h1>
+    ${v.inv ? '<div class="box center" style="padding:12px"><b style="color:var(--gold)">🔎 Mondtal ermittelt</b><p class="mut" style="font-size:14px">Ihr spielt gemeinsam gegen die Werwölfe – schon ab einem Spieler.</p></div>' : ''}
     <div class="center">${av(v.me)}<p class="mut">${v.me.host ? 'Du bist Spielleiter: Starte unten, sobald alle da sind.' : 'Warte, bis alle da sind. Der Spielleiter 👑 startet das Spiel.'}</p></div>
     <div class="box"><p class="mut" style="margin-bottom:10px">Im Dorf (${v.players.length})</p><div class="list">${v.players.map((p, i) => `<div class="row">${av(p,'sm')}<b>${esc(p.name)}</b>${i === 0 ? '<span class="crown" title="Spielleiter">👑</span>' : ''}${v.me.host && i > 0 ? `<button class="kick" data-kick="${p.pid}">✕</button>` : ''}</div>`).join('')}</div></div>
     ${v.me.host ? `<div class="hostbar"><div class="hb">👑 DU BIST SPIELLEITER</div><button class="red" data-h="start" ${v.canStart ? '' : 'disabled'}>${v.canStart ? 'Spiel starten' : 'Warte auf Mitspieler …'}</button></div>` : ''}
@@ -198,6 +235,15 @@ const VIEWS = {
     ${v.me.host ? `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div><div class="two"><button class="red" data-h="again">Neue Runde</button><button data-h="lobby">Zur Lobby</button></div><button class="ghost" data-h="chron">Nächste Seite am TV</button></div>` : '<p class="mut" style="text-align:center">Neue Runde? Der Spielleiter oder OK am Fernseher.</p>'}`
 };
 const AFTER = {
+  inv_intro: () => { const b = $('#go'); b.onclick = () => { b.disabled = true; b.textContent = 'Gleich geht es los …'; send({a:'go'}); }; },
+  inv_day: () => {
+    document.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = '…'; send({a:'ask', id:+b.dataset.ask}); if (navigator.vibrate) navigator.vibrate(15); });
+    $('#ready').onclick = () => send({a:'ready'});
+  },
+  inv_accuse: v => {
+    document.querySelectorAll('[data-pick]').forEach(el => el.onclick = () => { if (v.locked) return; send({a:'pick', id:+el.dataset.pick}); });
+    $('#lock').onclick = () => send({a:'lock'});
+  },
   kicked: () => { pid = null; $('#rejoin').onclick = () => joinScreen(); },
   lobby: () => { $('#leave').onclick = () => { send({a:'leave'}); pid = null; joinScreen(); }; },
   card: v => {

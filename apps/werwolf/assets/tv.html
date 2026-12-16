@@ -111,6 +111,36 @@ h2{font-size:4.6vh;color:var(--gold2);text-shadow:0 .4vh 1vh #000}
 .rank{margin:2.4vh auto 0;padding:1.6vh 2.4vh;columns:2;column-gap:3vw;width:min(80vw,120vh)}.rank .cph{column-span:all}
 .rk{display:flex;align-items:center;gap:1vh;margin:.5vh 0;font-size:2vh;break-inside:avoid}.rk .av{width:3.6vh;height:3.6vh;font-size:1.8vh}.rk .rp{width:3vh;color:var(--gold);font-weight:800}
 .plist.dense{gap:.8vh;padding:1.6vh}.plist.dense .tok{font-size:2vh;padding:.5vh 1.3vh .5vh .5vh}.plist.dense .av{width:3.6vh;height:3.6vh;font-size:1.8vh}
+.cast{display:flex;flex-wrap:wrap;gap:1.4vh 1.6vw;justify-content:center;max-width:90vw}
+.castc{display:flex;flex-direction:column;align-items:center;gap:.3vh;width:13vh;opacity:0;animation:rise .7s cubic-bezier(.2,.9,.3,1) forwards}
+.castc svg{width:11vh;height:11vh;filter:drop-shadow(0 1vh 2vh #000a)}.castc b{font:800 2.2vh Alegreya}.castc span{font-size:1.7vh;color:var(--mut);text-align:center}
+.clueicon{font-size:12vh;filter:drop-shadow(0 0 3vh rgba(231,195,120,.4))}
+.deathcard svg.pt{width:26vh;height:26vh;filter:drop-shadow(0 2vh 4vh #000)}
+.ptdead{filter:grayscale(1)}
+.invtop{display:flex;justify-content:space-between;align-items:flex-end}
+.qleft{display:flex;align-items:center;gap:.8vh;font:700 2.2vh Alegreya;color:var(--ink);text-shadow:0 .2vh .6vh #000}
+.qleft .q{width:2vh;height:2vh;border-radius:50%;border:.25vh solid var(--gold);opacity:.5}.qleft .q.on{background:var(--gold);opacity:1;box-shadow:0 0 1.2vh rgba(231,195,120,.6)}
+.qleft b{font:900 3vh Cinzel;color:var(--gold2);margin-left:.8vh}
+.invmain{flex:1;display:flex;gap:1.6vw;margin-top:1.6vh;min-height:0}
+.npcs{flex:1.35;display:grid;grid-template-columns:repeat(3,1fr);gap:1vh;align-content:start}
+.npc{display:flex;gap:1vh;align-items:center;padding:.8vh 1vh;border-radius:1.4vh;background:var(--glass);border:.15vh solid rgba(231,195,120,.2);transition:.4s}
+.npc svg{width:7.4vh;height:7.4vh;flex:none}.npc.asked{border-color:var(--gold);background:rgba(40,32,18,.72)}
+.npc.gone{opacity:.5}.ni{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.ni b{font:800 2vh Alegreya}.ni .job{font-size:1.55vh;color:var(--mut)}.ni .tr{font-size:1.45vh;color:#c8c0ae}.ni .tr i{font-style:normal}.ni .tr i.hit{color:#ffcf6a;font-weight:800;text-shadow:0 0 1vh rgba(255,190,80,.5)}
+.st{font:800 1.5vh Alegreya;margin-top:.2vh}.st.dead{color:#ff9a9a}.st.wolf{color:#ff6a70}.st.inno{color:#9ac8ff}.st.said{color:var(--gold)}
+.side{flex:1;display:flex;flex-direction:column;gap:1.2vh;min-width:0}
+.sbox{padding:1.3vh 1.6vh;font-size:1.75vh;line-height:1.3}.sbox.grow{flex:1;overflow:hidden}
+.clue{display:flex;gap:.8vh;margin:.4vh 0}.clue span{color:var(--gold);font-weight:800}
+.prow{margin:.55vh 0;display:flex;flex-wrap:wrap;gap:.6vh;align-items:baseline}.prow .pic{width:2.6vh}.prow b{color:var(--gold2)}
+.prow.crime b{color:#ff8a8a}.tat{font:800 1.3vh Alegreya;background:#7a1820;color:#fff;border-radius:1vh;padding:.1vh .8vh}
+.prow .pw{flex-basis:100%;padding-left:3.2vh}.prow em{color:var(--mut);font-style:italic}
+.rum{margin-top:.6vh;color:#d8cfb8}
+.invpop{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:6vh;display:flex;gap:2vw;align-items:center;padding:2vh 2.6vw;max-width:76vw;z-index:15;animation:rise .5s cubic-bezier(.2,.9,.3,1);transition:opacity .6s, transform .6s;background:rgba(14,12,24,.94);border-color:var(--gold)}
+.invpop.out{opacity:0;transform:translateY(3vh)}.invpop svg{width:15vh;height:15vh;flex:none}.invpop b{font:900 3vh Cinzel;color:var(--gold2)}.invpop p{margin:.8vh 0 0;font-size:2.8vh;line-height:1.35}
+.acc{display:flex;flex-wrap:wrap;gap:1.6vh 1.4vw;justify-content:center;max-width:88vw}
+.accn{width:14vh;display:flex;flex-direction:column;align-items:center;gap:.5vh;padding:1.2vh .6vh;border-radius:1.8vh;background:var(--glass);border:.15vh solid var(--line);transition:.3s}
+.accn svg{width:10vh;height:10vh}.accn b{font:800 2vh Alegreya}.accn.hot{border-color:var(--wolf);box-shadow:0 0 3vh rgba(224,82,90,.5);transform:scale(1.06)}
+.accn .votes{display:flex;gap:.3vh;min-height:2.8vh}.accn .votes .av{width:2.8vh;height:2.8vh;font-size:1.3vh}
 #rules{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:19}
 #rules.on{display:flex}.rulesbox{padding:3.4vh 3.6vw;max-width:80vw;display:flex;flex-direction:column;gap:1.4vh;font-size:2.3vh;line-height:1.4}
 .rulesbox p{margin:0}.rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1vh 1.4vw;margin-top:.4vh}
@@ -132,6 +162,7 @@ h2{font-size:4.6vh;color:var(--gold2);text-shadow:0 .4vh 1vh #000}
 <div id="pause"><div class="box panel" id="pausebox"></div></div>
 <script src="lib/qrcode.js"></script>
 <script src="game.js"></script>
+<script src="inv_engine.js"></script>
 <script>
 "use strict";
 const R = WW.ROLES;
@@ -202,6 +233,18 @@ const VOICE = {
   was_einzelgaenger:'Es war der Einzelgänger!', was_narr:'Es war der Narr.', was_schmiedin:'Es war die Schmiedin.', was_grossmutter:'Es war die Großmutter.',
   win_white:'Der Einzelgänger hat gesiegt. Er heult allein über Mondtal.',
   awards:'Und nun: die Auszeichnungen dieser Partie.',
+  inv_intro:'Willkommen in Mondtal. Unter den Bewohnern verstecken sich Werwölfe – und ihr seid die Ermittler.',
+  inv_rules:'Jede Nacht schlagen die Wölfe zu. Am Tag verhört ihr die Bewohner. Doch Vorsicht: Die Werwölfe lügen.',
+  inv_clue:['Am Tatort findet ihr eine Spur.','Die Wölfe haben eine Spur hinterlassen.'],
+  inv_ask:['Verhört die Bewohner. Wer sagt die Wahrheit?','Zeit für Verhöre. Achtet auf Widersprüche.','Wer war wo in dieser Nacht? Findet es heraus.'],
+  inv_accuse:'Die Verhöre sind vorbei. Wen klagt ihr an?',
+  inv_split:'Ihr seid euch nicht einig. Heute wird niemand verbannt.',
+  inv_none:'Ihr verschont heute alle Bewohner.',
+  inv_wolf:['Ein Werwolf! Gute Arbeit, Ermittler.','Volltreffer. Ein Werwolf weniger in Mondtal.'],
+  inv_innocent:['Unschuldig! Ihr habt den Falschen erwischt.','Oh nein … das war kein Werwolf.'],
+  inv_more:'Doch noch sind nicht alle Werwölfe gefunden.',
+  inv_win:'Mondtal ist gerettet! Ihr habt alle Werwölfe entlarvt.',
+  inv_lose:'Zu spät. Die Werwölfe haben Mondtal überrannt.',
   vote:'Die Zeit ist um. Stimmt jetzt auf euren Handys ab.',
   runoff:'Gleichstand! Es kommt zur Stichwahl.',
   notie:'Das Dorf ist sich uneinig. Heute stirbt niemand.',
@@ -265,7 +308,7 @@ const NET = (function(){
 // ------------------------------------------------------------ Spielzustand
 const G = {
   phase:'lobby', players:[], run:0, night:0, lastGuard:null, potions:{heal:true, poison:true}, lovers:null,
-  settings:{wolves:'auto', roles:{seherin:true,hexe:true,jaeger:true,amor:true,waechter:true}, auto:true, talk:180, reveal:true, voice:true},
+  settings:{wolves:'auto', roles:{seherin:true,hexe:true,jaeger:true,amor:true,waechter:true}, auto:true, talk:180, reveal:true, voice:true, mode:'klassisch', diff:'mittel'},
   waiting:{}, sel:0, paused:false, log:[]
 };
 function load(){ try { const s = JSON.parse((A && A.store ? A.store('settings') : localStorage.getItem('ww_settings')) || 'null'); if (s) Object.assign(G.settings, s); } catch(e){} }
@@ -306,7 +349,7 @@ function cardInfo(p){
 }
 function idleNight(p, title){ view(p, {s:'sleep', title: title || 'Die Nacht', card:cardInfo(p), task:Math.random()*1000|0}); }
 function ghostView(p){ view(p, {s:'dead', all:G.players.map(q => ({name:q.name, color:q.color, role:q.role, alive:q.alive})), card:cardInfo(p)}); }
-function lobbyView(p){ view(p, {s:'lobby', players:G.players.map(q => ({pid:q.pid, name:q.name, color:q.color})), canStart:G.players.length >= 4}); }
+function lobbyView(p){ const inv = G.settings.mode === 'ermittler'; view(p, {s:'lobby', inv, players:G.players.map(q => ({pid:q.pid, name:q.name, color:q.color})), canStart:G.players.length >= (inv ? 1 : 4)}); }
 function refreshPhone(p){
   if (!p.view) return lobbyView(p);
   NET.push(p.pid, Object.assign({me:me(p), phase:G.phase, paused:!!G.paused}, p.view));
@@ -318,6 +361,12 @@ function onEvent(e){
     const d = e.d || {};
     let p = d.uid ? G.players.find(q => q.uid === d.uid) : null;
     if (p){ p.pid = e.pid; p.online = true; refreshPhone(p); return; }
+    if (G.inv && G.phase.startsWith('inv')){
+      let name = String(d.name || 'Gast').trim().slice(0, 14) || 'Gast'; const base = name; let k = 2; while (G.players.some(q => q.name.toLowerCase() === name.toLowerCase())) name = base + ' ' + k++;
+      const used = G.players.map(q => q.color); const color = WW.COLORS.find(c => !used.includes(c)) || WW.COLORS[0];
+      const np = {pid:e.pid, uid:d.uid || ('u' + e.pid), name, color, alive:true, role:null, online:true}; G.players.push(np);
+      toast(name + ' ermittelt jetzt mit'); INVG.refresh(np); return;
+    }
     if (G.phase !== 'lobby'){ NET.push(e.pid, {s:'late'}); G.late = G.late || []; G.late.push({pid:e.pid, d}); return; }
     if (G.players.length >= 18){ NET.push(e.pid, {s:'full'}); return; }
     let name = String(d.name || 'Gast').trim().slice(0, 14) || 'Gast';
@@ -335,6 +384,7 @@ function onEvent(e){
     const d = e.d || {};
     if (d.a === 'leave' && G.phase === 'lobby'){ G.players = G.players.filter(q => q !== p); G.players.forEach(lobbyView); renderLobby(); return; }
     if (d.a === 'host' && G.players[0] === p){ hostCmd(d.cmd, d.arg); return; }
+    if (G.inv && G.phase.startsWith('inv') && INVG.onEv(p, d)) return;
     const w = G.waiting[p.pid]; if (w) w(d);
   }
 }
@@ -357,6 +407,7 @@ function hostCmd(cmd, arg){
     if (cmd === 'lobby') return backToLobby();
     if (cmd === 'chron') return endPage(G.endPage + 1);
   }
+  if (G.phase === 'invend'){ if (cmd === 'again') return INVG.start(); if (cmd === 'lobby') return backToLobby(); }
   if (cmd === 'stop') return backToLobby();
 }
 // Wartet auf Eingaben bestimmter Spieler, mit Zeitlimit
@@ -374,10 +425,17 @@ function collect(ps, timeoutMs, onInput, tick){
 // ------------------------------------------------------------ Lobby
 function lobbyItems(){
   const s = G.settings, rc = roleCount(), n = G.players.length;
+  if (s.mode === 'ermittler') return [
+    {k:'start', label: n >= 1 ? 'Ermittlung starten' : 'Mindestens 1 Spieler', start:true},
+    {k:'mode', label:'Spielmodus', v:'Mondtal ermittelt'},
+    {k:'diff', label:'Schwierigkeit', v:{leicht:'Leicht', mittel:'Mittel', schwer:'Schwer'}[s.diff] || 'Mittel'},
+    {k:'voice', label:'Erzählerstimme', v: s.voice ? 'an' : 'aus'},
+    {k:'rules', label:'So wird ermittelt', v:'ansehen'}];
   const items = [
     {k:'start', label: n >= 5 ? 'Spiel starten' : (n >= 4 ? 'Spiel starten (Probe mit ' + n + ')' : 'Mindestens 5 Spieler'), start:true},
     {k:'wolves', label:'Werwölfe', v: s.wolves === 'auto' ? 'automatisch (' + rc.wolves + ')' : s.wolves},
-    {k:'auto', label:'Sonderrollen', v: s.auto ? 'automatisch' : 'selbst wählen'}
+    {k:'auto', label:'Sonderrollen', v: s.auto ? 'automatisch' : 'selbst wählen'},
+    {k:'mode', label:'Spielmodus', v:'Klassisch'}
   ];
   if (!s.auto) WW.SPECIAL.forEach(r => items.push({k:'role:' + r, label:R[r].name, v: s.roles[r] ? 'dabei' : 'aus', off: !s.roles[r]}));
   items.push({k:'talk', label:'Diskussion', v: Math.round(s.talk/60) + ' Min.'});
@@ -399,14 +457,22 @@ function renderLobby(){
       <div class="hintline">Handy ins selbe WLAN, Code scannen<br>und Namen eingeben</div></div>
     <div class="lright">
       <div class="plist panel ${G.players.length > 9 ? 'dense' : ''}">${G.players.length ? G.players.map((p, i) => `<div class="tok">${avatar(p)}${esc(p.name)}${i === 0 ? ' <span title="Spielleiter">👑</span>' : ''}</div>`).join('') : '<div class="mut" style="margin:auto;font-size:2.6vh">Noch niemand im Dorf … scannt den Code!</div>'}</div>
-      <div class="panel" style="padding:1.4vh 2vh;display:flex;align-items:center;gap:2vw"><div class="medals">${meds}</div>
-        <div class="mut" style="font-size:2.1vh;line-height:1.4">${n} Spieler · ${rc.wolves} ${rc.wolves===1?'Werwolf':'Werwölfe'}<br>${rc.specials.map(r=>R[r].name).join(', ') || 'keine Sonderrollen'}</div></div>
+      ${G.settings.mode === 'ermittler' ? (() => { const D = INV.DIFF[G.settings.diff] || INV.DIFF.mittel; return `<div class="panel" style="padding:1.6vh 2vh;display:flex;align-items:center;gap:2vw"><div class="clueicon" style="font-size:7vh">🔎</div>
+        <div style="font-size:2.2vh;line-height:1.45"><b style="color:var(--gold2)">Mondtal ermittelt</b> – ihr spielt <b>gemeinsam</b> gegen die Werwölfe (1–6 Spieler)<br><span class="mut">${D.npcs} Bewohner · ${D.wolves} ${D.wolves === 1 ? 'Werwolf' : 'Werwölfe'} · ${D.questions} Verhöre pro Tag</span></div></div>`; })() :
+      `<div class="panel" style="padding:1.4vh 2vh;display:flex;align-items:center;gap:2vw"><div class="medals">${meds}</div>
+        <div class="mut" style="font-size:2.1vh;line-height:1.4">${n} Spieler · ${rc.wolves} ${rc.wolves===1?'Werwolf':'Werwölfe'}<br>${rc.specials.map(r=>R[r].name).join(', ') || 'keine Sonderrollen'}</div></div>`}
       <div class="menu panel">${items.map((it, i) => `<div class="opt ${it.start?'start':''} ${i===G.sel?'sel':''} ${it.off?'off':''}">${esc(it.label)}${it.v!==undefined?`<span class="v">${esc(it.v)}</span>`:''}</div>`).join('')}</div>
     </div></div>`;
   show(html, true);
 }
 function rules(on){
   G.rules = on; const el = $('#rules'); el.classList.toggle('on', on); if (!on) return;
+  if (G.settings.mode === 'ermittler'){ el.innerHTML = `<div class="box panel rulesbox"><h2>Mondtal ermittelt</h2>
+  <p>Ihr seid Ermittler und spielt <b>gemeinsam</b>. Unter den Bewohnern von Mondtal verstecken sich Werwölfe – der Fernseher spielt das ganze Dorf.</p>
+  <p><b>Nachts</b> schlagen die Wölfe zu. Am Morgen findet ihr das Opfer und eine <b>Spur am Tatort</b> – etwa ein rotes Haar oder Abdrücke von Holzschuhen. Jede Spur verrät ein Merkmal eines Werwolfs.</p>
+  <p><b>Tagsüber</b> verhört ihr die Bewohner am Handy: Wo waren sie in der Nacht, und wen haben sie gesehen? Ehrliche Bewohner sagen die Wahrheit, <b>Werwölfe lügen</b>. Sagt jemand, er war mit Rosa in der Taverne, aber Rosa war am Brunnen – dann lügt einer von beiden. Der Ortsplan am Fernseher hilft euch dabei.</p>
+  <p>Danach klagt ihr gemeinsam an – nur wenn ihr euch <b>einig</b> seid, wird verbannt. Ihr gewinnt, wenn alle Werwölfe entlarvt sind. Sind die Wölfe so viele wie die Unschuldigen, ist Mondtal verloren.</p>
+  <div class="hintline">Beliebige Taste: zurück</div></div>`; return; }
   el.innerHTML = `<div class="box panel rulesbox"><h2>So wird gespielt</h2>
   <p>Mondtal wird von Werwölfen heimgesucht, die sich tagsüber als harmlose Dorfbewohner tarnen. Jede Nacht wählen die Werwölfe heimlich ein Opfer. Tagsüber beraten alle und verbannen per Abstimmung eine verdächtige Person.</p>
   <p><b>Das Dorf gewinnt</b>, wenn alle Werwölfe tot sind. <b>Die Werwölfe gewinnen</b>, sobald sie mindestens so viele sind wie der Rest. Ein Liebespaar aus Werwolf und Dorfbewohner gewinnt, wenn es als Letztes übrig bleibt. Der Einzelgänger gewinnt nur ganz allein.</p>
@@ -423,13 +489,15 @@ function lobbyKey(k){
   else if (k === 'ok'){
     if (it.k === 'start') return startGame();
     if (it.k === 'rules') return rules(true);
+    if (it.k === 'mode'){ s.mode = s.mode === 'ermittler' ? 'klassisch' : 'ermittler'; G.sel = 1; }
+    if (it.k === 'diff') s.diff = {leicht:'mittel', mittel:'schwer', schwer:'leicht'}[s.diff] || 'mittel';
     if (it.k === 'wolves'){ const max = Math.max(1, Math.floor((G.players.length - 1) / 2)); s.wolves = s.wolves === 'auto' ? 1 : (s.wolves >= Math.min(4, max) ? 'auto' : s.wolves + 1); }
     if (it.k === 'auto') s.auto = !s.auto;
     if (it.k.startsWith('role:')){ const r = it.k.slice(5); s.roles[r] = !s.roles[r]; }
     if (it.k === 'talk') s.talk = s.talk >= 480 ? 60 : s.talk + 60;
     if (it.k === 'reveal') s.reveal = !s.reveal;
     if (it.k === 'voice') s.voice = !s.voice;
-    persist(); SND.play('vote', .6);
+    persist(); SND.play('vote', .6); G.players.forEach(lobbyView);
   } else return;
   SND.play('tick', .5); renderLobby();
 }
@@ -437,7 +505,8 @@ function lobbyKey(k){
 // ------------------------------------------------------------ Spielablauf
 async function startGame(){
   const n = G.players.length;
-  if (n < 4){ toast('Für Werwolf braucht ihr mindestens 5 Spieler.'); return; }
+  if (G.settings.mode === 'ermittler'){ if (n < 1){ toast('Scannt zuerst den Code am Handy.'); return; } return INVG.start(); }
+  if (n < 4){ toast('Für Werwolf braucht ihr mindestens 5 Spieler – oder wählt den Modus „Mondtal ermittelt“.'); return; }
   const run = ++G.run;
   G.phase = 'game'; G.night = 0; G.lastGuard = null; G.potions = {heal:true, poison:true}; G.lovers = null; G.log = []; G.chron = []; G.wound = null; G.deathSeq = 0; G.tr = {};
   const rc = roleCount();
@@ -806,7 +875,7 @@ function awardsHtml(awards){
   <div class="hintline" style="margin-top:1.4vh">OK: neue Runde · ◀ ▶ weiter · Zurück: Lobby</div>`;
 }
 function backToLobby(){
-  G.run++; G.phase = 'lobby'; G.waiting = {}; NARR.hush();
+  G.run++; G.phase = 'lobby'; G.waiting = {}; G.inv = null; NARR.hush(); document.querySelectorAll('.invpop').forEach(e => e.remove());
   G.players.forEach(p => { p.role = null; p.alive = true; p.view = null; });
   (G.late || []).forEach(l => onEvent({t:'join', pid:l.pid, d:l.d})); G.late = [];
   SND.loop('amb', 'amb_night'); SND.loop('mus', 'music_lobby');
@@ -842,6 +911,7 @@ window.TV = {
       if (k === 'back'){ if (A && A.exit) A.exit(); return; }
       return lobbyKey(k);
     }
+    if (G.inv && G.phase.startsWith('inv') && INVG.key(k)) return;
     if (G.phase === 'end'){
       if (k === 'left' || k === 'right') return endPage(G.endPage + (k === 'left' ? -1 : 1));
       if (k === 'ok'){ backToLobby(); return startGame(); }
@@ -867,4 +937,5 @@ if (!A) addEventListener('keydown', e => { const m = {ArrowUp:'up',ArrowDown:'do
   NET.loop();
   window.__ww = G;   // für automatische Tests
 })();
-</script></body></html>
+</script>
+<script src="inv_tv.js"></script></body></html>

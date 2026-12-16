@@ -24,6 +24,8 @@ BOT = r"""(seed) => {
   else if (V.s === 'info'){ click(document.querySelector('#ok')); window.__acted = key; }
   else if (V.s === 'witch'){ if (rnd() < .5) click(document.querySelector('#heal')); if (rnd() < .3 && opts.length) click(opts[Math.floor(rnd()*opts.length)]); click(document.querySelector('#ok')); window.__acted = key; }
   else if (V.s === 'vote'){ if (rnd() < .1) click(document.querySelector('#abst')); else { click(opts[Math.floor(rnd()*opts.length)]); click(document.querySelector('#ok')); } window.__acted = key; }
+  else if (V.s === 'talk' && V.me.host){ if (!window.__more){ window.__more = 1; click(document.querySelector('[data-h=more]')); } else if (window.__acted !== key){ window.__acted = key; setTimeout(() => click(document.querySelector('[data-h=skip]')), 1500); } }
+  else if (V.s === 'lobby' && V.me.host && V.canStart && window.__go){ window.__go = 0; click(document.querySelector('[data-h=start]')); }
   else if (V.s === 'sleep'){ const f = document.querySelector('.fly'); if (f && rnd() < .3) click(f); }
   return V.s;
 }"""
@@ -48,7 +50,7 @@ async def main():
         await tv.screenshot(path=f'{SHOTS}/01_lobby.png'); await phones[0].screenshot(path=f'{SHOTS}/p_lobby.png')
         shot_states = set(); results = []
         for g in range(GAMES):
-            await tv.keyboard.press('Enter' if g == 0 else 'Enter')
+            await phones[0].evaluate('window.__go = 1')
             t0 = time.time(); last = None
             while time.time() - t0 < 600:
                 st = await tv.evaluate('({phase: __ww.phase, night: __ww.night, alive: __ww.players.filter(p=>p.alive).length})')

@@ -57,6 +57,12 @@ button:active{transform:scale(.98)}
 .row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04)}
 .row img{width:40px;height:40px}
 .row.dead{opacity:.5}
+.hostbar{margin-top:6px;padding:12px;border-radius:16px;border:1px dashed rgba(185,163,255,.5);background:rgba(120,90,220,.08);display:flex;flex-direction:column;gap:8px}
+.hostbar .hb{font:800 12px Alegreya;letter-spacing:.3em;color:#c9b8ff;text-align:center}
+.hostbar .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hostbar button{font-size:16px;padding:12px}
+.kick{margin-left:auto;background:none;border:none;color:#ff9aa0;font:800 18px Alegreya;width:auto;padding:4px 10px}
+.crown{font-size:14px;margin-left:4px}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid rgba(231,195,120,.4);border-radius:12px;padding:10px 16px;font-weight:800;opacity:0;transition:.3s;z-index:9}
 .toast.on{opacity:1}
 </style></head><body>
@@ -139,14 +145,22 @@ function render(v){
   if (!same){ sel = []; sent = false; }
   V = v;
   document.body.classList.toggle('day', ['talk','vote','wait','end'].includes(v.s));
-  setupPeek(['lobby','late','full','card','dead','end'].includes(v.s) ? null : v.card);
+  setupPeek(['lobby','late','full','card','dead','end','kicked'].includes(v.s) ? null : v.card);
   const f = VIEWS[v.s]; app.innerHTML = f ? f(v) : ''; if (f && AFTER[v.s]) AFTER[v.s](v);
+}
+function hostBar(v){
+  if (!v.me || !v.me.host) return '';
+  const talk = v.phase === 'talk';
+  return `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div>${talk ? `<div class="two"><button data-h="more">+1 Minute</button><button class="red" data-h="skip">Jetzt abstimmen</button></div>` : ''}
+    <div class="two"><button class="ghost" data-h="pause">${v.paused ? 'Weiter' : 'Pause'}</button><button class="ghost" data-h="stop" data-confirm="1">Spiel beenden</button></div></div>`;
 }
 const VIEWS = {
   lobby: v => `<div class="brand">MIDNOX WERWOLF</div><h1>Willkommen, ${esc(v.me.name)}</h1>
-    <div class="center">${av(v.me)}<p class="mut">Warte, bis alle da sind. Gestartet wird am Fernseher.</p></div>
-    <div class="box"><p class="mut" style="margin-bottom:10px">Im Dorf (${v.players.length})</p><div class="list">${v.players.map(p => `<div class="row">${av(p,'sm')}<b>${esc(p.name)}</b></div>`).join('')}</div></div>
+    <div class="center">${av(v.me)}<p class="mut">${v.me.host ? 'Du bist Spielleiter: Starte unten, sobald alle da sind.' : 'Warte, bis alle da sind. Der Spielleiter 👑 startet das Spiel.'}</p></div>
+    <div class="box"><p class="mut" style="margin-bottom:10px">Im Dorf (${v.players.length})</p><div class="list">${v.players.map((p, i) => `<div class="row">${av(p,'sm')}<b>${esc(p.name)}</b>${i === 0 ? '<span class="crown" title="Spielleiter">👑</span>' : ''}${v.me.host && i > 0 ? `<button class="kick" data-kick="${p.pid}">✕</button>` : ''}</div>`).join('')}</div></div>
+    ${v.me.host ? `<div class="hostbar"><div class="hb">👑 DU BIST SPIELLEITER</div><button class="red" data-h="start" ${v.canStart ? '' : 'disabled'}>${v.canStart ? 'Spiel starten' : 'Warte auf Mitspieler …'}</button></div>` : ''}
     <button class="ghost" id="leave">Doch nicht mitspielen</button>`,
+  kicked: () => `<h1>Rausgeworfen</h1><div class="box center"><p>Der Spielleiter hat dich aus dem Dorf geschickt.</p><button id="rejoin">Neu beitreten</button></div>`,
   late: () => `<h1>Spiel läuft</h1><div class="box center"><p>Gerade wird schon gespielt. Bei der nächsten Runde bist du automatisch dabei.</p></div>`,
   full: () => `<h1>Das Dorf ist voll</h1><div class="box center"><p>Es können höchstens 18 Personen mitspielen.</p></div>`,
   card: v => `<div class="brand">DEINE ROLLE</div>${cardHtml(v.card, false)}
@@ -166,19 +180,21 @@ const VIEWS = {
     ${v.poison ? `<p class="mut">Gifttrank – optional jemanden töten:</p><div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span></div>`).join('')}</div>` : '<p class="mut" style="text-align:center">Dein Gifttrank ist verbraucht.</p>'}
     <button id="ok" class="red">Fertig – weiterschlafen</button>`,
   wait: v => `<div class="center" style="margin-top:12vh"><h1>${esc(v.title)}</h1><p class="mut">${esc(v.text||'')}</p></div>`,
-  talk: v => `<div class="brand">BERATUNG</div><h1>${esc(v.title)}</h1><div class="box center"><p>${esc(v.text)}</p><p class="mut">Am Ende stimmt ihr hier ab. Deine Rolle kannst du unten jederzeit heimlich ansehen.</p></div>`,
+  talk: v => `<div class="brand">BERATUNG</div><h1>${esc(v.title)}</h1><div class="box center"><p>${esc(v.text)}</p><p class="mut">Am Ende stimmt ihr hier ab. Deine Rolle kannst du unten jederzeit heimlich ansehen.</p></div>${hostBar(v)}`,
   vote: v => `<div class="brand">ABSTIMMUNG</div><h2>${esc(v.title)}</h2>
     <div class="opts">${v.opts.map(o => `<div class="opt" data-pid="${o.pid}">${av(o)}<span class="nm">${esc(o.name)}</span></div>`).join('')}</div>
     <button id="ok" class="red" disabled>Stimme abgeben</button><button class="ghost" id="abst">Enthalten</button>`,
-  dead: v => `<div class="brand">DU BIST GESTORBEN</div><h1>Als Geist dabei</h1>
+  dead: v => `${hostBar(v)}<div class="brand">DU BIST GESTORBEN</div><h1>Als Geist dabei</h1>
     <p class="mut" style="text-align:center">Du darfst alles sehen – aber nichts verraten!</p>
     <div class="list">${v.all.map(p => `<div class="row ${p.alive?'':'dead'}"><img src="/${R[p.role].img}">${av(p,'sm')}<b style="flex:1">${esc(p.name)}</b><span class="mut">${R[p.role].name}${p.alive?'':' ✝'}</span></div>`).join('')}</div>`,
   end: v => `<div class="center"><img class="medal" src="/${R[v.win === 'wolf' ? 'werwolf' : (v.win === 'love' ? 'amor' : 'dorf')].img}" style="width:42%">
     <h1>${v.won ? 'Gewonnen!' : 'Verloren'}</h1><p>${esc(v.title)}</p></div>
     <div class="list">${v.all.map(p => `<div class="row ${p.alive?'':'dead'}"><img src="/${R[p.role].img}">${av(p,'sm')}<b style="flex:1">${esc(p.name)}</b><span class="mut">${R[p.role].name}</span></div>`).join('')}</div>
-    <p class="mut" style="text-align:center">Neue Runde? Am Fernseher OK drücken.</p>`
+    ${(v.chron && v.chron.length) ? `<div class="box"><p class="mut" style="margin-bottom:8px">Chronik der Partie</p><div class="list">${v.chron.map(c => `<div class="row" style="font-size:14px">${c.icon ? `<img src="/${R[c.icon].img}" style="width:28px;height:28px">` : ''}<span><b class="mut">${esc(c.ph)}:</b> ${esc(c.text)}</span></div>`).join('')}</div></div>` : ''}
+    ${v.me.host ? `<div class="hostbar"><div class="hb">👑 SPIELLEITER</div><div class="two"><button class="red" data-h="again">Neue Runde</button><button data-h="lobby">Zur Lobby</button></div><button class="ghost" data-h="chron">Chronik am TV zeigen</button></div>` : '<p class="mut" style="text-align:center">Neue Runde? Der Spielleiter oder OK am Fernseher.</p>'}`
 };
 const AFTER = {
+  kicked: () => { pid = null; $('#rejoin').onclick = () => joinScreen(); },
   lobby: () => { $('#leave').onclick = () => { send({a:'leave'}); pid = null; joinScreen(); }; },
   card: v => {
     const c = $('#card'), ok = $('#ok');
@@ -223,6 +239,12 @@ const AFTER = {
   }
 };
 
+app.addEventListener('click', e => {
+  const k = e.target.closest('[data-kick]'); if (k){ send({a:'host', cmd:'kick', arg:+k.dataset.kick}); return; }
+  const h = e.target.closest('[data-h]'); if (!h || h.disabled) return;
+  if (h.dataset.confirm && !h.dataset.armed){ h.dataset.armed = 1; h.textContent = 'Wirklich beenden?'; setTimeout(() => { if (h.isConnected){ delete h.dataset.armed; h.textContent = 'Spiel beenden'; } }, 3000); return; }
+  send({a:'host', cmd:h.dataset.h}); if (navigator.vibrate) navigator.vibrate(20);
+});
 // Wiederaufnahme nach Neuladen: gleicher Name & uid → TV ordnet den Spieler wieder zu
 if (localStorage.getItem('ww_name') && sessionStorage.getItem('ww_pid')) join(); else joinScreen();
 </script></body></html>

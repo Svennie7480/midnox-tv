@@ -230,9 +230,38 @@ GRANNY = """
 <g fill="#fff" opacity=".35"><ellipse cx="220" cy="155" rx="18" ry="10" transform="rotate(-25 220 155)"/><ellipse cx="350" cy="155" rx="18" ry="10" transform="rotate(-25 350 155)"/></g>
 """
 
+SMITH = """
+<circle cx="300" cy="330" r="200" fill="#ff8a2a" opacity=".22" filter="url(#soft)"/>
+<path d="M90,520 C200,495 400,495 510,520 L520,560 L80,560 Z" fill="#1a0e08"/>
+<path d="M150,380 H450 C450,410 420,425 390,428 L370,470 H230 L210,428 C180,425 150,410 150,380 Z" fill="url(#helm)"/>
+<path d="M150,380 H450 L445,395 H155 Z" fill="#e4e8ee" opacity=".5"/>
+<path d="M230,470 H370 L390,520 H210 Z" fill="#2a2e36"/>
+<path d="M110,380 C120,360 140,352 160,352 L160,380 Z" fill="url(#helm)"/>
+<g transform="rotate(-28 330 250)">
+<rect x="318" y="150" width="24" height="230" rx="8" fill="url(#wood)"/>
+<rect x="270" y="110" width="120" height="62" rx="10" fill="url(#helm)" stroke="#2a2e36" stroke-width="4"/>
+<rect x="270" y="110" width="22" height="62" rx="6" fill="#e4e8ee" opacity=".6"/>
+</g>
+<g fill="#ffd27a"><circle cx="230" cy="330" r="6"/><circle cx="205" cy="300" r="4"/><circle cx="262" cy="290" r="5"/><circle cx="180" cy="335" r="3.5"/><circle cx="245" cy="255" r="3"/></g>
+<g stroke="#ffb040" stroke-width="5" stroke-linecap="round"><path d="M235,350 L200,315"/><path d="M250,345 L250,300"/><path d="M220,360 L175,350"/></g>
+<circle cx="240" cy="360" r="40" fill="url(#warm)"/>
+"""
+
+LONER = """
+<circle cx="320" cy="250" r="185" fill="url(#halo)" opacity=".55"/>
+<circle cx="320" cy="250" r="135" fill="url(#moonG)"/>
+<circle cx="275" cy="215" r="22" fill="#cdbb86" opacity=".45"/><circle cx="365" cy="300" r="15" fill="#cdbb86" opacity=".4"/><circle cx="350" cy="200" r="9" fill="#cdbb86" opacity=".4"/>
+<path d="M40,560 L40,440 L130,410 L175,334 C230,326 330,326 385,336 L430,392 L560,430 L560,560 Z" fill="#07080d"/>
+<g transform="translate(170 175) scale(1.45)" fill="#07080d">
+<path d="M10,112 L30,30 C38,10 52,-4 66,-10 L74,-40 L84,-14 L94,-18 L100,-46 L108,-12 C120,-6 128,4 132,14 L166,8 C172,10 172,18 166,22 L134,40 C132,52 124,60 112,62 C110,80 114,98 126,112 Z"/>
+<path d="M10,112 C-20,100 -40,80 -46,60 C-30,70 -12,74 6,70 Z"/>
+</g>
+<circle cx="321" cy="193" r="5" fill="#ffb020"/>
+"""
+
 ROLES = {"werwolf": ("bgW", WOLF), "dorf": ("bgV", VILLAGER), "seherin": ("bgS", SEER), "hexe": ("bgS", WITCH),
          "jaeger": ("bgV", HUNTER), "amor": ("bgS", CUPID), "waechter": ("bgV", GUARD),
-         "weisswolf": ("bgWW", WHITEWOLF), "dorfdepp": ("bgD", JESTER), "ritter": ("bgW", KNIGHT), "grossmutter": ("bgS", GRANNY)}
+         "einzelgaenger": ("bgWW", LONER), "narr": ("bgD", JESTER), "schmiedin": ("bgW", SMITH), "grossmutter": ("bgS", GRANNY)}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

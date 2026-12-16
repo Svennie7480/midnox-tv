@@ -194,13 +194,13 @@ const VOICE = {
   more:'Noch eine Minute.',
   amor_sleep:'Amor schläft wieder ein.', lovers_sleep:'Die Verliebten schlafen wieder ein.', waechter_sleep:'Der Wächter schläft wieder ein.',
   seherin_sleep:'Die Seherin schläft wieder ein.', werwolf_sleep:['Die Werwölfe sind satt und schlafen wieder ein.','Die Werwölfe verschwinden in der Dunkelheit.'],
-  hexe_sleep:'Die Hexe schläft wieder ein.', weisswolf:'Der weiße Werwolf erwacht. Wenn er will, frisst er einen aus seinem eigenen Rudel.',
-  weisswolf_sleep:'Der weiße Werwolf schläft wieder ein.',
+  hexe_sleep:'Die Hexe schläft wieder ein.', einzelgaenger:'Der Einzelgänger erwacht. Wenn er will, reißt er einen aus dem Rudel.',
+  einzelgaenger_sleep:'Der Einzelgänger schleicht zurück in die Dunkelheit.',
   vote_close:['Es wird knapp …','Das ist knapp!','Ein Kopf-an-Kopf-Rennen.'], vote_clear:['Eine klare Entscheidung.','Das Dorf ist sich einig.'],
-  dorfdepp:'Halt! Das ist doch nur der Dorfdepp. Das Dorf lässt ihn laufen – aber abstimmen darf er nie wieder.',
-  wound:'Das rostige Schwert des Ritters hat einen Werwolf verletzt. Er stirbt am Wundbrand.',
-  was_weisswolf:'Es war der weiße Werwolf!', was_dorfdepp:'Es war der Dorfdepp.', was_ritter:'Es war der Ritter.', was_grossmutter:'Es war die Großmutter.',
-  win_white:'Der weiße Werwolf hat gesiegt. Er heult allein über Mondtal.',
+  narr:'Halt! Das ist doch nur der Narr. Das Dorf lacht und lässt ihn laufen – aber eine Stimme hat er nicht mehr.',
+  wound:'Der Hammer der Schmiedin hat einen Werwolf schwer getroffen. Er überlebt die Nacht nicht.',
+  was_einzelgaenger:'Es war der Einzelgänger!', was_narr:'Es war der Narr.', was_schmiedin:'Es war die Schmiedin.', was_grossmutter:'Es war die Großmutter.',
+  win_white:'Der Einzelgänger hat gesiegt. Er heult allein über Mondtal.',
   awards:'Und nun: die Auszeichnungen dieser Partie.',
   vote:'Die Zeit ist um. Stimmt jetzt auf euren Handys ab.',
   runoff:'Gleichstand! Es kommt zur Stichwahl.',
@@ -409,7 +409,7 @@ function rules(on){
   G.rules = on; const el = $('#rules'); el.classList.toggle('on', on); if (!on) return;
   el.innerHTML = `<div class="box panel rulesbox"><h2>So wird gespielt</h2>
   <p>Mondtal wird von Werwölfen heimgesucht, die sich tagsüber als harmlose Dorfbewohner tarnen. Jede Nacht wählen die Werwölfe heimlich ein Opfer. Tagsüber beraten alle und verbannen per Abstimmung eine verdächtige Person.</p>
-  <p><b>Das Dorf gewinnt</b>, wenn alle Werwölfe tot sind. <b>Die Werwölfe gewinnen</b>, sobald sie mindestens so viele sind wie der Rest. Ein Liebespaar aus Werwolf und Dorfbewohner gewinnt, wenn es als Letztes übrig bleibt. Der weiße Werwolf gewinnt nur ganz allein.</p>
+  <p><b>Das Dorf gewinnt</b>, wenn alle Werwölfe tot sind. <b>Die Werwölfe gewinnen</b>, sobald sie mindestens so viele sind wie der Rest. Ein Liebespaar aus Werwolf und Dorfbewohner gewinnt, wenn es als Letztes übrig bleibt. Der Einzelgänger gewinnt nur ganz allein.</p>
   <p>Nachts erledigt ihr alles am Handy – wer gerade nicht dran ist, fängt Glühwürmchen. So verrät sich niemand.</p>
   <div class="rgrid">${Object.keys(WW.ROLES).map(r => `<div class="rrole"><img src="${R[r].img}"><div><b>${R[r].name}</b><br><span class="mut">${R[r].short}</span></div></div>`).join('')}</div>
   <div class="hintline">Beliebige Taste: zurück</div></div>`;
@@ -546,7 +546,7 @@ async function night(){
       }, 60000);
   }
   // Werwölfe
-  let victim = null;
+  let victim = null; const firstBy = {};
   {
     const wolves = alive().filter(p => WW.wolfish(p.role));
     const picks = {};
@@ -555,7 +555,7 @@ async function night(){
     await nightPhase('werwolf', 'Die Werwölfe erwachen', 'werwolf', wolves, wolfView,
       (p, d, got) => {
         if (d.a === 'pick' && d.t && d.t.length === 1 && byPid(d.t[0]) && !WW.wolfish(byPid(d.t[0]).role)){
-          picks[p.pid] = d.t[0]; SND.play('vote', .3);
+          picks[p.pid] = d.t[0]; if (!firstBy[d.t[0]]) firstBy[d.t[0]] = p.pid; SND.play('vote', .3);
           wolves.forEach(w => { if (w !== p) view(w, wolfView(w)); });
           const vals = wolves.map(w => picks[w.pid]);
           if (vals.every(v => v && v === vals[0])){ wolves.forEach(w => got[w.pid] = vals[0]); return true; }
@@ -572,14 +572,14 @@ async function night(){
   if (victim !== null && victim === guarded) victim = null;   // vom Wächter beschützt
   // Großmutter übersteht den ersten Angriff – heimlich
   if (victim !== null && byPid(victim).role === 'grossmutter' && !byPid(victim).tough){ byPid(victim).tough = true; chron('Die Großmutter überstand den Angriff der Wölfe.', 'grossmutter'); victim = null; }
-  // Weißer Werwolf: jede zweite Nacht darf er allein einen Wolf fressen
+  // Einzelgänger: jede zweite Nacht darf er allein einen Wolf reißen
   let whiteKill = null;
-  if (has('weisswolf') && G.night % 2 === 0){
-    const actors = live('weisswolf');
-    const got = await nightPhase('weisswolf', 'Der weiße Werwolf erwacht', 'weisswolf', actors,
-      p => ({s:'pick', title:'Frisst du einen Wolf?', n:1, self:false, skip:'Heute niemanden', opts:targets([]).filter(o => byPid(o.pid).role === 'werwolf'), card:cardInfo(p)}),
+  if (has('einzelgaenger') && G.night % 2 === 0){
+    const actors = live('einzelgaenger');
+    const got = await nightPhase('einzelgaenger', 'Der Einzelgänger erwacht', 'einzelgaenger', actors,
+      p => ({s:'pick', title:'Reißt du einen Wolf?', n:1, self:false, skip:'Heute niemanden', opts:targets([]).filter(o => byPid(o.pid).role === 'werwolf'), card:cardInfo(p)}),
       (p, d, got) => { if (d.a === 'pick' && d.t){ if (!d.t.length){ got[p.pid] = 0; return true; } const q = byPid(d.t[0]); if (q && q.alive && q.role === 'werwolf'){ got[p.pid] = q.pid; return true; } } }, 50000);
-    if (actors.length && got[actors[0].pid]){ whiteKill = got[actors[0].pid]; chron('Der weiße Werwolf fiel über ' + nm(whiteKill) + ' her.', 'weisswolf'); }
+    if (actors.length && got[actors[0].pid]){ whiteKill = got[actors[0].pid]; chron('Der Einzelgänger riss ' + nm(whiteKill) + '.', 'einzelgaenger'); }
   }
   // Hexe
   let poisoned = null;
@@ -597,15 +597,17 @@ async function night(){
   }
   const dead = [];
   const add = (pid, how, id) => { if (pid && !dead.some(x => x.pid === pid)) dead.push({pid, how, id}); };
-  if (G.wound && byPid(G.wound).alive) add(G.wound, 'ist am Wundbrand gestorben.', 'wound');
+  if (G.wound && byPid(G.wound).alive) add(G.wound, 'erlag in der Nacht seinen Verletzungen.', 'wound');
   G.wound = null;
   add(victim, 'wurde heute Nacht tot aufgefunden.', 'found');
   add(whiteKill, 'wurde heute Nacht tot aufgefunden.', 'found');
   add(poisoned, 'wurde heute Nacht tot aufgefunden.', 'found');
-  // Ritter: fressen ihn die Wölfe, verletzt er einen von ihnen
-  if (victim && byPid(victim).role === 'ritter'){
-    const ws = shuffle(alive().filter(p => p.role === 'werwolf' && !dead.some(x => x.pid === p.pid)));
-    if (ws.length){ G.wound = ws[0].pid; chron('Das rostige Schwert des Ritters verletzte ' + ws[0].name + '.', 'ritter'); }
+  // Schmiedin: fressen sie die Wölfe, trifft ihr Hammer den Wolf, der sie zuerst gewählt hat
+  if (victim && byPid(victim).role === 'schmiedin'){
+    const ok = p => p && p.alive && WW.wolfish(p.role) && !dead.some(x => x.pid === p.pid);
+    let w = byPid(firstBy[victim]);
+    if (!ok(w)){ const ws = shuffle(alive().filter(ok)); w = ws[0]; }
+    if (w){ G.wound = w.pid; chron('Der Hammer der Schmiedin traf ' + w.name + '.', 'schmiedin'); }
   }
   await dawn(dead);
 }
@@ -653,7 +655,7 @@ async function dawn(dead){
   await NARR.say('dawn');
   if (!dead.length){ chron('Eine ruhige Nacht – niemand starb.', null); await show(`<div class="center"><div class="title" style="font-size:6.5vh">Alle haben überlebt</div><div class="sub">Niemand ist in dieser Nacht gestorben.</div></div>`); await NARR.say('nobody'); return; }
   await NARR.say('victims');
-  for (const d of shuffle(dead)){ if (d.id === 'wound') SND.play('sting_ritter', .7); await kill(d.pid, d.how, d.id); }
+  for (const d of shuffle(dead)){ if (d.id === 'wound') SND.play('sting_schmiedin', .7); await kill(d.pid, d.how, d.id); }
 }
 
 function playersGrid(opts){
@@ -720,10 +722,10 @@ async function vote(voters, candidates, runoff){
     return vote(alive().filter(p => !p.fool), top.map(byPid), true);
   }
   const fool = byPid(top[0]);
-  if (fool.role === 'dorfdepp' && !fool.fool){
-    fool.fool = true; SND.play('sting_dorfdepp', .8); chron(fool.name + ' wurde verbannt – entpuppte sich aber als Dorfdepp und darf bleiben.', 'dorfdepp');
-    await show(`<div class="center"><div class="deathcard">${avatar(fool, 'big')}<div class="title" style="font-size:7vh">${esc(fool.name)}</div><img class="medal flip" src="${R.dorfdepp.img}" style="width:24vh;height:24vh"><h2>Der Dorfdepp!</h2><div class="sub mut">Darf bleiben – aber nie wieder abstimmen.</div></div></div>`);
-    await NARR.say('dorfdepp'); await sleep(1500);
+  if (fool.role === 'narr' && !fool.fool){
+    fool.fool = true; SND.play('sting_narr', .8); chron(fool.name + ' wurde verbannt – entpuppte sich aber als Narr und darf bleiben.', 'narr');
+    await show(`<div class="center"><div class="deathcard">${avatar(fool, 'big')}<div class="title" style="font-size:7vh">${esc(fool.name)}</div><img class="medal flip" src="${R.narr.img}" style="width:24vh;height:24vh"><h2>Der Narr!</h2><div class="sub mut">Darf bleiben – hat aber keine Stimme mehr.</div></div></div>`);
+    await NARR.say('narr'); await sleep(1500);
     return;
   }
   await kill(top[0], 'wurde vom Dorf verbannt.', 'banished');
@@ -731,7 +733,7 @@ async function vote(voters, candidates, runoff){
 
 async function checkWin(){
   const a = alive();
-  const pack = a.filter(p => p.role === 'werwolf').length, white = a.some(p => p.role === 'weisswolf');
+  const pack = a.filter(p => p.role === 'werwolf').length, white = a.some(p => p.role === 'einzelgaenger');
   const others = a.length - pack - (white ? 1 : 0);
   let win = null;
   if (G.lovers && a.length === 2 && G.lovers.every(pid => a.some(p => p.pid === pid)) && new Set(G.lovers.map(pid => WW.wolfish(byPid(pid).role))).size === 2) win = 'love';
@@ -742,16 +744,16 @@ async function checkWin(){
   else if (pack >= others) win = 'wolf';
   if (!win) return false;
   G.phase = 'end'; const run = G.run;
-  const isWinner = p => win === 'love' ? G.lovers.includes(p.pid) : win === 'white' ? p.role === 'weisswolf' : win === 'wolf' ? p.role === 'werwolf' : !WW.wolfish(p.role);
+  const isWinner = p => win === 'love' ? G.lovers.includes(p.pid) : win === 'white' ? p.role === 'einzelgaenger' : win === 'wolf' ? p.role === 'werwolf' : !WW.wolfish(p.role);
   const nightWin = win === 'wolf' || win === 'white';
   setDay(!nightWin, nightWin);
   SND.loop('mus', null); SND.loop('amb', nightWin ? 'amb_night' : 'amb_day');
   SND.play(nightWin ? 'win_wolves' : 'win_village', 1);
-  const title = {dorf:'Das Dorf gewinnt!', wolf:'Die Werwölfe gewinnen!', love:'Die Liebe gewinnt!', white:'Der weiße Werwolf gewinnt!'}[win];
+  const title = {dorf:'Das Dorf gewinnt!', wolf:'Die Werwölfe gewinnen!', love:'Die Liebe gewinnt!', white:'Der Einzelgänger gewinnt!'}[win];
   const awards = computeAwards(isWinner);
   G.endHtml = [null, awardsHtml(awards), chronHtml()];
   G.endPage = 0;
-  await show(`<div class="center" style="gap:2.6vh"><img class="medal glow" src="${R[{wolf:'werwolf', love:'amor', dorf:'dorf', white:'weisswolf'}[win]].img}" style="width:22vh;height:22vh">
+  await show(`<div class="center" style="gap:2.6vh"><img class="medal glow" src="${R[{wolf:'werwolf', love:'amor', dorf:'dorf', white:'einzelgaenger'}[win]].img}" style="width:22vh;height:22vh">
     <div class="title">${title}</div>
     <div class="winners">${G.players.map(p => `<div class="wcard ${isWinner(p)?'':'lose'}"><img src="${R[p.role].img}"><div>${esc(p.name)}${p.alive?'':' ✝'}</div><div class="mut" style="font-size:1.7vh">${R[p.role].name}</div></div>`).join('')}</div>
     <div class="hintline">OK: neue Runde · ◀ ▶ Auszeichnungen & Chronik · Zurück: Lobby</div></div>`);

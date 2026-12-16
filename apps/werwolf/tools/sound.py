@@ -322,7 +322,7 @@ def sting_werwolf():
     tt = t_(2.4); place(out, pan(np.sin(2 * np.pi * 36.7 * tt) * env(len(tt), .05, 1.6) * .7, 0), 0)
     return reverb(out, 2.4, .35)
 
-def sting_weisswolf():
+def sting_einzelgaenger():
     out = np.zeros((2, int(4.2 * SR)))
     tt = t_(3.2)
     for k, (m, p) in enumerate([(86, -.5), (87, .5), (93, 0)]):
@@ -359,7 +359,7 @@ def sting_waechter():
 def sting_jaeger():
     return reverb(brass([60, 67, 72, 67, 72], [0, .22, .44, .7, .92], .7, 1700, .2), 2.2, .35)
 
-def sting_dorfdepp():
+def sting_narr():
     out = np.zeros((2, int(3.4 * SR)))
     for k, m in enumerate([55, 54, 53, 47]):
         d = .32 if k < 3 else .9; tt = t_(d)
@@ -368,7 +368,7 @@ def sting_dorfdepp():
         place(out, pan(y * .3, 0), k * .34)
     return reverb(out, 1.4, .25)
 
-def sting_ritter():
+def sting_schmiedin():
     out = np.zeros((2, int(4 * SR)))
     tt = t_(2.5); clang = sum(np.sin(2 * np.pi * f * tt) * np.exp(-tt * dcy) for f, dcy in ((1180, 4), (1745, 5), (2630, 6.5), (3412, 8))) * .25
     clang += hp(rng.standard_normal(len(tt)), 3000) * np.exp(-tt * 40) * .4
@@ -389,7 +389,7 @@ def award():
     tt = t_(1.2); place(out, pan(hp(rng.standard_normal(len(tt)), 6000) * np.exp(-tt * 4) * .15, 0), 0)
     return reverb(out, 2, .4)
 
-STINGS = ["werwolf", "weisswolf", "seherin", "hexe", "amor", "waechter", "jaeger", "dorfdepp", "ritter", "grossmutter"]
+STINGS = ["werwolf", "einzelgaenger", "seherin", "hexe", "amor", "waechter", "jaeger", "narr", "schmiedin", "grossmutter"]
 
 
 if __name__ == "__main__":

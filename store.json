@@ -466,6 +466,15 @@
       "desc": "Escape Room für Fire TV und Tablet mit 49 Räumen. Untersuche Gegenstände, knacke Schlösser, löse Logik-, Licht-, Klang-, Schiebe-, Labyrinth-, Getriebe-, Ventil- und Takträtsel. Entdecke verborgene Fächer, verbundene Zimmer und sechs Geheimsiegel für zwei Bonuskapitel. Neue achtteilige Kampagne mit zwei Pfaden, raumübergreifenden Relikten und variablen Codes. Drei Spielmodi, 108 Erfolge, lokale Statistiken und persönliche Bestzeiten. Kapitelauswahl mit separaten Spielständen, Musik und Soundeffekten. Kostenlos. Beta."
     },
     {
+      "id": "midnox-nzb-tv",
+      "name": "midnox NZB TV",
+      "cat": "midnox",
+      "pkg": "de.midnox.nzbtv",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-nzb-tv.apk",
+      "version": "1.0",
+      "desc": "Deine Downloads von midnox NZB groß auf dem Fernseher: Geschwindigkeit, Restzeit, Fortschritt jedes Films, freier Speicher und was zuletzt fertig wurde – mit Meldung, sobald ein Film fertig ist. Server-Adresse über die Menü-Taste."
+    },
+    {
       "id": "midnox-pilot",
       "name": "midnox SchichtPilot (Beta)",
       "cat": "midnox",

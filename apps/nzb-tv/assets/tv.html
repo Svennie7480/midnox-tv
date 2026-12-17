@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>midnox NZB TV</title>
+<style>
+:root{--bg:#0B0A14;--card:#15132A;--card2:#1C1938;--line:#2A2650;--txt:#F2F0FF;--dim:#9C97C8;--acc:#F59E0B;--a1:#8B5CF6;--a2:#22D3EE;--ok:#34D399;--bad:#F87171}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:"Inter","Roboto",system-ui,sans-serif}
+body{background:radial-gradient(120vh 80vh at 85% -10%,#2a1d5a55,transparent 60%),radial-gradient(90vh 70vh at -10% 110%,#0e3b4a55,transparent 60%),var(--bg)}
+#app{position:absolute;inset:4.5vh 4vw 3.5vh;display:flex;flex-direction:column;gap:2.6vh}
+header{display:flex;align-items:center;gap:2vw}
+.logo{font-weight:800;font-size:4.4vh;letter-spacing:-.02em}
+.logo b{color:var(--acc)}
+.logo i{font-style:normal;color:var(--dim);font-weight:600;font-size:2.6vh;margin-left:.6vw}
+.chip{display:flex;align-items:center;gap:.8vw;padding:.9vh 1.4vw;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:2.3vh}
+.chip .dot{width:1.4vh;height:1.4vh;border-radius:50%;background:var(--dim)}
+.chip.run .dot{background:var(--ok);box-shadow:0 0 1.5vh var(--ok);animation:pulse 1.6s infinite}
+.chip.pause .dot{background:var(--acc)}
+.chip.err .dot{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+.clock{margin-left:auto;font-size:4.2vh;font-weight:700;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:1.4vw}
+.st{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:2vh;padding:2vh 1.6vw;position:relative;overflow:hidden}
+.st .k{color:var(--dim);font-size:2vh;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.st .v{font-size:5vh;font-weight:800;margin-top:.6vh;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st .v small{font-size:2.6vh;color:var(--dim);font-weight:600;margin-left:.4vw}
+.st.speed .v{font-size:6.2vh;background:linear-gradient(90deg,#fff,#c9b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#spark{position:absolute;left:0;right:0;bottom:0;height:45%;opacity:.55}
+main{flex:1;display:grid;grid-template-columns:1.9fr 1fr;gap:1.6vw;min-height:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2.2vh;padding:2.2vh 1.6vw;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel h2{font-size:2.3vh;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:1.6vh;display:flex;gap:1vw}
+.panel h2 span{color:var(--txt)}
+#active{display:flex;flex-direction:column;gap:1.5vh;overflow:hidden}
+.dl{background:var(--card2);border:1px solid var(--line);border-radius:1.6vh;padding:1.6vh 1.3vw}
+.dl.first{padding:2.2vh 1.5vw;border-color:#4b3f8f}
+.dl .row{display:flex;align-items:baseline;gap:1vw}
+.dl .nm{flex:1;font-weight:700;font-size:2.7vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl.first .nm{font-size:3.3vh}
+.dl .pc{font-weight:800;font-size:3vh;font-variant-numeric:tabular-nums}
+.dl.first .pc{font-size:4vh}
+.bar{height:1.3vh;border-radius:99px;background:#0c0b1a;margin:1.2vh 0 1vh;overflow:hidden}
+.dl.first .bar{height:1.9vh}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width 1.2s ease}
+.dl.pp .bar i{background:linear-gradient(90deg,var(--acc),#fcd34d)}
+.dl.wait .bar i{background:#3a3566}
+.meta{display:flex;gap:1.6vw;color:var(--dim);font-size:2vh;font-weight:600;font-variant-numeric:tabular-nums}
+.meta .tag{color:var(--txt);background:#ffffff10;padding:.2vh .7vw;border-radius:.8vh}
+.more{color:var(--dim);font-size:2vh;margin-top:.4vh}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5vh;color:var(--dim);font-size:2.6vh;text-align:center}
+.empty .big{font-size:9vh}
+#recent{display:flex;flex-direction:column;gap:1.2vh;overflow:hidden}
+.rc{display:flex;gap:1vw;align-items:center;padding:1.2vh .9vw;border-radius:1.2vh;background:var(--card2)}
+.rc .ic{width:4.2vh;height:4.2vh;border-radius:1.1vh;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2.4vh;flex:none;background:#34d39922;color:var(--ok)}
+.rc.bad .ic{background:#f8717122;color:var(--bad)}
+.rc .t{flex:1;min-width:0}
+.rc .n{font-weight:700;font-size:2.2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .s{color:var(--dim);font-size:1.8vh;margin-top:.3vh}
+footer{display:flex;color:var(--dim);font-size:1.8vh;gap:2vw}
+footer .r{margin-left:auto}
+#toast{position:absolute;left:50%;top:6vh;transform:translate(-50%,-30vh);background:linear-gradient(135deg,#1f3b33,#16302b);border:1px solid #34d39966;border-radius:2vh;padding:2vh 2.4vw;display:flex;gap:1.4vw;align-items:center;box-shadow:0 2vh 6vh #000a;transition:transform .5s cubic-bezier(.2,1.3,.4,1);max-width:70vw;z-index:5}
+#toast.on{transform:translate(-50%,0)}
+#toast .ic{font-size:5vh}
+#toast .k{color:var(--ok);font-weight:800;font-size:2vh;text-transform:uppercase;letter-spacing:.08em}
+#toast .n{font-weight:800;font-size:3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw}
+#off{position:absolute;inset:0;background:#0B0A14ee;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2vh;text-align:center;z-index:6}
+#off.on{display:flex}
+#off .big{font-size:4.5vh;font-weight:800}
+#off p{color:var(--dim);font-size:2.6vh;max-width:70vw}
+#off .btn{margin-top:2vh;padding:1.6vh 2.4vw;border-radius:1.4vh;background:var(--a1);color:#fff;font-weight:800;font-size:2.6vh;border:0;outline:none}
+#off .btn:focus{box-shadow:0 0 0 .6vh #fff}
+</style></head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">midnox <b>NZB</b><i>TV</i></div>
+    <div class="chip" id="chip"><span class="dot"></span><span id="chipT">Verbinde …</span></div>
+    <div class="clock" id="clock"></div>
+  </header>
+  <section class="stats">
+    <div class="st speed"><div class="k">Geschwindigkeit</div><div class="v" id="sSpeed">–</div><svg id="spark" viewBox="0 0 300 60" preserveAspectRatio="none"></svg></div>
+    <div class="st"><div class="k">Noch zu laden</div><div class="v" id="sLeft">–</div></div>
+    <div class="st"><div class="k">Restzeit</div><div class="v" id="sEta">–</div></div>
+    <div class="st"><div class="k">Heute geladen</div><div class="v" id="sToday">–</div></div>
+    <div class="st"><div class="k">Freier Speicher</div><div class="v" id="sFree">–</div></div>
+  </section>
+  <main>
+    <div class="panel"><h2>Downloads <span id="qn"></span></h2><div id="active"></div></div>
+    <div class="panel"><h2>Zuletzt fertig</h2><div id="recent"></div></div>
+  </main>
+  <footer><span id="srv"></span><span class="r">Menü-Taste ≡ : Server-Adresse ändern</span></footer>
+</div>
+<div id="toast"><div class="ic">✅</div><div><div class="k">Fertig geladen</div><div class="n" id="toastN"></div></div></div>
+<div id="off"><div class="big">midnox NZB nicht erreichbar</div><p id="offT"></p><p>Läuft der Container auf dem NAS? Stimmt die Adresse?</p><button class="btn" id="offBtn">Adresse ändern</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const A=window.Android;
+const DEV=new URLSearchParams(location.search).get("src");
+let hist=[],known=null,fails=0,timer=null,toastQ=[],toasting=false;
+
+function gb(b){if(b==null)return"–";const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(b<10&&i>0?b.toFixed(1):Math.round(b)).toString().replace(".",",")+"<small>"+u[i]+"</small>"}
+function sp(b){if(!b)return"0<small>MB/s</small>";const m=b/1048576;return(m>=100?Math.round(m):m.toFixed(1)).toString().replace(".",",")+"<small>MB/s</small>"}
+function spT(b){return sp(b).replace(/<\/?small>/g," ").trim()}
+function eta(s){if(s==null||!isFinite(s))return"–";s=Math.round(s);if(s<60)return s+"<small>s</small>";const m=Math.floor(s/60);if(m<60)return m+"<small>min</small>";const h=Math.floor(m/60);return h+"<small>h</small> "+(m%60)+"<small>min</small>"}
+function etaT(s){return eta(s).replace(/<small>/g," ").replace(/<\/small>/g,"").replace(/ +/g," ")}
+function esc(t){return String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function nice(n){n=String(n||"");if(/ /.test(n))return n;
+  const s=n.match(/^(.+?)[._ ](S\d\dE\d\d)/i);if(s)return s[1].replace(/[._]/g," ")+" · "+s[2].toUpperCase();
+  const m=n.match(/^(.+)[._ ]\(?((?:19|20)\d\d)\)?(?:[._ ]|$)/);if(m)return m[1].replace(/[._]/g," ")+" ("+m[2]+")";
+  return n.replace(/[._]/g," ")}
+function tags(n){const t=[];n=String(n||"");const q=n.match(/2160p|1080p|720p|4K/i);if(q)t.push(q[0].replace(/4k/i,"2160p"));const c=n.match(/AV1|x265|HEVC|H\.?265|x264|H\.?264/i);if(c)t.push(c[0].toUpperCase());return t}
+const ST={downloading:"Lädt",queued:"Wartet",pp:"Nachbearbeitung",pp_wait:"Wartet auf Entpacken",pp_verify:"Prüft",pp_repair:"Repariert",pp_extract:"Entpackt",pp_move:"Verschiebt"};
+function ago(t){if(!t)return"";const d=Math.max(0,Date.now()/1000-t);if(d<90)return"gerade eben";if(d<3600)return"vor "+Math.round(d/60)+" min";if(d<86400)return"vor "+Math.round(d/3600)+" h";return new Date(t*1000).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" "+new Date(t*1000).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+
+function clock(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
+setInterval(clock,5000);clock();
+
+function spark(){const s=$("spark");if(hist.length<2){s.innerHTML="";return}
+  const mx=Math.max(1048576,...hist),w=300/(60-1);
+  const pts=hist.map((v,i)=>[(i+60-hist.length)*w,58-v/mx*52]);
+  const line=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  s.innerHTML='<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".7"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient></defs>'+
+   '<polygon fill="url(#g)" points="'+pts[0][0].toFixed(1)+',60 '+line+' 300,60"/><polyline fill="none" stroke="#22D3EE" stroke-width="1.6" points="'+line+'"/>'}
+
+function render(d){
+  fails=0;$("off").classList.remove("on");
+  const act=d.active||[];const dl=act.some(a=>a.status==="downloading");
+  const chip=$("chip");chip.className="chip";
+  if(d.disk_paused){chip.classList.add("err");$("chipT").textContent="Speicher fast voll – pausiert"}
+  else if(d.paused){chip.classList.add("pause");$("chipT").textContent="Pausiert"}
+  else if(dl){chip.classList.add("run");$("chipT").textContent="Lädt"}
+  else if(act.length){chip.classList.add("run");$("chipT").textContent="Nachbearbeitung"}
+  else $("chipT").textContent="Bereit – nichts zu tun";
+  hist.push(d.speed||0);if(hist.length>60)hist.shift();spark();
+  $("sSpeed").innerHTML=sp(d.speed);$("sLeft").innerHTML=d.left?gb(d.left):"–";$("sEta").innerHTML=eta(d.eta);
+  $("sToday").innerHTML=gb(d.today||0);$("sFree").innerHTML=gb(d.free);
+  $("qn").textContent=d.queue?String(d.queue):"";
+  const box=$("active");
+  if(!act.length){box.innerHTML='<div class="empty"><div class="big">🌙</div><div>Gerade läuft kein Download.</div><div style="font-size:2vh">Neue Filme aus deinen RSS-Feeds erscheinen hier automatisch.</div></div>';}
+  else{const show=act.slice(0,5);
+    box.innerHTML=show.map((a,i)=>{const pp=a.status.startsWith("pp"),w=a.status==="queued";
+      const t=tags(a.name).map(x=>'<span class="tag">'+esc(x)+'</span>').join("");
+      return '<div class="dl'+(i===0?" first":"")+(pp?" pp":"")+(w?" wait":"")+'"><div class="row"><div class="nm">'+esc(nice(a.name))+'</div><div class="pc">'+(pp&&!a.pct?"":Math.floor(a.pct)+" %")+'</div></div>'+
+       '<div class="bar"><i style="width:'+Math.min(100,a.pct||0)+'%"></i></div><div class="meta"><span>'+(ST[a.status]||a.status)+'</span>'+
+       (a.status==="downloading"?'<span>'+spT(a.speed)+'</span><span>noch '+etaT(a.eta)+'</span>':"")+'<span>'+gb(a.size).replace(/<\/?small>/g," ")+'</span>'+t+'</div></div>'}).join("")+
+      (act.length>5?'<div class="more">+ '+(act.length-5)+' weitere in der Warteschlange</div>':"")}
+  const rec=d.recent||[];
+  $("recent").innerHTML=rec.length?rec.slice(0,7).map(r=>{const ok=r.status==="completed";
+    return '<div class="rc'+(ok?"":" bad")+'"><div class="ic">'+(ok?"✓":"✕")+'</div><div class="t"><div class="n">'+esc(nice(r.name))+'</div><div class="s">'+(ok?"":"fehlgeschlagen · ")+esc(ago(r.completed))+(r.category?" · "+esc(r.category):"")+'</div></div></div>'}).join(""):'<div class="empty" style="font-size:2.2vh">Noch nichts fertig.</div>';
+  const ids=rec.map(r=>r.name+"|"+r.completed);
+  if(known){rec.forEach(r=>{if(r.status==="completed"&&!known.has(r.name+"|"+r.completed))toastQ.push(nice(r.name))});nextToast()}
+  known=new Set(ids);
+}
+function nextToast(){if(toasting||!toastQ.length)return;toasting=true;$("toastN").textContent=toastQ.shift();$("toast").classList.add("on");
+  setTimeout(()=>{$("toast").classList.remove("on");setTimeout(()=>{toasting=false;nextToast()},600)},6000)}
+function fail(msg){fails++;if(fails>=3){$("off").classList.add("on");$("offT").textContent=msg;$("chip").className="chip err";$("chipT").textContent="Keine Verbindung";setTimeout(()=>$("offBtn").focus(),50)}}
+
+window.onData=t=>{try{render(JSON.parse(t))}catch(e){fail("Unerwartete Antwort vom Server")}schedule()};
+window.onFail=m=>{fail(m);schedule()};
+function schedule(){clearTimeout(timer);timer=setTimeout(poll,fails>=3?8000:2500)}
+function poll(){clearTimeout(timer);timer=setTimeout(poll,15000);   // Sicherheitsnetz, falls keine Antwort kommt
+  if(A)A.poll();
+  else fetch((DEV||"http://192.168.178.53:8742")+"/api/tv").then(r=>r.text()).then(onData,()=>onFail("Keine Verbindung"))}
+window.wake=()=>{fails=0;$("srv").textContent=A?A.server():(DEV||"Demo");poll()};
+$("offBtn").onclick=()=>{if(A)A.settings()};
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.keyCode===23)&&$("off").classList.contains("on")&&A){e.preventDefault();A.settings()}});
+wake();
+</script>
+</body></html>

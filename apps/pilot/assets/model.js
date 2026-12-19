@@ -43,7 +43,13 @@ function cleanInsights(raw){
  out.restMinutes=whole(x.restMinutes,0,2880,"Ruhezeit-Schwelle");out.includeSplit=x.includeSplit===true;
  return out;
 }
-function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{},insights:cleanInsights()}}}
+function cleanPunch(x){
+ if(x==null)return null;
+ if(!x||!parseDate(x.date)||typeof x.entryId!=="string"||x.entryId.length>80||!Number.isSafeInteger(x.start)||x.start<=0||!Number.isSafeInteger(x.paused)||x.paused<0||x.paused>=86400000||!(x.pauseStart===null||Number.isSafeInteger(x.pauseStart)&&x.pauseStart>=x.start))throw Error("Ungültige Stempeluhr-Sicherung.");
+ return {entryId:x.entryId,date:x.date,start:x.start,paused:x.paused,pauseStart:x.pauseStart};
+}
+function cleanTheme(x){return ["system","light","dark"].includes(x)?x:"system"}
+function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{},insights:cleanInsights(),theme:"system",punch:null}}}
 function cleanTemplate(t){
 if(!t||!KINDS.includes(t.kind))throw new Error("Ungültige Vorlage.");
 const result={id:safeText(t.id,80)||id(),name:safeText(t.name,50),short:safeText(t.short,5),kind:t.kind,color:COLORS.includes(t.color)?t.color:COLORS[5]};
@@ -96,11 +102,11 @@ const st=data.settings||{};for(const [m,v] of Object.entries(st.targets||{})){if
 for(const [m,v] of Object.entries(st.opening||{})){if(parseDate(m+"-01"))s.settings.opening[m]=whole(v,-600000,600000,"Anfangssaldo");}
 for(const [y,v] of Object.entries(st.vacation||{})){if(/^\d{4}$/.test(y)&&Number(y)>=1900&&Number(y)<=2200){
 const allot=Number(v.allot),carry=Number(v.carry??0);if(v.allot===null||!Number.isFinite(allot)||allot<0||allot>366||!Number.isFinite(carry)||carry<0||carry>366||!Number.isInteger(allot*2)||!Number.isInteger(carry*2))throw new Error("Ungültiges Urlaubskonto.");s.settings.vacation[y]={allot,carry};}}
-s.settings.insights=cleanInsights(st.insights);
+s.settings.insights=cleanInsights(st.insights);s.settings.theme=cleanTheme(st.theme);s.settings.punch=cleanPunch(st.punch);
 return s}
 function csvCell(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz","Kürzel"]];
 for(const e of stats(state,month).entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.start||"").localeCompare(b.start||""))){rows.push([e.date,e.name,e.kind,e.start,e.end,e.pauseUnknown?"":e.break,planMinutes(e),e.actual?.start,e.actual?.end,e.actual?.break,e.actual?.correction,e.actual?actualMinutes(e):"",e.confirmed?e.credit||0:"",e.units??"",e.note,e.short])}
 return "\uFEFF"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n")}
-return {VERSION,STORE_KEY,INSIGHT_DEFAULTS,cleanInsights,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
+return {VERSION,STORE_KEY,INSIGHT_DEFAULTS,cleanInsights,cleanPunch,cleanTheme,KINDS,COLORS,TEMPLATES,clone,id,today,parseDate,addDays,monthShift,calendar,monthDays,clock,duration,hoursInput,formatMinutes,decimalHours,makeState,cleanTemplate,validateEntry,fromTemplate,conflicts,upsert,datesBetween,patternPreview,entriesOn,planMinutes,actualMinutes,stats,vacation,parseBackup,csv}
 });

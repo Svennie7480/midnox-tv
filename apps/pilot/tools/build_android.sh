@@ -35,6 +35,7 @@ grep -Fq "name='$pkg' versionCode='$version_code' versionName='$version_name'" b
 # Only the explicit PERDIS import uses network access; no broad file access.
 if grep -q 'android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then echo "Unexpected permission"; exit 1; fi
 grep -Fq "android.permission.INTERNET" build/badging.txt
+grep -Fq "android.permission.ACCESS_NETWORK_STATE" build/badging.txt
 grep -Fq "android.permission.SCHEDULE_EXACT_ALARM" build/badging.txt
 grep -Fq "android.permission.POST_NOTIFICATIONS" build/badging.txt
 echo "Verified $pkg ($mode)"

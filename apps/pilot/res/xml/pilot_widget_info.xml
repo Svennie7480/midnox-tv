@@ -1,0 +1,3 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="160dp" android:minHeight="85dp" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/pilot_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

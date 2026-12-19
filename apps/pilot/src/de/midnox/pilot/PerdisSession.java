@@ -76,7 +76,7 @@ public final class PerdisSession {
             HttpsURLConnection c=(HttpsURLConnection)url.toURL().openConnection();
             try{
                 c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(20000);
-                c.setUseCaches(false);c.setRequestProperty("User-Agent","Mozilla/5.0 (Android) MIDNOX-SchichtPilot/0.3");
+                c.setUseCaches(false);c.setRequestProperty("User-Agent","Mozilla/5.0 (Android) MIDNOX-SchichtPilot/0.6");
                 c.setRequestProperty("Accept","text/html,application/xhtml+xml");c.setRequestProperty("Accept-Language","de-DE,de;q=0.9");
                 if(referer!=null&&sameOrigin(base,referer))c.setRequestProperty("Referer",referer.toString());
                 for(Map.Entry<String,List<String>> h:cookies.get(url,Collections.<String,List<String>>emptyMap()).entrySet()){

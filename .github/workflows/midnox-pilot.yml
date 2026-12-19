@@ -28,6 +28,7 @@ jobs:
           node tests/roster.test.js
           node tests/csv.test.js
           node tests/insights.test.js
+          node tests/punch.test.js
           export CHROMIUM="$(command -v google-chrome || command -v chromium || true)"
           if [[ -z "$CHROMIUM" ]]; then
             npx playwright install --with-deps chromium
@@ -37,6 +38,7 @@ jobs:
           node tests/perdis-ui.test.js
           node tests/update04-ui.test.js
           node tests/insights-ui.test.js
+          node tests/update06-ui.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,6 +46,9 @@ jobs:
       - name: Shift alarm planning tests
         working-directory: apps/pilot
         run: tools/test_alarm.sh
+      - name: PERDIS snapshot parser tests
+        working-directory: apps/pilot
+        run: tools/test_snapshot.sh
       - name: PERDIS HTTPS session tests
         working-directory: apps/pilot
         run: tools/test_perdis.sh
@@ -86,6 +91,7 @@ jobs:
             grep -Fq "name='de.midnox.pilot' versionCode='$code' versionName='$version'" build/badging.txt
             if grep -q 'android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then exit 1; fi
             grep -Fq "android.permission.INTERNET" build/badging.txt
+            grep -Fq "android.permission.ACCESS_NETWORK_STATE" build/badging.txt
             grep -Fq "android.permission.SCHEDULE_EXACT_ALARM" build/badging.txt
             grep -Fq "android.permission.POST_NOTIFICATIONS" build/badging.txt
           elif [[ -n "$PILOT_KEYSTORE_B64" && -n "$PILOT_KEY_ALIAS" && -n "$PILOT_KEY_PASS" ]]; then

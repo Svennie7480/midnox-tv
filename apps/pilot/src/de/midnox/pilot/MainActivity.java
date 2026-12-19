@@ -35,20 +35,22 @@ import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Offline WebView shell. No Internet permission, no remote pages, no file access in JS. */
+/** Local WebView shell. Explicit PERDIS HTTPS access via native read-only sessions. */
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final int EXPORT = 901, IMPORT = 902, PHOTO = 903, CSV = 904, ALARM_NOTIFICATIONS = 905, LIMIT = 8 * 1024 * 1024;
+    private static final int EXPORT = 901, IMPORT = 902, PHOTO = 903, CSV = 904, ALARM_NOTIFICATIONS = 905, PDF = 906, SYNC_NOTIFICATIONS = 907, LIMIT = 8 * 1024 * 1024;
     private static final int BACKGROUND = Color.rgb(247, 248, 252);
     private WebView web;
+    private FrameLayout rootView;
     private String pendingExport;
+    private byte[] pendingPdf;
     private final ExecutorService perdisExecutor=Executors.newSingleThreadExecutor();
     private PerdisSession perdisSession;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        FrameLayout root = new FrameLayout(this);
+        FrameLayout root = new FrameLayout(this);rootView=root;
         root.setBackgroundColor(BACKGROUND);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -76,7 +78,7 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view,String url){if(HOME.equals(url)&&getIntent()!=null&&AlarmScheduler.SHOW.equals(getIntent().getAction()))web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);}
+            @Override public void onPageFinished(WebView view,String url){if(HOME.equals(url)&&getIntent()!=null){if(AlarmScheduler.SHOW.equals(getIntent().getAction()))web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);else if(PerdisAuto.SHOW.equals(getIntent().getAction()))web.evaluateJavascript("window.PilotOpenSync&&window.PilotOpenSync()",null);}}
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
                 return !HOME.equals(request.getUrl().toString());
             }
@@ -106,7 +108,7 @@ public final class MainActivity extends Activity {
         String mime;
         if ("/assets/index.html".equals(path)) mime = "text/html";
         else if ("/assets/style.css".equals(path)) mime = "text/css";
-        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) || "/assets/perdis.js".equals(path) || "/assets/csv-import.js".equals(path) ||
+        else if ("/assets/model.js".equals(path) || "/assets/app.js".equals(path) || "/assets/roster.js".equals(path) || "/assets/perdis.js".equals(path) || "/assets/csv-import.js".equals(path) || "/assets/insights.js".equals(path) || "/assets/punch.js".equals(path) ||
             "/assets/ocr/tesseract.min.js".equals(path) || "/assets/ocr/worker.min.js".equals(path) || "/assets/ocr/tesseract-core-lstm.wasm.js".equals(path)) mime = "application/javascript";
         else if ("/assets/ocr/deu.traineddata.gz".equals(path)) mime = "application/octet-stream";
         else return denied();
@@ -192,6 +194,15 @@ public final class MainActivity extends Activity {
                 }
             }});
         }
+        @JavascriptInterface public void themeDark(final boolean dark){runOnUiThread(new Runnable(){@Override public void run(){int c=dark?Color.rgb(17,26,37):BACKGROUND;if(rootView!=null)rootView.setBackgroundColor(c);if(web!=null)web.setBackgroundColor(c);View decor=getWindow().getDecorView();int mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);decor.setSystemUiVisibility(dark?decor.getSystemUiVisibility()&~mask:decor.getSystemUiVisibility()|mask);}});}
+        @JavascriptInterface public String autoStatus(){return PerdisAuto.status(MainActivity.this).toString();}
+        @JavascriptInterface public String autoConfigure(String json){try{if(json==null||json.length()>4096)throw new IllegalArgumentException();return PerdisAuto.configure(MainActivity.this,json).toString();}catch(Exception e){return "{\"error\":\"Automatischer Abgleich konnte nicht eingerichtet werden. Prüfe Eingabe und Gerätesicherheit.\"}";}}
+        @JavascriptInterface public boolean autoNow(){return PerdisAuto.now(MainActivity.this);}
+        @JavascriptInterface public void autoDisable(){PerdisAuto.disable(MainActivity.this);}
+        @JavascriptInterface public void autoRead(){PerdisAuto.read(MainActivity.this);}
+        @JavascriptInterface public void autoNotifications(){runOnUiThread(new Runnable(){@Override public void run(){try{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},SYNC_NOTIFICATIONS);else if(!AlarmScheduler.notificationsAllowed(MainActivity.this)){Intent i=Build.VERSION.SDK_INT>=26?new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()):new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()));startActivity(i);}}catch(Exception e){result(false,"Benachrichtigungseinstellungen nicht verfügbar.");}}});}
+        @JavascriptInterface public void widgetSync(String raw){PilotWidget.save(MainActivity.this,raw);}
+        @JavascriptInterface public void exportReport(String year,String raw){try{final byte[] pdf=PilotReport.build(year,raw);runOnUiThread(new Runnable(){@Override public void run(){if(pendingPdf!=null){result(false,"Ein PDF-Export ist bereits geöffnet.");return;}pendingPdf=pdf;try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE,"schichtpilot-jahresbericht-"+year+".pdf");startActivityForResult(i,PDF);}catch(Exception e){pendingPdf=null;result(false,"Kein PDF-Dateidialog verfügbar.");}}});}catch(Exception e){runOnUiThread(new Runnable(){@Override public void run(){result(false,"PDF-Bericht konnte nicht erstellt werden.");}});}}
         @JavascriptInterface public boolean isTv(){return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)==android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || getPackageManager().hasSystemFeature("android.software.leanback");}
         @JavascriptInterface public void pickCsv(){runOnUiThread(new Runnable(){@Override public void run(){try{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/comma-separated-values","text/plain","application/vnd.ms-excel","application/octet-stream"});startActivityForResult(i,CSV);}catch(Exception e){result(false,"CSV-Dateidialog nicht verfügbar.");}}});}
         @JavascriptInterface public void syncAlarms(final boolean enabled,final int lead,final String shifts){runOnUiThread(new Runnable(){@Override public void run(){try{AlarmScheduler.sync(MainActivity.this,enabled,lead,shifts);}catch(Exception e){result(false,"Schichtwecker konnte nicht gespeichert werden.");}sendAlarmStatus();}});}
@@ -227,7 +238,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == EXPORT) {
+        if (requestCode == PDF) {
+            byte[] pdf=pendingPdf;pendingPdf=null;if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+            try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(pdf==null||out==null)throw new IllegalStateException();out.write(pdf);result(true,"PDF-Jahresbericht gespeichert.");}catch(Exception e){result(false,"PDF konnte nicht gespeichert werden.");}
+        } else if (requestCode == EXPORT) {
             String content = pendingExport;
             pendingExport = null;
             if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
@@ -308,9 +322,9 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=31&&!AlarmScheduler.exactAllowed(this)){startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));return;}
         AlarmScheduler.reschedule(this);sendAlarmStatus();
     }catch(Exception e){result(false,"Gerät bietet diese Wecker-Berechtigung nicht an. Bitte System-Einstellungen prüfen.");sendAlarmStatus();}}
-    @Override protected void onResume(){super.onResume();AlarmScheduler.reschedule(this);sendAlarmStatus();}
+    @Override protected void onResume(){super.onResume();AlarmScheduler.reschedule(this);sendAlarmStatus();PerdisAuto.schedule(this,false);PilotWidget.update(this);if(web!=null)web.evaluateJavascript("window.PilotSyncRefresh&&window.PilotSyncRefresh()",null);}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);if(code==ALARM_NOTIFICATIONS){AlarmScheduler.reschedule(this);sendAlarmStatus();}}
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&AlarmScheduler.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&AlarmScheduler.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);else if(intent!=null&&PerdisAuto.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenSync&&window.PilotOpenSync()",null);}
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("window.pilotBack?window.pilotBack():false", new ValueCallback<String>() {

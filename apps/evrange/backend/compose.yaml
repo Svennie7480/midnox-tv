@@ -1,0 +1,12 @@
+services:
+  evrange:
+    build: .
+    ports: ["127.0.0.1:8086:8080"]
+    env_file: .env
+    environment:
+      CATALOG_PATH: /data/catalog.json
+    volumes:
+      - ./catalog.json:/data/catalog.json:ro
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]

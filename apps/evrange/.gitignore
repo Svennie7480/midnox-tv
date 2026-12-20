@@ -1,0 +1,7 @@
+build/
+*.p12
+*.jks
+*.keystore
+.env
+__pycache__/
+node_modules/

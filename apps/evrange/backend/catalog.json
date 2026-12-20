@@ -1,0 +1,98 @@
+[
+  {
+    "id": "byd-surf-active-2026",
+    "brand": "BYD",
+    "model": "Dolphin Surf Active",
+    "year": 2026,
+    "nominal": 30,
+    "wltp": 220,
+    "dc": 65,
+    "source": "https://www.byd.com/de/konfiguration/dolphin-surf",
+    "checked": "2026-12-20"
+  },
+  {
+    "id": "byd-surf-boost-2026",
+    "brand": "BYD",
+    "model": "Dolphin Surf Boost",
+    "year": 2026,
+    "nominal": 43.2,
+    "wltp": 322,
+    "dc": 85,
+    "source": "https://www.byd.com/de/konfiguration/dolphin-surf",
+    "checked": "2026-12-20"
+  },
+  {
+    "id": "byd-surf-comfort-2026",
+    "brand": "BYD",
+    "model": "Dolphin Surf Comfort",
+    "year": 2026,
+    "nominal": 43.2,
+    "wltp": 310,
+    "dc": 85,
+    "source": "https://www.byd.com/de/konfiguration/dolphin-surf",
+    "checked": "2026-12-20"
+  },
+  {
+    "id": "leap-t03",
+    "brand": "Leapmotor",
+    "model": "T03",
+    "nominal": 37.3,
+    "source": "https://www.leapmotor.net/de-de/modelle/t03",
+    "checked": "2026-12-20"
+  },
+  {
+    "id": "leap-b10",
+    "brand": "Leapmotor",
+    "model": "B10 BEV",
+    "source": "https://www.leapmotor.net/de-de/models/b10",
+    "checked": "2026-12-20"
+  },
+  {
+    "id": "leap-c10",
+    "brand": "Leapmotor",
+    "model": "C10 BEV",
+    "checked": null
+  },
+  {
+    "id": "byd-0",
+    "brand": "BYD",
+    "model": "Dolphin",
+    "checked": null
+  },
+  {
+    "id": "byd-1",
+    "brand": "BYD",
+    "model": "Atto 2",
+    "checked": null
+  },
+  {
+    "id": "byd-2",
+    "brand": "BYD",
+    "model": "Atto 3",
+    "checked": null
+  },
+  {
+    "id": "byd-3",
+    "brand": "BYD",
+    "model": "Seal",
+    "checked": null
+  },
+  {
+    "id": "byd-4",
+    "brand": "BYD",
+    "model": "Sealion 7",
+    "checked": null
+  },
+  {
+    "id": "byd-5",
+    "brand": "BYD",
+    "model": "Han",
+    "checked": null
+  },
+  {
+    "id": "byd-6",
+    "brand": "BYD",
+    "model": "Tang",
+    "checked": null
+  }
+]

@@ -1,0 +1,58 @@
+name: MIDNOX EV Range
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/evrange/**'
+      - '.github/workflows/midnox-evrange.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/evrange
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node tests/model.test.js
+      - run: pip install -r backend/requirements.txt && python tests/backend_test.py
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/ui.test.js && node tests/online-ui.test.js
+  apk:
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/evrange
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build signed APK
+        env:
+          EVRANGE_KEYSTORE_B64: ${{ secrets.EVRANGE_KEYSTORE_B64 }}
+          EVRANGE_KEY_ALIAS: ${{ secrets.EVRANGE_KEY_ALIAS }}
+          EVRANGE_KEY_PASS: ${{ secrets.EVRANGE_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          test -n "$EVRANGE_KEYSTORE_B64"
+          umask 077
+          export EVRANGE_KEYSTORE_PATH="$RUNNER_TEMP/evrange.p12"
+          trap 'rm -f "$EVRANGE_KEYSTORE_PATH"' EXIT
+          printf '%s' "$EVRANGE_KEYSTORE_B64" | base64 -d > "$EVRANGE_KEYSTORE_PATH"
+          bash tools/build_android.sh
+          grep -q 'ae3b2884d4490c3e99a3bc8d87ccb2a7def6d99d69992cc56b4e1d194c62be52' build/certificate.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midnox-evrange-apk
+          path: apps/evrange/build/midnox-evrange-1.0.0.apk

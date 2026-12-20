@@ -322,7 +322,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=31&&!AlarmScheduler.exactAllowed(this)){startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));return;}
         AlarmScheduler.reschedule(this);sendAlarmStatus();
     }catch(Exception e){result(false,"Gerät bietet diese Wecker-Berechtigung nicht an. Bitte System-Einstellungen prüfen.");sendAlarmStatus();}}
-    @Override protected void onResume(){super.onResume();AlarmScheduler.reschedule(this);sendAlarmStatus();PerdisAuto.schedule(this,false);PilotWidget.update(this);if(web!=null)web.evaluateJavascript("window.PilotSyncRefresh&&window.PilotSyncRefresh()",null);}
+    @Override protected void onResume(){super.onResume();AlarmScheduler.reschedule(this);sendAlarmStatus();PerdisAuto.schedule(this,false);PerdisAuto.due(this);PilotWidget.update(this);if(web!=null)web.evaluateJavascript("window.PilotSyncRefresh&&window.PilotSyncRefresh()",null);}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){super.onRequestPermissionsResult(code,permissions,grants);if(code==ALARM_NOTIFICATIONS){AlarmScheduler.reschedule(this);sendAlarmStatus();}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent!=null&&AlarmScheduler.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenAlarm&&window.PilotOpenAlarm()",null);else if(intent!=null&&PerdisAuto.SHOW.equals(intent.getAction())&&web!=null)web.evaluateJavascript("window.PilotOpenSync&&window.PilotOpenSync()",null);}
     @Override public void onBackPressed() {

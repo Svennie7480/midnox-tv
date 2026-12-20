@@ -18,18 +18,32 @@ function parseMonth(html,month){const d=doc(html);if([...d.querySelectorAll('inp
  seen.add(key);rows.push(row);
  }return {month,days:days.size,rows,issues,available:days.size>0};}
 function candidate(row,sourceKey){return P.validateEntry({...row,id:P.id(),source:'perdis',sourceKey,actual:null,confirmed:false})}
-function samePlan(a,b){return a.date===b.date&&a.kind===b.kind&&a.short===b.short&&a.name===b.name&&(a.kind!=='work'||a.start===b.start&&a.end===b.end&&!(a.pauseUnknown&&!b.pauseUnknown));}
+function samePlan(a,b){return a.date===b.date&&a.kind===b.kind&&a.short===b.short&&a.name===b.name&&(a.kind!=='work'||a.start===b.start&&a.end===b.end&&(b.pauseUnknown||!a.pauseUnknown&&a.break===b.break));}
 function proposals(rows,state,sourceKey){const used=state.entries.slice();return rows.map(row=>{let entry=candidate(row,sourceKey),old=used.find(e=>e.source==='perdis'&&e.sourceKey===sourceKey&&e.sourceDate===row.sourceDate),status='new',reason='Neu',selected=true;
  if(old){if(samePlan(old,entry))return {entry:old,selected:false,status:'same',reason:'Bereits vorhanden'};
   if(old.kind!==entry.kind&&(old.actual||old.confirmed)){return {entry,selected:false,status:'conflict',reason:'Bestehende Ist-Daten – bitte manuell prüfen'};}
-  status='changed';reason='Plan geändert – bewusst auswählen';selected=false;entry.id=old.id;entry.note=old.note||entry.note;entry.color=old.color;if(old.kind===entry.kind){if(entry.kind==='work'){entry.actual=old.actual;if(old.start===entry.start&&old.end===entry.end&&!old.pauseUnknown){entry.break=old.break;entry.pauseUnknown=false;}}else{entry.confirmed=old.confirmed;entry.credit=old.credit;if(entry.kind==='vacation')entry.units=old.units;}}entry=P.validateEntry(entry);
+  status='changed';reason='Plan geändert – bewusst auswählen';selected=false;entry.id=old.id;entry.note=old.note||entry.note;entry.color=old.color;if(old.kind===entry.kind){if(entry.kind==='work'){entry.actual=old.actual;if(old.start===entry.start&&old.end===entry.end&&entry.pauseUnknown&&!old.pauseUnknown){entry.break=old.break;entry.pauseUnknown=false;}}else{entry.confirmed=old.confirmed;entry.credit=old.credit;if(entry.kind==='vacation')entry.units=old.units;}}entry=P.validateEntry(entry);
  }
  const others=used.filter(e=>e.id!==entry.id);const conflict=others.some(e=>e.date===entry.date)?'Datum bereits durch anderen Eintrag belegt':P.conflicts(others,entry);if(conflict)return {entry,selected:false,status:'conflict',reason:conflict};
  if(status==='new')used.push(entry);return {entry,selected,status,reason};});}
 function apply(state,items){const copy=P.clone(state);let count=0;for(const p of items){if(!p.selected||!['new','changed'].includes(p.status))continue;const e=P.validateEntry(p.entry);if(copy.entries.some(x=>x.id!==e.id&&x.date===e.date))throw Error('Ein Datum ist inzwischen belegt. Bitte Import erneut prüfen.');P.upsert(copy,e);count++;}return {copy,count};}
+// Only explicitly recognized fresh rows from the same PERDIS account are eligible.
+function autoMerge(state,rows,sourceKey,today=P.today()){
+ const copy=P.clone(state);let count=0,pending=0;
+ if(!/^[a-f0-9]{64}$/.test(sourceKey||""))return {copy,count,pending};
+ for(const row of rows){
+  if(row.sourceDate<today||row.date<today)continue;
+  const old=copy.entries.find(e=>e.source==="perdis"&&e.sourceKey===sourceKey&&e.sourceDate===row.sourceDate);
+  const p=proposals([row],copy,sourceKey)[0];
+  if(p.status==="same")continue;
+  if(p.status==="conflict"||old&&(old.date<today||old.actual||old.confirmed||old.perdisEdited||old.credit>0||old.units===0.5||copy.settings.punch?.entryId===old.id)){pending++;continue;}
+  try{P.upsert(copy,p.entry);count++;}catch{pending++;}
+ }
+ return {copy,count,pending};
+}
 function annual(state,year){const rows=state.entries.filter(e=>e.date.slice(0,4)===String(year)),work=rows.filter(e=>e.kind==='work'),gross=e=>P.duration(e.start,e.end,0),workDays=new Set(work.map(e=>e.date)),absence={};for(const e of rows.filter(e=>e.kind!=='work'))absence[e.short]=(absence[e.short]||0)+(e.kind==='vacation'?e.units:1);
  const monthly=Array.from({length:12},(_,i)=>{const month=year+'-'+pad(i+1),s=P.stats(state,month);return {month,days:s.workDays,gross:s.entries.filter(e=>e.kind==='work').reduce((n,e)=>n+gross(e),0),net:s.entries.filter(e=>e.kind==='work'&&!e.pauseUnknown).reduce((n,e)=>n+P.planMinutes(e),0),actual:s.actual,unknown:s.entries.filter(e=>e.kind==='work'&&e.pauseUnknown).length}});
  const known=work.filter(e=>!e.pauseUnknown),weekend=new Set(work.filter(e=>[0,6].includes(P.parseDate(e.date).getUTCDay())).map(e=>e.date)).size,records=work.slice().sort((a,b)=>gross(b)-gross(a));const actual=work.filter(e=>e.actual);
  return {workDays:workDays.size,entries:rows.length,weekend,absence,monthly,early:work.filter(e=>P.clock(e.start)<540).length,late:work.filter(e=>P.clock(e.end)>=1080&&P.clock(e.end)<1320&&e.end>e.start).length,night:work.filter(e=>P.clock(e.end)>=1320||e.end<e.start).length,gross:work.reduce((n,e)=>n+gross(e),0),net:known.reduce((n,e)=>n+P.planMinutes(e),0),unknown:work.length-known.length,actual:actual.reduce((n,e)=>n+P.actualMinutes(e),0),actualCount:actual.length,longest:records[0]||null,earliest:work.slice().sort((a,b)=>a.start.localeCompare(b.start))[0]||null,latest:work.slice().sort((a,b)=>(P.clock(b.end)+(b.end<b.start?1440:0))-(P.clock(a.end)+(a.end<a.start?1440:0)))[0]||null};}
-return {CODE,normalizePortal,loginFields,isLogin,months,times,parseMonth,proposals,apply,annual};
+return {CODE,normalizePortal,loginFields,isLogin,months,times,parseMonth,proposals,apply,autoMerge,annual};
 });

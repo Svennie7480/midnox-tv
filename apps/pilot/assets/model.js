@@ -49,7 +49,7 @@ function cleanPunch(x){
  return {entryId:x.entryId,date:x.date,start:x.start,paused:x.paused,pauseStart:x.pauseStart};
 }
 function cleanTheme(x){return ["system","light","dark"].includes(x)?x:"system"}
-function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{},insights:cleanInsights(),theme:"system",punch:null}}}
+function makeState(){return {version:VERSION,entries:[],templates:clone(TEMPLATES),settings:{targets:{},opening:{},vacation:{},insights:cleanInsights(),theme:"system",punch:null,autoApply:true}}}
 function cleanTemplate(t){
 if(!t||!KINDS.includes(t.kind))throw new Error("Ungültige Vorlage.");
 const result={id:safeText(t.id,80)||id(),name:safeText(t.name,50),short:safeText(t.short,5),kind:t.kind,color:COLORS.includes(t.color)?t.color:COLORS[5]};
@@ -62,7 +62,7 @@ function validateEntry(e){
 if(!e||!parseDate(e.date)||!KINDS.includes(e.kind))throw new Error("Datum oder Diensttyp ungültig.");
 const x={id:safeText(e.id,80)||id(),date:e.date,name:safeText(e.name,50),short:safeText(e.short,5),kind:e.kind,color:COLORS.includes(e.color)?e.color:COLORS[5],note:safeText(e.note,600),templateId:safeText(e.templateId,80)};
 if(!x.name||!x.short)throw new Error("Name und Kürzel fehlen.");
-if(e.source==='perdis'&&/^[0-9a-f]{64}$/.test(e.sourceKey||'')&&parseDate(e.sourceDate)){x.source='perdis';x.sourceKey=e.sourceKey;x.sourceDate=e.sourceDate;}
+if(e.source==='perdis'&&/^[0-9a-f]{64}$/.test(e.sourceKey||'')&&parseDate(e.sourceDate)){x.source='perdis';x.sourceKey=e.sourceKey;x.sourceDate=e.sourceDate;if(e.perdisEdited===true)x.perdisEdited=true;}
 if(x.kind==="work"){duration(e.start,e.end,e.break);Object.assign(x,{start:e.start,end:e.end,break:Number(e.break),actual:null});if(e.pauseUnknown===true)x.pauseUnknown=true;
 if(e.actual){const a=e.actual,base=duration(a.start,a.end,a.break),correction=whole(a.correction??0,-720,720,"Korrektur");if(base+correction<0||base+correction>1440)throw new Error("Korrigierte Ist-Zeit ungültig.");x.actual={start:a.start,end:a.end,break:Number(a.break),correction};}
 }else if(x.kind==="vacation"||x.kind==="sick"){x.credit=whole(e.credit??0,0,1440,"Gutschrift");x.confirmed=e.confirmed===true;if(x.kind==="vacation"){x.units=Number(e.units??1);if(![0.5,1].includes(x.units))throw new Error("Urlaub: 0,5 oder 1 Tag wählen.");}}
@@ -102,7 +102,7 @@ const st=data.settings||{};for(const [m,v] of Object.entries(st.targets||{})){if
 for(const [m,v] of Object.entries(st.opening||{})){if(parseDate(m+"-01"))s.settings.opening[m]=whole(v,-600000,600000,"Anfangssaldo");}
 for(const [y,v] of Object.entries(st.vacation||{})){if(/^\d{4}$/.test(y)&&Number(y)>=1900&&Number(y)<=2200){
 const allot=Number(v.allot),carry=Number(v.carry??0);if(v.allot===null||!Number.isFinite(allot)||allot<0||allot>366||!Number.isFinite(carry)||carry<0||carry>366||!Number.isInteger(allot*2)||!Number.isInteger(carry*2))throw new Error("Ungültiges Urlaubskonto.");s.settings.vacation[y]={allot,carry};}}
-s.settings.insights=cleanInsights(st.insights);s.settings.theme=cleanTheme(st.theme);s.settings.punch=cleanPunch(st.punch);
+s.settings.insights=cleanInsights(st.insights);s.settings.theme=cleanTheme(st.theme);s.settings.punch=cleanPunch(st.punch);s.settings.autoApply=st.autoApply!==false;
 return s}
 function csvCell(v){let s=String(v??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function csv(state,month){const rows=[["Datum","Dienst","Typ","Plan Beginn","Plan Ende","Plan Pause (min)","Plan (min)","Ist Beginn","Ist Ende","Ist Pause (min)","Korrektur (min)","Ist Arbeit (min)","Ist Gutschrift (min)","Urlaubstage","Notiz","Kürzel"]];

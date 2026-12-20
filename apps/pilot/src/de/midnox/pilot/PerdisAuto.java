@@ -21,6 +21,7 @@ final class PerdisAuto {
     private static final int PERIODIC=6001,NOW=6002,NOTICE=6003;
     private static final String STORE="pilot_perdis_auto";
     static final AtomicBoolean RUNNING=new AtomicBoolean(false);
+    private static final AtomicBoolean AGAIN=new AtomicBoolean(false);
     private static SharedPreferences p(Context c){return c.getSharedPreferences(STORE,Context.MODE_PRIVATE);}
     private static JobScheduler jobs(Context c){return (JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);}
     private static KeyStore keys()throws Exception{KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);return k;}
@@ -34,7 +35,7 @@ final class PerdisAuto {
         if(!old.isEmpty())try{JSONObject prior=open(old);sameAccount=accountKey(prior.getString("url"),prior.getString("username")).equals(key);}catch(Exception ignored){}
         JSONObject creds=new JSONObject().put("url",url).put("username",user).put("password",pass);
         String encrypted=seal(creds);jobs(c).cancel(PERIODIC);jobs(c).cancel(NOW);
-        SharedPreferences.Editor ed=p(c).edit().putString("vault",encrypted).putString("generation",UUID.randomUUID().toString()).putInt("hours",hours).putString("message","Eingerichtet. Erster Abgleich wird geplant.").putBoolean("authPaused",false);
+        SharedPreferences.Editor ed=p(c).edit().putString("vault",encrypted).putString("generation",UUID.randomUUID().toString()).putInt("hours",hours).putString("message","Eingerichtet. Erster Abgleich wird geplant.").putBoolean("authPaused",false).remove("fresh").remove("lastAttempt");
         if(!sameAccount)ed.remove("cache").remove("history").remove("last").remove("unread").remove("accountKey");
         if(!ed.commit())throw new IllegalStateException("Zugang konnte nicht gespeichert werden.");
         if(!schedule(c,true)) {p(c).edit().putString("message","Android konnte den Hintergrundjob nicht planen.").apply();}
@@ -44,30 +45,42 @@ final class PerdisAuto {
         JobScheduler j=jobs(c);if(!replace){for(JobInfo i:j.getAllPendingJobs())if(i.getId()==PERIODIC)return true;}
         JobInfo info=new JobInfo.Builder(PERIODIC,new ComponentName(c,PerdisJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).setPeriodic(p(c).getInt("hours",6)*3600000L).build();
         return j.schedule(info)==JobScheduler.RESULT_SUCCESS;}catch(Exception e){return false;}}
-    static synchronized boolean now(Context c){try{if(p(c).getString("vault","").isEmpty())return false;if(RUNNING.get())return true;JobInfo info=new JobInfo.Builder(NOW,new ComponentName(c,PerdisJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(0).build();return jobs(c).schedule(info)==JobScheduler.RESULT_SUCCESS;}catch(Exception e){return false;}}
-    static synchronized void disable(Context c){jobs(c).cancel(PERIODIC);jobs(c).cancel(NOW);p(c).edit().clear().commit();try{keys().deleteEntry(KEY);}catch(Exception ignored){}NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);n.cancel(NOTICE);}
-    static synchronized JSONObject status(Context c){try{SharedPreferences p=p(c);return new JSONObject().put("enabled",!p.getString("vault","").isEmpty()).put("running",RUNNING.get()).put("hours",p.getInt("hours",6)).put("last",p.getLong("last",0)).put("message",p.getString("message","Automatischer Abgleich deaktiviert.")).put("unread",p.getInt("unread",0)).put("notifications",AlarmScheduler.notificationsAllowed(c)).put("authPaused",p.getBoolean("authPaused",false)).put("accountKey",p.getString("accountKey","")).put("cache",new JSONObject(p.getString("cache","{}"))).put("history",new JSONArray(p.getString("history","[]")));}catch(Exception e){return new JSONObject();}}
+    /** The explicitly requested foreground refresh is not delayed by JobScheduler quotas. */
+    static synchronized boolean now(Context context){return startNow(context,true);}
+    private static synchronized boolean startNow(Context context,boolean queue){
+        Context c=context.getApplicationContext();if(p(c).getString("vault","").isEmpty())return false;
+        if(!RUNNING.compareAndSet(false,true)){if(queue)AGAIN.set(true);return true;}
+        try{new Thread(new Runnable(){public void run(){runClaimed(c,new AtomicBoolean(false));}},"pilot-perdis-immediate").start();return true;}catch(Exception e){RUNNING.set(false);return false;}
+    }
+    static synchronized void due(Context c){
+        SharedPreferences sp=p(c);if(sp.getString("vault","").isEmpty()||sp.getBoolean("authPaused",false)||RUNNING.get())return;
+        long now=System.currentTimeMillis(),last=sp.getLong("last",0),attempt=sp.getLong("lastAttempt",0),interval=Math.max(1,sp.getInt("hours",6))*3600000L;
+        if((last==0||now-last>=interval||now<last)&&(attempt==0||now-attempt>=300000L||now<attempt))startNow(c,false);
+    }
+    static synchronized void disable(Context c){AGAIN.set(false);jobs(c).cancel(PERIODIC);jobs(c).cancel(NOW);p(c).edit().clear().commit();try{keys().deleteEntry(KEY);}catch(Exception ignored){}NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);n.cancel(NOTICE);}
+    static synchronized JSONObject status(Context c){try{SharedPreferences p=p(c);return new JSONObject().put("enabled",!p.getString("vault","").isEmpty()).put("running",RUNNING.get()).put("hours",p.getInt("hours",6)).put("last",p.getLong("last",0)).put("lastAttempt",p.getLong("lastAttempt",0)).put("fresh",new JSONObject(p.getString("fresh","{}"))).put("message",p.getString("message","Automatischer Abgleich deaktiviert.")).put("unread",p.getInt("unread",0)).put("notifications",AlarmScheduler.notificationsAllowed(c)).put("authPaused",p.getBoolean("authPaused",false)).put("accountKey",p.getString("accountKey","")).put("cache",new JSONObject(p.getString("cache","{}"))).put("history",new JSONArray(p.getString("history","[]")));}catch(Exception e){return new JSONObject();}}
     static synchronized void read(Context c){p(c).edit().putInt("unread",0).apply();((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTICE);}
     private static String accountKey(String url,String user)throws Exception{byte[] hash=MessageDigest.getInstance("SHA-256").digest((url+"\n"+user).getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder();for(byte b:hash)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
     static void run(Context c,AtomicBoolean stopped){
-        if(!RUNNING.compareAndSet(false,true))return;
+        if(!RUNNING.compareAndSet(false,true))return;runClaimed(c,stopped);}
+    private static void runClaimed(Context c,AtomicBoolean stopped){
         String generation="",failure=null;boolean auth=false;PerdisSession s=null;
         try{
-            JSONObject credentials; synchronized(PerdisAuto.class){SharedPreferences p=p(c);generation=p.getString("generation","");String v=p.getString("vault","");if(v.isEmpty()||stopped.get())return;try{credentials=open(v);}catch(Exception e){throw new SecurityException("Gespeicherter Zugang nicht lesbar. Bitte neu einrichten.");}}
+            JSONObject credentials; synchronized(PerdisAuto.class){SharedPreferences p=p(c);generation=p.getString("generation","");String v=p.getString("vault","");if(v.isEmpty()||stopped.get())return;p.edit().putLong("lastAttempt",System.currentTimeMillis()).putString("message","PERDIS wird abgerufen …").apply();try{credentials=open(v);}catch(Exception e){throw new SecurityException("Gespeicherter Zugang nicht lesbar. Bitte neu einrichten.");}}
             String url=credentials.getString("url"),user=credentials.getString("username"),key=accountKey(url,user);s=new PerdisSession(url,user,credentials.getString("password"));credentials=null;
             PerdisSession.Page begin=s.begin();if(stopped.get())return;PerdisSnapshot.Login form=PerdisSnapshot.loginFields(begin.html);
             PerdisSession.Page login=s.login(form.hidden,form.user,form.pass,form.button,form.value);if(PerdisSnapshot.isLogin(login.html))throw new SecurityException("Anmeldung fehlgeschlagen. Zugangsdaten prüfen.");
             Map<String,Map<String,PerdisSnapshot.Cell>> fresh=new LinkedHashMap<>();
             Calendar cal=Calendar.getInstance();cal.set(Calendar.DAY_OF_MONTH,1);SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM",Locale.ROOT);
-            for(int i=0;i<3;i++){if(stopped.get())return;String month=fmt.format(cal.getTime());fresh.put(month,PerdisSnapshot.month(s.month(month).html,month));cal.add(Calendar.MONTH,1);}
+            for(int i=0;i<3;i++){if(stopped.get())return;String month=fmt.format(cal.getTime());try{fresh.put(month,PerdisSnapshot.month(s.month(month).html,month));}catch(SecurityException ex){throw ex;}catch(Exception ex){fresh.put(month,Collections.<String,PerdisSnapshot.Cell>emptyMap());}cal.add(Calendar.MONTH,1);}
             if(stopped.get())return;save(c,generation,key,fresh);
         }catch(SecurityException e){auth=true;failure="Anmeldung oder HTTPS-Prüfung fehlgeschlagen. Zugang bitte neu prüfen.";}catch(Exception e){failure="Abgleich nicht möglich. Netzwerk und WebComm-Portal prüfen.";}
-        finally{if(s!=null)s.close();if(failure!=null&&!stopped.get())synchronized(PerdisAuto.class){if(generation.equals(p(c).getString("generation",""))&&!generation.isEmpty()){p(c).edit().putString("message",failure).putBoolean("authPaused",auth).apply();if(auth)jobs(c).cancel(PERIODIC);}}RUNNING.set(false);}
+        finally{if(s!=null)s.close();if(failure!=null&&!stopped.get())synchronized(PerdisAuto.class){if(generation.equals(p(c).getString("generation",""))&&!generation.isEmpty()){p(c).edit().putString("message",failure).putBoolean("authPaused",auth).apply();if(auth)jobs(c).cancel(PERIODIC);}}RUNNING.set(false);if(AGAIN.getAndSet(false)&&!p(c).getBoolean("authPaused",false))startNow(c,false);}
     }
     private static PerdisSnapshot.Cell from(String d,JSONObject ob){return ob==null?null:new PerdisSnapshot.Cell(d,ob.optString("title"),ob.optString("code"));}
     private static synchronized void save(Context c,String generation,String key,Map<String,Map<String,PerdisSnapshot.Cell>> fresh)throws Exception{
         SharedPreferences p=p(c);if(generation.isEmpty()||!generation.equals(p.getString("generation","")))return;
-        JSONObject previous=new JSONObject(p.getString("cache","{}")),cache=new JSONObject();JSONArray changes=new JSONArray(),oldHistory=new JSONArray(p.getString("history","[]"));int count=0,available=0;long stamp=System.currentTimeMillis();
+        JSONObject previous=new JSONObject(p.getString("cache","{}")),cache=new JSONObject(),latest=new JSONObject();JSONArray changes=new JSONArray(),oldHistory=new JSONArray(p.getString("history","[]"));int count=0,available=0;long stamp=System.currentTimeMillis();
         for(Map.Entry<String,Map<String,PerdisSnapshot.Cell>> m:fresh.entrySet()){
             String month=m.getKey();JSONObject old=previous.optJSONObject(month),current=new JSONObject();
             if(m.getValue().isEmpty()){if(old!=null)cache.put(month,old);continue;}available++;
@@ -77,6 +90,7 @@ final class PerdisAuto {
                 PerdisSnapshot.Cell before=old==null?null:from(cell.date,old.optJSONObject(cell.date));
                 if(PerdisSnapshot.changed(before,cell)){changes.put(new JSONObject().put("date",cell.date).put("old",before.display()).put("new",cell.display()).put("at",stamp));count++;}
             }
+            latest.put(month,new JSONObject(current.toString()));
             if(old!=null){Iterator<String> it=old.keys();while(it.hasNext()){String d=it.next();if(!current.has(d))current.put(d,old.getJSONObject(d));}}
             cache.put(month,current);
         }
@@ -84,7 +98,7 @@ final class PerdisAuto {
         if(available==0){p.edit().putString("message","Keine lesbaren Kalendermonate geliefert; alter Stand bleibt erhalten.").apply();return;}
         for(int i=0;i<oldHistory.length()&&changes.length()<150;i++)changes.put(oldHistory.getJSONObject(i));
         JSONArray bounded=new JSONArray();for(int i=0;i<Math.min(150,changes.length());i++)bounded.put(changes.getJSONObject(i));
-        p.edit().putString("cache",cache.toString()).putString("accountKey",key).putString("history",bounded.toString()).putInt("unread",Math.min(999,p.getInt("unread",0)+count)).putLong("last",stamp).putBoolean("authPaused",false).putString("message",available+" von 3 Monaten gelesen; "+count+" Änderung(en) erkannt.").commit();
+        p.edit().putString("cache",cache.toString()).putString("fresh",latest.toString()).putString("accountKey",key).putString("history",bounded.toString()).putInt("unread",Math.min(999,p.getInt("unread",0)+count)).putLong("last",stamp).putBoolean("authPaused",false).putString("message",available+" von 3 Monaten gelesen; "+count+" Änderung(en) erkannt.").commit();
         schedule(c,false);if(count>0)notify(c,count);
     }
     private static void notify(Context c,int count){try{if(!AlarmScheduler.notificationsAllowed(c))return;NotificationManager mgr=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);

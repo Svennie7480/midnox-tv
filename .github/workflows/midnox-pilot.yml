@@ -29,6 +29,7 @@ jobs:
           node tests/csv.test.js
           node tests/insights.test.js
           node tests/punch.test.js
+          node tests/sync061.test.js
           export CHROMIUM="$(command -v google-chrome || command -v chromium || true)"
           if [[ -z "$CHROMIUM" ]]; then
             npx playwright install --with-deps chromium
@@ -39,6 +40,7 @@ jobs:
           node tests/update04-ui.test.js
           node tests/insights-ui.test.js
           node tests/update06-ui.test.js
+          node tests/sync061-ui.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

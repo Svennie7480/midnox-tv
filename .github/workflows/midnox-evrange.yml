@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: node tests/model.test.js
+      - run: node tests/model.test.js && node tests/catalog.test.js
       - run: pip install -r backend/requirements.txt && python tests/backend_test.py
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: node tests/ui.test.js && node tests/online-ui.test.js
@@ -55,4 +55,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: midnox-evrange-apk
-          path: apps/evrange/build/midnox-evrange-1.0.0.apk
+          path: apps/evrange/build/midnox-evrange-1.0.1.apk

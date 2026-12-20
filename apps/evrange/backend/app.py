@@ -8,7 +8,7 @@ from urllib.error import URLError, HTTPError
 from fastapi import FastAPI, HTTPException, Request as Incoming
 from fastapi.responses import JSONResponse
 
-app=FastAPI(title="MIDNOX EV Range API",version="1.0.0")
+app=FastAPI(title="MIDNOX EV Range API",version="1.0.1")
 GH=os.getenv("GRAPHHOPPER_KEY","")
 OM=os.getenv("OPEN_METEO_KEY","")
 OCM=os.getenv("OPEN_CHARGE_MAP_KEY","")
@@ -31,7 +31,7 @@ def require(key,service):
 def get(url,params,provider,body=None):
     u=url+"?"+urlencode(params,doseq=True)
     data=json.dumps(body).encode() if body is not None else None
-    headers={"Accept":"application/json","User-Agent":"MIDNOX-EV-Range/1.0.0"}
+    headers={"Accept":"application/json","User-Agent":"MIDNOX-EV-Range/1.0.1"}
     if data:headers["Content-Type"]="application/json"
     try:
         with urlopen(Request(u,data=data,headers=headers),timeout=40) as f:
@@ -47,7 +47,7 @@ def positions(points,maximum):
         return a
     except ValueError:raise HTTPException(400,"Ungültige Koordinaten oder zu viele Punkte.")
 @app.get("/v1/health")
-def health():return {"version":"1.0.0","services":{"GraphHopper":bool(GH),"Open-Meteo":bool(OM),"Open Charge Map":bool(OCM)}}
+def health():return {"version":"1.0.1","services":{"GraphHopper":bool(GH),"Open-Meteo":bool(OM),"Open Charge Map":bool(OCM)}}
 @app.get("/v1/catalog")
 def catalog():
     try:return json.loads(CAT.read_text())

@@ -17,9 +17,9 @@ cp build/base.apk build/unsigned.apk
 : "${EVRANGE_KEYSTORE_PATH:?Signing key required}"
 : "${EVRANGE_KEY_ALIAS:?Alias required}"
 : "${EVRANGE_KEY_PASS:?Password required}"
-"$bt/apksigner" sign --ks "$EVRANGE_KEYSTORE_PATH" --ks-key-alias "$EVRANGE_KEY_ALIAS" --ks-pass env:EVRANGE_KEY_PASS --key-pass env:EVRANGE_KEY_PASS --out build/midnox-evrange-1.0.0.apk build/aligned.apk
-"$bt/apksigner" verify --verbose --print-certs build/midnox-evrange-1.0.0.apk > build/certificate.txt
-"$bt/aapt" dump badging build/midnox-evrange-1.0.0.apk > build/badging.txt
-grep -Fq "name='de.midnox.evrange' versionCode='10000' versionName='1.0.0'" build/badging.txt
+"$bt/apksigner" sign --ks "$EVRANGE_KEYSTORE_PATH" --ks-key-alias "$EVRANGE_KEY_ALIAS" --ks-pass env:EVRANGE_KEY_PASS --key-pass env:EVRANGE_KEY_PASS --out build/midnox-evrange-1.0.1.apk build/aligned.apk
+"$bt/apksigner" verify --verbose --print-certs build/midnox-evrange-1.0.1.apk > build/certificate.txt
+"$bt/aapt" dump badging build/midnox-evrange-1.0.1.apk > build/badging.txt
+grep -Fq "name='de.midnox.evrange' versionCode='10001' versionName='1.0.1'" build/badging.txt
 if grep -q 'android.permission.READ_EXTERNAL_STORAGE\|android.permission.WRITE_EXTERNAL_STORAGE' build/badging.txt; then exit 1; fi
 echo 'APK signiert und geprüft'

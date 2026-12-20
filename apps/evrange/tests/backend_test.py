@@ -5,7 +5,7 @@ import app
 from fastapi import HTTPException
 class Tests(unittest.TestCase):
  def test_catalog(self):
-    c=app.catalog();self.assertTrue(any(x["model"]=="Dolphin Surf Comfort" for x in c));self.assertFalse(any("battery" in x for x in c))
+    c=app.catalog();self.assertTrue(any(x["model"]=="Dolphin Surf Comfort" for x in c));self.assertGreaterEqual(len(c),330);self.assertTrue(any(x.get("net") for x in c));self.assertFalse(any("battery" in x for x in c))
  def test_positions(self):
     self.assertEqual(app.positions("53.8,10.7;52.5,13.4",3),[(53.8,10.7),(52.5,13.4)])
     for s in ["nan,0","91,0","0,181","0,0;1,1;2,2;3,3"]:

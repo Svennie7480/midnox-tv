@@ -488,9 +488,9 @@
       "name": "MIDNOX EV Range (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.evrange",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/evrange/releases/midnox-evrange-1.0.0.apk",
-      "version": "1.0.0",
-      "desc": "Android-Handy und Tablet: Offline-Reichweitenrechner für Elektroautos, Fahrzeugprofile, Akku- und Sicherheitsreserven, drei Verbrauchsszenarien, Geschwindigkeitsvergleich, rechnerische Ladehalte und Energiekosten. Responsive Dark-/Light-Oberfläche. Online-Routing, Wetter entlang der Strecke und Ladestationssuche benötigen einen separat eingerichteten MIDNOX-Datenserver mit eigenen lizenzierten API-Zugängen. Erster Beta-Build; keine Garantie für Reichweite oder Ladeverfügbarkeit."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/evrange/releases/midnox-evrange-1.0.1.apk",
+      "version": "1.0.1",
+      "desc": "Android-Handy und Tablet: MIDNOX Glass Edition mit schwebender Navigation, Reichweitenring, dreistufigem Einrichtungsassistenten, 336 Offline-Fahrzeugvarianten von 46 Marken, vorbefüllten technischen Werten und gekennzeichneten Schätzungen, eigenen Fahrzeugprofilen, Verbrauchsmodell, drei Szenarien, Geschwindigkeitsvergleich, Akkureserve und rechnerischen Ladehalten. Datenquellen: Gaia EVDB (CC BY-SA 4.0) und Herstellerangaben. Vorhandene Profile bleiben erhalten. Online-Wetter, Straßenrouting und Ladestationen benötigen separat eingerichteten MIDNOX-Datenserver mit lizenzierten API-Zugängen. Beta; keine Reichweiten- oder Verfügbarkeitsgarantie."
     }
   ]
 }

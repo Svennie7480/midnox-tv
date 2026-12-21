@@ -1,0 +1,1 @@
+{"name":"midnox-leitstelle-nordhafen","version":"0.1.0","private":true,"scripts":{"test":"node tests/engine.test.js && node tests/ui.test.js"},"devDependencies":{"playwright":"1.62.1"}}

@@ -8,3 +8,13 @@ for(let id of Object.keys(D.SCENARIOS)){
 }
 let s=D.create("morning");D.tick(s,28);let e=D.active(s).find(e=>e.type==="breakdown");A(e);let b=s.buses.find(b=>b.id===e.bus);A.equal(b.phase,"blocked");D.act(s,e.id,"technician");D.tick(s,7);A(e.resolved);A.notEqual(b.phase,"blocked");let b2=s.buses.find(b=>!b.incident);D.busAction(s,b2.id,"priority");A(b2.priority);A.throws(()=>D.busAction(s,b2.id,"priority"));A.throws(()=>D.check({}));
 console.log("ENGINE PASS: deterministic simulation, all scenarios, dispatch/reserve/repair, capacities, costs, save validation and final scores");
+let vm=D.create("morning");D.tick(vm,9);let ve=D.active(vm)[0];D.act(vm,ve.id,"marshal");
+A.equal(vm.vm.phase,"enroute");A.equal(vm.budget,1705);
+A.throws(()=>D.act(vm,ve.id,"marshal"));D.act(vm,ve.id,"report");
+D.tick(vm,vm.vm.eta-vm.minute);A.equal(vm.vm.phase,"onsite");A(ve.inspected);
+D.act(vm,ve.id,"release");A(ve.mitigated);A.equal(vm.stats.vmActions,1);D.tick(vm,6);
+A(ve.resolved);A.equal(vm.vm.phase,"returning");D.tick(vm,3);A.equal(vm.vm.phase,"free");
+A(vm.radio.some(m=>m.clip==="onsite_traffic"));A(vm.radio.some(m=>m.clip==="free"));
+let ignored=D.create("storm");D.tick(ignored,25);A(ignored.stats.escalations>0);A(D.active(ignored).some(e=>e.escalated));A(ignored.radio.some(m=>m.clip==="urgent"));
+let old=D.create("morning");delete old.vm;delete old.radio;delete old.radioSeq;delete old.extraFollowing;delete old.stats.escalations;delete old.stats.vmActions;delete old.alarmPause;D.check(old);A.equal(old.vm.phase,"free");A.equal(old.radioSeq,0);D.tick(old,12);A(old.radio.length>0);
+console.log("RADIO ENGINE PASS: allocation, reports, arrival, approval, resolution, escalation and save migration");

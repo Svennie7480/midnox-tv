@@ -1,4 +1,4 @@
-# MIDNOX SchichtPilot — Beta 0.6.1
+# MIDNOX SchichtPilot — Beta 0.6.2
 Ein originaler lokal speichernder Schichtplaner für Android-Smartphones, Tablets und Fire TV (Android 6+, aktuelle System-WebView empfohlen). Paket: `de.midnox.pilot`; Vorschau: `de.midnox.pilot.preview`.
 
 ## Funktionen
@@ -30,7 +30,7 @@ Ein originaler lokal speichernder Schichtplaner für Android-Smartphones, Tablet
 `npm ci --ignore-scripts && tools/prepare_ocr.sh` installiert und bündelt die OCR-Abhängigkeiten; die OCR und die bestehenden Planungsfunktionen benötigen kein Internet. `node tests/roster.test.js` prüft die Importlogik. `node tests/model.test.js` testet Modell und Dateiformate. `node tests/punch.test.js` prüft Stempeluhr inkl. Pausen, Nachtdienst und Migration; `node tests/update06-ui.test.js` prüft neue Bedienabläufe, simulierte native Brücken und Dark Mode bei 320–1920 px; `tools/test_snapshot.sh` prüft native HTML-Feld-/Kalendertagsanalyse und Änderungsvergleich. `node tests/insights.test.js` prüft Statistik, Zuschlagsberechnung, Kalendergrenzen, Ruhezeit und Urlaubsoptimierung; `node tests/insights-ui.test.js` prüft die neuen Seiten bei 320–1920 px. `node tests/csv.test.js` prüft CSV-Import und Roundtrip; `node tests/update04-ui.test.js` prüft Monatsnavigation, CSV, simulierte Berechtigungen und Gerätegrößen; `tools/test_alarm.sh` prüft die Weckzeitberechnung inklusive Mitternacht und Zeitumstellung. `node tests/ui.test.js` nutzt Playwright mit installiertem Chromium/Chrome. Die Android-Hülle verwendet nur lokale App-Ressourcen unter einem festen HTTPS-Origin; blockiert externe WebView-URLs; native HTTPS-Anfragen sind auf das beim Import ausgewählte Portal beschränkt. Keine breiten Speicherberechtigungen. `node tests/perdis-ui.test.js` testet die Importoberfläche mit simulierten HTML-Daten; `tools/test_perdis.sh` prüft Anmeldung, Cookies, historische Monatsabfrage und Origin-Schutz gegen einen lokalen HTTPS-Testserver.
 `tools/build_android.sh release` benötigt Android SDK 36, JDK und die drei dedizierten Pilot-Signing-Variablen. `tools/build_android.sh preview` baut die separate Vorschau-ID und kann mit einem temporären Vorschau-Schlüssel signiert werden. Vorschau-Daten können per JSON in die Release-App übertragen werden; kein direktes APK-Update zwischen beiden IDs. Kein privater Schlüssel im Repository.
 
-Die Store-APK 0.6.1 wurde lokal mit dem dedizierten Produktionsschlüssel signiert. CI verifiziert die eingecheckte APK anhand von Version, Paket-ID und dem öffentlichen Zertifikatsfingerabdruck und veröffentlicht sie als Release. Für spätere vollautomatische neue Versionsbuilds werden die drei PILOT-Secrets benötigt.
+Die Store-APK 0.6.2 wurde lokal mit dem dedizierten Produktionsschlüssel signiert. CI verifiziert die eingecheckte APK anhand von Version, Paket-ID und dem öffentlichen Zertifikatsfingerabdruck und veröffentlicht sie als Release. Für spätere vollautomatische neue Versionsbuilds werden die drei PILOT-Secrets benötigt.
 
 ## 0.6.1 — PERDIS-Synchronisierung
 - „PERDIS aktualisieren“ im Kalender startet den Abruf unmittelbar; beim Öffnen wird bei überfälligem Intervall ein Abruf gestartet.
@@ -38,3 +38,9 @@ Die Store-APK 0.6.1 wurde lokal mit dem dedizierten Produktionsschlüssel signie
 - Eigene/geänderte Dienste, Ist-Zeiten, laufende Stempeluhr, bestätigte Abwesenheiten und bereits vergangene Tage werden nicht automatisch überschrieben. Fehlende Zellen werden nie automatisch gelöscht.
 - Letzter Versuch und letzter erfolgreicher Abruf getrennt; manueller Import kann geänderte Einträge gesammelt auswählen. Android darf Hintergrundjobs weiterhin verzögern.
 - Paket-ID und Signaturschlüssel bleiben erhalten.
+
+## 0.6.2 – PERDIS-Anmeldung und Abgleich
+- Anmeldeablauf und HTTP-Header an das eigene Home-Assistant-Plugin angeglichen. Fehler für Anmeldeformular, Android-Schlüsselspeicher, HTTP 401/403, unsichere Weiterleitung, TLS und Zeitüberschreitung unterscheiden. Keine TLS-Prüfung abgeschaltet.
+- Fortschritt je Monat, aktueller Monat zuerst und sofortige Übernahme auch bei nachfolgenden Teilfehlern. Vormonat wird zusätzlich abgefragt.
+- Rückwirkende Planänderungen aus frischen Abrufen werden übernommen, wenn keine eigenen Änderungen, Ist-Zeiten, bestätigten Buchungen oder laufende Stempeluhr betroffen sind. Neue und sichere geänderte Dienste im manuellen Import vorausgewählt.
+- Sichtbare Ganztagskürzel (z.B. FM) werden auch bei alten Tooltip-Daten korrekt erkannt. Nicht eindeutig lesbare Informationen werden gemeldet statt erfunden.

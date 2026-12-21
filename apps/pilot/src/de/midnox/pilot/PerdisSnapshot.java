@@ -10,7 +10,8 @@ public final class PerdisSnapshot {
     private static final Pattern ENTITY=Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos|nbsp|bull|ndash|mdash|auml|ouml|uuml|Auml|Ouml|Uuml|szlig);");
     private static final Pattern TAG=Pattern.compile("<[^>]+>",Pattern.DOTALL);
     private static final Pattern INPUT=Pattern.compile("<(?:input|button)\\b((?:[^<>\"']+|\"[^\"]*\"|'[^']*')*+)>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
-    private static final Pattern CELL=Pattern.compile("<td\\b((?:[^<>\"']+|\"[^\"]*\"|'[^']*')*+)>(.*?)</td\\s*>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
+    private static final Pattern CELL=Pattern.compile("<td\\b((?:[^<>\"']+|\"[^\"]*\"|'[^']*')*+)>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
+    private static final Pattern END_CELL=Pattern.compile("</td\\s*>",Pattern.CASE_INSENSITIVE);
     private static final Pattern LINK=Pattern.compile("<a\\b((?:[^<>\"']+|\"[^\"]*\"|'[^']*')*+)>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
     private static final Pattern SPAN=Pattern.compile("<span\\b[^>]*>(.*?)</span\\s*>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL);
     private static final Pattern DATE=Pattern.compile("\\b(\\d{4}-\\d{2}-\\d{2})\\b");
@@ -40,21 +41,23 @@ public final class PerdisSnapshot {
             if(n.contains("loginbutton")){l.button=name;l.value=get(a,"value","Anmelden");}
         }if(l.user==null||l.pass==null)throw new IllegalStateException("WebComm-Anmeldung nicht erkannt.");return l;
     }
-    static boolean isLogin(String html){Matcher m=INPUT.matcher(html);while(m.find()){Map<String,String> a=attrs(m.group(1));if(get(a,"name","").toLowerCase(Locale.ROOT).contains("password")&&"password".equalsIgnoreCase(a.get("type")))return true;}return false;}
+    static boolean isLogin(String html){boolean user=false,pass=false;Matcher m=INPUT.matcher(html);while(m.find()){Map<String,String> a=attrs(m.group(1));String n=get(a,"name","").toLowerCase(Locale.ROOT);if(n.contains("username"))user=true;if(n.contains("password")&&"password".equalsIgnoreCase(a.get("type")))pass=true;}return user&&pass;}
     static final class Cell {
         final String date,title,code;
         Cell(String d,String t,String c){date=d;title=t;code=c;}
         boolean hasDuty(){return Pattern.compile("Zeit\\s*:",Pattern.CASE_INSENSITIVE).matcher(title).find()||CODES.contains(code);}
-        String signature(){return hasDuty()?title+"\n"+code:"";}
-        String display(){return signature().isEmpty()?"Kein erkannter Dienst":title.isEmpty()?code:(title.length()>300?title.substring(0,300)+"…":title);}
+        String signature(){return CODES.contains(code)?code:hasDuty()?title+"\n"+code:"";}
+        String display(){return signature().isEmpty()?"Kein erkannter Dienst":CODES.contains(code)||title.isEmpty()?code:(title.length()>300?title.substring(0,300)+"…":title);}
     }
     static Map<String,Cell> month(String html,String month){
         if(isLogin(html))throw new SecurityException("Anmeldung fehlgeschlagen oder Sitzung abgelaufen.");
         Map<String,Cell> out=new TreeMap<>();Matcher m=CELL.matcher(html);while(m.find()){
             Map<String,String> a=attrs(m.group(1));String classes=get(a,"class","");
             if(!hasClass(classes,"calDay")||hasClass(classes,"calOther"))continue;
-            Matcher link=LINK.matcher(m.group(2));if(!link.find())continue;Matcher d=DATE.matcher(get(attrs(link.group(1)),"href",""));if(!d.find())continue;String date=d.group(1);if(!date.startsWith(month+"-")||!validDate(date))continue;
-            String title=clean(get(a,"title",""),1500);Matcher sm=SPAN.matcher(m.group(2));String code=sm.find()?clean(decode(TAG.matcher(sm.group(1)).replaceAll("")),20).toUpperCase(Locale.ROOT):"";
+            Matcher end=END_CELL.matcher(html);if(!end.find(m.end()))continue;String body=html.substring(m.end(),end.start());
+            Matcher link=LINK.matcher(body);String date=null;while(link.find()){Matcher d=DATE.matcher(get(attrs(link.group(1)),"href",""));if(d.find()&&d.group(1).startsWith(month+"-")&&validDate(d.group(1))){date=d.group(1);break;}}if(date==null)continue;
+            String title=clean(get(a,"title",""),1500);Matcher sm=SPAN.matcher(body);String code="";while(sm.find()){String value=clean(decode(TAG.matcher(sm.group(1)).replaceAll("")),20).toUpperCase(Locale.ROOT);if(code.isEmpty())code=value;if(CODES.contains(value)){code=value;break;}}
+            if(code.isEmpty()){Matcher lm=Pattern.compile("<a\\b[^>]*>(.*?)</a\\s*>",Pattern.CASE_INSENSITIVE|Pattern.DOTALL).matcher(body);while(lm.find()){String value=clean(decode(TAG.matcher(lm.group(1)).replaceAll("")),20).toUpperCase(Locale.ROOT);if(CODES.contains(value)||value.matches("[0-9]{2,5}[A-Z]?"))code=value;}}
             if(!out.containsKey(date))out.put(date,new Cell(date,title,code));
         }return out;
     }

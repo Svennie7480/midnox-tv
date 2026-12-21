@@ -26,6 +26,10 @@ public final class PerdisSession {
     private String username, password;
     private URI loginUrl;
     private boolean loggedIn;
+    /** Controlled messages: never includes credentials, response body or redirect URL. */
+    public static final class AccessFailure extends SecurityException {
+        public AccessFailure(String message){super(message);}
+    }
     public static final class Page {
         public final URI uri;
         public final String html;
@@ -48,6 +52,7 @@ public final class PerdisSession {
     }
     private static int port(URI u){return u.getPort()==-1?443:u.getPort();}
     public static boolean sameOrigin(URI base,URI candidate){return candidate!=null&&"https".equalsIgnoreCase(candidate.getScheme())&&candidate.getHost()!=null&&candidate.getUserInfo()==null&&candidate.getHost().equalsIgnoreCase(base.getHost())&&port(candidate)==port(base);}
+    private boolean isRoster(URI uri){return uri.getPath()!=null&&uri.getPath().toLowerCase(java.util.Locale.ROOT).endsWith("/roster.aspx");}
     private URI roster(){return URI.create(base.toString()+"/roster.aspx");}
     public Page begin() throws Exception {Page p=request(roster(),null,null);loginUrl=p.uri;return p;}
     public Page login(Map<String,String> hidden,String userField,String passField,String buttonField,String buttonValue) throws Exception {
@@ -56,7 +61,10 @@ public final class PerdisSession {
         Map<String,String> data=new LinkedHashMap<>();
         for(Map.Entry<String,String> f:hidden.entrySet())if(validField(f.getKey()))data.put(f.getKey(),f.getValue());
         data.put(userField,username);data.put(passField,password);data.put(buttonField,buttonValue==null?"Anmelden":buttonValue);
-        byte[] payload=null;try{payload=form(data);Page p=request(loginUrl,payload,loginUrl);loggedIn=true;return p;}finally{if(payload!=null)java.util.Arrays.fill(payload,(byte)0);username=null;password=null;data.clear();}
+        byte[] payload=null;try{payload=form(data);Page p=request(loginUrl,payload,loginUrl);
+            // Same activation step as the owner's Home Assistant integration.
+            if(!isRoster(p.uri)&&!PerdisSnapshot.isLogin(p.html)){p=request(roster(),null,p.uri);}
+            loggedIn=true;return p;}finally{if(payload!=null)java.util.Arrays.fill(payload,(byte)0);username=null;password=null;data.clear();}
     }
     private static boolean validField(String s){return s!=null&&s.length()<=300&&s.matches("[A-Za-z0-9_$:.\\-]+") ;}
     static byte[] form(Map<String,String> map) throws Exception {
@@ -71,24 +79,27 @@ public final class PerdisSession {
     }
     public void close(){username=null;password=null;loginUrl=null;loggedIn=false;cookies.getCookieStore().removeAll();}
     private Page request(URI url,byte[] body,URI referer) throws Exception {
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(45);
         for(int hops=0;hops<8;hops++){
-            if(!sameOrigin(base,url))throw new SecurityException("Das Portal leitet zu einem anderen Server um. Anmeldung wurde zum Schutz deiner Daten gestoppt.");
+            long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());if(left<=0)throw new java.net.SocketTimeoutException("Zeitüberschreitung beim Portal.");
+            if(!sameOrigin(base,url))throw new AccessFailure("WebComm leitet auf einen anderen Server oder unsicheres HTTP um. Weiterleitung blockiert.");
             HttpsURLConnection c=(HttpsURLConnection)url.toURL().openConnection();
             try{
-                c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(20000);
-                c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache, no-store, max-age=0");c.setRequestProperty("Pragma","no-cache");c.setRequestProperty("User-Agent","Mozilla/5.0 (Android) MIDNOX-SchichtPilot/0.6.1");
-                c.setRequestProperty("Accept","text/html,application/xhtml+xml");c.setRequestProperty("Accept-Language","de-DE,de;q=0.9");
+                c.setInstanceFollowRedirects(false);c.setConnectTimeout((int)Math.min(12000,left));c.setReadTimeout((int)Math.min(18000,left));
+                c.setUseCaches(false);c.setRequestProperty("Cache-Control","no-cache, no-store, max-age=0");c.setRequestProperty("Pragma","no-cache");c.setRequestProperty("User-Agent","Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+                c.setRequestProperty("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");c.setRequestProperty("Accept-Language","de-DE,de;q=0.9");
                 if(referer!=null&&sameOrigin(base,referer))c.setRequestProperty("Referer",referer.toString());
                 for(Map.Entry<String,List<String>> h:cookies.get(url,Collections.<String,List<String>>emptyMap()).entrySet()){
                     StringBuilder header=new StringBuilder();for(String val:h.getValue()){if(header.length()>0)header.append("; ");header.append(val);}if(header.length()>0)c.setRequestProperty(h.getKey(),header.toString());
                 }
                 if(body!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/x-www-form-urlencoded; charset=UTF-8");c.setFixedLengthStreamingMode(body.length);try(OutputStream out=c.getOutputStream()){out.write(body);}}
                 int status=c.getResponseCode();cookies.put(url,c.getHeaderFields());
-                if(status==301||status==302||status==303||status==307||status==308){String next=c.getHeaderField("Location");if(next==null||next.length()>4096)throw new IllegalStateException("Ungültige Weiterleitung des Portals.");URI target=url.resolve(next);if(!sameOrigin(base,target))throw new SecurityException("Weiterleitung auf einen anderen Server wurde blockiert.");referer=url;url=target;if(status==301||status==302||status==303)body=null;continue;}
-                if(status==401||status==403)throw new SecurityException("Der Zugang wurde vom Portal abgelehnt.");
+                if(status==301||status==302||status==303||status==307||status==308){String next=c.getHeaderField("Location");if(next==null||next.length()>4096)throw new IllegalStateException("Ungültige Weiterleitung des Portals.");URI target=url.resolve(next);if(!sameOrigin(base,target))throw new AccessFailure("WebComm leitet auf einen anderen Server oder unsicheres HTTP um. Weiterleitung blockiert.");referer=url;url=target;if(status==301||status==302||status==303)body=null;continue;}
+                if(status==401)throw new AccessFailure("WebComm verweigert den Zugang (HTTP 401). Mitarbeiterkennung und Passwort prüfen.");
+                if(status==403)throw new AccessFailure("WebComm blockiert die Anfrage (HTTP 403). Portalzugang bzw. Netz prüfen.");
                 if(status!=200)throw new IllegalStateException("Das Portal meldet HTTP "+status+".");
                 String type=c.getContentType();if(type!=null&&!type.toLowerCase(java.util.Locale.ROOT).contains("html"))throw new IllegalStateException("Das Portal hat keine HTML-Dienstplanseite geliefert.");
-                ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] chunk=new byte[8192];int count;while((count=in.read(chunk))!=-1){if(bytes.size()+count>MAX_BYTES)throw new IllegalStateException("Portalseite ist zu groß.");bytes.write(chunk,0,count);}}
+                ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] chunk=new byte[8192];int count;while((count=in.read(chunk))!=-1){if(System.nanoTime()>deadline)throw new java.net.SocketTimeoutException("Zeitüberschreitung beim Portal.");if(bytes.size()+count>MAX_BYTES)throw new IllegalStateException("Portalseite ist zu groß.");bytes.write(chunk,0,count);}}
                 Charset charset=StandardCharsets.UTF_8;if(type!=null){java.util.regex.Matcher m=java.util.regex.Pattern.compile("charset\\s*=\\s*[\"']?([A-Za-z0-9_-]+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(type);if(m.find())try{charset=Charset.forName(m.group(1));}catch(Exception ignored){}}
                 return new Page(url,new String(bytes.toByteArray(),charset));
             } finally { c.disconnect(); }

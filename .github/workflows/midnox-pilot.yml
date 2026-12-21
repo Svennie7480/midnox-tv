@@ -41,6 +41,7 @@ jobs:
           node tests/insights-ui.test.js
           node tests/update06-ui.test.js
           node tests/sync061-ui.test.js
+          node tests/sync062-ui.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

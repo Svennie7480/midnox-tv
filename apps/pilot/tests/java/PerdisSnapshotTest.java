@@ -10,6 +10,9 @@ public class PerdisSnapshotTest {
   if(!PerdisSnapshot.changed(a.get("2026-12-19"),b.get("2026-12-19"))||!PerdisSnapshot.changed(a.get("2026-12-20"),b.get("2026-12-20"))||PerdisSnapshot.changed(a.get("2026-12-19"),null)||PerdisSnapshot.changed(a.get("2026-12-19"),a.get("2026-12-19")))throw new AssertionError("Diff");
   try{PerdisSnapshot.month(login,"2026-12");throw new AssertionError("login detected");}catch(SecurityException expected){}
   String big=login.replace("a&amp;b",String.join("",Collections.nCopies(100000,"a")));if(PerdisSnapshot.loginFields(big).hidden.get("__VIEWSTATE").length()!=100000)throw new AssertionError("long token");
+  String nested="<table><tr><td class='container'><table><tr><td class='calDay' title='Dienst: 107 • Zeit: 04:51 - 13:17'><a href='#'>Tag</a><a href='?2026-12-21'><span><i>FM</i></span></a></td><td class='calDay' title='Dienst: 821 • Zeit: 08:00 - 16:00'><a href='?2026-12-17'><span><b><i>821</i></b></span></a></td></tr></table></td></tr></table>";
+  Map<String,PerdisSnapshot.Cell> n=PerdisSnapshot.month(nested,"2026-12");if(n.size()!=2||!"FM".equals(n.get("2026-12-21").signature())||!"821".equals(n.get("2026-12-17").code))throw new AssertionError("nested calendar/visible absence code");
+  if(PerdisSnapshot.isLogin("<input name='ChangePassword' type='password'>"))throw new AssertionError("false login form");
   System.out.println("AUTO SYNC PARSER PASS: form tokens, month cells, change detection, missing days, login expiry");
  }
 }

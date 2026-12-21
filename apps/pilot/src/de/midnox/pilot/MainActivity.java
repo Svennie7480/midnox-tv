@@ -189,7 +189,7 @@ public final class MainActivity extends Activity {
                     else perdisReply(id,page.html,false);
                 }catch(Exception e){
                     if(perdisSession!=null)perdisSession.close();perdisSession=null;
-                    String message=(e instanceof IllegalArgumentException||e instanceof IllegalStateException||e instanceof SecurityException)?e.getMessage():"Verbindung zum Portal fehlgeschlagen. Prüfe Adresse, Internet und HTTPS-Zertifikat.";
+                    String message=e instanceof javax.net.ssl.SSLException?"HTTPS-Prüfung fehlgeschlagen. Gerätezeit, Netzwerk und Fire-OS prüfen.":e instanceof java.net.SocketTimeoutException?"Zeitüberschreitung beim Portal.":e instanceof java.net.UnknownHostException?"Portalname nicht erreichbar. Internet und Adresse prüfen.":(e instanceof IllegalArgumentException||e instanceof IllegalStateException||e instanceof PerdisSession.AccessFailure)?e.getMessage():"Verbindung zum Portal fehlgeschlagen. Prüfe Adresse und Internet.";
                     perdisReply(id,message==null?"PERDIS-Import fehlgeschlagen.":message,true);
                 }
             }});

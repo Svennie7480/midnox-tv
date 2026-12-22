@@ -1,4 +1,4 @@
-# MIDNOX Immersion · ABYSS — Pilot 0.1.0
+# MIDNOX Immersion · ABYSS
 
 Original independent Android / Fire TV interactive science-fiction experience, in German. Package `de.midnox.immersion`. First playable pilot, not a finished commercial movie. No relation to any existing game or film. The story is fiction and provides no diving or emergency procedure instructions.
 
@@ -60,3 +60,8 @@ Professional pre-rendered German voice recording pack, genuine generated video c
 - Audio mix automatically ducks music/ambience during dialogue, stops when interrupted or backgrounded, and resumes with the corresponding scene. Added sonar preview.
 - Pre-recorded dialogue support through `assets/audio_pack.js`; if an individual voice clip is absent/unplayable, the existing German offline-device-voice/subtitle path remains. Story/save format is unchanged.
 - `python3 tools/render_elevenlabs.py` is a no-credit dry run: 52 lines, 3,572 text characters, 8 sound effects. `--generate` requires `ELEVENLABS_API_KEY` in the environment. The GitHub Actions workflow uses the owner's repository secret. Optional repository variables ELEVENLABS_MARA_VOICE_ID, ELEVENLABS_JONAS_VOICE_ID, ELEVENLABS_LIA_VOICE_ID, ELEVENLABS_ECHO_VOICE_ID and ELEVENLABS_CONTROL_VOICE_ID select distinct licensed voices. Without IDs, the renderer selects from available preset voices. Generated assets are stored as a workflow artifact, not automatically published; unconfirmed or partial outputs are not represented as a complete pack. To install a verified pack, copy its `assets/audio/voice_*.ogg`, generated `sfx_*.ogg` and `assets/audio_pack.js` into the app's corresponding assets, rebuild and sign with the unchanged key. No API key is bundled in APK or Git. Check license and available credits before generation or commercial publishing.
+
+## 0.2.1 — Full German studio-style dialogue
+- All 52 original lines have been generated using Five ElevenLabs Infinity voices: Mara/Elara, Jonas/Darian, Lia/Talia, ECHO/Elowen and control/Eldrin. Multilingual v2, offline Opus, with radio filtering for ECHO and control. Voice IDs follow the published ElevenLabs Infinity voice list. The owner confirmed a paid ElevenLabs subscription.
+- The sound-generation endpoint refused the provided restricted key (HTTP 401); eight procedural scene effects and eight original ambiences remain in this build. No generated ElevenLabs sound effect is represented as present. No key is included.
+- The voice pack test asserts all 52 recordings match story IDs; UI tests verify the first recording is requested and replay is available. The existing save data and signing identity remain unchanged.

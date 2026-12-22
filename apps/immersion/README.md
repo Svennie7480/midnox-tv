@@ -70,3 +70,8 @@ Professional pre-rendered German voice recording pack, genuine generated video c
 - Eight scene cues have been replaced by real ElevenLabs-generated sound effects: sonar, blackout, watertight door, deep-sea contact, radio squelch, docking, ascent and warning. Eight existing original looped ambiences and two music loops are retained. All 52 prior offline dialogue files are byte-for-byte unchanged.
 - `--effects-only` verifies the complete cached recording pack and refuses any speech synthesis or voice-library access. Only the eight missing sound files were requested. The generation reported character-cost headers totaling 320; actual billing is determined by the account. No credentials in the application or repository.
 - Full voice and effect manifest checks, offline browser playback, story, LAN controller and signed APK tests. Physical Fire TV playback still requires device QA.
+
+## 0.2.3 — Fire TV and MIDNOX Store
+- Fire TV hardware feature detection, D-pad focus and Enter/Select handling, explicit older-WebView-friendly syntax and CSS layout/focus fallbacks. Fire OS 6 and later targeted (min API 23; Fire OS 5/API 22 not supported).
+- Same Android package, signature identity, saved games, 52 recorded voices and all eight ElevenLabs effects. No API calls or newly generated assets.
+- App is listed in the existing MIDNOX Store catalog in category `midnox`, using the direct APK URL. Browser TV-bridge and keyboard tests supplement the normal story, audio, mobile and LAN tests. Physical Fire TV hardware still untested.

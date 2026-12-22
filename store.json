@@ -209,6 +209,15 @@
       "desc": "Musik-Quiz mit echten Hörproben von Deezer: Erkenne Künstler, Songs und Alben oder beantworte Wissensfragen – allein oder mit bis zu vier Spielern, mit Online-Bestenliste. 11 Musikrichtungen mit rund 400 Künstlern und über 700 Fragen: Deutschrap, 90er, 2000er, Hip-Hop, EDM, Techno, Schlager, Party, Volksmusik, Punk und „Gemischt“ querbeet durch alles. Für Fernseher, Handy und Tablet. 50:50-Joker, Steuerung mit Fernbedienung oder per Antippen. Braucht Internet."
     },
     {
+      "id": "midnox-immersion",
+      "name": "midnox Immersion – ABYSS (Beta)",
+      "cat": "midnox",
+      "pkg": "de.midnox.immersion",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.2.3.apk",
+      "version": "0.2.3",
+      "desc": "Interaktives Tiefsee-Kino für Fire TV (ab Fire OS 6), Android TV, Handy und Tablet. Entscheide über das Schicksal einer Forschungsstation 4.800 Meter unter dem Meer: 15 Szenen, sechs mögliche Enden, 52 deutschsprachige ElevenLabs-Dialoge, acht KI-Soundeffekte und atmosphärische Musik. Mit der Fernbedienung spielbar, optional bis zu drei Rollen per Handy im selben WLAN, Smart-Home-Lichtstimmungen und lokalem Spielstand. Offline-Grundspiel, kein Konto erforderlich. Beta."
+    },
+    {
       "id": "emby",
       "name": "Emby",
       "cat": "Mediathek",

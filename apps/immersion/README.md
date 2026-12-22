@@ -65,3 +65,8 @@ Professional pre-rendered German voice recording pack, genuine generated video c
 - All 52 original lines have been generated using Five ElevenLabs Infinity voices: Mara/Elara, Jonas/Darian, Lia/Talia, ECHO/Elowen and control/Eldrin. Multilingual v2, offline Opus, with radio filtering for ECHO and control. Voice IDs follow the published ElevenLabs Infinity voice list. The owner confirmed a paid ElevenLabs subscription.
 - The sound-generation endpoint refused the provided restricted key (HTTP 401); eight procedural scene effects and eight original ambiences remain in this build. No generated ElevenLabs sound effect is represented as present. No key is included.
 - The voice pack test asserts all 52 recordings match story IDs; UI tests verify the first recording is requested and replay is available. The existing save data and signing identity remain unchanged.
+
+## 0.2.2 — ElevenLabs cinematic sound effects
+- Eight scene cues have been replaced by real ElevenLabs-generated sound effects: sonar, blackout, watertight door, deep-sea contact, radio squelch, docking, ascent and warning. Eight existing original looped ambiences and two music loops are retained. All 52 prior offline dialogue files are byte-for-byte unchanged.
+- `--effects-only` verifies the complete cached recording pack and refuses any speech synthesis or voice-library access. Only the eight missing sound files were requested. The generation reported character-cost headers totaling 320; actual billing is determined by the account. No credentials in the application or repository.
+- Full voice and effect manifest checks, offline browser playback, story, LAN controller and signed APK tests. Physical Fire TV playback still requires device QA.

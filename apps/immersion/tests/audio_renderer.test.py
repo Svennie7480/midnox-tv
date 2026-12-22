@@ -15,4 +15,12 @@ with tempfile.TemporaryDirectory() as t:
  sys.argv=["render_elevenlabs.py","--generate","--out",str(p/"pack")];mod.main()
  manifest=(p/"pack/assets/audio_pack.js").read_text();assert "voice_intro_0.ogg" in manifest and "sfx_signal" in manifest
  assert len(calls)==2 and all(mod.duration(x)>.25 for x in (p/"pack/assets/audio").glob("*.ogg"))
+ (p/"pack/assets/audio/sfx_signal.ogg").unlink();calls.clear()
+ mod.voices=lambda key: (_ for _ in ()).throw(AssertionError("effects-only must not query voices"))
+ sys.argv=["render_elevenlabs.py","--generate","--effects-only","--out",str(p/"pack")];mod.main()
+ assert len(calls)==1 and calls[0][0].startswith("/v1/sound-generation")
+ (p/"pack/assets/audio/voice_intro_0.ogg").unlink();calls.clear()
+ try:mod.main();raise AssertionError("missing voice must refuse all requests")
+ except RuntimeError as err:assert "requires all voice files" in str(err)
+ assert not calls
 print("RENDERER TEST PASS: simulated HTTP/audio responses, validated audio and manifest, no external API request.")

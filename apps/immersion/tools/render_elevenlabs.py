@@ -25,7 +25,12 @@ def request(api,path,data=None):
   with urllib.request.urlopen(request,timeout=100) as response:
    return response.read(),response.headers.get("character-cost")
  except urllib.error.HTTPError as ex:
-  raise RuntimeError(f"ElevenLabs HTTP {ex.code}; stopped. Check API permissions, available credits and voice IDs. No automatic POST retry.") from None
+  status=""
+  try:
+   detail=json.load(ex).get("detail",{});candidate=detail.get("status","") if isinstance(detail,dict) else ""
+   if re.fullmatch(r"[a-z_]{1,60}",str(candidate)):status=" ("+candidate+")"
+  except Exception:pass
+  raise RuntimeError(f"ElevenLabs HTTP {ex.code}{status}; stopped. Check API permissions, available credits and voice IDs. No automatic POST retry.") from None
  except urllib.error.URLError:
   raise RuntimeError("ElevenLabs could not be reached. No automatic POST retry.") from None
 def voices(api):
@@ -65,22 +70,28 @@ def manifest(out,voice_files,fx):
  payload={"source":"elevenlabs" if voice_files else "device","voices":voice_files,"generatedEffects":fx}
  path.write_text("window.AbyssAudioPack="+json.dumps(payload,separators=(",",":"))+";\n",encoding="utf-8")
 def main():
- parser=argparse.ArgumentParser();parser.add_argument("--generate",action="store_true");parser.add_argument("--out",type=pathlib.Path,default=ROOT/"audio-pack");parser.add_argument("--voices-only",action="store_true");args=parser.parse_args()
+ parser=argparse.ArgumentParser();parser.add_argument("--generate",action="store_true");parser.add_argument("--out",type=pathlib.Path,default=ROOT/"audio-pack");modes=parser.add_mutually_exclusive_group();modes.add_argument("--voices-only",action="store_true");modes.add_argument("--effects-only",action="store_true",help="Require a complete existing voice pack; never issue a TTS request");args=parser.parse_args()
  lines=story();total=sum(len(t) for _,_,t in lines)
  print(f"ABYSS: {len(lines)} dialogue clips, {total} text characters, {0 if args.voices_only else len(EFFECTS)} short sound effects.")
  if not args.generate:print("Dry run: no API request, no charges.");return
  if len(lines)>60 or total>4500 or len(EFFECTS)>8:raise RuntimeError("Pilot generation exceeds approved batch bounds")
  key=os.environ.get("ELEVENLABS_API_KEY","").strip()
  if not key:raise RuntimeError("ELEVENLABS_API_KEY is not available in the environment. No requests sent.")
- print("Credential supplied securely. Selecting distinct available voices.")
- voice_ids=voices(key)
  output=args.out.resolve();audio=output/"assets/audio";audio.mkdir(parents=True,exist_ok=True)
+ if args.effects_only:
+  if any(duration(audio/("voice_"+ident+".ogg"))<=.25 for ident,_,_ in lines):raise RuntimeError("Effects-only mode requires all voice files; no API requests made.")
+  print("Existing voice pack verified. Generating only missing effects.")
+  voice_ids={}
+ else:
+  print("Credential supplied securely. Selecting distinct available voices.")
+  voice_ids=voices(key)
  # Existing files are reused only if the expected audio duration is valid. In a fresh run, none exist.
  mapping={};generated=[];billed=0
  try:
   for ident,role,text in lines:
    name="voice_"+ident+".ogg";p=audio/name
    if duration(p)<=.25:
+    if args.effects_only:raise RuntimeError("Existing voice file is missing; TTS forbidden in effects-only mode.")
     _,stability,style=ROLES[role]
     # The text is original fiction; multilingual model preserves German pronunciation.
     payload={"text":text,"model_id":"eleven_multilingual_v2","voice_settings":{"stability":stability,"similarity_boost":.75,"style":style,"use_speaker_boost":True}}
@@ -90,7 +101,8 @@ def main():
     elif role=="echo":filtering="highpass=f=170,lowpass=f=4200,acompressor=threshold=0.09:ratio=2.5,loudnorm=I=-19:TP=-2:LRA=11"
     encode(data,p,filtering)
     if cost and cost.isdigit():billed+=int(cost)
-   mapping[ident]=name;manifest(output,mapping,generated);print("Voice:",ident,flush=True)
+   mapping[ident]=name;manifest(output,mapping,generated)
+   if not args.effects_only:print("Voice:",ident,flush=True)
   if not args.voices_only:
    for name,(seconds,prompt) in EFFECTS.items():
     p=audio/(name+".ogg")

@@ -213,9 +213,9 @@
       "name": "midnox Immersion – ABYSS (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.immersion",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.2.3.apk",
-      "version": "0.2.3",
-      "desc": "Interaktives Tiefsee-Kino für Fire TV (ab Fire OS 6), Android TV, Handy und Tablet. Entscheide über das Schicksal einer Forschungsstation 4.800 Meter unter dem Meer: 15 Szenen, sechs mögliche Enden, 52 deutschsprachige ElevenLabs-Dialoge, acht KI-Soundeffekte und atmosphärische Musik. Mit der Fernbedienung spielbar, optional bis zu drei Rollen per Handy im selben WLAN, Smart-Home-Lichtstimmungen und lokalem Spielstand. Offline-Grundspiel, kein Konto erforderlich. Beta."
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.3.0.apk",
+      "version": "0.3.0",
+      "desc": "Director’s Cut: interaktives Tiefsee-Kino für Fire TV (ab Fire OS 6), Android TV, Handy und Tablet. Entscheide über das Schicksal einer Forschungsstation 4.800 Meter unter dem Meer: 15 Szenen, sechs interaktive Manöver, sieben mögliche Enden mit vertontem Epilog, 73 deutschsprachige ElevenLabs-Aufnahmen, sechs neue Musikthemen, 20 Effekte und acht Klangkulissen. Mit der Fernbedienung spielbar, optional bis zu drei Rollen per Handy im selben WLAN, Smart-Home-Lichtstimmungen und lokalem Spielstand. Offline-Grundspiel, kein Konto erforderlich. Beta."
     },
     {
       "id": "emby",

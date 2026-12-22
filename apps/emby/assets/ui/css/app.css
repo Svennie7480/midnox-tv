@@ -1112,3 +1112,18 @@ body:not(.tvlive) #mxsoon { display: none; }
 .kgenre .grid .card.poster { width: 13rem; height: 19.5rem; }
 #rail .me .av.pav span { opacity: 1 !important; }
 .grid .empty { grid-column: 1 / -1; }
+
+/* midnox-NZB-Brücke (2.24) */
+.card.nzbcard { background: linear-gradient(150deg, #24184d, #0e1a2e); box-shadow: inset 0 0 0 .1rem rgba(255,255,255,.08); overflow: hidden; }
+.card.nzbcard.run { background: linear-gradient(150deg, #3b1f7a, #0b3b4f); }
+.nzbcard .nz { position: absolute; inset: 0; padding: 1.2rem 1.3rem; display: flex; flex-direction: column; }
+.nzbcard .t { font-size: 1.3rem; font-weight: 800; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nzbcard .tg { display: flex; gap: .4rem; margin-top: .5rem; } .nzbcard .tg i { font-style: normal; font-size: .9rem; font-weight: 800; padding: .15rem .5rem; border-radius: .5rem; background: rgba(255,255,255,.12); }
+.nzbcard .bar { margin-top: auto; height: .7rem; border-radius: .4rem; background: rgba(0,0,0,.4); overflow: hidden; }
+.nzbcard .bar em { display: block; height: 100%; border-radius: .4rem; background: linear-gradient(90deg, #a855f7, #22d3ee); transition: width 1s; }
+.nzbcard .m { display: flex; gap: .8rem; margin-top: .5rem; font-size: 1rem; color: #c9cbe0; } .nzbcard .m b { color: #fff; } .nzbcard .m span:last-child { margin-left: auto; }
+.nzbcard.focused { box-shadow: 0 0 0 .3rem #fff, 0 1rem 3rem rgba(0,0,0,.5); transform: scale(1.05); }
+.card.nzbsearch { width: 40rem; height: 8rem; display: flex; align-items: center; gap: 1.4rem; padding: 0 1.6rem; background: linear-gradient(135deg, rgba(168,85,247,.35), rgba(34,211,238,.25)); box-shadow: inset 0 0 0 .1rem rgba(255,255,255,.12); }
+.card.nzbsearch > span { width: 4.4rem; height: 4.4rem; border-radius: 1.2rem; display: grid; place-items: center; font-size: 2rem; background: linear-gradient(135deg, #a855f7, #22d3ee); flex: none; }
+.card.nzbsearch b { display: block; font-size: 1.4rem; } .card.nzbsearch small { display: block; font-size: 1.1rem; color: #d5d7ea; margin-top: .2rem; }
+.card.nzbsearch.focused { background: #fff; color: #0b0a14; transform: scale(1.03); } .card.nzbsearch.focused small { color: #555; }

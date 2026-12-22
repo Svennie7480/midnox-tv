@@ -248,6 +248,7 @@ ROUTER.reg('home', async (scr) => {
     const resumeIds = new Set((resume.Items || []).map(i => i.Id));
     if ((resume.Items || []).length) rows.appendChild(V.row('Weiterschauen', resume.Items, 'land', { focus }));
     try { const lr = window.LIVE && LIVE.homeRow(); if (lr) rows.appendChild(lr); } catch (e) { console.error(e); }
+    try { const nr = window.NZB && NZB.homeRow(focus); if (nr) rows.appendChild(nr); } catch (e) { console.error(e); }
     const nx = (next.Items || []).filter(i => !resumeIds.has(i.Id));
     if (nx.length) rows.appendChild(V.row('Nächste Folgen', nx, 'land', { focus }));
     const mo = new Date().getMonth(), dd = new Date().getDate();
@@ -706,8 +707,10 @@ ROUTER.reg('search', async (scr) => {
     const studs = (st.Items || []).map(x => Object.assign(x, { Type: 'Studio' }));
     if (studs.length > 1) studs.unshift({ Id: 'studios-' + t, Type: 'Studio', Name: 'Alle „' + t + '“-Studios', StudioIds: studs.map(x => x.Id) });
     if (studs.length) results.appendChild(V.row('Studios', studs, 'land', { menu: () => {} }));
+    const nzr = window.NZB && NZB.searchRow(t);
     if (!results.children.length) results.appendChild(h('div', 'empty', 'Nichts gefunden für „' + esc(t) + '“.'));
     else { COMM.decorate(results); const rec = [t].concat(STORE.get('recentSearch', []).filter(x => x !== t)).slice(0, 6); STORE.set('recentSearch', rec); }
+    if (nzr) results.appendChild(nzr);
   }, 450);
   scr.initial = $('.k', kb);
   scr.leave = () => BG.dim(false); scr.enter = () => BG.dim(true);
@@ -726,7 +729,7 @@ ROUTER.reg('settings', async (scr) => {
   const pwrap = h('div', 'setpanels'); el.appendChild(pwrap);
   const s = EMBY.settings();
   const save = () => EMBY.saveSettings(s);
-  const CAT = { 'Wiedergabe': ['play', 'Qualität, Ton & Untertitel', 0], 'Darstellung': ['eye', 'Look, Themen & Komfort', 4], 'Live-TV': ['live', 'Quellen & Jugendschutz', 2], 'Community': ['chat', 'Teilen & Verbindung', 1], 'Server': ['server', 'Bibliothek & Scan', 6], 'Konto': ['user', 'Profile & Anmeldung', 3], 'Über': ['info', 'Version & Updates', 7] };
+  const CAT = { 'Wiedergabe': ['play', 'Qualität, Ton & Untertitel', 0], 'Darstellung': ['eye', 'Look, Themen & Komfort', 4], 'Live-TV': ['live', 'Quellen & Jugendschutz', 2], 'Community': ['chat', 'Teilen & Verbindung', 1], 'Server': ['server', 'Bibliothek, Scan & midnox NZB', 6], 'Konto': ['user', 'Profile & Anmeldung', 3], 'Über': ['info', 'Version & Updates', 7] };
   let list = null, catCol = 0; const panels = [];
   const showCat = (i) => { panels.forEach((p, k) => { p.panel.classList.toggle('on', k === i); p.nav.classList.toggle('sel', k === i); }); };
   const sect = (t) => {
@@ -802,6 +805,7 @@ ROUTER.reg('settings', async (scr) => {
       try { await EMBY.post('/Library/Refresh'); UI.toast('Der Server sucht jetzt nach neuen Inhalten …', { icon: '🔄' }); setTimeout(() => { if (window.APP) APP.dirty = true; }, 60000); }
       catch (e) { UI.toast('Scan konnte nicht gestartet werden', { icon: '⚠️' }); }
     }, 'refresh');
+    if (window.NZB) NZB.settingsRows(row, setVal);
   }
   sect('Konto');
   row('Angemeldet als ' + EMBY.user.name + (EMBY.user.admin ? ' (Administrator)' : ''), EMBY.server.name + ' · ' + EMBY.server.url, () => {}, 'user');

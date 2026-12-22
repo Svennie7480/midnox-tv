@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.12",
+  "versionCode": 14,
+  "versionName": "1.13",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Downloads: Filme und Folgen aufs Gerät laden (Handy 720p, Tablet 1080p, Original oder Sparsam) und ohne Internet schauen – auch wenn der Server nicht erreichbar ist. Bei Serien „Folgen laden“: nächste 3, 5, 10 oder ganze Staffel. Eigene Profilbilder (24 Figuren), Lieblingssender pro Profil und eine Kinder-Startseite mit großen Themen-Kacheln."
+  "notes": "Für Admins: Verbindung zu midnox NZB (in den Einstellungen unter Server). Startseiten-Reihe „Wird gerade geladen“ mit Fortschritt, in der Suche „Bei midnox NZB suchen“. Andere Profile, Kinder- und Senioren-Modus sehen davon nichts."
 }

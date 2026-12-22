@@ -1,0 +1,53 @@
+name: MIDNOX Immersion · ElevenLabs audio pack
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/midnox-immersion-audio.yml'
+permissions:
+  contents: read
+concurrency:
+  group: immersion-elevenlabs-pilot
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render abyss audio]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check existing ElevenLabs secret (never print it)
+        id: credential
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "No ElevenLabs secret configured. No API requests were made."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "ElevenLabs secret exists. Audio generation may use account credits."
+          fi
+      - name: Install audio encoder
+        if: steps.credential.outputs.available == 'true'
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - name: Render bounded 52-dialogue 8-effect pilot pack
+        if: steps.credential.outputs.available == 'true'
+        working-directory: apps/immersion
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_MARA_VOICE_ID: ${{ vars.ELEVENLABS_MARA_VOICE_ID }}
+          ELEVENLABS_JONAS_VOICE_ID: ${{ vars.ELEVENLABS_JONAS_VOICE_ID }}
+          ELEVENLABS_LIA_VOICE_ID: ${{ vars.ELEVENLABS_LIA_VOICE_ID }}
+          ELEVENLABS_ECHO_VOICE_ID: ${{ vars.ELEVENLABS_ECHO_VOICE_ID }}
+          ELEVENLABS_CONTROL_VOICE_ID: ${{ vars.ELEVENLABS_CONTROL_VOICE_ID }}
+        run: python3 tools/render_elevenlabs.py --generate --out audio-pack
+      - name: Preserve generated pack (partial if API errors)
+        if: always() && steps.credential.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: immersion-abyss-elevenlabs-audio-pack
+          path: apps/immersion/audio-pack
+          if-no-files-found: warn
+          retention-days: 7

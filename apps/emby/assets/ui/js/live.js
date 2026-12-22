@@ -35,7 +35,7 @@ const LIVE = {
     for (const c of LIVE.ch) { LIVE.byId[c.id] = c; (LIVE.byGroup[c.group] || (LIVE.byGroup[c.group] = [])).push(c); }
     try { LIVE.groups = JSON.parse(Live.groups() || '[]'); } catch (e) { LIVE.groups = []; }
     if (window.MXTV && MXTV.ch.length && LIVE.mxOn()) { const mg = [MXG, MXF, MXS, MXA].filter(g => MXTV.ch.some(c => c.group === g)); LIVE.groups = mg.concat(LIVE.groups.filter(g => !mg.includes(g))); }
-    try { LIVE.favs = JSON.parse(Live.favs() || '[]'); } catch (e) { LIVE.favs = []; }
+    LIVE.loadFavs();
     try { LIVE.names = JSON.parse(Live.sourceNames() || '{}'); } catch (e) { LIVE.names = {}; }
     LIVE.epgC = {}; LIVE.ver++;
   },
@@ -62,7 +62,19 @@ const LIVE = {
     LIVE._lt = setTimeout(() => { if (HAS_LIVE && Live.warm) Live.warm(); }, 40000);
   },
   isFav(id) { return LIVE.favs.indexOf(id) >= 0; },
-  toggleFav(id) { const on = Live.fav(id); LIVE.favs = JSON.parse(Live.favs() || '[]'); UI.toast(on ? 'Zu den Favoriten hinzugefügt' : 'Aus den Favoriten entfernt', { icon: on ? '★' : '☆' }); return on; },
+  /** Lieblingssender gehören zum Profil (2.23). Beim ersten Mal übernimmt jedes Profil die bisherige gemeinsame Liste. */
+  loadFavs() {
+    let base = []; try { base = JSON.parse(Live.favs() || '[]'); } catch (e) {}
+    const k = window.PROFILES ? PROFILES.current() : '';
+    const m = k ? PROFILES.meta(k) : {};
+    if (k && Array.isArray(m.lfav)) LIVE.favs = m.lfav.slice(); else { LIVE.favs = base; if (k) PROFILES.setMeta(k, { lfav: base.slice() }); }
+  },
+  toggleFav(id) {
+    LIVE.loadFavs();
+    const i = LIVE.favs.indexOf(id), on = i < 0; if (on) LIVE.favs.push(id); else LIVE.favs.splice(i, 1);
+    const k = window.PROFILES ? PROFILES.current() : ''; if (k) PROFILES.setMeta(k, { lfav: LIVE.favs.slice() }); else Live.fav(id);
+    UI.toast(on ? 'Zu deinen Lieblingssendern hinzugefügt' : 'Aus deinen Lieblingssendern entfernt', { icon: on ? '★' : '☆' }); return on;
+  },
   list(group) {
     if (group === FAVG) return LIVE.favs.map(id => LIVE.byId[id]).filter(Boolean);
     if (!group || group === ALLG) return LIVE.ch;
@@ -724,6 +736,7 @@ const RECP = {
     if (window.PLAYER && PLAYER.active) PLAYER.stop('user');
     if (window.MUSIC && MUSIC.active) MUSIC.stop();
     RECP.active = true; RECP.r = r; RECP.paused = false;
+    if (window.TOUCH && HAS_ANDROID) try { Android.orientation('landscape'); Android.immersive(true); } catch (e) {}
     RECP.dur = r.active ? 0 : Math.max(0, (r.end || 0) - (r.start || 0));
     document.body.classList.add('playing', 'tvlive'); document.documentElement.classList.add('playing');
     const o = $('#osd'); o.className = 'show tv'; o.innerHTML = '';
@@ -740,9 +753,19 @@ const RECP = {
     let b = $('.tvb', o); if (!b) { b = h('div', 'tvb'); o.appendChild(b); }
     if (!$('.tvspin', o)) o.appendChild(h('div', 'tvspin', '<i></i>'));
     const pc = RECP.dur ? Math.min(100, RECP.pos / RECP.dur * 100) : 0;
-    b.innerHTML = '<div class="tvt"><div class="l1"><span class="rec">⏺</span><b>' + esc(r.title || 'Aufnahme') + '</b><span class="clock">' + RECP.t(RECP.pos) + (RECP.dur ? ' / ' + RECP.t(RECP.dur) : '') + '</span></div>' +
-      '<div class="l2">' + esc((r.ch ? r.ch + ' · ' : '') + REC.day(r.start)) + (RECP.paused ? ' · ⏸ Pause' : '') + '</div><i class="pb"><em style="width:' + pc + '%"></em></i>' +
-      '<div class="l4"><span class="tvstat"></span><span class="hint">◀▶ 30 Sek. · ⏪⏩ 5 Min. · OK Pause · ZURÜCK Ende</span></div></div>';
+    b.innerHTML = '<div class="tvt"><div class="l1"><span class="rec">' + (r.dl ? '⬇' : '⏺') + '</span><b>' + esc(r.title || 'Aufnahme') + '</b><span class="clock">' + RECP.t(RECP.pos) + (RECP.dur ? ' / ' + RECP.t(RECP.dur) : '') + '</span></div>' +
+      '<div class="l2">' + esc(r.dl ? (r.sub || 'Offline') : (r.ch ? r.ch + ' · ' : '') + REC.day(r.start)) + (RECP.paused ? ' · ⏸ Pause' : '') + '</div><i class="pb" data-a="seek"><em style="width:' + pc + '%"></em></i>' +
+      (window.TOUCH ? '<div class="tctl"><span data-a="close">✕</span><span data-a="back">« 10</span><span data-a="pp" class="big">' + (RECP.paused ? '▶' : '❚❚') + '</span><span data-a="fwd">10 »</span><span></span></div>'
+        : '<div class="l4"><span class="tvstat"></span><span class="hint">◀▶ 30 Sek. · ⏪⏩ 5 Min. · OK Pause · ZURÜCK Ende</span></div>') + '</div>';
+    if (window.TOUCH && !o._tc) { o._tc = 1;
+      o.addEventListener('click', (e) => {
+        if (!RECP.active) return; const a = e.target.closest('[data-a]');
+        if (!a) { if (o.classList.contains('hid')) RECP.show(); else o.classList.add('hid'); return; }
+        e.stopPropagation(); const act = a.dataset.a;
+        if (act === 'close') RECP.stop(); else if (act === 'back') RECP.seek(-10000); else if (act === 'fwd') RECP.seek(10000); else if (act === 'pp') RECP.key('ok');
+        else if (act === 'seek' && RECP.dur) { const rc = a.getBoundingClientRect(); RECP.pos = Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width)) * RECP.dur; ADAPTER.seek(RECP.pos); RECP.show(); }
+      });
+    }
   },
   show() { const o = $('#osd'); if (!o) return; o.classList.remove('hid'); RECP.draw(); clearTimeout(RECP.hideT); RECP.hideT = setTimeout(() => { if (RECP.active && !RECP.paused) o.classList.add('hid'); }, 4000); },
   ev(e) {
@@ -752,8 +775,8 @@ const RECP = {
       if (!$('#osd').classList.contains('hid')) RECP.draw();
       if (Date.now() - RECP.saveT > 10000) { RECP.saveT = Date.now(); try { localStorage.setItem('rp_' + RECP.r.path, String(RECP.pos)); } catch (x) {} }
     } else if (e.e === 'ready') { RECP.loading(false); RECP.show(); }
-    else if (e.e === 'ended') { localStorage.removeItem('rp_' + RECP.r.path); RECP.stop(); }
-    else if (e.e === 'error') { const m = (e.msg || 'Fehler').replace(/^ERROR_CODE_/, ''); RECP.stop(); UI.alert('Aufnahme lässt sich nicht abspielen', m); }
+    else if (e.e === 'ended') { localStorage.removeItem('rp_' + RECP.r.path); if (RECP.dur) RECP.pos = RECP.dur; RECP.stop(); }
+    else if (e.e === 'error') { const m = (e.msg || 'Fehler').replace(/^ERROR_CODE_/, ''); const dl = RECP.r && RECP.r.dl; RECP.stop(); UI.alert(dl ? 'Download lässt sich nicht abspielen' : 'Aufnahme lässt sich nicht abspielen', m); }
   },
   seek(d) { RECP.pos = Math.max(0, RECP.dur ? Math.min(RECP.dur - 2000, RECP.pos + d) : RECP.pos + d); ADAPTER.seek(RECP.pos); RECP.show(); },
   key(k) {
@@ -768,6 +791,8 @@ const RECP = {
     try { localStorage.setItem('rp_' + RECP.r.path, String(RECP.pos)); } catch (x) {}
     RECP.active = false; clearTimeout(RECP.hideT);
     ADAPTER.stop();
+    if (RECP.r && RECP.r.dl && window.DL) DL.finished(RECP.r, RECP.pos, RECP.dur);
+    if (window.TOUCH && HAS_ANDROID) try { Android.orientation('auto'); Android.immersive(false); } catch (e) {}
     document.body.classList.remove('playing', 'tvlive'); document.documentElement.classList.remove('playing');
     const o = $('#osd'); o.className = 'off'; o.innerHTML = '';
     if (HAS_ANDROID) try { Android.keepAwake(false); } catch (e) {}

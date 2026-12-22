@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.11",
+  "versionCode": 13,
+  "versionName": "1.12",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Einstellungen neu im midnox.de-Look: Bereiche links mit bunten Symbolen, Einstellungen rechts auf Glas, midnox-Farben Lila bis Türkis. 21 neue Errungenschaften – z. B. midnox-Legende, Stammgast, Wochenend-Kino, Lieblingsfilm, Gänsehaut, Lachmuskel, Spürnase, Weltraumkadett, Weihnachtszeit und Guten Rutsch."
+  "notes": "Downloads: Filme und Folgen aufs Gerät laden (Handy 720p, Tablet 1080p, Original oder Sparsam) und ohne Internet schauen – auch wenn der Server nicht erreichbar ist. Bei Serien „Folgen laden“: nächste 3, 5, 10 oder ganze Staffel. Eigene Profilbilder (24 Figuren), Lieblingssender pro Profil und eine Kinder-Startseite mit großen Themen-Kacheln."
 }

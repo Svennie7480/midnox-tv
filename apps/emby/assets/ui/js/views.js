@@ -61,6 +61,7 @@ const V = {
     if (item.Type === 'Movie' || item.Type === 'Series') { opts.push({ label: 'Bewerten', value: 'rate' }); opts.push({ label: 'Der Community empfehlen', value: 'rec' }); }
     if (playable && window.TOUCH) opts.push({ label: '📺 Auf dem Fernseher abspielen', value: 'cast' });
     if (playable) opts.push({ label: 'Als Watch-Party starten', value: 'party' });
+    if (playable && window.DL && DL.ok && item.Type !== 'MusicVideo') { DL.list(); opts.push({ label: DL.done(item.Id) ? '⬇️ Offline gespeichert – verwalten' : '⬇️ Herunterladen', value: 'dl' }); }
     const v = await UI.choose(item.Name, opts);
     if (v === 'play') APP.play(item); else if (v === 'start') APP.play(item, { fromStart: true }); else if (v === 'open') APP.open(item);
     else if (v === 'played') { await EMBY.setPlayed(item.Id, !ud.Played); ud.Played = !ud.Played; UI.toast(ud.Played ? 'Als gesehen markiert' : 'Als ungesehen markiert', { icon: '✓' }); APP.dirty = true; ROUTER.refreshTop(); }
@@ -68,6 +69,7 @@ const V = {
     else if (v === 'rate') COMM.ratePrompt(item); else if (v === 'rec') COMM.recommend(item);
     else if (v === 'party') PARTY.create(item, ((item.UserData || {}).PlaybackPositionTicks || 0) / 10000);
     else if (v === 'cast') CAST.play(item, (item.UserData || {}).PlaybackPositionTicks || 0);
+    else if (v === 'dl') { const d = DL.done(item.Id); if (d) DL.manage(d); else DL.start(item); }
   },
 };
 
@@ -557,6 +559,8 @@ ROUTER.reg('detail', async (scr, arg) => {
   if (window.TOUCH && (item.Type !== 'Series' || scr.nextEp)) btns.appendChild(onOk(h('div', 'btn', ic('tv') + 'Auf dem TV'), () => { const t = item.Type === 'Series' ? scr.nextEp : item; CAST.play(t, ((t.UserData || {}).PlaybackPositionTicks || 0)); }));
   if (item.Type !== 'Series' || scr.nextEp) btns.appendChild(onOk(h('div', 'btn', ic('party') + 'Watch-Party'), () => { const t = item.Type === 'Series' ? scr.nextEp : item; PARTY.create(t, ((t.UserData || {}).PlaybackPositionTicks || 0) / 10000); }));
   if (item.LocalTrailerCount || (item.RemoteTrailers || []).length) btns.appendChild(onOk(h('div', 'btn', ic('trailer') + 'Trailer'), () => APP.trailer(item)));
+  if (window.DL && DL.ok && (item.Type === 'Movie' || item.Type === 'Video')) { DL.list(); const d = DL.done(item.Id); btns.appendChild(onOk(h('div', 'btn' + (d ? ' dlon' : ''), ic('download') + (d ? 'Offline ✓' : 'Herunterladen')), () => d ? DL.manage(d) : DL.start(item))); }
+  if (window.DL && DL.ok && item.Type === 'Series') btns.appendChild(onOk(h('div', 'btn', ic('download') + 'Folgen laden'), () => DL.series(item, scr.nextEp)));
   const rateBtn = onOk(h('div', 'btn' + (mx && mx.mine ? ' on' : ''), ic(mx && mx.mine ? 'starf' : 'star') + '<span>' + (mx && mx.mine ? 'Deine ' + mx.mine + '/10' : 'Bewerten') + '</span>'), async () => { const r = await COMM.ratePrompt(item); if (r !== undefined) ROUTER.go('detail', { id: item.Id }, { replace: true }); });
   btns.appendChild(rateBtn);
   btns.appendChild(onOk(h('div', 'btn icon', ic('share')), () => COMM.recommend(item)));
@@ -716,7 +720,7 @@ ROUTER.reg('settings', async (scr) => {
   // Aufbau im midnox.de-Stil: links die Bereiche, rechts die Einstellungen des gewählten Bereichs
   el.classList.add('setpage');
   const head = h('div', 'sethead', '<div class="kick"><i></i>midnox Media</div><h1>Einstellungen</h1>');
-  const me = h('div', 'setme'); me.appendChild(avatar(EMBY.user.name, EMBY.userImg())); me.appendChild(h('div', '', '<b>' + esc(EMBY.user.name) + '</b><small>' + esc(EMBY.server.name) + ' · ' + esc(EMBY.kindName()) + '</small>')); head.appendChild(me);
+  const me = h('div', 'setme'); me.appendChild(profAvatar(EMBY.user.name, EMBY.userImg())); me.appendChild(h('div', '', '<b>' + esc(EMBY.user.name) + '</b><small>' + esc(EMBY.server.name) + ' · ' + esc(EMBY.kindName()) + '</small>')); head.appendChild(me);
   el.appendChild(head);
   const nav = h('div', 'setnav'); nav.setAttribute('data-mem', ''); el.appendChild(nav);
   const pwrap = h('div', 'setpanels'); el.appendChild(pwrap);
@@ -802,6 +806,7 @@ ROUTER.reg('settings', async (scr) => {
   sect('Konto');
   row('Angemeldet als ' + EMBY.user.name + (EMBY.user.admin ? ' (Administrator)' : ''), EMBY.server.name + ' · ' + EMBY.server.url, () => {}, 'user');
   row('Benutzer wechseln', 'Anderes Profil auf diesem Server', () => { EMBY.closeSocket(); ROUTER.go('login', EMBY.server, { root: true }); $('#rail').classList.add('hidden'); }, 'user');
+  row('Profilbild', (() => { const m = PROFILES.curMeta(); return m.av != null && PAVS[m.av] ? PAVS[m.av][0] + ' ' + PAVS[m.av][3] : 'Bild vom Server bzw. Anfangsbuchstabe'; })(), async (e) => { if (await pickAvatar(PROFILES.current())) { const m = PROFILES.curMeta(); setVal(e, m.av != null ? PAVS[m.av][0] + ' ' + PAVS[m.av][3] : 'Bild vom Server bzw. Anfangsbuchstabe'); const old = $('.setme .av', el); if (old) old.replaceWith(profAvatar(EMBY.user.name, EMBY.userImg())); } }, 'user');
   row('Profil wechseln', 'Wer guckt? – alle Profile auf diesem Gerät', () => PROFILES.leave(), 'user');
   choice('Beim Start Profil wählen', 'askProfile', [[true, 'Ja, wenn es mehrere Profile gibt'], [false, 'Nein, zuletzt genutztes öffnen']], 'user');
   row('Server wechseln', 'Mit einem anderen Emby- oder Jellyfin-Server verbinden', () => { EMBY.closeSocket(); $('#rail').classList.add('hidden'); ROUTER.go('connect', null, { root: true }); }, 'server');

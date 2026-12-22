@@ -73,14 +73,14 @@ if (TOUCH) {
     async more() {
       const v = await UI.choose('Mehr', [
         { label: '🔎 Suche', value: 'search' }, { label: '🎵 Musik', value: 'music' }, { label: '💬 Community', value: 'community' }, { label: '💜 Was gucken wir heute?', value: 'match' },
-        { label: '🏆 Mein midnox', value: 'me' }, { label: '📺 Auf dem Fernseher abspielen', value: 'cast' }, { label: '⚙️ Einstellungen', value: 'settings' }, { label: '👥 Profil wechseln', value: 'who' },
+        { label: '⬇️ Downloads', value: 'downloads' }, { label: '🏆 Mein midnox', value: 'me' }, { label: '📺 Auf dem Fernseher abspielen', value: 'cast' }, { label: '⚙️ Einstellungen', value: 'settings' }, { label: '👥 Profil wechseln', value: 'who' },
       ]);
       if (!v) return;
       if (v === 'who') PROFILES.leave(); else if (v === 'cast') CAST.pickTv(); else ROUTER.go(v, null, { root: true });
     },
     mark() {
       const top = ROUTER.top(); const name = top ? (ROUTER.stack[0] || top).name : '';
-      $$('#tabbar .tab').forEach(t => t.classList.toggle('cur', t.dataset.id === name || (t.dataset.id === 'more' && ['music', 'community', 'match', 'me', 'settings', 'search'].indexOf(name) >= 0)));
+      $$('#tabbar .tab').forEach(t => t.classList.toggle('cur', t.dataset.id === name || (t.dataset.id === 'more' && ['music', 'community', 'match', 'me', 'settings', 'search', 'downloads'].indexOf(name) >= 0)));
       const hide = !EMBY.user || !top || top.noRail || (window.PLAYER && PLAYER.active) || (window.TVP && TVP.active) || ['connect', 'login', 'who', 'wrapped'].indexOf(top.name) >= 0;
       document.body.classList.toggle('notabs', !!hide);
     },

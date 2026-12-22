@@ -289,3 +289,6 @@ body.touch .setcat { flex: none; padding: .6rem 1rem; } body.touch .setcat small
 body.touch .setpanel { position: relative; border-radius: 2rem; margin: .6rem 1rem 2rem; }
 body.touch .setlist { transform: none !important; padding: .4rem 1rem 2rem; }
 body.touch .setabout { flex-direction: column; align-items: flex-start; }
+
+body.touch .kidshome .card.ktile { width: 13rem; height: 13rem; } body.touch .kidshome .card.ktile .e { font-size: 5rem; }
+body.touch .kgenre .grid { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }

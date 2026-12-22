@@ -288,19 +288,20 @@ const ROUTER = {
 // ---------- Navigationsleiste ----------
 const RAIL = {
   // '-' = Rubrik-Überschrift im Menü (zugeklappt nur eine feine Linie)
-  items: [['home', 'Start', 'home'], ['search', 'Suche', 'search'], ['-', 'Mediathek'], ['movies', 'Filme', 'film'], ['shows', 'Serien', 'tv'], ['music', 'Musik', 'music'], ['live', 'Live-TV', 'live'], ['-', 'Gemeinsam'], ['community', 'Community', 'chat'], ['match', 'Was gucken?', 'heart'], ['-', ''], ['settings', 'Einstellungen', 'gear']],
+  items: [['home', 'Start', 'home'], ['search', 'Suche', 'search'], ['-', 'Mediathek'], ['movies', 'Filme', 'film'], ['shows', 'Serien', 'tv'], ['music', 'Musik', 'music'], ['live', 'Live-TV', 'live'], ['downloads', 'Downloads', 'download'], ['-', 'Gemeinsam'], ['community', 'Community', 'chat'], ['match', 'Was gucken?', 'heart'], ['-', ''], ['settings', 'Einstellungen', 'gear']],
   build() {
     const r = $('#rail'); r.innerHTML = '<div class="logo">m</div><div class="lt">midnox <b>' + (KIDS.on ? 'Kids' : 'Media') + '</b></div>';
     const items = KIDS.on ? [['kidshome', 'Start', 'home'], ['movies', 'Filme', 'film'], ['shows', 'Serien', 'tv'], ['music', 'Musik', 'music'], ['search', 'Suche', 'search']] : (window.SENIOR && SENIOR.on() ? SENIOR.rail() : RAIL.items);
     for (const [id, label, icon] of items) {
       if (id === '-') { if (r.lastChild && r.lastChild.classList.contains('ri')) r.appendChild(h('div', 'sec', '<span>' + esc(label) + '</span>')); continue; }
       if (id === 'music' && !EMBY.hasMusic) continue;
+      if (id === 'downloads' && !(window.DL && DL.ok && (window.TOUCH || DL.list().length))) continue;
       if (id === 'live' && !(window.LIVE && LIVE.enabled())) continue;
       const el = h('div', 'ri', ic(icon) + '<span>' + label + '</span>'); el.dataset.id = id;
       onOk(el, () => { if (ROUTER.top() && ROUTER.top().name === id && ROUTER.stack.length === 1) { ROUTER.backFromRail(); return; } ROUTER.go(id, null, { root: true }); });
       r.appendChild(el);
     }
-    if (!(window.SENIOR && SENIOR.on())) { const me = h('div', 'me'); me.dataset.id = 'me'; me.appendChild(avatar(EMBY.user.name, EMBY.userImg())); me.appendChild(h('span', '', esc(EMBY.user.name))); onOk(me, () => KIDS.on ? PROFILES.leave() : ROUTER.go('me', null, { root: true })); r.appendChild(me); }
+    if (!(window.SENIOR && SENIOR.on())) { const me = h('div', 'me'); me.dataset.id = 'me'; me.appendChild(profAvatar(EMBY.user.name, EMBY.userImg())); me.appendChild(h('span', '', esc(EMBY.user.name))); onOk(me, () => KIDS.on ? PROFILES.leave() : ROUTER.go('me', null, { root: true })); r.appendChild(me); }
     r.classList.remove('hidden');
   },
   mark(name) { $$('#rail .ri').forEach(e => e.classList.toggle('cur', e.dataset.id === name || (ROUTER.stack[0] && ROUTER.stack[0].name === e.dataset.id))); },

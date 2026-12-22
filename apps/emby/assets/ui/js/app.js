@@ -14,6 +14,7 @@ const APP = {
     ROUTER.go('connect', null, { root: true });
   },
   offline(e) {
+    APP.isOffline = true;
     $('#rail').classList.add('hidden');
     ROUTER.reg('offline', async (scr) => {
       scr.noRail = true; scr.el.style.paddingLeft = '0';
@@ -22,11 +23,14 @@ const APP = {
       b.appendChild(onOk(h('div', 'btn pri', 'Erneut versuchen'), () => { ROUTER.drop(9); APP.boot(); }));
       b.appendChild(onOk(h('div', 'btn', 'Anderer Server'), () => ROUTER.go('connect', null, { root: true })));
       if (PROFILES.list().length > 1) b.appendChild(onOk(h('div', 'btn', 'Profil wechseln'), () => ROUTER.go('who', null, { root: true })));
+      if (window.DL && DL.ok && DL.list().some(d => d.done)) b.insertBefore(onOk(h('div', 'btn pri', '⬇️ Meine Downloads'), () => ROUTER.go('downloads', null, { root: true })), b.firstChild);
     });
     ROUTER.go('offline', null, { root: true });
   },
   async afterLogin() {
+    APP.isOffline = false;
     KIDS.apply(); SENIOR.apply();
+    try { if (window.LIVE && LIVE.loadFavs && typeof HAS_LIVE !== 'undefined' && HAS_LIVE) LIVE.loadFavs(); } catch (e) {}
     await EMBY.loadViews();
     RAIL.build();
     EMBY.capabilities(); EMBY.openSocket();

@@ -48,7 +48,7 @@ ROUTER.reg('me', async (scr) => {
   // Kopf
   const pts = Object.values(STATS.got).reduce((a, g) => a + g.lv, 0);
   const head = h('div', 'row mehead'); head.setAttribute('data-vsi', ''); head.setAttribute('data-mem', '');
-  const hl = h('div', 'who'); hl.appendChild(avatar(EMBY.user.name, EMBY.userImg()));
+  const hl = h('div', 'who'); hl.appendChild(profAvatar(EMBY.user.name, EMBY.userImg()));
   hl.appendChild(h('div', '', '<div class="kicker"><i></i>Mein midnox</div><h1>' + esc(EMBY.user.name) + '</h1><p>' + y.persona.e + ' ' + esc(y.persona.t) + ' · ' + Object.keys(STATS.got).length + ' Errungenschaften · ' + pts + ' Punkte</p>'));
   head.appendChild(hl);
   const tiles = h('div', 'tiles');

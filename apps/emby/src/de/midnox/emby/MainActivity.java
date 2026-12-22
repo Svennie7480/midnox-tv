@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setFocusable(true); web.setFocusableInTouchMode(true);
         web.addJavascriptInterface(new Bridge(), "Android");
+        web.addJavascriptInterface(new Dl.Bridge(this, new Dl.Bridge.Out() { public void js(final String code) { h.post(new Runnable() { public void run() { MainActivity.this.js(code); } }); } }), "Dl");
         web.addJavascriptInterface(new de.midnox.emby.live.LiveBridge(this, new de.midnox.emby.live.LiveBridge.Out() { public void js(final String code) { h.post(new Runnable() { public void run() { MainActivity.this.js(code); } }); } }), "Live");
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onConsoleMessage(ConsoleMessage m) { android.util.Log.i("midnox-emby", m.message() + " @" + m.lineNumber()); return true; }

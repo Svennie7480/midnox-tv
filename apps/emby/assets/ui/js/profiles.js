@@ -36,6 +36,27 @@ const PIN = {
 };
 window.PIN = PIN;
 
+// Eigene Profilbilder (2.23): Figuren auf Farbverlauf, pro Profil auf dem Gerät gespeichert
+const PAVS = [['🦊', '#f97316', '#ef4444', 'Fuchs'], ['🐼', '#94a3b8', '#334155', 'Panda'], ['🦁', '#f59e0b', '#b45309', 'Löwe'], ['🐸', '#22c55e', '#15803d', 'Frosch'], ['🚀', '#6366f1', '#0ea5e9', 'Rakete'], ['🎮', '#a855f7', '#6366f1', 'Zocker'],
+  ['🦄', '#ec4899', '#a855f7', 'Einhorn'], ['🐯', '#fb923c', '#c2410c', 'Tiger'], ['🐙', '#f43f5e', '#9333ea', 'Krake'], ['🐧', '#0ea5e9', '#1e3a8a', 'Pinguin'], ['⭐', '#facc15', '#f97316', 'Stern'], ['🎸', '#ef4444', '#7c3aed', 'Rockstar'],
+  ['🐶', '#d97706', '#78350f', 'Hund'], ['🐱', '#f472b6', '#be185d', 'Katze'], ['🦖', '#10b981', '#065f46', 'Dino'], ['👑', '#eab308', '#a16207', 'König'], ['🌙', '#4f46e5', '#0f172a', 'Mond'], ['🍿', '#f43f5e', '#f59e0b', 'Popcorn'],
+  ['🎬', '#7c3aed', '#22d3ee', 'Regie'], ['⚽', '#16a34a', '#0f766e', 'Kicker'], ['🚌', '#facc15', '#ea580c', 'Bus'], ['🎧', '#0ea5e9', '#a855f7', 'DJ'], ['🐢', '#84cc16', '#166534', 'Schildkröte'], ['🦉', '#a16207', '#422006', 'Eule']];
+/** Avatar für ein Profil: eigenes Profilbild, sonst Bild vom Server oder Initiale. */
+function profAvatar(name, img, meta, cls) {
+  const m = meta || (window.PROFILES ? PROFILES.curMeta() : {});
+  if (m && m.av != null && PAVS[m.av]) { const a = PAVS[m.av]; const el = h('div', 'av pav' + (cls ? ' ' + cls : '')); el.style.background = 'linear-gradient(135deg,' + a[1] + ',' + a[2] + ')'; el.innerHTML = '<span>' + a[0] + '</span>'; return el; }
+  return avatar(name, img, cls);
+}
+async function pickAvatar(key) {
+  const m = PROFILES.meta(key);
+  const v = await UI.choose('Profilbild wählen', [{ label: '🖼 Bild vom Server bzw. Anfangsbuchstabe', value: 'none', sel: m.av == null }].concat(PAVS.map((a, i) => ({ label: a[0] + '  ' + a[3], value: String(i), sel: m.av === i }))));
+  if (v == null) return false;
+  PROFILES.setMeta(key, { av: v === 'none' ? null : +v });
+  if (window.RAIL && EMBY.user && key === PROFILES.current()) RAIL.build();
+  return true;
+}
+window.PAVS = PAVS; window.profAvatar = profAvatar; window.pickAvatar = pickAvatar;
+
 const PROFILES = {
   key(srvId, uid) { return srvId + ':' + uid; },
   list() {
@@ -136,7 +157,8 @@ ROUTER.reg('who', async (scr) => {
       const t = h('div', 'who f' + (p.key === cur ? ' last' : '') + (m.kids ? ' kid' : ''));
       const av = h('div', 'wav'); av.style.background = 'linear-gradient(135deg,' + PROFILES.color(p.u.name) + ')';
       av.innerHTML = '<span>' + esc((p.u.name || '?').slice(0, 1).toUpperCase()) + '</span>';
-      const im = new Image(); im.onload = () => { if (im.naturalWidth > 2) { av.style.backgroundImage = 'url("' + img + '")'; av.classList.add('img'); } }; im.src = img;
+      if (m.av != null && PAVS[m.av]) { const a = PAVS[m.av]; av.style.background = 'linear-gradient(135deg,' + a[1] + ',' + a[2] + ')'; av.innerHTML = '<span class="emo">' + a[0] + '</span>'; }
+      else { const im = new Image(); im.onload = () => { if (im.naturalWidth > 2) { av.style.backgroundImage = 'url("' + img + '")'; av.classList.add('img'); } }; im.src = img; }
       if (m.kids) av.appendChild(h('em', 'kb', '🧸')); if (m.pin) av.appendChild(h('em', 'lk', '🔒'));
       t.appendChild(av);
       t.appendChild(h('b', '', esc(p.u.name)));
@@ -148,7 +170,7 @@ ROUTER.reg('who', async (scr) => {
     const add = onOk(h('div', 'who add f', '<div class="wav"><span>+</span></div><b>Profil hinzufügen</b><small>Emby oder Jellyfin</small>'), () => ROUTER.go('connect', { add: true }, { root: true }));
     grid.appendChild(add);
     el.appendChild(grid);
-    el.appendChild(h('div', 'whohint', 'OK = Profil öffnen · MENU (☰) = PIN, Kinderprofil, entfernen'));
+    el.appendChild(h('div', 'whohint', 'OK = Profil öffnen · MENU (☰) = Profilbild, PIN, Kinderprofil, entfernen'));
     const first = $('.who.last', grid) || $('.who', grid); NAV.focus(first); scr.initial = first;
   };
   const editProfile = async (p) => {
@@ -157,6 +179,7 @@ ROUTER.reg('who', async (scr) => {
     if (m.pin && !(await PIN.check(m.pin, 'PIN für ' + p.u.name))) return;
     if (m.kids && PROFILES.parentPin() && !(await PIN.check(PROFILES.parentPin(), 'Eltern-PIN'))) return;
     const opts = [
+      { label: '🎨 Profilbild wählen', value: 'av' },
       { label: m.pin ? '🔒 PIN ändern' : '🔒 PIN festlegen', value: 'pin' },
       m.pin ? { label: 'PIN entfernen', value: 'nopin' } : null,
       { label: m.kids ? '🧸 Kinderprofil ausschalten' : '🧸 Als Kinderprofil einrichten', value: 'kids' },
@@ -165,6 +188,7 @@ ROUTER.reg('who', async (scr) => {
       { label: 'Profil von diesem Gerät entfernen', value: 'del' },
     ].filter(Boolean);
     const v = await UI.choose(p.u.name, opts, (p.srv.kind === 'jellyfin' ? 'Jellyfin' : 'Emby') + ' · ' + (p.srv.name || '') + ' · ' + p.srv.url);
+    if (v === 'av') await pickAvatar(p.key);
     if (v === 'pin') { const n = await PIN.create('Neue PIN für ' + p.u.name); if (n) { PROFILES.setMeta(p.key, { pin: n }); UI.toast('PIN gespeichert', { icon: '🔒' }); } }
     if (v === 'nopin') { PROFILES.setMeta(p.key, { pin: '' }); UI.toast('PIN entfernt'); }
     if (v === 'kids') {
@@ -189,7 +213,8 @@ ROUTER.reg('kidshome', async (scr) => {
   BG.set(null); BG.dim(false);
   const el = scr.el; el.className = 'page kidshome'; el.style.paddingLeft = '0';
   el.innerHTML = '';
-  const hello = h('div', 'khead', '<div class="sun">🧸</div><div><h1>Hallo ' + esc(EMBY.user.name) + '!</h1><p>Was möchtest du heute gucken?</p></div>');
+  const pm = PROFILES.curMeta(); const pa = pm.av != null && PAVS[pm.av] ? PAVS[pm.av] : null;
+  const hello = h('div', 'khead', '<div class="sun"' + (pa ? ' style="background:linear-gradient(135deg,' + pa[1] + ',' + pa[2] + ')"' : '') + '>' + (pa ? pa[0] : '🧸') + '</div><div><h1>Hallo ' + esc(EMBY.user.name) + '!</h1><p>Was möchtest du heute gucken?</p></div>');
   el.appendChild(hello);
   const rows = h('div', 'rows'); rows.setAttribute('data-vs', 'anchor'); rows.dataset.at = '15'; rows.setAttribute('data-mem', '');
   el.appendChild(rows);
@@ -201,10 +226,30 @@ ROUTER.reg('kidshome', async (scr) => {
   const go = (title, items, kind) => { if (items && items.length) rows.appendChild(V.row(title, items, kind, {})); };
   const ids = new Set();
   const cont = (resume.Items || []).concat(next.Items || []).filter(i => !ids.has(i.Id) && ids.add(i.Id));
+  // Große Themen-Kacheln (2.23)
+  const KT = [['🧸', 'Zeichentrick', 'Animation|Zeichentrick|Anime|Kinderfilm', '#f472b6', '#a855f7'], ['🦖', 'Abenteuer', 'Abenteuer|Adventure', '#22c55e', '#0f766e'], ['😂', 'Lustiges', 'Komödie|Comedy', '#facc15', '#f97316'],
+    ['🏰', 'Märchen & Fantasy', 'Fantasy|Märchen', '#6366f1', '#0ea5e9'], ['👨‍👩‍👧', 'Familie', 'Familie|Family|Kids', '#fb7185', '#f97316'], ['🐾', 'Tiere & Natur', 'Dokumentation|Documentary|Tiere', '#84cc16', '#15803d']];
+  const tr0 = h('div', 'row'); tr0.setAttribute('data-mem', ''); tr0.setAttribute('data-vsi', ''); tr0.appendChild(h('h2', '', '✨ Worauf hast du Lust?')); const tt = h('div', 'track'); tr0.appendChild(tt);
+  for (const [e, n, g, c1, c2] of KT) { const c = h('div', 'card ktile f', '<span class="e">' + e + '</span><b>' + n + '</b>'); c.style.background = 'linear-gradient(140deg,' + c1 + ',' + c2 + ')'; c._ok = () => ROUTER.go('kidsgenre', { name: n, genres: g, emoji: e }); tt.appendChild(c); }
+  const rnd = h('div', 'card ktile f', '<span class="e">🎲</span><b>Überrasch mich!</b>'); rnd.style.background = 'linear-gradient(140deg,#0ea5e9,#7c3aed)';
+  rnd._ok = async () => { const r = await EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'Random', Limit: 10 }).catch(() => ({ Items: [] })); const it = (r.Items || [])[0]; if (it) APP.open(it); }; tt.appendChild(rnd);
+  rows.appendChild(tr0);
   go('▶️ Weitergucken', cont, 'land');
   go('📺 Deine Serien', series.Items, 'poster');
   go('🎬 Filme', movies.Items, 'poster');
   if (!rows.querySelector('.card')) rows.appendChild(h('div', 'empty', 'Hier gibt es noch nichts für dich. Frag deine Eltern! 😊'));
   const first = $('.card', rows); scr.initial = first; NAV.focus(first);
   scr.enter = () => BG.dim(false);
+});
+
+// ---------- Kinder: Thema (2.23) ----------
+ROUTER.reg('kidsgenre', async (scr, arg) => {
+  BG.set(null); BG.dim(true);
+  const el = scr.el; el.className = 'page kidshome kgenre'; el.style.paddingLeft = '0'; el.innerHTML = '';
+  el.appendChild(h('div', 'khead', '<div class="sun">' + arg.emoji + '</div><div><h1>' + esc(arg.name) + '</h1><p>Such dir was aus!</p></div>'));
+  const gw = h('div', 'grid-wrap'); const grid = h('div', 'grid'); grid.setAttribute('data-vs', 'keep'); grid.setAttribute('data-mem', ''); gw.appendChild(grid); el.appendChild(gw);
+  const r = await EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie,Series', Genres: arg.genres, SortBy: 'Random', Limit: 120 }).catch(() => ({ Items: [] }));
+  for (const it of r.Items || []) grid.appendChild(V.card(it, 'poster', { cap: true }));
+  if (!(r.Items || []).length) grid.appendChild(h('div', 'empty', 'Hier ist gerade nichts – probier ein anderes Thema! 😊'));
+  scr.initial = $('.card', grid);
 });

@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
+  "versionCode": 11,
+  "versionName": "1.10",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Suche: Studios finden – z. B. „Pixar“ oder „Disney“ zeigt alle Filme und Serien des Studios, bei mehreren Treffern auch „Alle Disney-Studios“ zusammen."
+  "notes": "Neue Menü-Ordnung: Rubriken „Mediathek“ und „Gemeinsam“, Suche gleich oben. Filme und Serien haben jetzt Tabs – „Entdecken“ mit Rubriken (Weiterschauen, Neu, Top bewertet, Für heute Abend, Laufende Serien, deine Lieblingsgenres, Klassiker …) und großem Titelbereich, „Alle“ mit Sortieren und Filtern, „Sammlungen“ und „Genres“ als bunte Kacheln."
 }

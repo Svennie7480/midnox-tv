@@ -326,52 +326,188 @@ ROUTER.reg('home', async (scr) => {
 });
 
 // ---------- Bibliothek (Filme / Serien / beliebiger Ordner) ----------
+// Filme und Serien haben Tabs: „Entdecken“ (Rubriken wie im Kino-Regal), „Alle“ (Raster mit Sortieren/Filtern), „Sammlungen“ und „Genres“.
 function libraryPage(type) {
+  const MOV = type === 'Movie';
   return async (scr, arg) => {
-    const el = scr.el; BG.set(null); BG.dim(true);
-    let views = arg && arg.view ? [arg.view] : EMBY.viewsOf(type === 'Movie' ? 'movies' : 'tvshows');
-    if (!views.length && !arg) { el.innerHTML = '<div class="empty">Keine ' + (type === 'Movie' ? 'Film' : 'Serien') + '-Bibliothek gefunden.</div>'; return; }
+    const el = scr.el; BG.set(null);
+    let views = arg && arg.view ? [arg.view] : EMBY.viewsOf(MOV ? 'movies' : 'tvshows');
+    if (!views.length && !arg) { el.innerHTML = '<div class="empty">Keine ' + (MOV ? 'Film' : 'Serien') + '-Bibliothek gefunden.</div>'; return; }
+    const tabbed = !(arg && arg.view);
     const st = Object.assign({ sort: 'DateCreated', filter: '', genre: '', view: views[0] ? views[0].Id : '' }, STORE.get('lib_' + type, {}));
     if (arg && arg.view) st.view = arg.view.Id;
     if (arg && arg.genre) { st.genre = arg.genre; st.filter = ''; }
     if (!views.some(v => v.Id === st.view) && views[0]) st.view = views[0].Id;
-    const head = h('div', 'libhead'); const title = (arg && arg.view) ? arg.view.Name : type === 'Movie' ? 'Filme' : 'Serien';
-    head.innerHTML = '<h1>' + esc(title) + '</h1><span class="count"></span>';
-    const gw = h('div', 'grid-wrap'); const grid = h('div', 'grid'); grid.setAttribute('data-vs', 'keep'); grid.setAttribute('data-mem', ''); gw.appendChild(grid);
-    el.innerHTML = ''; el.style.paddingLeft = '0'; el.appendChild(head); el.appendChild(gw);
+    const TABS = tabbed ? [['discover', 'Entdecken'], ['all', MOV ? 'Alle Filme' : 'Alle Serien']].concat(MOV ? [['sets', 'Sammlungen']] : []).concat([['genres', 'Genres']]) : [['all', '']];
+    let tab = tabbed ? (arg && arg.genre ? 'all' : arg && arg.tab ? arg.tab : STORE.get('libtab_' + type, 'discover')) : 'all';
+    if (!TABS.some(t => t[0] === tab)) tab = TABS[0][0];
+    const title = (arg && arg.view) ? arg.view.Name : MOV ? 'Filme' : 'Serien';
+    const head = h('div', 'libhead'); head.innerHTML = '<h1>' + esc(title) + '</h1>';
+    const tabbar = h('div', 'ltabs'); if (tabbed) head.appendChild(tabbar);
+    const count = h('span', 'count'); head.appendChild(count);
+    const body = h('div', 'libbody');
+    el.innerHTML = ''; el.style.paddingLeft = '0'; el.classList.add('libpage'); el.appendChild(head); el.appendChild(body);
+    const tabEls = {};
+    for (const [id, label] of TABS) { if (!tabbed) break; const t = onOk(h('div', 'ltab f', label), () => { if (tab !== id) show(id, true); else { const f = NAV.first(body); if (f) NAV.focus(f); } }); t.dataset.tab = id; tabEls[id] = t; tabbar.appendChild(t); }
+    const markTabs = () => { for (const id in tabEls) tabEls[id].classList.toggle('sel', id === tab); };
+    const dedupe = (items) => { const seen = new Set(); return (items || []).filter(i => { const k = (i.Name || '') + '|' + (i.ProductionYear || ''); if (seen.has(k)) return false; seen.add(k); return true; }); };
+    const base = { Recursive: true, IncludeItemTypes: type, ParentId: views.length === 1 ? views[0].Id : undefined };
+    const fetchRow = (q) => EMBY.items(Object.assign({}, base, { Limit: 24 }, q)).then(r => dedupe(r.Items)).catch(() => []);
+
+    // ----- Entdecken: Kopfbereich mit dem gewählten Titel + Rubriken -----
+    const discover = async () => {
+      BG.dim(false); count.textContent = '';
+      const hero = h('div', 'hero libhero'); const info = h('div', 'hinfo'); hero.appendChild(info);
+      const rows = h('div', 'rows'); rows.setAttribute('data-vs', 'anchor'); rows.dataset.at = '27'; rows.setAttribute('data-mem', '');
+      const wrap = h('div', 'rowswrap'); wrap.appendChild(rows); rows._ty = 27 * rem(); rows.style.transform = 'translateY(' + rows._ty + 'px)';
+      body.appendChild(hero); body.appendChild(wrap);
+      const paint = (it) => {
+        if (!it) return;
+        const ep = it.Type === 'Episode', name = ep ? (it.SeriesName || it.Name) : it.Name;
+        const logo = EMBY.img(ep ? Object.assign({}, it, { ImageTags: {} }) : it, 'Logo', 700);
+        const sub = ep ? 'Staffel ' + (it.ParentIndexNumber || '?') + ' · Folge ' + (it.IndexNumber || '?') + (V.spoil(it) ? '' : ' · ' + it.Name) : (it.Genres || []).slice(0, 3).join(' · ');
+        const ov = V.spoil(it) ? '🙈 ohne Spoiler' : (it.Overview || '');
+        info.innerHTML = '<div class="kicker"><i></i>' + esc(it._rub || (MOV ? 'Film' : 'Serie')) + '</div>' + (logo ? '<img class="logoimg" src="' + logo + '">' : '<h1>' + esc(name) + '</h1>')
+          + V.meta(it, { mx: COMM.cache[it.Id] || (it.SeriesId ? COMM.cache[it.SeriesId] : null) }) + (sub ? '<div class="genres">' + esc(sub) + '</div>' : '') + (ov ? '<div class="ov">' + esc(ov) + '</div>' : '');
+        const li = $('.logoimg', info); if (li) li.onerror = () => { li.outerHTML = '<h1>' + esc(name) + '</h1>'; };
+        info.classList.remove('swap'); void info.offsetWidth; info.classList.add('swap');
+        BG.set(EMBY.backdrop(it));
+      };
+      const setHero = debounce(paint, 160);
+      rows._onScroll = (row) => { let after = false; for (const r of rows.children) { if (r === row) after = true; r.classList.toggle('gone', !after); } };
+      const add = (title, items, o) => {
+        if (!items || !items.length) return null;
+        items.forEach(i => { i._rub = title; });
+        const r = V.row(title, items, (o && o.kind) || 'poster', Object.assign({ focus: (i) => setHero(i) }, o || {}));
+        r.classList.add('rub'); rows.appendChild(r); return r;
+      };
+      const U = EMBY.user.id;
+      const [resume, latest, top, tonight, fresh, favs, sets, next, classic, running, ended] = await Promise.all([
+        MOV ? EMBY.resume().then(r => (r.Items || []).filter(i => i.Type === 'Movie')).catch(() => []) : Promise.resolve([]),
+        fetchRow({ SortBy: 'DateCreated', SortOrder: 'Descending' }),
+        fetchRow({ SortBy: 'CommunityRating,SortName', SortOrder: 'Descending', MinCommunityRating: 7.5 }),
+        fetchRow({ SortBy: 'Random', Filters: 'IsUnplayed' }),
+        fetchRow({ SortBy: 'PremiereDate,SortName', SortOrder: 'Descending' }),
+        fetchRow({ SortBy: 'DateCreated', SortOrder: 'Descending', Filters: 'IsFavorite' }),
+        MOV ? EMBY.items({ Recursive: true, IncludeItemTypes: 'BoxSet', SortBy: 'SortName', Limit: 24 }).then(r => r.Items || []).catch(() => []) : Promise.resolve([]),
+        MOV ? Promise.resolve([]) : EMBY.nextUp().then(r => r.Items || []).catch(() => []),
+        MOV ? fetchRow({ SortBy: 'Random', Years: Array.from({ length: 50 }, (_, i) => 1950 + i).join(',') }) : Promise.resolve([]),
+        MOV ? Promise.resolve([]) : fetchRow({ SortBy: 'DateCreated', SortOrder: 'Descending', SeriesStatus: 'Continuing' }),
+        MOV ? Promise.resolve([]) : fetchRow({ SortBy: 'Random', SeriesStatus: 'Ended', Filters: 'IsUnplayed' }),
+      ]);
+      if (MOV) add('Weiterschauen', resume, { kind: 'land' }); else add('Nächste Folgen', next, { kind: 'land' });
+      add(MOV ? 'Neu hinzugefügt' : 'Neu in deiner Sammlung', latest, { small: MOV ? 'frisch auf dem Server' : '' });
+      add('Top bewertet', top, { small: 'ab ★ 7,5' });
+      add(MOV ? 'Für heute Abend' : 'Noch nicht angefangen', tonight, { small: 'ungesehen, bunt gemischt' });
+      if (!MOV) add('Laufende Serien', running, { small: 'es kommen neue Folgen' });
+      add(MOV ? 'Neueste Filme' : 'Neueste Serien', fresh, { small: 'nach Erscheinungsjahr' });
+      add('Meine Liste', favs, { small: 'deine Favoriten' });
+      if (MOV && sets.length) { const r = add('Sammlungen', sets, { small: 'Filmreihen komplett' }); if (r) for (const c of $$('.card', r)) { const it = sets.find(x => x.Id === c.dataset.id); c._ok = () => ROUTER.go('boxset', { id: it.Id, name: it.Name }); } }
+      // Genre-Rubriken: die Genres, die du am meisten schaust (aus Weiterschauen, Favoriten, Neu)
+      const cnt = {}; for (const it of [].concat(resume, favs, next, latest.slice(0, 10))) for (const g of (it.Genres || [])) cnt[g] = (cnt[g] || 0) + 1;
+      const gs = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3);
+      const gRows = await Promise.all(gs.map(g => fetchRow({ SortBy: 'Random', Genres: g })));
+      gs.forEach((g, i) => add(g, gRows[i], { small: 'weil du ' + g + ' magst' }));
+      if (MOV) add('Klassiker', classic, { small: 'vor 2000' }); else add('Abgeschlossene Serien', ended, { small: 'komplett durchschauen' });
+      // Genre-Kacheln am Ende
+      try {
+        const g = ((await EMBY.genres(views.length === 1 ? views[0].Id : undefined)).Items || []).slice(0, 16);
+        if (g.length) {
+          const gr = h('div', 'row rub'); gr.setAttribute('data-mem', ''); gr.setAttribute('data-vsi', ''); gr.appendChild(h('h2', '', 'Alle Genres')); const tr = h('div', 'track'); gr.appendChild(tr);
+          g.forEach((x, i) => { const c = h('div', 'card genre f', '<span>' + esc(x.Name) + '</span>'); const col = GENRE_COLORS[i % GENRE_COLORS.length]; c.style.background = 'linear-gradient(135deg,' + col[0] + ',' + col[1] + ')'; c._ok = () => { st.genre = x.Name; st.filter = ''; show('all', true); }; tr.appendChild(c); });
+          rows.appendChild(gr);
+        }
+      } catch (e) {}
+      if (!rows.querySelector('.card')) rows.appendChild(h('div', 'empty', 'Noch nichts da.'));
+      COMM.decorate(rows);
+      const first = rows.querySelector('.card'); if (first) { const it = [].concat(resume, next, latest)[0]; if (it) paint(it); }
+      return first;
+    };
+
+    // ----- Alle: Raster mit Sortieren / Filtern / Genre -----
     const SORTS = [['DateCreated', 'Neu hinzugefügt'], ['SortName', 'Name'], ['PremiereDate', 'Erscheinungsjahr'], ['CommunityRating', 'Bewertung'], ['Random', 'Zufall']];
     const FILT = [['', 'Alle'], ['IsUnplayed', 'Ungesehen'], ['IsResumable', 'Angefangen'], ['IsFavorite', 'Favoriten']];
-    const chip = (label, fn) => onOk(h('div', 'chip', label), fn);
-    const sortChip = chip('', async () => { const v = await UI.choose('Sortieren nach', SORTS.map(s => ({ label: s[1], value: s[0], sel: s[0] === st.sort }))); if (v) { st.sort = v; reload(); } });
-    const filtChip = chip('', async () => { const v = await UI.choose('Anzeigen', FILT.map(s => ({ label: s[1], value: s[0], sel: s[0] === st.filter }))); if (v != null) { st.filter = v; reload(); } });
-    const genreChip = chip('', async () => {
-      const g = await EMBY.genres(st.view); const opts = [{ label: 'Alle Genres', value: '', sel: !st.genre }].concat((g.Items || []).map(x => ({ label: x.Name, value: x.Name, sel: x.Name === st.genre })));
-      const v = await UI.choose('Genre', opts); if (v != null) { st.genre = v; reload(); }
-    });
-    const viewChip = views.length > 1 ? chip('', async () => { const v = await UI.choose('Bibliothek', views.map(x => ({ label: x.Name, value: x.Id, sel: x.Id === st.view }))); if (v) { st.view = v; reload(); } }) : null;
-    if (viewChip) head.appendChild(viewChip); head.appendChild(sortChip); head.appendChild(filtChip); head.appendChild(genreChip);
-    if (type === 'Movie' && !arg) head.appendChild(chip(ic('shuffle', ' style="width:1.5rem;height:1.5rem"') + 'Überrasch mich', async () => { const r = await EMBY.items(q(0, 1, 'Random')); if (r.Items && r.Items[0]) APP.open(r.Items[0]); }));
-    const labels = () => {
-      sortChip.innerHTML = '↕ ' + SORTS.find(s => s[0] === st.sort)[1]; filtChip.innerHTML = FILT.find(s => s[0] === st.filter)[1]; genreChip.innerHTML = st.genre || 'Alle Genres';
-      if (viewChip) viewChip.innerHTML = (views.find(v => v.Id === st.view) || {}).Name || '';
-      [filtChip, genreChip].forEach((c, i) => c.classList.toggle('sel', !!(i ? st.genre : st.filter)));
+    const all = async () => {
+      BG.dim(true);
+      const bar = h('div', 'libbar'); body.appendChild(bar);
+      const gw = h('div', 'grid-wrap'); const grid = h('div', 'grid'); grid.setAttribute('data-vs', 'keep'); grid.setAttribute('data-mem', ''); gw.appendChild(grid); body.appendChild(gw);
+      const chip = (label, fn) => onOk(h('div', 'chip f', label), fn);
+      const sortChip = chip('', async () => { const v = await UI.choose('Sortieren nach', SORTS.map(s => ({ label: s[1], value: s[0], sel: s[0] === st.sort }))); if (v) { st.sort = v; reload(); } });
+      const filtChip = chip('', async () => { const v = await UI.choose('Anzeigen', FILT.map(s => ({ label: s[1], value: s[0], sel: s[0] === st.filter }))); if (v != null) { st.filter = v; reload(); } });
+      const genreChip = chip('', async () => {
+        const g = await EMBY.genres(st.view); const opts = [{ label: 'Alle Genres', value: '', sel: !st.genre }].concat((g.Items || []).map(x => ({ label: x.Name, value: x.Name, sel: x.Name === st.genre })));
+        const v = await UI.choose('Genre', opts); if (v != null) { st.genre = v; reload(); }
+      });
+      const viewChip = views.length > 1 ? chip('', async () => { const v = await UI.choose('Bibliothek', views.map(x => ({ label: x.Name, value: x.Id, sel: x.Id === st.view }))); if (v) { st.view = v; reload(); } }) : null;
+      if (viewChip) bar.appendChild(viewChip); bar.appendChild(sortChip); bar.appendChild(filtChip); bar.appendChild(genreChip);
+      if (MOV && !(arg && arg.view)) bar.appendChild(chip(ic('shuffle', ' style="width:1.5rem;height:1.5rem"') + 'Überrasch mich', async () => { const r = await EMBY.items(q(0, 1, 'Random')); if (r.Items && r.Items[0]) APP.open(r.Items[0]); }));
+      const labels = () => {
+        sortChip.innerHTML = '↕ ' + SORTS.find(s => s[0] === st.sort)[1]; filtChip.innerHTML = FILT.find(s => s[0] === st.filter)[1]; genreChip.innerHTML = st.genre || 'Alle Genres';
+        if (viewChip) viewChip.innerHTML = (views.find(v => v.Id === st.view) || {}).Name || '';
+        [filtChip, genreChip].forEach((c, i) => c.classList.toggle('sel', !!(i ? st.genre : st.filter)));
+      };
+      let total = 0, loaded = 0, busy = false;
+      const q = (start, limit, sort) => ({ ParentId: st.view || (arg && arg.view && arg.view.Id), Recursive: true, IncludeItemTypes: arg && arg.types ? arg.types : type, SortBy: (sort || st.sort) + (st.sort === 'SortName' ? '' : ',SortName'), SortOrder: (sort || st.sort) === 'SortName' ? 'Ascending' : 'Descending', Filters: st.filter, Genres: st.genre, StartIndex: start, Limit: limit });
+      const more = async () => {
+        if (busy || (loaded >= total && loaded)) return; busy = true;
+        try {
+          const r = await EMBY.items(q(loaded, 84)); total = r.TotalRecordCount || 0;
+          for (const it of r.Items || []) grid.appendChild(V.card(it, 'poster', { cap: true, focus: (i) => { BG.set(EMBY.backdrop(i)); if (grid.lastChild && NAV.cur && Array.from(grid.children).indexOf(NAV.cur) > grid.children.length - 15) more(); } }));
+          loaded += (r.Items || []).length; count.textContent = total + ' Titel';
+          if (!total) grid.appendChild(h('div', 'empty', 'Nichts gefunden.'));
+          COMM.decorate(grid);
+        } finally { busy = false; }
+      };
+      const reload = async () => { STORE.set('lib_' + type, { sort: st.sort, filter: st.filter, genre: st.genre, view: st.view }); labels(); grid.innerHTML = ''; grid._ty = 0; grid.style.transform = ''; total = loaded = 0; await more(); const f = $('.card', grid); if (f) NAV.focus(f); };
+      labels(); await more();
+      return $('.card', grid) || sortChip;
     };
-    let total = 0, loaded = 0, busy = false;
-    const q = (start, limit, sort) => ({ ParentId: st.view || (arg && arg.view && arg.view.Id), Recursive: true, IncludeItemTypes: arg && arg.types ? arg.types : type, SortBy: (sort || st.sort) + (st.sort === 'SortName' ? '' : ',SortName'), SortOrder: (sort || st.sort) === 'SortName' ? 'Ascending' : 'Descending', Filters: st.filter, Genres: st.genre, StartIndex: start, Limit: limit });
-    const more = async () => {
-      if (busy || (loaded >= total && loaded)) return; busy = true;
-      try {
-        const r = await EMBY.items(q(loaded, 84)); total = r.TotalRecordCount || 0;
-        for (const it of r.Items || []) grid.appendChild(V.card(it, 'poster', { cap: true, focus: (i) => { BG.set(EMBY.backdrop(i)); if (grid.lastChild && NAV.cur && Array.from(grid.children).indexOf(NAV.cur) > grid.children.length - 15) more(); } }));
-        loaded += (r.Items || []).length; $('.count', head).textContent = total + ' Titel';
-        if (!total) grid.appendChild(h('div', 'empty', 'Nichts gefunden.'));
-        COMM.decorate(grid);
-      } finally { busy = false; }
+
+    // ----- Sammlungen -----
+    const sets = async () => {
+      BG.dim(true);
+      const gw = h('div', 'grid-wrap notabbar'); const grid = h('div', 'grid'); grid.setAttribute('data-vs', 'keep'); grid.setAttribute('data-mem', ''); gw.appendChild(grid); body.appendChild(gw);
+      const r = await EMBY.items({ Recursive: true, IncludeItemTypes: 'BoxSet', SortBy: 'SortName', Limit: 300 }).catch(() => ({ Items: [] }));
+      const its = r.Items || []; count.textContent = its.length + ' Sammlung' + (its.length === 1 ? '' : 'en');
+      for (const it of its) grid.appendChild(V.card(it, 'poster', { cap: true, ok: () => ROUTER.go('boxset', { id: it.Id, name: it.Name }), focus: (i) => BG.set(EMBY.backdrop(i)) }));
+      if (!its.length) grid.appendChild(h('div', 'empty', 'Keine Sammlungen auf dem Server. In Emby kannst du Filmreihen als Sammlung anlegen.'));
+      return $('.card', grid);
     };
-    const reload = async () => { STORE.set('lib_' + type, { sort: st.sort, filter: st.filter, genre: st.genre, view: st.view }); labels(); grid.innerHTML = ''; grid._ty = 0; grid.style.transform = ''; total = loaded = 0; await more(); const f = $('.card', grid); if (f) NAV.focus(f); };
-    labels(); await more();
-    scr.initial = $('.card', grid) || sortChip;
-    scr.enter = () => BG.dim(true); scr.leave = () => BG.dim(false);
+
+    // ----- Genres als große Kacheln -----
+    const genres = async () => {
+      BG.dim(true);
+      const gw = h('div', 'grid-wrap notabbar'); const grid = h('div', 'grid genres'); grid.setAttribute('data-vs', 'keep'); grid.setAttribute('data-mem', ''); gw.appendChild(grid); body.appendChild(gw);
+      const g = ((await EMBY.genres(views.length === 1 ? views[0].Id : undefined).catch(() => ({ Items: [] }))).Items || []);
+      count.textContent = g.length + ' Genres';
+      g.forEach((x, i) => {
+        const col = GENRE_COLORS[i % GENRE_COLORS.length];
+        const c = h('div', 'card gtile f', '<span>' + esc(x.Name) + '</span>'); c.style.background = 'linear-gradient(135deg,' + col[0] + ',' + col[1] + ')';
+        c._ok = () => { st.genre = x.Name; st.filter = ''; show('all', true); };
+        grid.appendChild(c);
+      });
+      if (!g.length) grid.appendChild(h('div', 'empty', 'Keine Genres gefunden.'));
+      return $('.card', grid);
+    };
+
+    const PAGES = { discover, all, sets, genres };
+    const show = async (id, focusContent) => {
+      tab = id; if (tabbed) STORE.set('libtab_' + type, id); markTabs();
+      body.innerHTML = '<div class="loading skel" style="top:9rem"><div class="bar"></div><div class="line">' + '<div class="blk"></div>'.repeat(7) + '</div></div>'; body.className = 'libbody t-' + id; el.classList.toggle('discovering', id === 'discover'); el.classList.toggle('tab-all', id === 'all');
+      const first = await PAGES[id]();
+      const sk = $('.skel', body); if (sk) sk.remove();
+      if (ROUTER.top() !== scr) return first;
+      if (focusContent) NAV.focus(first || tabEls[id]);
+      return first;
+    };
+    const first = await show(tab, false);
+    scr.initial = first || tabEls[tab] || head;
+    scr.key = (k) => {
+      // ◀/▶ auf den Tabs wechseln nur die Auswahl; ▼ springt in den Inhalt
+      if (NAV.cur && tabbar.contains(NAV.cur) && k === 'down') { const f = NAV.first(body); if (f) { NAV.focus(f); return true; } }
+      return false;
+    };
+    scr.enter = () => BG.dim(tab !== 'discover'); scr.leave = () => BG.dim(false);
     scr.refresh = () => {};
   };
 }

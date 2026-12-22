@@ -1008,3 +1008,37 @@ body:not(.tvlive) #mxsoon { display: none; }
 #osd.tv .l1 .rec { color: #ef4444; font-weight: 800; margin-left: .6em; animation: recb 1.6s infinite; }
 #osd.tv .l1 .rec:first-child { margin: 0 .5em 0 0; }
 @keyframes recb { 50% { opacity: .35; } }
+
+/* ---------- Bibliothek mit Tabs und Rubriken (2.21) ---------- */
+.libpage .libhead { top: 2.6rem; gap: 2.2rem; }
+.libpage .libhead h1 { font-size: 2.9rem; margin-right: .4rem; }
+.ltabs { display: flex; gap: .4rem; padding: .4rem; border-radius: 2.2rem; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 .1rem var(--line); }
+.ltab { height: 3.4rem; padding: 0 1.6rem; border-radius: 1.8rem; display: flex; align-items: center; font-size: 1.3rem; font-weight: 700; color: var(--mut); white-space: nowrap; transition: background .2s, color .2s, transform .15s; }
+.ltab.sel { color: #fff; background: linear-gradient(140deg, rgba(var(--g1),.75), rgba(var(--g2),.55)); box-shadow: 0 .4rem 1.4rem rgba(var(--g1),.35); }
+.ltab.focused { background: #fff; color: #0b0a14; transform: scale(1.05); box-shadow: 0 .6rem 2rem rgba(0,0,0,.45); }
+.libpage .libhead .count { margin-left: auto; margin-right: 0; }
+.libbody { position: absolute; inset: 0; }
+.libbar { position: absolute; left: 9rem; right: 4rem; top: 8.4rem; display: flex; gap: 1rem; z-index: 4; }
+.libbody.t-all .grid-wrap { top: 13rem; }
+.libbody .grid-wrap.notabbar { top: 9rem; }
+.libpage:not(.discovering) .libhead::before { content: ''; position: absolute; left: -9rem; right: -4rem; top: -2.6rem; height: 10.5rem; background: linear-gradient(180deg, rgba(7,6,13,.9) 40%, rgba(7,6,13,0)); z-index: -1; pointer-events: none; }
+.rowswrap { position: absolute; inset: 0; overflow: hidden; }
+.libhero { top: 8.2rem; height: 18rem; z-index: 2; pointer-events: none; }
+.libhero .kicker { margin-bottom: .6rem; }
+.libhero h1 { font-size: 3.4rem; }
+.libhero .logoimg { max-height: 7rem; max-width: 28rem; }
+.libhero .genres { margin-top: .6rem; font-size: 1.15rem; color: var(--mut); font-weight: 600; letter-spacing: .02em; }
+.libhero .ov { -webkit-line-clamp: 2; font-size: 1.25rem; margin-top: .7rem; max-width: 44rem; }
+.libpage.discovering .rows { z-index: 1; }
+.row.rub h2::before { content: ''; width: .5rem; height: 1.5rem; border-radius: .3rem; background: var(--grad); align-self: center; margin-right: .1rem; }
+.grid.genres { grid-template-columns: repeat(4, 19.5rem); gap: 1.6rem; }
+.card.gtile { width: 19.5rem; height: 9rem; display: flex; align-items: flex-end; padding: 1.3rem 1.5rem; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; overflow: hidden; box-shadow: inset 0 -4rem 4rem -2rem rgba(0,0,0,.35); }
+.card.gtile::after { content: ''; position: absolute; right: -2rem; top: -2rem; width: 8rem; height: 8rem; border-radius: 50%; background: rgba(255,255,255,.14); }
+.card.gtile.focused { transform: scale(1.07); box-shadow: 0 0 0 .3rem #fff, 0 1.4rem 3rem rgba(0,0,0,.5); }
+/* Menü mit Rubriken */
+#rail .sec { position: relative; height: 1.9rem; margin-top: .5rem; padding-left: 1.2rem; display: flex; align-items: center; font-size: .95rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+#rail .sec::before { content: ''; position: absolute; left: 1.4rem; right: 1.4rem; top: 50%; height: .1rem; background: var(--line); transition: opacity .25s; }
+#rail .sec span { opacity: 0; transition: opacity .25s; }
+#rail.open .sec::before { opacity: 0; }
+#rail.open .sec span { opacity: 1; }
+.libpage.tab-all .libhead::before { height: 14rem !important; }

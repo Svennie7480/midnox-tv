@@ -1,6 +1,6 @@
 {
-  "versionCode": 44,
-  "versionName": "2.24",
+  "versionCode": 45,
+  "versionName": "2.25",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Für Admins: Verbindung zu midnox NZB (in den Einstellungen unter Server). Startseiten-Reihe „Wird gerade geladen“ mit Fortschritt, in der Suche „Bei midnox NZB suchen“. Andere Profile, Kinder- und Senioren-Modus sehen davon nichts."
+  "notes": "Neue Reihe „Gerade angekommen“ mit NEU-Plakette für alles, was in den letzten 2 Tagen auf den Server kam. Player: merkt sich Ton und Untertitel pro Serie, bei Filmen „Fertig“ im Abspann, und bei Ruckeln das Angebot, die Qualität zu senken. Für Admins: Titel bei midnox NZB vormerken."
 }

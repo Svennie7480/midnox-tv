@@ -1,5 +1,5 @@
 {
-  "info": "midnox Store – Katalog. Quellen: github = owner/repo (neueste Release-APK, passend zum Prozessor; match = Teil des Dateinamens), page + pattern = Dateiliste eines Servers (neueste stabile Version, {abi}/{dir} werden ersetzt), amazon = Paketname im Amazon Appstore, search = Suchbegriff im Amazon Appstore.",
+  "info": "midnox Store – Katalog. Quellen: github = owner/repo (neueste Release-APK, passend zum Prozessor; match = Teil des Dateinamens), page + pattern = Dateiliste eines Servers (neueste stabile Version, {abi}/{dir} werden ersetzt), amazon = Paketname im Amazon Appstore, search = Suchbegriff im Amazon Appstore. notes = Änderungsnotiz, updated = Datum (JJJJ-MM-TT) für „Neu & Aktualisiert“.",
   "apps": [
     {
       "id": "midnox-live",
@@ -16,8 +16,10 @@
       "cat": "midnox",
       "pkg": "de.midnox.store",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-store.apk",
-      "version": "1.2",
-      "desc": "Der midnox Store als eigene App – für Fernseher ohne midnox TV Launcher. Alle midnox-Apps und Updates an einem Ort."
+      "version": "1.3",
+      "desc": "Der midnox Store als eigene App – für Fernseher ohne midnox TV Launcher. Alle midnox-Apps und Updates an einem Ort.",
+      "notes": "Neuer Bereich „✨ Neu & Aktualisiert“: Änderungsnotizen zu jeder App, Updates zuerst, alle mit einem Klick aktualisieren.",
+      "updated": "2026-12-22"
     },
     {
       "id": "midnox-emby",
@@ -25,8 +27,10 @@
       "cat": "midnox",
       "pkg": "de.midnox.emby",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-      "version": "2.24",
-      "desc": "Neu: Live-TV mit Programmführer (Stalker, Xtream, M3U – übernimmt alles aus midnox Live) und „midnox TV“ – eigene Sender aus deiner Sammlung, die rund um die Uhr laufen. Moderner Client für Emby UND Jellyfin – auf Fernseher, Handy und Tablet – im midnox-Stil mit Glass-Optik – Filme, Serien und Musik. „Wer guckt?“-Profile über mehrere Server mit PIN, Kinderprofil mit Altersfreigabe, Anti-Spoiler und „Schaust du noch?“. Startseite mit drehendem Spotlight, Weiterschauen, Meine Liste, „Weil du … geschaut hast“ und Genres; Player mit Direktwiedergabe, Ton/Untertitel, Intro überspringen, Spul-Vorschau und Einschlaf-Timer. Dazu die midnox-Community: Bewertungen, Empfehlungs-Chat, synchrone Watch-Partys, „Was gucken wir heute?“ per Handy-Wischen, Errungenschaften, Jahresrückblick und Teilen per WhatsApp."
+      "version": "2.25",
+      "desc": "Neu: Live-TV mit Programmführer (Stalker, Xtream, M3U – übernimmt alles aus midnox Live) und „midnox TV“ – eigene Sender aus deiner Sammlung, die rund um die Uhr laufen. Moderner Client für Emby UND Jellyfin – auf Fernseher, Handy und Tablet – im midnox-Stil mit Glass-Optik – Filme, Serien und Musik. „Wer guckt?“-Profile über mehrere Server mit PIN, Kinderprofil mit Altersfreigabe, Anti-Spoiler und „Schaust du noch?“. Startseite mit drehendem Spotlight, Weiterschauen, Meine Liste, „Weil du … geschaut hast“ und Genres; Player mit Direktwiedergabe, Ton/Untertitel, Intro überspringen, Spul-Vorschau und Einschlaf-Timer. Dazu die midnox-Community: Bewertungen, Empfehlungs-Chat, synchrone Watch-Partys, „Was gucken wir heute?“ per Handy-Wischen, Errungenschaften, Jahresrückblick und Teilen per WhatsApp.",
+      "notes": "Neue Reihe „Gerade angekommen“ mit NEU-Plakette für alles, was in den letzten 2 Tagen auf den Server kam. Player: merkt sich Ton und Untertitel pro Serie, bei Filmen „Fertig“ im Abspann, und bei Ruckeln das Angebot, die Qualität zu senken. Für Admins: Titel bei midnox NZB vormerken.",
+      "updated": "2026-12-22"
     },
     {
       "id": "midnox-quiz",
@@ -80,7 +84,9 @@
       "pkg": "de.midnox.werwolf",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-werwolf.apk",
       "version": "1.5",
-      "desc": "Der Gesellschaftsspiel-Klassiker für den Fernseher: Der TV ist der Erzähler, jedes Handy die geheime Rollenkarte. QR-Code scannen, Namen eingeben, fertig (5–18 Spieler, keine App bei den Gästen). 11 Rollen: Werwölfe, Dorfbewohner, Seherin, Hexe, Jäger, Amor, Wächter, Narr, Schmiedin, Großmutter und der Einzelgänger – automatisch passend zur Spielerzahl verteilt oder selbst gewählt. Die Nacht läuft komplett übers Handy, sodass niemand verrät, wer gerade wach ist. Der erste Spieler ist Spielleiter und steuert am Handy (starten, verlängern, pausieren, rauswerfen). Nach jeder Runde gibt es Auszeichnungen (Bester Lügner, Spürnase, Dorftrottel …) und eine Rangliste des Abends, die Chronik erzählt von Mondtal, was in jeder Nacht wirklich passiert ist. Mit echtem Erzähler (ElevenLabs), Untertiteln, Abstimmung per Handy, Stichwahl, Liebespaar und Geister-Ansicht für Ausgeschiedene. Atmosphärische Grafik mit Tag-/Nachtwechsel, Musik und Soundeffekte. Neu: der Modus „Mondtal ermittelt“ für 1–6 Spieler – gemeinsam verhört ihr die Dorfbewohner am Handy, sucht Spuren am Tatort und entlarvt die lügenden Werwölfe (3 Schwierigkeitsstufen). Ohne Werbung."
+      "desc": "Der Gesellschaftsspiel-Klassiker für den Fernseher: Der TV ist der Erzähler, jedes Handy die geheime Rollenkarte. QR-Code scannen, Namen eingeben, fertig (5–18 Spieler, keine App bei den Gästen). 11 Rollen: Werwölfe, Dorfbewohner, Seherin, Hexe, Jäger, Amor, Wächter, Narr, Schmiedin, Großmutter und der Einzelgänger – automatisch passend zur Spielerzahl verteilt oder selbst gewählt. Die Nacht läuft komplett übers Handy, sodass niemand verrät, wer gerade wach ist. Der erste Spieler ist Spielleiter und steuert am Handy (starten, verlängern, pausieren, rauswerfen). Nach jeder Runde gibt es Auszeichnungen (Bester Lügner, Spürnase, Dorftrottel …) und eine Rangliste des Abends, die Chronik erzählt von Mondtal, was in jeder Nacht wirklich passiert ist. Mit echtem Erzähler (ElevenLabs), Untertiteln, Abstimmung per Handy, Stichwahl, Liebespaar und Geister-Ansicht für Ausgeschiedene. Atmosphärische Grafik mit Tag-/Nachtwechsel, Musik und Soundeffekte. Neu: der Modus „Mondtal ermittelt“ für 1–6 Spieler – gemeinsam verhört ihr die Dorfbewohner am Handy, sucht Spuren am Tatort und entlarvt die lügenden Werwölfe (3 Schwierigkeitsstufen). Ohne Werbung.",
+      "notes": "Neue Rollen, Erzähler-Stimme und eine Variante für 2 Spieler.",
+      "updated": "2026-12-22"
     },
     {
       "id": "midnox-hitster",
@@ -179,7 +185,9 @@
       "pkg": "de.midnox.tinycity3d",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tiny-city-3d.apk",
       "version": "0.22.4",
-      "desc": "Aufbauspiel: Siedlung von der Steinzeit an. Neu in 0.22: Marktplatz mit Münzen und Preisen je nach Jahreszeit, Händlerkarren mit seltenen Waren, Schnee auf den Dächern, rauchende Schornsteine, warme Fenster bei Nacht, Herbstlaub und Frühlingsblüten."
+      "desc": "Aufbauspiel: Siedlung von der Steinzeit an. Neu in 0.22: Marktplatz mit Münzen und Preisen je nach Jahreszeit, Händlerkarren mit seltenen Waren, Schnee auf den Dächern, rauchende Schornsteine, warme Fenster bei Nacht, Herbstlaub und Frühlingsblüten.",
+      "notes": "Mehr zu bauen, neue Ziele und ein richtiger „Spiel beenden“-Knopf.",
+      "updated": "2026-12-22"
     },
     {
       "id": "midnox-pfote",
@@ -481,7 +489,9 @@
       "pkg": "de.midnox.nzbtv",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-nzb-tv.apk",
       "version": "1.0",
-      "desc": "Deine Downloads von midnox NZB groß auf dem Fernseher: Geschwindigkeit, Restzeit, Fortschritt jedes Films, freier Speicher und was zuletzt fertig wurde – mit Meldung, sobald ein Film fertig ist. Server-Adresse über die Menü-Taste."
+      "desc": "Deine Downloads von midnox NZB groß auf dem Fernseher: Geschwindigkeit, Restzeit, Fortschritt jedes Films, freier Speicher und was zuletzt fertig wurde – mit Meldung, sobald ein Film fertig ist. Server-Adresse über die Menü-Taste.",
+      "notes": "Neu: deine midnox-NZB-Downloads am Fire TV beobachten.",
+      "updated": "2026-12-22"
     },
     {
       "id": "midnox-pilot",

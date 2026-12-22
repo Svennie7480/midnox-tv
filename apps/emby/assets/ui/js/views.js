@@ -238,14 +238,33 @@ ROUTER.reg('home', async (scr) => {
     const tasks = [EMBY.resume().catch(() => ({ Items: [] })), EMBY.nextUp().catch(() => ({ Items: [] })),
       EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie,Series', SortBy: 'DateCreated', SortOrder: 'Descending', ImageTypes: 'Backdrop', Limit: 14 }).catch(() => ({ Items: [] })),
       EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie,Series', Filters: 'IsFavorite', SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 24 }).catch(() => ({ Items: [] })),
-      EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie', Filters: 'IsPlayed', SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: 1 }).catch(() => ({ Items: [] }))];
+      EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie', Filters: 'IsPlayed', SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: 1 }).catch(() => ({ Items: [] })),
+      EMBY.items({ Recursive: true, IncludeItemTypes: 'Movie,Episode', SortBy: 'DateCreated', SortOrder: 'Descending', Limit: 40, Fields: 'DateCreated,Overview,Genres,CommunityRating,OfficialRating,RunTimeTicks,ProductionYear' }).catch(() => ({ Items: [] }))];
     const libs = EMBY.views.filter(v => ['movies', 'tvshows', 'music', 'homevideos', 'musicvideos', 'boxsets', ''].indexOf(v.CollectionType || '') >= 0);
     for (const v of libs) tasks.push(EMBY.latest(v.Id, 20).catch(() => []));
-    const [resume, next, spotR, favs, lastPlayed, ...latest] = await Promise.all(tasks);
+    const [resume, next, spotR, favs, lastPlayed, fresh, ...latest] = await Promise.all(tasks);
     spots = (spotR.Items || []).filter(i => !(i.UserData || {}).Played).slice(0, 8);
     if (spots.length < 3) spots = (spotR.Items || []).slice(0, 8);
     rows.innerHTML = '';
     const resumeIds = new Set((resume.Items || []).map(i => i.Id));
+    // „Gerade angekommen" (2.25): neu auf dem Server in den letzten 48 Stunden, noch nicht gesehen; Folgen je Serie zusammengefasst
+    try {
+      const since = Date.now() - 48 * 3600000, seenSer = new Set(), arr = [];
+      for (const i of fresh.Items || []) {
+        if (!i.DateCreated || Date.parse(i.DateCreated) < since || (i.UserData || {}).Played) continue;
+        if (i.Type === 'Episode') { if (!i.SeriesId || seenSer.has(i.SeriesId)) continue; seenSer.add(i.SeriesId); }
+        arr.push(i);
+      }
+      if (arr.length) {
+        const nr = V.row('✨ Gerade angekommen', arr.slice(0, 14), 'land', { focus, small: arr.length === 1 ? 'neu auf deinem Server' : arr.length + ' neu in den letzten 2 Tagen' });
+        nr.classList.add('freshrow'); for (const c of $$('.card', nr)) c.appendChild(h('div', 'newtag', 'NEU'));
+        rows.appendChild(nr);
+        const lastSeen = STORE.get('freshSeen', 0); const newest = Math.max.apply(null, arr.map(i => Date.parse(i.DateCreated)));
+        if (newest > lastSeen && !scr._freshToast) { scr._freshToast = 1; STORE.set('freshSeen', newest);
+          const n = arr.filter(i => Date.parse(i.DateCreated) > lastSeen).length;
+          setTimeout(() => UI.toast(n === 1 ? 'Neu angekommen: ' + (arr[0].Type === 'Episode' ? arr[0].SeriesName : arr[0].Name) : n + ' neue Titel sind angekommen', { icon: '✨' }), 1200); }
+      }
+    } catch (e) { console.error(e); }
     if ((resume.Items || []).length) rows.appendChild(V.row('Weiterschauen', resume.Items, 'land', { focus }));
     try { const lr = window.LIVE && LIVE.homeRow(); if (lr) rows.appendChild(lr); } catch (e) { console.error(e); }
     try { const nr = window.NZB && NZB.homeRow(focus); if (nr) rows.appendChild(nr); } catch (e) { console.error(e); }

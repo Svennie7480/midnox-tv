@@ -13,7 +13,7 @@ import java.util.regex.*;
  */
 public class Store {
     static class App {
-        String id, name, pkg, desc, cat, github, match, url, version, page, pattern, amazon, search;
+        String id, name, pkg, desc, cat, github, match, url, version, page, pattern, amazon, search, notes, updated;
         JSONObject dirs;
         boolean appstore() { return amazon != null || search != null; }
         // Laufzeit
@@ -21,6 +21,13 @@ public class Store {
         boolean resolving, busy;
         boolean isInstalled() { return installed != null; }
         boolean hasUpdate() { return installed != null && latest != null && newer(latest, installed); }
+        /** In den letzten 21 Tagen neu oder aktualisiert (Feld "updated" im Katalog, JJJJ-MM-TT). */
+        boolean fresh() {
+            if (updated == null || updated.length() < 10) return false;
+            try { java.util.Calendar c = java.util.Calendar.getInstance(); c.set(Integer.parseInt(updated.substring(0, 4)), Integer.parseInt(updated.substring(5, 7)) - 1, Integer.parseInt(updated.substring(8, 10)), 0, 0, 0);
+                return System.currentTimeMillis() - c.getTimeInMillis() < 21L * 86400000L; } catch (Exception e) { return false; }
+        }
+        boolean news() { return hasUpdate() || fresh(); }
     }
 
     static String catalogUrl(Context c) { return Updater.url(c).replaceAll("update\\.json.*$", "store.json"); }
@@ -37,6 +44,7 @@ public class Store {
             x.match = o.optString("match", null); x.url = o.optString("url", null); x.version = o.optString("version", null);
             x.page = o.optString("page", null); x.pattern = o.optString("pattern", null); x.dirs = o.optJSONObject("dirs");
             x.amazon = o.optString("amazon", null); x.search = o.optString("search", null);
+            x.notes = o.optString("notes", null); x.updated = o.optString("updated", null);
             if (x.pkg.isEmpty() && x.amazon != null) x.pkg = x.amazon;
             if (x.url != null) { x.apk = x.url.replace("{abi}", Build.SUPPORTED_ABIS[0]); x.latest = x.version; }
             out.add(x);

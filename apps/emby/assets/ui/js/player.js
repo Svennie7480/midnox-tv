@@ -91,8 +91,9 @@ const PLAYER = {
     try {
       if (!item.MediaSources || !item.MediaStreams) item = await EMBY.item(item.Id);
       PLAYER.item = item;
-      const s = EMBY.settings();
-      PLAYER.audioIndex = opts.audioIndex != null ? opts.audioIndex : null;
+      const s = PLAYER.prefs(item);
+      PLAYER.audioIndex = opts.audioIndex != null ? opts.audioIndex : PLAYER.prefAudio(item, s);
+      PLAYER.stalls = []; PLAYER.endShown = false; PLAYER.stallAsked = false; PLAYER.tmpBitrate = 0;
       PLAYER.subIndex = opts.subIndex != null ? opts.subIndex : null;
       PLAYER.renderHead();
       await PLAYER.load(opts.startMs || 0, { paused: !!opts.paused });
@@ -106,9 +107,9 @@ const PLAYER = {
   /** PlaybackInfo holen und Stream starten (auch für Ton-/Untertitel-Wechsel). */
   async load(startMs, o) {
     o = o || {};
-    const it = PLAYER.item; const s = EMBY.settings();
+    const it = PLAYER.item; const s = PLAYER.prefs(it);
     const first = !PLAYER.info;
-    const info = await EMBY.playbackInfo(it, { startMs, audioIndex: PLAYER.audioIndex, subIndex: PLAYER.subIndex == null ? undefined : PLAYER.subIndex, mediaSourceId: PLAYER.mediaSourceId, forceTranscode: PLAYER.fallback });
+    const info = await EMBY.playbackInfo(it, { startMs, audioIndex: PLAYER.audioIndex, subIndex: PLAYER.subIndex == null ? undefined : PLAYER.subIndex, mediaSourceId: PLAYER.mediaSourceId, forceTranscode: PLAYER.fallback, maxBitrate: PLAYER.tmpBitrate || 0 });
     if (PLAYER.info && PLAYER.info.method === 'Transcode' && PLAYER.info.playSessionId !== info.playSessionId) EMBY.stopEncoding(PLAYER.info.playSessionId);
     PLAYER.info = info; PLAYER.mediaSourceId = info.src.Id;
     if (!TRICK.id || TRICK.id !== it.Id) TRICK.load(it, info.src.Id);
@@ -142,8 +143,26 @@ const PLAYER = {
     PLAYER.lastReport = Date.now();
     PLAYER.renderControls();
   },
+  /** Einstellungen plus gemerkte Spuren dieser Serie (2.25). */
+  prefs(it) {
+    const s = Object.assign({}, EMBY.settings());
+    const sp = it && it.SeriesId ? STORE.get('trk_' + it.SeriesId, null) : null;
+    if (sp) { if (sp.a) s.audioLang = sp.a; if (sp.s === 'off') s.subMode = 'off'; else if (sp.s) { s.subMode = 'always'; s.subLang = sp.s; } }
+    return s;
+  },
+  prefAudio(it, s) {
+    if (!it || !it.SeriesId || !STORE.get('trk_' + it.SeriesId, null)) return null;
+    const src = (it.MediaSources || [])[0] || {}; const auds = (src.MediaStreams || it.MediaStreams || []).filter(x => x.Type === 'Audio');
+    const w = (s.audioLang || '').toLowerCase(); const m = auds.find(a => { const l = (a.Language || '').toLowerCase(); return l === w || l.slice(0, 2) === w.slice(0, 2) || (w === 'ger' && (l === 'deu' || l === 'de')); });
+    return m ? m.Index : null;
+  },
+  rememberTrack(kind, lang) {
+    const it = PLAYER.item; if (!it || !it.SeriesId) return;
+    const k = 'trk_' + it.SeriesId; const cur = STORE.get(k, {}) || {}; cur[kind] = lang; STORE.set(k, cur);
+    UI.toast('Für „' + (it.SeriesName || 'diese Serie') + '“ gemerkt', { icon: '📌' });
+  },
   pickDefaultSub(src) {
-    const s = EMBY.settings(); const subs = (src.MediaStreams || []).filter(x => x.Type === 'Subtitle');
+    const s = PLAYER.prefs(PLAYER.item); const subs = (src.MediaStreams || []).filter(x => x.Type === 'Subtitle');
     if (!subs.length || s.subMode === 'off') return -1;
     const L = (x) => (x.Language || '').toLowerCase();
     const want = s.subLang || 'ger'; const isWant = (x) => [want, want.slice(0, 2), want === 'ger' ? 'deu' : want, want === 'ger' ? 'de' : want].indexOf(L(x)) >= 0;
@@ -175,6 +194,7 @@ const PLAYER = {
         PLAYER.pos = e.pos; if (e.dur > 0) PLAYER.dur = e.dur; PLAYER.buf = e.buf; PLAYER.state = e.state;
         if (PLAYER.playing !== e.playing) { PLAYER.playing = e.playing; PLAYER.renderControls(); if (PLAYER.ready) EMBY.report('progress', Object.assign(PLAYER.reportBody(), { EventName: e.playing ? 'unpause' : 'pause' })); }
         PLAYER.loading(e.state === 2 && e.wantPlay);
+        PLAYER.checkStall(e.state === 2 && e.wantPlay && e.playing !== undefined);
         PLAYER.renderTime();
         PLAYER.checkMarkers();
         if (Date.now() - PLAYER.lastReport > 10000 && PLAYER.ready) { PLAYER.lastReport = Date.now(); EMBY.report('progress', Object.assign(PLAYER.reportBody(), { EventName: 'timeupdate' })); }
@@ -215,7 +235,7 @@ const PLAYER = {
   toggle() { if (PLAYER.playing) PLAYER.pause(true); else PLAYER.play(true); },
   pause(local) { ADAPTER.pause(); PLAYER.flash('pause'); if (local && PLAYER.party) PARTY.localAction(false, PLAYER.pos); PLAYER.showOsd(); },
   play(local) { if (PLAYER.ended) { PLAYER.ended = false; } ADAPTER.resume(); PLAYER.flash('play'); if (local && PLAYER.party) PARTY.localAction(true, PLAYER.pos); PLAYER.hideOsdSoon(); },
-  seekTo(ms, local) {
+  seekTo(ms, local) { PLAYER._seekT = Date.now();
     ms = Math.max(0, Math.min(PLAYER.dur ? PLAYER.dur - 1000 : ms, ms)); PLAYER.pos = ms; ADAPTER.seek(ms); PLAYER.renderTime();
     if (local && PLAYER.party) PARTY.localAction(PLAYER.playing, ms);
     EMBY.report('progress', Object.assign(PLAYER.reportBody ? PLAYER.reportBody() : {}, { EventName: 'timeupdate' }));
@@ -296,12 +316,39 @@ const PLAYER = {
       if (EMBY.settings().autoSkip && !PLAYER._skipped) { PLAYER._skipped = true; PLAYER.seekTo(iE.StartPositionTicks / 10000, true); UI.toast('Intro übersprungen', { icon: '⏭' }); }
       else if (!sk) { const b = onOk(h('div', 'btn pri skipper', ic('next') + 'Intro überspringen'), () => { PLAYER.seekTo(iE.StartPositionTicks / 10000, true); b.remove(); NAV.focus(null); }); $('#osd').appendChild(b); if (!PLAYER.osdOn) NAV.focus(b); }
     } else if (sk) { sk.remove(); if (NAV.cur === sk) NAV.cur = null; }
+    // Film: beim Abspann „Fertig" anbieten (2.25)
+    if (PLAYER.item && PLAYER.item.Type === 'Movie' && !PLAYER.endShown && !PLAYER.party && PLAYER.dur > 600000) {
+      const cS = ch.find(c => c.MarkerType === 'CreditsStart');
+      if (cS && PLAYER.pos >= cS.StartPositionTicks / 10000 && PLAYER.pos < PLAYER.dur - 3000) PLAYER.showMovieEnd();
+    }
     // „Als Nächstes"
     if (PLAYER.nextItem && !PLAYER.upNextShown && !PLAYER.party && PLAYER.dur > 60000) {
       const cS = ch.find(c => c.MarkerType === 'CreditsStart');
       const at = cS ? cS.StartPositionTicks / 10000 : PLAYER.dur - 25000;
       if (PLAYER.pos >= at && PLAYER.pos < PLAYER.dur - 1500) PLAYER.showUpNext();
     }
+  },
+  showMovieEnd() {
+    PLAYER.endShown = true;
+    const box = h('div', 'upnext moviend');
+    box.appendChild(h('div', '', '<small>Abspann läuft</small><b>' + esc(PLAYER.item.Name) + '</b>'));
+    const b = h('div', 'btns');
+    const done = onOk(h('div', 'btn pri', ic('check') + 'Fertig'), async () => { box.remove(); try { await EMBY.setPlayed(PLAYER.item.Id, true); } catch (e) {} PLAYER.stop('ended'); });
+    const keep = onOk(h('div', 'btn', 'Abspann ansehen'), () => { box.remove(); NAV.cur = null; });
+    b.appendChild(done); b.appendChild(keep); box.appendChild(b);
+    $('#osd').appendChild(box); NAV.focus(done);
+    setTimeout(() => { if (box.isConnected && NAV.cur !== done && NAV.cur !== keep) box.remove(); }, 20000);
+  },
+  /** Ruckeln: nach 3 Puffer-Pausen in 2 Minuten eine niedrigere Qualität anbieten (2.25). */
+  checkStall(buffering) {
+    if (!buffering || !PLAYER.ready || PLAYER.stallAsked || PLAYER.isTrailer || Date.now() - (PLAYER._seekT || 0) < 5000 || PLAYER.scrub != null) { PLAYER._wasBuf = buffering; return; }
+    if (!PLAYER._wasBuf) { const now = Date.now(); PLAYER.stalls = (PLAYER.stalls || []).filter(t => now - t < 120000); PLAYER.stalls.push(now);
+      if (PLAYER.stalls.length >= 3) { PLAYER.stallAsked = true;
+        UI.choose('Ruckelt es?', [{ label: '📉 Qualität auf 8 Mbit/s senken', value: '8000000' }, { label: '📉 Qualität auf 4 Mbit/s senken', value: '4000000' }, { label: 'So lassen', value: '' }], 'Das Netz kommt gerade nicht hinterher. Mit weniger Qualität läuft es flüssiger – das gilt nur für diese Wiedergabe.').then(async v => {
+          if (!v) return; PLAYER.tmpBitrate = +v; PLAYER.fallback = true; PLAYER.loading(true); await PLAYER.load(PLAYER.pos); UI.toast('Qualität gesenkt', { icon: '📉' });
+        });
+      } }
+    PLAYER._wasBuf = buffering;
   },
   showUpNext() {
     PLAYER.upNextShown = true; const n = PLAYER.nextItem; const auto = EMBY.settings().autoNext;
@@ -384,6 +431,7 @@ const PLAYER = {
     UI.choose('Tonspur', auds.map(a => ({ label: a.DisplayTitle || langName(a.Language) || ('Spur ' + a.Index), sub: (a.Codec || '').toUpperCase(), value: a.Index, sel: a.Index === PLAYER.audioIndex }))).then(async (v) => {
       if (v == null || v === PLAYER.audioIndex) return;
       PLAYER.audioIndex = v;
+      const a = auds.find(x => x.Index === v); if (a && a.Language) PLAYER.rememberTrack('a', a.Language.toLowerCase());
       if (PLAYER.info.method === 'Transcode') { PLAYER.loading(true); await PLAYER.load(PLAYER.pos); } else PLAYER.applyAudioTrack();
       PLAYER.renderControls();
     });
@@ -394,6 +442,7 @@ const PLAYER = {
     UI.choose('Untertitel', opts).then(async (v) => {
       if (v == null || v === PLAYER.subIndex) return;
       PLAYER.subIndex = v; PLAYER.loading(true);
+      { const x = subs.find(y => y.Index === v); PLAYER.rememberTrack('s', v < 0 ? 'off' : ((x && x.Language) || 'ger').toLowerCase()); }
       const wasPlaying = PLAYER.playing;
       await PLAYER.load(PLAYER.pos, { paused: !wasPlaying });
     });

@@ -131,6 +131,7 @@ public class StoreActivity extends Activity {
     boolean match(Store.App a, String f) {
         if (f.equals("inst")) return a.isInstalled();
         if (f.equals("upd")) return a.hasUpdate();
+        if (f.equals("news")) return a.news();
         if (f.equals("neu")) return !a.isInstalled();
         if (f.equals("midnox")) return a.id != null && a.id.startsWith("midnox");
         return true;
@@ -140,6 +141,8 @@ public class StoreActivity extends Activity {
         View had = getCurrentFocus(); String hadTag = had != null && had.getParent() == chips ? (String) had.getTag() : null;
         chips.removeAllViews();
         int upd = count("upd");
+        int nw = count("news");
+        if (nw > 0) chips.addView(chip("news", "✨  Neu & Aktualisiert (" + nw + ")", false), chipLp());
         String[][] defs = { { "alle", "Alle" }, { "midnox", "midnox-Apps" }, { "inst", "Installiert (" + count("inst") + ")" }, { "upd", "Updates (" + upd + ")" }, { "neu", "Noch nicht installiert" } };
         for (String[] d : defs) chips.addView(chip(d[0], d[1], false), chipLp());
         if (upd > 0) chips.addView(chip("all", "⟳  Alle " + upd + " aktualisieren", true), chipLp());
@@ -188,7 +191,11 @@ public class StoreActivity extends Activity {
         grid.removeAllViews(); cards.clear();
         int cols = 6;
         LinkedHashMap<String, List<Store.App>> groups = new LinkedHashMap<>();
-        for (Store.App a : apps) { if (!match(a, filter)) continue; String k = a.cat.isEmpty() ? "Weitere" : a.cat; if (!groups.containsKey(k)) groups.put(k, new ArrayList<Store.App>()); groups.get(k).add(a); }
+        List<Store.App> src = apps;
+        if (filter.equals("news")) { src = new ArrayList<>(apps); Collections.sort(src, new Comparator<Store.App>() { public int compare(Store.App x, Store.App y) {
+            if (x.hasUpdate() != y.hasUpdate()) return x.hasUpdate() ? -1 : 1;
+            return String.valueOf(y.updated).compareTo(String.valueOf(x.updated)); } }); }
+        for (Store.App a : src) { if (!match(a, filter)) continue; if (filter.equals("news")) { String k = a.hasUpdate() ? "Updates für deine Apps" : "Neu & aktualisiert"; if (!groups.containsKey(k)) groups.put(k, new ArrayList<Store.App>()); groups.get(k).add(a); continue; } String k = a.cat.isEmpty() ? "Weitere" : a.cat; if (!groups.containsKey(k)) groups.put(k, new ArrayList<Store.App>()); groups.get(k).add(a); }
         for (Map.Entry<String, List<Store.App>> g : groups.entrySet()) {
         TextView gh = Style.text(this, g.getKey().toUpperCase(Locale.GERMANY), 11, Style.MUTED);
         gh.setLetterSpacing(0.25f);
@@ -227,7 +234,7 @@ public class StoreActivity extends Activity {
         focused = a;
         if (dIcon != null) { dIcon.a = a; dIcon.invalidate(); }
         dTitle.setText(a.name + (a.cat.isEmpty() ? "" : "   ·   " + a.cat));
-        dDesc.setText(a.desc);
+        dDesc.setText(a.notes != null && !a.notes.isEmpty() && a.news() ? "✨ Neu" + (a.latest != null ? " in " + a.latest : "") + ":  " + a.notes : a.desc);
         String v = a.isInstalled() ? "Installiert: " + a.installed + (a.latest != null ? "   ·   Neueste: " + a.latest : "") : a.latest != null ? "Neueste Version: " + a.latest : "";
         if (a.appstore()) {
             dHint.setText(a.isInstalled() ? "Installiert: " + a.installed + "      OK: öffnen   \u00b7   OK lang drücken: Optionen" : "OK: im Amazon Appstore öffnen und dort installieren");
@@ -305,8 +312,13 @@ public class StoreActivity extends Activity {
         card.addView(new Style.GradientText(this, a.name, 26));
         String info = a.isInstalled() ? "Installiert: " + a.installed + (a.latest != null && a.hasUpdate() ? "   ·   Neu: " + a.latest : "") : a.latest != null ? "Neueste Version: " + a.latest : "Noch nicht installiert";
         TextView t = Style.text(this, info, 15, 0xFFE6E8F2);
-        t.setPadding(0, Style.px(10), 0, Style.px(22));
+        t.setPadding(0, Style.px(10), 0, Style.px(a.notes != null && !a.notes.isEmpty() ? 8 : 22));
         card.addView(t);
+        if (a.notes != null && !a.notes.isEmpty()) {
+            TextView nt = Style.text(this, "Was ist neu" + (a.latest != null ? " in " + a.latest : "") + ":\n" + a.notes, 13.5f, 0xFFC9CCE0);
+            nt.setMaxWidth(Style.px(620)); nt.setLineSpacing(0, 1.15f); nt.setPadding(0, 0, 0, Style.px(20));
+            card.addView(nt);
+        }
         LinearLayout btns = new LinearLayout(this);
         card.addView(btns);
         Pill first = null;
@@ -410,7 +422,9 @@ public class StoreActivity extends Activity {
             if (a.busy) { s = a.status; col = Style.C2; }
             else if (a.appstore() && !a.isInstalled()) { s = "Appstore"; col = 0xFFFBBF24; }
             else if (a.hasUpdate()) { s = "Update " + a.latest; col = 0xFFF59E0B; }
+            else if (a.isInstalled() && a.fresh()) { s = "Aktuell ✨"; col = 0xFF22C55E; }
             else if (a.isInstalled()) { s = "Installiert ✓"; col = 0xFF22C55E; }
+            else if (a.fresh() && a.apk != null && !a.resolving) { s = "Neu ✨"; col = Style.C3; }
             else if (a.resolving || (a.github != null || a.page != null) && a.apk == null && a.error == null) { s = "…"; col = Style.MUTED; }
             else if (a.apk == null) { s = "nicht verfügbar"; col = Style.MUTED; }
             else { s = !a.status.isEmpty() ? a.status : "Installieren"; col = Style.C3; }

@@ -75,9 +75,16 @@ const NZB = {
       const s = (x) => (/2160p/i.test(x.title) ? 2 : /1080p/i.test(x.title) ? 1 : 0) * 10 + (/AV1/i.test(x.title) ? 3 : /x265|HEVC|H\.?265/i.test(x.title) ? 2 : 0);
       return s(b) - s(a) || (b.date || 0) - (a.date || 0);
     });
-    if (!items.length) { UI.alert('midnox NZB', 'Nichts gefunden für „' + term + '“.' + ((r.errors || []).length ? '\n\n' + r.errors.join('\n') : '')); return; }
-    const v = await UI.choose('midnox NZB: „' + term + '“', items.slice(0, 40).map((x, i) => ({ label: NZB.nice(x.title) + '  ·  ' + [NZB.tags(x.title).join(' '), NZB.gb(x.size)].filter(Boolean).join(' · '), value: String(i) })), items.length + ' Treffer · sortiert nach Qualität (2160p/AV1 zuerst)');
+    const opts = items.slice(0, 40).map((x, i) => ({ label: NZB.nice(x.title) + '  ·  ' + [NZB.tags(x.title).join(' '), NZB.gb(x.size)].filter(Boolean).join(' · '), value: String(i) }));
+    opts.unshift({ label: '📌 Vormerken – automatisch laden, sobald es eine gute Version gibt (deutsch, AV1, kein Telesync)', value: 'watch' });
+    const v = await UI.choose('midnox NZB: „' + term + '“', opts, items.length ? items.length + ' Treffer · sortiert nach Qualität (2160p/AV1 zuerst)' : 'Noch nichts gefunden' + ((r.errors || []).length ? ' · ' + r.errors.join(' · ') : '') + ' – du kannst den Titel vormerken.');
     if (v == null) return;
+    if (v === 'watch') {
+      const m = /^(.*?)[\s(]*((?:19|20)\d\d)\)?\s*$/.exec(term) || [];
+      try { await NZB.ext({ action: 'watch_add', title: (m[1] || term).trim(), year: m[2] || '' }, 30000); UI.toast('Vorgemerkt: ' + term + ' – midnox NZB lädt, sobald es passt', { icon: '📌' }); }
+      catch (e) { UI.alert('Vormerken hat nicht geklappt', e.message || String(e)); }
+      return;
+    }
     const it = items[+v];
     if (!(await UI.confirm('Laden?', it.title + '\n' + NZB.gb(it.size), 'Laden'))) return;
     try { const g = await NZB.ext({ action: 'grab', link: it.link, title: it.title }, 60000); UI.toast(g.dup ? 'midnox NZB: ' + g.dup : 'midnox NZB lädt: ' + NZB.nice(it.title), { icon: g.dup ? '⚠️' : '⬇' }); APP.dirty = true; }

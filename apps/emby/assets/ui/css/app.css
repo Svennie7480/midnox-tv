@@ -1127,3 +1127,8 @@ body:not(.tvlive) #mxsoon { display: none; }
 .card.nzbsearch > span { width: 4.4rem; height: 4.4rem; border-radius: 1.2rem; display: grid; place-items: center; font-size: 2rem; background: linear-gradient(135deg, #a855f7, #22d3ee); flex: none; }
 .card.nzbsearch b { display: block; font-size: 1.4rem; } .card.nzbsearch small { display: block; font-size: 1.1rem; color: #d5d7ea; margin-top: .2rem; }
 .card.nzbsearch.focused { background: #fff; color: #0b0a14; transform: scale(1.03); } .card.nzbsearch.focused small { color: #555; }
+
+/* Gerade angekommen (2.25) */
+.freshrow h2 { background: linear-gradient(90deg, #fff, #c4b5fd 40%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.card .newtag { position: absolute; right: .7rem; top: .7rem; padding: .25rem .65rem; border-radius: .7rem; font-size: .95rem; font-weight: 900; letter-spacing: .08em; color: #fff; background: linear-gradient(135deg, #a855f7, #22d3ee); box-shadow: 0 .3rem 1rem rgba(34,211,238,.4); z-index: 3; }
+.upnext.moviend { padding: 1.6rem 2rem; }

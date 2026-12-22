@@ -1,1 +1,1 @@
-{"name":"midnox-immersion","version":"0.3.0","private":true,"scripts":{"test":"node tests/story.test.js && node tests/ui.test.js && node tests/controller.test.js"},"devDependencies":{"playwright":"1.62.1"}}
+{"name":"midnox-immersion","version":"0.4.0","private":true,"scripts":{"test":"node tests/story.test.js && node tests/ui.test.js && node tests/controller.test.js"},"devDependencies":{"playwright":"1.62.1"}}

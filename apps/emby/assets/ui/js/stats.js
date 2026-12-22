@@ -50,6 +50,28 @@ const ACH = [
   { id: 'partygast', icon: '🎉', name: 'Partygast', d: '{n} Watch-Partys beigetreten', lv: [1, 5, 20, 50], v: s => s.partyJoin },
   { id: 'matchmaker', icon: '💜', name: 'Matchmaker', d: '{n} Runden „Was gucken wir heute?“', lv: [1, 5, 15, 40], v: s => s.matches },
   { id: 'musik', icon: '🎧', name: 'Ohrwurm', d: '{n} Stunden Musik gehört', lv: [2, 10, 50, 150], v: s => s.musicH },
+  // 2.22: neue Errungenschaften
+  { id: 'legende', icon: '💎', name: 'midnox-Legende', d: '{n} Stunden insgesamt geschaut', lv: [50, 250, 750, 2000], v: s => s.hours },
+  { id: 'stammgast', icon: '🗓️', name: 'Stammgast', d: 'An {n} verschiedenen Tagen geschaut', lv: [10, 50, 150, 365], v: s => s.activeDays },
+  { id: 'wochenende', icon: '🛋️', name: 'Wochenend-Kino', d: '{n}× am Wochenende geschaut', lv: [5, 25, 75, 200], v: s => s.weekend },
+  { id: 'feierabend', icon: '🌆', name: 'Feierabend', d: '{n}× zwischen 18 und 22 Uhr geschaut', lv: [5, 25, 75, 200], v: s => s.evening },
+  { id: 'mittag', icon: '🥪', name: 'Mittagskino', d: '{n}× zwischen 12 und 14 Uhr geschaut', lv: [1, 5, 20, 50], v: s => s.lunch },
+  { id: 'lieblingsfilm', icon: '🔁', name: 'Lieblingsfilm', d: 'Einen Film {n}× gesehen', lv: [2, 3, 5, 10], v: s => s.maxPlays },
+  { id: 'kurz', icon: '⏱️', name: 'Kurz & knackig', d: '{n} Filme unter 90 Minuten', lv: [3, 10, 30, 75], v: s => s.shortMovies },
+  { id: 'aktuell', icon: '🆕', name: 'Am Puls der Zeit', d: '{n} Filme aus diesem oder letztem Jahr', lv: [3, 10, 25, 60], v: s => s.recentMovies },
+  { id: 'serienhopper', icon: '🧩', name: 'Serienhopper', d: '{n} verschiedene Serien angefangen', lv: [3, 10, 25, 60], v: s => s.seriesCount },
+  { id: 'trickfilm', icon: '🧸', name: 'Trickfilm-Fan', d: '{n} Animationstitel gesehen', lv: [3, 10, 30, 75], v: s => s.g.animation },
+  { id: 'gaensehaut', icon: '👻', name: 'Gänsehaut', d: '{n} Horrortitel gesehen', lv: [3, 10, 30, 75], v: s => s.g.horror },
+  { id: 'lachmuskel', icon: '😂', name: 'Lachmuskel', d: '{n} Komödien gesehen', lv: [3, 15, 40, 100], v: s => s.g.comedy },
+  { id: 'spuernase', icon: '🔍', name: 'Spürnase', d: '{n} Krimis & Thriller gesehen', lv: [3, 15, 40, 100], v: s => s.g.crime },
+  { id: 'weltraum', icon: '🚀', name: 'Weltraumkadett', d: '{n} Science-Fiction-Titel gesehen', lv: [3, 10, 30, 75], v: s => s.g.scifi },
+  { id: 'adrenalin', icon: '💥', name: 'Adrenalin', d: '{n} Actiontitel gesehen', lv: [3, 15, 40, 100], v: s => s.g.action },
+  { id: 'wissbegierig', icon: '🧠', name: 'Wissbegierig', d: '{n} Dokus gesehen', lv: [1, 5, 15, 40], v: s => s.g.doku },
+  { id: 'herzklopfen', icon: '💘', name: 'Herzklopfen', d: '{n} Liebesfilme & Romanzen gesehen', lv: [1, 5, 15, 40], v: s => s.g.romance },
+  { id: 'familienabend', icon: '👨‍👩‍👧', name: 'Familienabend', d: '{n} Familientitel gesehen', lv: [1, 5, 15, 40], v: s => s.g.family },
+  { id: 'fantasie', icon: '🐉', name: 'Fantasiereise', d: '{n} Fantasy-Titel gesehen', lv: [1, 5, 15, 40], v: s => s.g.fantasy },
+  { id: 'weihnachten', icon: '🎄', name: 'Weihnachtszeit', d: 'An {n} Dezembertagen bis Heiligabend geschaut', lv: [1, 5, 12, 24], v: s => s.xmas },
+  { id: 'silvester', icon: '🎆', name: 'Guten Rutsch', d: 'An Silvester oder Neujahr geschaut ({n}×)', lv: [1, 2, 4, 8], v: s => s.nye },
 ];
 window.ACH = ACH;
 
@@ -153,6 +175,23 @@ const STATS = {
     s.partyHost = cnt.party_host || 0; s.partyJoin = cnt.party_join || 0; s.matches = cnt.match_host || 0;
     s.partyMins = Math.round(log.filter(l => l.p).reduce((a, l) => a + l.s, 0) / 60);
     // Typ
+    // 2.22: Zusatzwerte für neue Errungenschaften
+    s.weekend = s.wdOf[0] + s.wdOf[6];
+    s.evening = s.hoursOf.slice(18, 22).reduce((a, b) => a + b, 0);
+    s.lunch = s.hoursOf[12] + s.hoursOf[13];
+    s.maxPlays = movies.reduce((a, m) => Math.max(a, (m.UserData || {}).PlayCount || 0), 0);
+    s.shortMovies = movies.filter(m => rt(m) > 1200 && rt(m) < 5400).length;
+    const nowY = new Date().getFullYear(); s.recentMovies = movies.filter(m => m.ProductionYear >= nowY - 1).length;
+    const GM = { animation: /animation|zeichentrick|anime/i, horror: /horror/i, comedy: /kom(ö|oe)die|comedy/i, crime: /krimi|crime|thriller|mystery/i, scifi: /science|sci-fi|scifi/i,
+      action: /action/i, doku: /dokument|documentary|doku/i, romance: /roman|liebes/i, family: /famil/i, fantasy: /fantasy/i };
+    s.g = {}; for (const k in GM) s.g[k] = 0;
+    const seenSer = {};
+    const countG = (gs) => { for (const k in GM) if ((gs || []).some(g => GM[k].test(g))) s.g[k]++; };
+    for (const m of movies) countG(m.Genres);
+    for (const e of eps) { const id = e.SeriesId; if (!id || seenSer[id]) continue; seenSer[id] = 1; countG((D.series[id] || {}).Genres || e.Genres); }
+    const dd = new Set(), ny = new Set();
+    for (const d of times) { if (isNaN(d)) continue; if (d.getMonth() === 11 && d.getDate() <= 24) dd.add(d.getFullYear() + '-' + d.getDate()); if ((d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1)) ny.add(STATS.dayKey(d)); }
+    s.xmas = dd.size; s.nye = ny.size;
     s.persona = STATS.persona(s);
     return s;
   },

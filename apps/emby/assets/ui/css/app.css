@@ -1042,3 +1042,42 @@ body:not(.tvlive) #mxsoon { display: none; }
 #rail.open .sec::before { opacity: 0; }
 #rail.open .sec span { opacity: 1; }
 .libpage.tab-all .libhead::before { height: 14rem !important; }
+
+/* ---------- Einstellungen im midnox.de-Stil (2.22) ---------- */
+.setpage { --grad: linear-gradient(100deg, #a855f7, #6366f1 55%, #22d3ee); --g1: 138,43,226; --g2: 34,211,238; background: radial-gradient(70rem 40rem at 100% 0%, rgba(var(--g1),.22), transparent 70%), radial-gradient(60rem 40rem at 0% 100%, rgba(var(--g2),.16), transparent 70%); }
+.sethead { position: absolute; left: 9rem; right: 4rem; top: 2.8rem; display: flex; align-items: flex-end; gap: 2rem; }
+.sethead .kick { position: absolute; top: 0; left: 0; font-size: 1rem; font-weight: 800; letter-spacing: .25em; text-transform: uppercase; color: var(--mut); display: flex; align-items: center; gap: .7rem; }
+.sethead .kick i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--grad); }
+.sethead h1 { margin-top: 2rem; font-size: 3.4rem; font-weight: 800; letter-spacing: -.035em; background: linear-gradient(90deg, #fff 30%, #c9b8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.setme { margin-left: auto; display: flex; align-items: center; gap: 1rem; padding: .7rem 1.4rem .7rem .7rem; border-radius: 3rem; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 .1rem var(--line); }
+.setme .av { width: 3.4rem; height: 3.4rem; }
+.setme b { display: block; font-size: 1.25rem; } .setme small { display: block; font-size: 1rem; color: var(--mut); margin-top: .1rem; }
+.setnav { position: absolute; left: 9rem; top: 10.6rem; width: 25rem; display: flex; flex-direction: column; gap: .7rem; }
+.setcat { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.2rem; border-radius: 1.6rem; color: var(--mut); transition: background .2s, transform .15s, color .2s; }
+.setcat .ic { width: 3.6rem; height: 3.6rem; border-radius: 1.1rem; display: flex; align-items: center; justify-content: center; flex: none; color: #fff; opacity: .55; transition: opacity .2s, box-shadow .2s; }
+.setcat .ic svg { width: 2rem; height: 2rem; }
+.setcat b { display: block; font-size: 1.35rem; color: var(--text); } .setcat small { display: block; font-size: 1.02rem; margin-top: .15rem; }
+.setcat.sel { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 .1rem rgba(255,255,255,.1); }
+.setcat.sel .ic { opacity: 1; box-shadow: 0 .5rem 1.6rem rgba(0,0,0,.35); }
+.setcat.focused { background: #fff; color: #555; transform: scale(1.03); }
+.setcat.focused b { color: #0b0a14; } .setcat.focused .ic { opacity: 1; }
+.setpanels { position: absolute; left: 36.5rem; right: 4rem; top: 10.2rem; bottom: 0; }
+.setpanel { display: none; position: absolute; inset: 0; border-radius: 2.4rem 2.4rem 0 0; background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); box-shadow: inset 0 .1rem 0 rgba(255,255,255,.12), inset 0 0 0 .1rem rgba(255,255,255,.06); overflow: hidden; }
+.setpanel.on { display: block; animation: swapin .4s var(--ease); }
+.setpanel h2 { position: relative; z-index: 2; padding: 2.2rem 2.6rem 1.2rem; font-size: 2.1rem; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: baseline; gap: 1.2rem; background: linear-gradient(180deg, rgba(20,17,40,.96) 70%, rgba(20,17,40,0)); }
+.setpanel h2 small { font-size: 1.1rem; color: var(--mut); font-weight: 600; letter-spacing: 0; }
+.setlist { padding: .4rem 2.2rem 6rem; transition: transform .35s var(--ease); }
+.setrow { display: flex; align-items: center; gap: 1.3rem; padding: 1.1rem 1.4rem; border-radius: 1.4rem; margin-bottom: .5rem; transition: background .15s, transform .15s; }
+.setrow .ic { width: 3.4rem; height: 3.4rem; border-radius: 1rem; flex: none; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; box-shadow: 0 .4rem 1.2rem rgba(0,0,0,.3); }
+.setrow .ic svg { width: 1.9rem; height: 1.9rem; }
+.setrow .tx { flex: 1; min-width: 0; }
+.setrow b { display: block; font-size: 1.35rem; font-weight: 700; }
+.setrow small { display: block; margin-top: .25rem; font-size: 1.08rem; font-weight: 600; background: linear-gradient(90deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.setrow .go { font-size: 2.2rem; color: var(--dim); font-weight: 300; padding: 0 .4rem; }
+.setrow:not(.focused) + .setrow:not(.focused) { box-shadow: 0 -.1rem 0 rgba(255,255,255,.05); }
+.setrow.focused { background: #fff; color: #0b0a14; transform: scale(1.015); box-shadow: 0 1rem 3rem rgba(0,0,0,.4); }
+.setrow.focused small { background: none; color: #6b6f8a; -webkit-text-fill-color: #6b6f8a; }
+.setrow.focused .go { color: #0b0a14; }
+.setabout { margin-top: 2rem; padding: 2rem 2.2rem; border-radius: 1.6rem; background: linear-gradient(135deg, rgba(var(--g1),.25), rgba(var(--g2),.18)); box-shadow: inset 0 0 0 .1rem rgba(255,255,255,.1); display: flex; gap: 2.4rem; align-items: center; }
+.setabout .big { font-size: 2.6rem; font-weight: 300; line-height: 1; letter-spacing: -.03em; } .setabout .big b { font-weight: 900; }
+.setabout p { font-size: 1.2rem; color: #d3d5ea; line-height: 1.55; }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 41,
-  "versionName": "2.21",
+  "versionCode": 42,
+  "versionName": "2.22",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Neue Menü-Ordnung: Rubriken „Mediathek“ und „Gemeinsam“, Suche gleich oben. Filme und Serien haben jetzt Tabs – „Entdecken“ mit Rubriken (Weiterschauen, Neu, Top bewertet, Für heute Abend, Laufende Serien, deine Lieblingsgenres, Klassiker …) und großem Titelbereich, „Alle“ mit Sortieren und Filtern, „Sammlungen“ und „Genres“ als bunte Kacheln."
+  "notes": "Einstellungen neu im midnox.de-Look: Bereiche links mit bunten Symbolen, Einstellungen rechts auf Glas, midnox-Farben Lila bis Türkis. 21 neue Errungenschaften – z. B. midnox-Legende, Stammgast, Wochenend-Kino, Lieblingsfilm, Gänsehaut, Lachmuskel, Spürnase, Weltraumkadett, Weihnachtszeit und Guten Rutsch."
 }

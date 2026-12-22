@@ -278,3 +278,14 @@ body.touch .libbar { position: static; padding: 0 1.6rem 1rem; flex-wrap: wrap; 
 body.touch .libhero { position: relative; left: auto; top: auto; width: auto; height: auto; min-height: 0; padding: .5rem 1.6rem 1rem; pointer-events: auto; }
 body.touch .grid.genres { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); padding: 1rem 1.6rem 6rem; }
 body.touch .card.gtile { width: auto; }
+
+/* Einstellungen (2.22) */
+body.touch .sethead, body.touch .setnav, body.touch .setpanels { position: relative; left: auto; right: auto; top: auto; width: auto; }
+body.touch .sethead { padding: 2rem 1.6rem .6rem; flex-wrap: wrap; }
+body.touch .setme { margin-left: 0; }
+body.touch .setnav { flex-direction: row; overflow-x: auto; padding: .6rem 1.6rem; scrollbar-width: none; }
+body.touch .setnav::-webkit-scrollbar { display: none; }
+body.touch .setcat { flex: none; padding: .6rem 1rem; } body.touch .setcat small { display: none; }
+body.touch .setpanel { position: relative; border-radius: 2rem; margin: .6rem 1rem 2rem; }
+body.touch .setlist { transform: none !important; padding: .4rem 1rem 2rem; }
+body.touch .setabout { flex-direction: column; align-items: flex-start; }

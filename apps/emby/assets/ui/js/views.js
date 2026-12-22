@@ -713,12 +713,33 @@ ROUTER.reg('search', async (scr) => {
 ROUTER.reg('settings', async (scr) => {
   BG.set(null); BG.dim(true);
   const el = scr.el; el.style.paddingLeft = '0'; el.innerHTML = '';
-  el.appendChild(h('div', 'libhead', '<h1>Einstellungen</h1>'));
-  const wrap = h('div', 'grid-wrap'); const list = h('div', ''); list.style.cssText = 'padding:1rem 0 6rem 9rem;width:76rem'; list.setAttribute('data-vs', 'keep'); wrap.appendChild(list); el.appendChild(wrap);
+  // Aufbau im midnox.de-Stil: links die Bereiche, rechts die Einstellungen des gewählten Bereichs
+  el.classList.add('setpage');
+  const head = h('div', 'sethead', '<div class="kick"><i></i>midnox Media</div><h1>Einstellungen</h1>');
+  const me = h('div', 'setme'); me.appendChild(avatar(EMBY.user.name, EMBY.userImg())); me.appendChild(h('div', '', '<b>' + esc(EMBY.user.name) + '</b><small>' + esc(EMBY.server.name) + ' · ' + esc(EMBY.kindName()) + '</small>')); head.appendChild(me);
+  el.appendChild(head);
+  const nav = h('div', 'setnav'); nav.setAttribute('data-mem', ''); el.appendChild(nav);
+  const pwrap = h('div', 'setpanels'); el.appendChild(pwrap);
   const s = EMBY.settings();
   const save = () => EMBY.saveSettings(s);
-  const sect = (t) => list.appendChild(h('div', '', '<div style="font-size:1.05rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:2rem 0 .8rem">' + t + '</div>'));
-  const row = (title, val, fn, icon) => { const e = h('div', 'srv f', '<div class="ic">' + ic(icon || 'gear') + '</div><div style="flex:1"><b>' + esc(title) + '</b><small>' + esc(val) + '</small></div>'); e._ok = () => fn(e); list.appendChild(e); return e; };
+  const CAT = { 'Wiedergabe': ['play', 'Qualität, Ton & Untertitel', 0], 'Darstellung': ['eye', 'Look, Themen & Komfort', 4], 'Live-TV': ['live', 'Quellen & Jugendschutz', 2], 'Community': ['chat', 'Teilen & Verbindung', 1], 'Server': ['server', 'Bibliothek & Scan', 6], 'Konto': ['user', 'Profile & Anmeldung', 3], 'Über': ['info', 'Version & Updates', 7] };
+  let list = null, catCol = 0; const panels = [];
+  const showCat = (i) => { panels.forEach((p, k) => { p.panel.classList.toggle('on', k === i); p.nav.classList.toggle('sel', k === i); }); };
+  const sect = (t) => {
+    const c = CAT[t] || ['gear', '', 0]; catCol = c[2]; const col = GENRE_COLORS[c[2] % GENRE_COLORS.length];
+    const i = panels.length;
+    const n = h('div', 'setcat f', '<div class="ic" style="background:linear-gradient(135deg,' + col[0] + ',' + col[1] + ')">' + ic(c[0]) + '</div><div><b>' + esc(t) + '</b><small>' + esc(c[1]) + '</small></div>');
+    n._focus = () => showCat(i); n._ok = () => { const f = NAV.first(panels[i].list); if (f) NAV.focus(f); };
+    nav.appendChild(n);
+    const panel = h('div', 'setpanel'); panel.appendChild(h('h2', '', '<span class="grad-text">' + esc(t) + '</span><small>' + esc(c[1]) + '</small>'));
+    list = h('div', 'setlist'); list.setAttribute('data-vs', 'keep'); list.dataset.margin = '1'; panel.appendChild(list); pwrap.appendChild(panel);
+    panels.push({ nav: n, panel, list });
+  };
+  const row = (title, val, fn, icon) => {
+    const col = GENRE_COLORS[catCol % GENRE_COLORS.length];
+    const e = h('div', 'setrow f', '<div class="ic" style="--c1:' + col[0] + ';--c2:' + col[1] + '">' + ic(icon || 'gear') + '</div><div class="tx"><b>' + esc(title) + '</b><small>' + esc(val) + '</small></div><div class="go">›</div>');
+    e._ok = () => fn(e); list.appendChild(e); return e;
+  };
   const setVal = (e, v) => { $('small', e).textContent = v; };
   const choice = (title, key, opts, icon, after) => {
     const name = () => (opts.find(o => o[0] === s[key]) || opts[0])[1];
@@ -787,5 +808,15 @@ ROUTER.reg('settings', async (scr) => {
   row('Abmelden', 'Meldet dieses Gerät beim Server ab', async () => { if (await UI.confirm('Abmelden?', 'Danach musst du dich neu anmelden.', 'Abmelden')) APP.logout(); }, 'logout');
   sect('Über');
   row('midnox Media ' + DEVICE.version, 'Nach Updates suchen', () => { if (HAS_ANDROID) { Android.checkUpdate(); UI.toast('Suche nach Updates …', { icon: '⏳' }); } }, 'info');
+  list.appendChild(h('div', 'setabout', '<div class="big">midnox<br><b class="grad-text">Media</b></div><p>Dein Kino-Client für Emby und Jellyfin – gemacht von <b>midnox.de</b>.<br>Musik, Apps und mehr: <span class="grad-text">midnox.de</span></p>'));
+  showCat(0);
+  scr.initial = panels[0] ? panels[0].nav : null;
+  scr.key = (k) => {
+    const cur = NAV.cur; if (!cur) return false;
+    const pi = panels.findIndex(p => p.nav.classList.contains('sel'));
+    if (nav.contains(cur) && (k === 'right' || k === 'ok')) { const f = NAV.first(panels[pi].list); if (f) { NAV.focus(f); return true; } }
+    if (pwrap.contains(cur) && k === 'left') { NAV.focus(panels[pi].nav); return true; }
+    return false;
+  };
   scr.leave = () => BG.dim(false); scr.enter = () => BG.dim(true);
 });

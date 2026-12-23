@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.14",
+  "versionCode": 16,
+  "versionName": "1.15",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Neue Reihe „Gerade angekommen“ mit NEU-Plakette für alles, was in den letzten 2 Tagen auf den Server kam. Player: merkt sich Ton und Untertitel pro Serie, bei Filmen „Fertig“ im Abspann, und bei Ruckeln das Angebot, die Qualität zu senken. Für Admins: Titel bei midnox NZB vormerken."
+  "notes": "Neu: Feiertags-Rubriken auf der Startseite – Weihnachtsfilme (24.11. bis 1.1.), Silvester, Valentinstag, Ostern und Halloween, automatisch aus deiner Bibliothek zusammengestellt."
 }

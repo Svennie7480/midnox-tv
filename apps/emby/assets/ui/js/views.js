@@ -265,6 +265,11 @@ ROUTER.reg('home', async (scr) => {
           setTimeout(() => UI.toast(n === 1 ? 'Neu angekommen: ' + (arr[0].Type === 'Episode' ? arr[0].SeriesName : arr[0].Name) : n + ' neue Titel sind angekommen', { icon: '✨' }), 1200); }
       }
     } catch (e) { console.error(e); }
+    // Feiertags-Rubriken (2.26): Platzhalter sofort einfügen, Inhalt nachladen
+    if (window.SEASON && SEASON.current().length) {
+      const ph = h('div', 'seasonph'); rows.appendChild(ph);
+      SEASON.rows(focus).then(rs => { for (const r of rs) ph.parentNode && ph.parentNode.insertBefore(r, ph); ph.remove(); }).catch(() => ph.remove());
+    }
     if ((resume.Items || []).length) rows.appendChild(V.row('Weiterschauen', resume.Items, 'land', { focus }));
     try { const lr = window.LIVE && LIVE.homeRow(); if (lr) rows.appendChild(lr); } catch (e) { console.error(e); }
     try { const nr = window.NZB && NZB.homeRow(focus); if (nr) rows.appendChild(nr); } catch (e) { console.error(e); }

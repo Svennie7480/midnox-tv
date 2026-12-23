@@ -27,10 +27,10 @@
       "cat": "midnox",
       "pkg": "de.midnox.emby",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-      "version": "2.25",
+      "version": "2.26",
       "desc": "Neu: Live-TV mit Programmführer (Stalker, Xtream, M3U – übernimmt alles aus midnox Live) und „midnox TV“ – eigene Sender aus deiner Sammlung, die rund um die Uhr laufen. Moderner Client für Emby UND Jellyfin – auf Fernseher, Handy und Tablet – im midnox-Stil mit Glass-Optik – Filme, Serien und Musik. „Wer guckt?“-Profile über mehrere Server mit PIN, Kinderprofil mit Altersfreigabe, Anti-Spoiler und „Schaust du noch?“. Startseite mit drehendem Spotlight, Weiterschauen, Meine Liste, „Weil du … geschaut hast“ und Genres; Player mit Direktwiedergabe, Ton/Untertitel, Intro überspringen, Spul-Vorschau und Einschlaf-Timer. Dazu die midnox-Community: Bewertungen, Empfehlungs-Chat, synchrone Watch-Partys, „Was gucken wir heute?“ per Handy-Wischen, Errungenschaften, Jahresrückblick und Teilen per WhatsApp.",
-      "notes": "Neue Reihe „Gerade angekommen“ mit NEU-Plakette für alles, was in den letzten 2 Tagen auf den Server kam. Player: merkt sich Ton und Untertitel pro Serie, bei Filmen „Fertig“ im Abspann, und bei Ruckeln das Angebot, die Qualität zu senken. Für Admins: Titel bei midnox NZB vormerken.",
-      "updated": "2026-12-22"
+      "notes": "Neu: Feiertags-Rubriken auf der Startseite – Weihnachtsfilme (24.11. bis 1.1.), Silvester, Valentinstag, Ostern und Halloween, automatisch aus deiner Bibliothek zusammengestellt.",
+      "updated": "2026-12-23"
     },
     {
       "id": "midnox-quiz",

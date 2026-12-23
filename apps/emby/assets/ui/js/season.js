@@ -25,14 +25,14 @@ const SEASON = {
       known: ['Dinner for One', 'Happy New Year', 'Silvesternacht', 'Harry und Sally', 'When Harry Met Sally', 'Poseidon', 'Strange Days', 'Ocean\'s Eleven'] },
     { id: 'valentin', title: '💘 Valentinstag', small: 'Liebesfilme für zwei',
       active: (d) => d.getMonth() === 1 && d.getDate() >= 1 && d.getDate() <= 15,
-      genres: [], title: /valentin|liebe|love|romanze/i, overview: /verlieb|große liebe|liebesgeschichte|romanze/i, ovGenres: ['Liebesfilm', 'Romance'], known: ['Pretty Woman', 'Titanic', 'Notting Hill', 'Wie ein einziger Tag', 'The Notebook', 'Dirty Dancing'] },
+      genres: [], title: /valentin|liebe|love|romanze/i, titleNeedsGenre: true, overview: /verlieb|große liebe|liebesgeschichte|romanze/i, ovGenres: ['Liebesfilm', 'Romance'], notGenres: ['Horror', 'Thriller', 'Krimi', 'Crime', 'Kriegsfilm', 'War'], known: ['Pretty Woman', 'Titanic', 'Notting Hill', 'Wie ein einziger Tag', 'The Notebook', 'Dirty Dancing'] },
     { id: 'easter', title: '🐣 Osterfilme', small: 'Für die Feiertage',
       active: (d) => { const e = SEASON.easter(d.getFullYear()); return d >= new Date(e.getFullYear(), e.getMonth(), e.getDate() - 14) && d < new Date(e.getFullYear(), e.getMonth(), e.getDate() + 2); },
-      genres: ['Ostern', 'Easter'], title: /oster|easter|osterhase|bunny/i, overview: /ostern|osterhase|easter bunny|ostersonntag|osterfest/i, ovGenres: ['Familie', 'Family', 'Animation', 'Komödie', 'Comedy'],
+      genres: ['Ostern', 'Easter'], title: /(^|[^a-zäöüß])(oster|easter)/i, overview: /(^|[^a-zäöüß])(ostern|osterhase|ostersonntag|osterfest|easter)/i, ovGenres: ['Familie', 'Family', 'Animation', 'Komödie', 'Comedy'],
       known: ['Hop - Osterhase oder Superstar', 'Die Abenteuer von Peter Hase', 'Peter Hase', 'Peter Rabbit', 'Die Zehn Gebote', 'Ben Hur', 'Die Passion Christi', 'Das Leben des Brian'] },
     { id: 'halloween', title: '🎃 Halloween', small: 'Gruselfilme für die dunkle Jahreszeit',
       active: (d) => d.getMonth() === 9 && d.getDate() >= 10 || d.getMonth() === 10 && d.getDate() <= 2,
-      genres: ['Halloween'], title: /halloween|hexe|witch|zombie|geister|ghost|vampir|kürbis|hocus|spuk|grusel|addams/i, overview: /halloween|spukhaus|geisterhaus|hexen|vampir|zombie/i, ovGenres: ['Horror', 'Fantasy', 'Familie', 'Family', 'Animation', 'Komödie', 'Comedy', 'Mystery'],
+      genres: ['Halloween'], title: /halloween|hexe|witch|zombie|geister|ghost|vampir|kürbis|hocus|spuk|grusel|addams/i, overview: /halloween|spukhaus|geisterhaus|hexen|vampir|zombie/i, ovGenres: ['Horror', 'Fantasy', 'Familie', 'Family', 'Komödie', 'Comedy', 'Mystery'], titleNeedsGenre: true, notGenres: ['Science Fiction', 'Anime', 'Action'],
       known: ['Hocus Pocus', 'Beetlejuice', 'Nightmare Before Christmas', 'Coraline', 'Die Addams Family', 'Casper', 'Gänsehaut', 'Goosebumps', 'Ghostbusters', 'Halloween', 'Trick \'r Treat', 'Corpse Bride', 'Hotel Transsilvanien', 'ParaNorman', 'Frankenweenie', 'Monster House'] },
   ],
   /** aktive Rubriken für ein Datum (Test: ?season=xmas) */
@@ -62,10 +62,11 @@ const SEASON = {
     for (const it of all.Items || []) {
       const n = SEASON.norm(it.Name), on = SEASON.norm(it.OriginalTitle), gs = (it.Genres || []).map(g => g.toLowerCase());
       let score = 0;
-      if (def.title && (def.title.test(it.Name || '') || def.title.test(it.OriginalTitle || ''))) score = 3;
+      const genreOk = (!og.length || gs.some(g => og.includes(g))) && !(def.notGenres || []).some(x => gs.includes(x.toLowerCase()));
+      if (def.title && (def.title.test(it.Name || '') || def.title.test(it.OriginalTitle || '')) && (!def.titleNeedsGenre || genreOk)) score = 3;
       else if (kn.some(k => n === k || on === k)) score = 3;
       else if (gset.length && gs.some(g => gset.includes(g))) score = 2;
-      else if (def.overview && def.overview.test(it.Overview || '') && (!og.length || gs.some(g => og.includes(g))) && !(def.notGenres || []).some(x => gs.includes(x.toLowerCase()))) score = 1;
+      else if (def.overview && def.overview.test(it.Overview || '') && genreOk) score = 1;
       if (score) out.push([score, it]);
     }
     // stärkste Treffer zuerst, darin Ungesehenes zuerst, dann nach Bewertung

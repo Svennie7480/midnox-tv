@@ -98,6 +98,7 @@ func dynamic_entry(id: String,kind: String,t: Vector2i,goal: Vector2,scale_v: fl
 var nav: AStarGrid2D = null
 var nav_rect := Rect2i()
 var nav_dirty := true
+var nav_sig := 0
 var nav_built_at := -100000
 var person_path: Array = []
 var person_path_goal := Vector2(1e9,1e9)
@@ -427,9 +428,12 @@ func recenter(tile: Vector2i, animate: bool=false) -> void:
 	person_target=standing_point(selected)
 	refresh()
 
+var rand_cache := {}
+var rand_seed := -1
 func refresh() -> void:
 	if not initialized or model==null or model.w.is_empty(): return
-	nav_dirty=true
+	if int(model.w.get("seed",0))!=rand_seed:
+		rand_seed=int(model.w.get("seed",0)); rand_cache.clear()
 	var sig_parts:Array=[selected,zoom,model.season_index(),int(model.w.era),rotation_steps,model.w.get("fields",{}).hash(),int(model.w.tick/10) if not model.w.get("fields",{}).is_empty() else 0]
 	var ground_chars:=PackedByteArray()
 	rows.clear()
@@ -448,19 +452,24 @@ func refresh() -> void:
 			var k: String=model.key(t)
 			var build: String=model.building(t)
 			var plant: Dictionary=model.w.plants.get(k,{})
-			var rand1: float=model.rand_at(t,31)
-			var rand2: float=model.rand_at(t,32)
+			var rr=rand_cache.get(t)
+			if rr==null:
+				rr=Vector2(model.rand_at(t,31),model.rand_at(t,32))
+				rand_cache[t]=rr
+			var rand1: float=rr.x
+			var rand2: float=rr.y
+			var occ: bool=model.occupied_plot(t)
 			var row={"tile":t,"point":p,"ground":ground,"build":build,"r":rand1}
 			rows.append(row)
 			ground_chars.append(ground.unicode_at(0) if ground!="" else 32)
-			if build!="" or model.occupied_plot(t): sig_parts.append([t,build,model.construction_at(t).is_empty(),model.tile(t).get("level",0),model.garden_ready(t)])
+			if build!="" or occ: sig_parts.append([t,build,model.construction_at(t).is_empty(),model.tile(t).get("level",0),model.garden_ready(t)])
 			visible_tiles[t]=row
 			if ground=="water":
 				water_points.append(p)
 				for off in [Vector2i.ZERO,Vector2i(-1,0),Vector2i(0,-1),Vector2i(-1,-1)]: shore_set[t+off]=true
 			var kind=""
 			var scale_v=1.0
-			if model.building(model.plot_anchor(t))=="acker" and not model.field_at(t).is_empty():
+			if (build=="acker" or occ) and model.building(model.plot_anchor(t))=="acker" and not model.field_at(t).is_empty():
 				var f:Dictionary=model.field_at(t)
 				if f.crop!="" and float(f.growth)>2:
 					kind="crop_"+str(f.crop)
@@ -472,7 +481,7 @@ func refresh() -> void:
 					p=project(Vector2(t)+Vector2.ONE*float(foot-1)*.5)+Vector2(0,12.0*foot*zoom)
 					scale_v=1.45 if foot==2 else 2.05
 				elif build=="friedhof": scale_v=[1.2,1.4,1.65,2.05][model.building_level(t)-1]
-			elif model.occupied_plot(t): pass
+			elif occ: pass
 			elif not plant.is_empty():
 				kind=plant.type
 				scale_v=.53+.47*float(plant.growth)/100.0
@@ -497,7 +506,7 @@ func refresh() -> void:
 				var nudge=Vector2((rand1-.5)*12,(rand2-.5)*6)*zoom if build=="" and plant.is_empty() else Vector2.ZERO
 				object_entries.append({"tile":t,"kind":kind,"point":p+nudge,"scale":scale_v,"actor":false,"r":rand1})
 			# Small botanical details are scenery only, never invisible obstacles or floating shadows.
-			if kind=="" and ground=="grass" and build=="" and not model.occupied_plot(t):
+			if kind=="" and ground=="grass" and build=="" and not occ:
 				var shore=false
 				for d in model.DIRECTIONS:
 					if model.ground(t+d)=="water": shore=true;break
@@ -588,6 +597,11 @@ func refresh() -> void:
 	object_entries.sort_custom(func(a,b):return a.point.y<b.point.y)
 	sig_parts.append(ground_chars.hex_encode().hash())
 	var sig=sig_parts.hash()
+	# Wegenetz nur neu aufbauen, wenn sich Gebäude/Gelände geändert haben (plus alle 15 s zur Sicherheit)
+	var nsig=[model.w.tiles.size(),model.w.footprints.size(),model.w.construction.size(),model.w.get("fences",{}).size(),model.w.plants.size(),int(model.w.tick/15)].hash()
+	if nsig!=nav_sig:
+		nav_sig=nsig
+		nav_dirty=true
 	if sig!=ground_sig:
 		ground_sig=sig
 		queue_redraw()
@@ -595,12 +609,17 @@ func refresh() -> void:
 	light_layer.queue_redraw()
 
 # Ausgetretene Trampelpfade zwischen benachbarten Gebäuden: das Dorf wirkt verbunden statt verstreut.
+var trails_sig := 0
 func build_trails() -> void:
-	trails.clear()
 	var spots:Array[Vector2i]=[]
 	for row in rows:
 		if row.build=="" or row.build in SMALL_DECOR or row.ground=="water": continue
 		spots.append(row.tile)
+	# Pfade nur neu berechnen, wenn sich die sichtbaren Gebäude geändert haben
+	var sig=[spots,model.w.footprints.size(),model.w.tiles.size()].hash()
+	if sig==trails_sig: return
+	trails_sig=sig
+	trails.clear()
 	var seen:={}
 	for a in spots:
 		var best:=Vector2i(9999,9999)

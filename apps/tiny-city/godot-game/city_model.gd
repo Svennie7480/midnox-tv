@@ -1388,12 +1388,35 @@ func pos(k: String) -> Vector2i:
 func rand_at(p: Vector2i, salt: int=0) -> float:
 	return float(abs(hash("%s:%s:%s"%[key(p),int(w.seed),salt]))%100000)/100000.0
 func creative() -> bool: return w.mode=="creative"
+# Das Grundgelände ist reine Rechnung aus Seed und Position – teuer (Hashes, Rauschen), aber
+# unveränderlich. Es wird pro Welt zwischengespeichert; nur Höhlen hängen zusätzlich davon ab,
+# ob dort Pflanzen oder Tiere stehen, das wird bei jedem Aufruf frisch geprüft.
+var _ground_cache := {}
+var _ground_cache_id := ""
 func ground(p: Vector2i) -> String:
-	var t=w.tiles.get(key(p),{})
+	var k=key(p)
+	var t=w.tiles.get(k,{})
 	if t.has("terrain"): return t.terrain
-	if absf(p.x-(5+sin(p.y*.34)*2.0))<.76: return "water"
+	var cid="%s:%s"%[w.get("seed",0),w.get("gen",1)]
+	if cid!=_ground_cache_id:
+		_ground_cache={}
+		_ground_cache_id=cid
+	var g=_ground_cache.get(p)
+	if g==null:
+		g=base_ground(p)
+		_ground_cache[p]=g
+	if g[0]=="cave":
+		if not w.plants.has(k) and not w.animals.has(k): return "cave"
+		return g[1]
+	return g[0]
+# [Gelände, Gelände falls die Höhle blockiert ist]
+func base_ground(p: Vector2i) -> Array:
+	if absf(p.x-(5+sin(p.y*.34)*2.0))<.76: return ["water","water"]
 	var r=rand_at(p,1)
-	if not w.plants.has(key(p)) and not w.animals.has(key(p)) and (p==Vector2i(2,1) or (r>=.16 and r<.23 and rand_at(p,49)<.16)): return "cave"
+	var rest=base_land(p,r)
+	if p==Vector2i(2,1) or (r>=.16 and r<.23 and rand_at(p,49)<.16): return ["cave",rest]
+	return [rest,rest]
+func base_land(p: Vector2i,r: float) -> String:
 	if int(w.get("gen",1))>=2:
 		# Welt-Generation 2: Wälder in Gruppen, offene Wiesen, Felsen in kleinen Nestern
 		var f=smooth_noise(p,5.5,71)

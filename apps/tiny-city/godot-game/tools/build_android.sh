@@ -24,6 +24,8 @@ if [ "$edition" = beta ]; then
   sed -i 's/^package\/name=.*/package\/name="Tiny City BETA"/' export_presets.cfg
   sed -i 's/^version\/name="\([^"]*\)"/version\/name="\1-beta"/' export_presets.cfg
   python3 tools/beta_icons.py icon.png banner.png
+  # Vibration als Tipp-Bestätigung nur in der Beta (normale Ausgaben bleiben ohne Zusatzrecht)
+  sed -i '/^package\/unique_name=/a permissions/vibrate=true' export_presets.cfg
 else
   printf '{"edition":"%s"}\n' "$edition" > edition.json
 fi

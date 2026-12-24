@@ -1498,12 +1498,14 @@ const SYNERGY := {
 	"fabrik":[["werkstatt","Werkstatt in der Nähe"]],
 }
 func synergy(t:Dictionary) -> Array:
-	var out:Array=[]
-	if not t.has("facility") or str(t.facility.get("at",""))=="": return out
-	var rules:Array=SYNERGY.get(str(t.build),[])
-	if rules.is_empty(): return out
+	if not t.has("facility") or str(t.facility.get("at",""))=="": return []
 	var a:=pos(str(t.facility.at))
-	var foot:int=footprint_size(a)
+	return synergy_at(str(t.build),a,footprint_size(a))
+# Auch für die Vorschau beim Bauen: welche Nachbarschaftsboni hätte Gebäude k an Feld a?
+func synergy_at(k:String,a:Vector2i,foot:int=1) -> Array:
+	var out:Array=[]
+	var rules:Array=SYNERGY.get(k,[])
+	if rules.is_empty(): return out
 	for rule in rules:
 		var want:String=rule[0]
 		var hit=false

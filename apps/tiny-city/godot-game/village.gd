@@ -551,6 +551,7 @@ func touch_guard() -> bool:
 	return now-last_touch_ms<1500 and now-menu_built_at<380
 func clear_buttons() -> void:
 	menu_built_at=Time.get_ticks_msec()
+	armed_button=null
 	# Alte Fokus-Nachbarn verweisen sonst auf gelöschte Knöpfe (Steuerkreuz hängt an „Zurück“ fest).
 	if back_button!=null:
 		back_button.focus_neighbor_top=NodePath()
@@ -610,6 +611,7 @@ func show_title() -> void:
 		if has_end: confirm_new()
 		else: new_game())
 	add_button("Start-Epoche: "+city.data.ERAS[start_era],func(): show_eras())
+	if city.beta: add_button("Beta · Was ist neu?",beta_news)
 	if not city.full_version(): add_button("Vollversion freischalten · "+shop_price(),func():show_buy("title"))
 	add_button("Spiel beenden",quit_game)
 	era_label.text="MIDNOX  ·  TINY CITY    /    "+("BETA " if city.edition=="midnox" else "Version ")+str(ProjectSettings.get_setting("application/config/version"))
@@ -677,6 +679,23 @@ func synergy_text(t:Dictionary,d:Dictionary) -> String:
 	var parts:Array=[]
 	for r in rules: parts.append(("✓ " if have.has(r[1]) else "○ ")+str(r[1]))
 	return "\nNachbarschaft (+1 je ✓): "+" · ".join(parts)
+
+const BETA_NEWS := [
+	"Endlos-Bauen ∞: eigener Spielstand, unbegrenzte Rohstoffe, Epoche frei wählbar",
+	"Tablet: Wischen mit Schwung, Zwei-Finger-Zoom, Fingertasten links, Vibration",
+	"Menüs: mit dem Finger scrollen; Baumenü – erstes Tippen zeigt Infos, zweites baut",
+	"Nachbarschaftsboni: passende Gebäude nebeneinander bringen +1 Ertrag (Vorschau beim Bauen)",
+	"Figuren laufen um Wasser, Häuser und Bäume herum; Tiere bewegen die Beine",
+	"Schönere Landschaft: Wälder in Gruppen, Lichtungen, Flusstiefe, Wolkenschatten",
+	"Neue Ereignisse: Glänzender Fels, Heilerin, Erntedank, Hochwasser",
+	"Wildtiere beobachten (mit Tier-Wissen) und verscheuchen – jetzt sichtbar",
+]
+func beta_news() -> void:
+	clear_buttons()
+	field.text="Beta "+str(ProjectSettings.get_setting("application/config/version"))+" – Was ist neu?"
+	status.text="• "+"\n• ".join(BETA_NEWS)+"\n\nDies ist eine Testversion. Fehler bitte an Sven melden."
+	add_button("Zurück",show_title)
+	focus_first()
 
 func era_switch_menu() -> void:
 	submenu("Epoche wechseln")
@@ -765,6 +784,7 @@ func open_menu() -> void:
 func act(r: Dictionary) -> void:
 	if r.ok:
 		sfx(r.sound)
+		buzz(14)
 		world.feedback(r.sound,cursor)
 		float_text(r.message,cursor)
 		gain_fame(int(FAME_BY_SOUND.get(r.sound,1)))
@@ -1046,6 +1066,12 @@ func build_info(k: String) -> String:
 		t=str(f.desc).trim_suffix(".")+". "+(" + ".join(inp)+" → " if not inp.is_empty() else "Liefert ")+"%d %s."%[int(f.amount),f.output]
 	elif d.get("wonder",false): t="Wunder der Epoche (2×2) – in %d Bauabschnitten errichten. Vollendet: %s. Bringt viele Dorfpunkte."%[PROG.STAGES,str(PROG.WONDERS[k].bonus)]
 	else: t=BUILD_INFO.get(k,d.name)
+	var rules:Array=city.SYNERGY.get(k,[])
+	if not rules.is_empty():
+		var have:Array=city.synergy_at(k,cursor,maxi(1,int(d.get("footprint",1))))
+		var parts:Array=[]
+		for r in rules: parts.append(("✓ " if have.has(r[1]) else "○ ")+str(r[1]))
+		t+="\nAn dieser Stelle (+1 je ✓): "+" · ".join(parts)
 	if d.has("footprint"): t+="  Bauzeit %d s, %d×%d Felder."%[int(d.duration),int(d.footprint),int(d.footprint)]
 	var m=missing_text(d.cost)
 	return t+("\nKosten: "+city.cost_text(d.cost) if m=="" else "\nEs fehlen noch: "+m)
@@ -1056,8 +1082,23 @@ func section(t: String) -> void:
 	l.add_theme_constant_override("line_spacing",0)
 	actions.add_child(l)
 
+# Auf dem Tablet gibt es kein „Darüberfahren“: Erstes Tippen zeigt die Beschreibung,
+# zweites Tippen auf denselben Knopf führt aus.
+var armed_button: Button = null
 func info_button(t: String,info: String,cb: Callable,dim: bool=false) -> Button:
-	var b=add_button(t,cb)
+	var hold=[null]   # Lambdas fangen Werte ein – über die Liste kennt der Knopf sich selbst
+	var b=add_button(t,func():
+		var me: Button=hold[0]
+		if touch_bar!=null and Time.get_ticks_msec()-last_touch_ms<1500 and armed_button!=me:
+			if armed_button!=null and is_instance_valid(armed_button): armed_button.text=armed_button.get_meta("plain",armed_button.text)
+			armed_button=me
+			me.set_meta("plain",me.text)
+			me.text="▶ "+t+"   – nochmal tippen"
+			status.text=info
+			return
+		armed_button=null
+		cb.call())
+	hold[0]=b
 	if dim:
 		for cn in ["font_color","font_hover_color"]: b.add_theme_color_override(cn,Color("#9a9078"))
 	b.focus_entered.connect(func():status.text=info)
@@ -1740,6 +1781,8 @@ func settings_menu() -> void:
 		city.w.weather_enabled=not city.w.weather_enabled;world.refresh();save();settings_menu())
 	add_button("Zielkarte oben links: "+("an" if city.w.get("guide",true) else "aus"),func():
 		city.w.guide=not city.w.get("guide",true);save();update_goal();settings_menu())
+	if touch_bar!=null: add_button("Vibration bei Aktionen: "+("an" if city.w.get("vibrate",true) else "aus"),func():
+		city.w.vibrate=not city.w.get("vibrate",true);save();settings_menu())
 	add_button("Blickrichtung drehen",func():world.rotation_steps=(world.rotation_steps+1)%4;world.recenter(cursor,false))
 	add_button("Näher heran",func():zoom_by(.14))
 	add_button("Weiter heraus",func():zoom_by(-.14))
@@ -1900,6 +1943,7 @@ func _process(dt: float) -> void:
 	if panel!=null: panel.visible=not (world_mode and not on_title)
 	if shop!=null: poll_shop(dt)
 	if city.w.is_empty() or on_title: return
+	fling_step(dt)
 	chatter_timer-=dt
 	if chatter_timer<=0.0:
 		chatter_timer=14.0+randf()*13.0
@@ -2038,7 +2082,30 @@ var drag_cursor := Vector2i.ZERO
 var dragging := false
 var pinch_dist := 0.0
 var pinch_zoom := 1.0
+var pinch_used := false
 var mouse_down := false
+# Schwung: Nach schnellem Wischen gleitet die Karte weiter und bremst sanft ab
+var fling_vel := Vector2.ZERO
+var fling_d := Vector2.ZERO
+var fling_on := false
+var last_drag_pos := Vector2.ZERO
+var last_drag_ms := 0
+func fling_step(dt: float) -> void:
+	if not fling_on: return
+	fling_d+=fling_vel*dt
+	fling_vel*=exp(-4.5*dt)
+	var t=world.screen_to_tile_delta(-fling_d)
+	cursor=drag_cursor+t
+	world.panning=true
+	world.pan_view(cursor,fling_d+world.project_delta(Vector2(t)))
+	if fling_vel.length()<45.0: fling_stop()
+func fling_stop() -> void:
+	if not fling_on: return
+	fling_on=false
+	world.settle_view()
+	world.panning=false
+	world_hint()
+	if panel.visible and menu==tile_menu_name(): tile_menu()
 func _unhandled_input(event: InputEvent) -> void:
 	if on_title: return
 	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device==InputEvent.DEVICE_ID_EMULATION: return
@@ -2065,12 +2132,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Berührungen auf Menü, Leisten und Fingertasten gehören nicht der Karte
 	if pressed and over_ui(event.position): return
 	if pressed:
+		fling_stop()
+		fling_vel=Vector2.ZERO
 		touches[idx]=event.position
 		if touches.size()==1:
 			drag_start=event.position; drag_cursor=cursor; dragging=false
+			last_drag_pos=event.position; last_drag_ms=Time.get_ticks_msec()
 		elif touches.size()==2:
 			var pts=touches.values()
-			pinch_dist=maxf(1.0,pts[0].distance_to(pts[1])); pinch_zoom=world.zoom; dragging=true
+			pinch_dist=maxf(1.0,pts[0].distance_to(pts[1])); pinch_zoom=world.zoom; dragging=true; pinch_used=true
 		get_viewport().set_input_as_handled(); return
 	if moved and touches.has(idx):
 		touches[idx]=event.position
@@ -2080,6 +2150,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif touches.size()==1 and map_ok:
 			var d:Vector2=event.position-drag_start
 			if not dragging and d.length()>TAP_SLOP: dragging=true
+			var now=Time.get_ticks_msec()
+			if now>last_drag_ms:
+				var inst=(event.position-last_drag_pos)/(float(now-last_drag_ms)/1000.0)
+				fling_vel=fling_vel.lerp(inst,.5)
+			last_drag_pos=event.position; last_drag_ms=now
 			if dragging:
 				world.panning=true
 				var t=world.screen_to_tile_delta(-d)
@@ -2091,12 +2166,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		touches.erase(idx)
 		if single and not dragging: tap_at(event.position)
 		elif dragging and touches.is_empty():
-			world.settle_view()
-			world_hint()
-			if panel.visible and menu==tile_menu_name(): tile_menu()
+			# Finger zuletzt schnell bewegt und nicht angehalten → Schwung
+			if fling_vel.length()>500.0 and Time.get_ticks_msec()-last_drag_ms<90 and not pinch_used:
+				fling_d=event.position-drag_start
+				fling_vel=fling_vel.limit_length(3500.0)
+				fling_on=true
+			else:
+				world.settle_view()
+				world_hint()
+				if panel.visible and menu==tile_menu_name(): tile_menu()
 		if touches.is_empty():
 			dragging=false
-			world.panning=false
+			pinch_used=false
+			if not fling_on: world.panning=false
 		get_viewport().set_input_as_handled()
 
 # Große Fingertasten links: Menü, Zoom, Drehen, Figur zentrieren. Kein Fokus (Fernbedienung bleibt unberührt).
@@ -2135,6 +2217,12 @@ func over_ui(p: Vector2) -> bool:
 	return false
 func hint_panel() -> Control:
 	return hint.get_parent() as Control if hint!=null and hint.get_parent() is PanelContainer else hint
+
+# Kurzes Vibrieren als Bestätigung – nur auf dem Tablet/Handy und wenn eingeschaltet
+func buzz(ms: int) -> void:
+	if touch_bar==null or not bool(city.w.get("vibrate",true)): return
+	if Time.get_ticks_msec()-last_touch_ms>2000: return
+	if OS.get_name()=="Android": Input.vibrate_handheld(ms)
 
 func set_zoom(z: float) -> void:
 	world.zoom=clampf(z,.6,1.6)

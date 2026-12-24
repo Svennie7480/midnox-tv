@@ -107,6 +107,31 @@ func part2(c) -> void:
 	check(v.world.position==off, "recenter during pan keeps offset")
 	touch(0,m+Vector2(-100,0),false)
 	check(not v.world.panning, "pan lock released")
+	# Schwung: schnelles Wischen gleitet nach
+	v.panel.visible=false
+	var f0=v.cursor
+	var fm=Vector2(640,420)
+	touch(0,fm,true)
+	for k in range(1,6):
+		drag(0,fm+Vector2(-40*k,0))
+		OS.delay_msec(8)
+	touch(0,fm+Vector2(-200,0),false)
+	check(v.fling_on, "fling starts after fast swipe")
+	var fc=v.cursor
+	for i in range(150):
+		v.fling_step(1.0/60.0)
+	check(v.cursor!=fc and not v.fling_on, "fling glides on and stops")
+	# Tablet: erstes Tippen auf Bau-Knopf zeigt Info, zweites baut
+	if v.touch_bar==null: v.create_touch_bar()
+	v.last_touch_ms=Time.get_ticks_msec()
+	v.clear_buttons()
+	var ran=[0]
+	var ib=v.info_button("Testbau","Info zum Testbau",func(): ran[0]+=1)
+	v.menu_built_at=-100000
+	ib.pressed.emit()
+	check(ran[0]==0 and v.status.text=="Info zum Testbau", "first tap shows info")
+	ib.pressed.emit()
+	check(ran[0]==1, "second tap builds")
 	# Geschenk antippen
 	v.back_action(); v.panel.visible=false
 	var gk=c.key(v.cursor+Vector2i(1,1))
@@ -117,5 +142,5 @@ func part2(c) -> void:
 	var wood=int(c.w.res.get("Holz",0))
 	touch(0,gp,true); touch(0,gp,false)
 	check(not c.gifts().has(gk), "tap opens gift")
-	if not failed: print("PASS touch: swipe pans, tap opens, pinch zooms, touch bar, finger scroll in menu without pressing, tap presses button, tap opens gift, menu debounce, pan lock.")
+	if not failed: print("PASS touch: swipe pans, tap opens, pinch zooms, touch bar, finger scroll in menu without pressing, tap presses button, tap opens gift, menu debounce, pan lock, fling, two-tap build info.")
 	quit(1 if failed else 0)

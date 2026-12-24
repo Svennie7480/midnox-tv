@@ -70,8 +70,41 @@ def manifest(out,voice_files,fx):
  payload={"source":"elevenlabs" if voice_files else "device","voices":voice_files,"generatedEffects":fx}
  path.write_text("window.AbyssAudioPack="+json.dumps(payload,separators=(",",":"))+";\n",encoding="utf-8")
 def main():
- parser=argparse.ArgumentParser();parser.add_argument("--generate",action="store_true");parser.add_argument("--out",type=pathlib.Path,default=ROOT/"audio-pack");modes=parser.add_mutually_exclusive_group();modes.add_argument("--voices-only",action="store_true");modes.add_argument("--effects-only",action="store_true",help="Require a complete existing voice pack; never issue a TTS request");args=parser.parse_args()
+ parser=argparse.ArgumentParser();parser.add_argument("--generate",action="store_true");parser.add_argument("--out",type=pathlib.Path,default=ROOT/"audio-pack");modes=parser.add_mutually_exclusive_group();modes.add_argument("--voices-only",action="store_true");modes.add_argument("--effects-only",action="store_true",help="Require a complete existing voice pack; never issue a TTS request");modes.add_argument("--supplement",action="store_true",help="Render only the 21 missing Station Zero lines into existing assets; require the five established voice IDs");args=parser.parse_args()
  lines=story();total=sum(len(t) for _,_,t in lines)
+ if args.supplement:
+  output=args.out.resolve()
+  audio=output/"assets/audio"
+  manifest_path=output/"assets/audio_pack.js"
+  if not manifest_path.exists():raise RuntimeError("Supplement requires the original voice manifest")
+  old=json.loads(manifest_path.read_text().split("=",1)[1].strip().rstrip(";"))
+  missing=[(i,r,t) for i,r,t in lines if i not in old["voices"] or duration(audio/("voice_"+i+".ogg"))<=.25]
+  allowed={"hydrophone","surveillance","pressure","medbay","archive","blackbox","conflict"}
+  if any(i.rsplit("_",1)[0] not in allowed for i,_,_ in missing):raise RuntimeError("An original recording is missing; refusing to replace it")
+  if len(missing)>21 or sum(len(t) for _,_,t in missing)>3000:raise RuntimeError("Supplement exceeds approved batch bounds")
+  print(f"Station Zero: {len(missing)} missing dialogue clips; original assets untouched.")
+  if not args.generate or not missing:return
+  key=os.environ.get("ELEVENLABS_API_KEY","").strip()
+  if not key:raise RuntimeError("Existing GitHub secret ELEVENLABS_API_KEY is required.")
+  ids={r:os.environ.get("ELEVENLABS_"+r.upper()+"_VOICE_ID","").strip() for r in ROLES}
+  if not all(re.fullmatch(r"[A-Za-z0-9_-]{10,100}",v) for v in ids.values()) or len(set(ids.values()))!=5:
+   raise RuntimeError("Provide the five existing distinct role voice IDs; no substitute voices.")
+  mapping=dict(old["voices"])
+  for ident,role,text in missing:
+   name="voice_"+ident+".ogg";p=audio/name
+   # Existing valid audio is never replaced, even if the manifest entry was omitted.
+   if duration(p)<=.25:
+    _,stability,style=ROLES[role]
+    payload={"text":text,"model_id":"eleven_multilingual_v2","voice_settings":{"stability":stability,"similarity_boost":.75,"style":style,"use_speaker_boost":True}}
+    data,_=request(key,"/v1/text-to-speech/"+urllib.parse.quote(ids[role],safe="")+"?output_format=mp3_44100_128",payload)
+    filtering="highpass=f=85,lowpass=f=7000,loudnorm=I=-19:TP=-2:LRA=11"
+    if role=="control":filtering="highpass=f=380,lowpass=f=2900,acompressor=threshold=0.07:ratio=4:attack=4:release=100,loudnorm=I=-19:TP=-2:LRA=11"
+    elif role=="echo":filtering="highpass=f=170,lowpass=f=4200,acompressor=threshold=0.09:ratio=2.5,loudnorm=I=-19:TP=-2:LRA=11"
+    encode(data,p,filtering)
+   mapping[ident]=name
+   manifest(output,mapping,old["generatedEffects"])
+   print("Voice:",ident,flush=True)
+  return
  print(f"ABYSS: {len(lines)} dialogue clips, {total} text characters, {0 if args.voices_only else len(EFFECTS)} short sound effects.")
  if not args.generate:print("Dry run: no API request, no charges.");return
  if len(lines)>60 or total>4500 or len(EFFECTS)>8:raise RuntimeError("Pilot generation exceeds approved batch bounds")

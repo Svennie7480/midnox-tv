@@ -90,3 +90,42 @@ Professional pre-rendered German voice recording pack, genuine generated video c
 - Three bundled 8-second H.264 animated scene loops (corridor, organism, dock), rendered from the existing original artwork using mild camera and light movement. Camera feeds also play those loops where available. This is not live-action or generated character animation; static posters remain as fallback. Motion can be disabled. No network required.
 - Validation: 24,000 reproducible simulated playthroughs, all 22 scenes / 9 scenario challenges / 5 types / 7 endings / both incidents covered; explicit invalid action, timeout, route solvability (all 8 seed rotations), and old-save tests. Browser test walks through the three station-system interfaces and full story/epilogue, plus prior D-pad, audio, mobile and LAN tests. Media verified with ffprobe. Physical Fire TV playback requires device testing.
 - Existing package `de.midnox.immersion`, signing certificate and launcher retained; versionCode 7, name 0.4.0. No new external account, cloud service or API key needed at runtime.
+
+## 0.4.1 – Fernbedienung und TV (2026-12-24)
+
+### Fernbedienung
+- Beim Start liegt der Fokus auf „Mission starten“ (bei vorhandenem Spielstand: „Neue Mission“;
+  „Mission fortsetzen“ bleibt erreichbar). Pfeil nach unten führt zu „Gemeinsam spielen“,
+  Pfeil nach oben zur Kopfzeile. Pfeile wählen räumliche Nachbarn, OK/Enter bestätigt.
+- Jede Dialog-, Auswahl-, Manöver- und Epilogansicht fokussiert automatisch ihre erste
+  sinnvolle Aktion. Ein fehlender Fokus wird wiederhergestellt. Zurück schließt zunächst
+  ein Overlay, ansonsten öffnet es das Pausenmenü; es beendet die App nicht.
+- TV-Layout: mindestens 22 CSS-Pixel, Dialog 34 CSS-Pixel, 75 % Bildbreite und 4 px Fokusrahmen.
+  Die Hochformat-Ansicht bleibt unverändert. Technische Diagnosen sind unter
+  Ton & Darstellung → Technische Infos verfügbar (standardmäßig aus).
+
+### Ende „Zurück ans Licht“ (Spoiler)
+Energie und Luft priorisieren, in „Die Nachricht“ die Option zum Energiesparen statt
+Notruf/Datenpaket wählen, in „Die Stunde der Entscheidung“ direkt zur Oberfläche
+aufbrechen (kein letzter Scan, kein Stationsaufenthalt). Das finale Aufstiegsmanöver
+erfolgreich abschließen und mindestens 29 Energie sowie 27 Luft behalten. Dieses Ende
+hat dann Vorrang vor Forschung und Teamgeist. Auch der alte Restpfad (kein höher
+priorisiertes Ende) bleibt erhalten. Der kapitelspezifische Rollenhinweis verrät die
+Route im Spiel. Verteilung mit demselben 24.000-Läufe-Mix: 810 / 24.000 = 3,375 %.
+
+### Aufnahmen und Release
+Die 21 schon gerenderten Station-Zero-Aufnahmen aus dem vorherigen Produktionsbestand
+wurden übernommen (identischer Story-Text und vorhandenes ElevenLabs-Manifest).
+Alle 52 bisherigen Story- und 21 Epilog-Aufnahmen unverändert; insgesamt 94 Offline-
+Aufnahmen. Keine erneute API-Belastung. Vollständigkeit jeder Story-Zeile wird beim
+Audiotest zwingend geprüft. `python3 tools/render_elevenlabs.py --supplement --out .`
+prüft den Bestand ohne API. Für tatsächlich fehlende neue Aufnahmen darf die
+GitHub-CI mit `--generate` ausschließlich das bestehende `ELEVENLABS_API_KEY`-Secret
+und die fünf etablierten Voice-ID-Variablen verwenden. Keine Ersatzstimmen.
+
+VersionCode 8 / VersionName 0.4.1; Paket, Signatur und Schlüssel für Spielstände bleiben gleich.
+`releases/` enthält nur die jeweils aktuelle Store-APK. Künftige archivierte Builds
+in GitHub Releases ablegen (keine Änderung der Git-Historie).
+
+Tests: `npm test` (Playwright, Chromium, Java-JDK, Python, FFmpeg/ffprobe erforderlich).
+Physischer Fire TV und Android-Geräte sind weiterhin manuell zu testen.

@@ -1,1 +1,11 @@
-{"name":"midnox-immersion","version":"0.4.0","private":true,"scripts":{"test":"node tests/story.test.js && node tests/ui.test.js && node tests/controller.test.js"},"devDependencies":{"playwright":"1.62.1"}}
+{
+  "name": "midnox-immersion",
+  "version": "0.4.1",
+  "private": true,
+  "scripts": {
+    "test": "node tests/story.test.js && node tests/audio.test.js --require-elevenlabs --require-elevenlabs-sfx && node tests/ui.test.js --require-elevenlabs && node tests/remote.test.js && bash tools/test_lan.sh && python3 tests/audio_renderer.test.py"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

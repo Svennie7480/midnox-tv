@@ -26,3 +26,50 @@ button:focus{outline:3px solid #bdfcf0;outline-offset:3px;border-color:#96e7e3}.
 @media(prefers-reduced-motion:reduce){#motionVideo{display:none}}
 .camera-feed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.camera-time{position:relative;z-index:2}.camera-scan{z-index:1}.camera-view{width:100%}.sonar-center i{animation:sonarGlow 2.8s ease-in-out infinite alternate}@keyframes sonarGlow{to{box-shadow:0 0 30px 9px #3ee9ba88;transform:scale(1.13)}}body.reduced .sonar-center i{animation:none}@media(prefers-reduced-motion:reduce){.sonar-center i{animation:none}.camera-feed{display:none}}
 @media(max-height:760px) and (min-width:900px){.mission.task-active .stage{display:none}.mission.task-active .missionTop{margin-bottom:0}.mission.task-active .panel{padding:10px 15px}.mission.task-active .dialogueControls button{min-height:36px;padding:6px 12px}.mission.task-active .taskbox{margin:8px 0 2px;padding:10px 12px}.mission.task-active .statusrow{margin-top:5px}.mission.task-active .taskfoot{margin-top:2px}.taskbox .camera-view{max-height:172px}.taskbox .route-info p{font-size:12px}.taskbox .route-info button{min-height:32px;padding:6px 10px}}
+
+/* TV layout, in CSS pixels: keep the original narrow/portrait layout untouched. */
+@media (min-width: 1000px) and (orientation: landscape) {
+  body, body * { font-size: 22px; }
+  .home h1 { font-size: clamp(80px,11vw,150px); }
+  .sceneTitle h1, .ending-title h1, .end h1 { font-size: 48px; }
+  .dialogue, .task-active .dialogue, .ending-panel p { font-size: 34px; max-width: none; line-height: 1.25; }
+  .taskbox h2, .dialog h2 { font-size: 28px; }
+  .symbol-sequence > span, .symbol-key span { font-size: 34px; }
+  .missionBottom, .ending-panel { width: 75vw; max-width: none; }
+  .mission { gap: 8px; }
+  .stage { min-height: 0; }
+  .homeActions { display: flex; flex-direction: column; align-items: flex-start; }
+  .homeActions button { min-width: 330px; }
+  .headerActions button { width: 58px; min-height: 52px; }
+  .stats { grid-template-columns: repeat(3,minmax(140px,1fr)); }
+  button, .statusrow button, .taskfoot button, .taskbox .route-info button { min-height: 52px; }
+  .choice { min-height: 110px; padding: 18px; }
+  .choice b { font-size: 25px; }
+  .choice span, .choice .voteNum, .statusrow button, .stat label, .stat strong,
+  .taskbox p, .taskhead > span:last-child, .taskfoot, .taskfoot button,
+  .symbol-key small, .module small, .map-cell small, .crew-mini small, .crew-notice,
+  .taskbox .route-info p, .taskbox .route-info button, .speaker, .mini, .tag,
+  #episode, .signal, .home .tip, .homeMeta, .roleReport, .choiceHead strong,
+  .voteHint, .task-result, .task-result b, .ending-controls > span, .decisions div { font-size: 22px; }
+  .map-cell { min-height: 72px; }
+  .symbol-key, .module, .camera-buttons button { min-height: 76px; }
+  .sonar-radar { grid-template-rows: repeat(3,76px); }
+  .end { width: 75vw; max-width: none; }
+  .dialog { max-width: 900px; }
+  button:focus { outline: 4px solid #d5fff3; outline-offset: 3px; }
+}
+.save-status { min-height: 1.5em; color: #b6f3dd; }
+.statusrow > span:last-child { margin-left: auto; }
+.ending-hint { color: #a9c7d1; }
+@media (min-width: 1000px) and (orientation: landscape) {
+  .brand strong, .headerActions button, .brand small, .choice .voteNum,
+  .crew-mini b, .crew-mini small, .camera-time, .sonar-info p,
+  .sonar-sector span, .sonar-sector b, .sonar-center b,
+  .camera-control p, .route-info p, .route-info b, .map-cell small,
+  .map-cell span, .endStats small, .endStats strong, .taskbox .route-info p,
+  .taskbox .map-cell small, .taskbox .map-cell span { font-size: 22px; }
+}
+@media (min-width: 1000px) and (orientation: landscape) {
+  .sceneTitle small, .statusrow, .sonar-sector, .sonar-center,
+  .camera-buttons button, .map-cell { font-size: 22px; }
+}

@@ -1,0 +1,42 @@
+name: MIDNOX Immersion · Chapter 2 audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [immersion-chapter-audio-070]
+    paths:
+      - '.github/workflows/midnox-immersion-chapter-audio.yml'
+      - 'apps/immersion/assets/chapter-data.js'
+      - 'apps/immersion/tools/render_chapter.py'
+permissions:
+  contents: read
+concurrency:
+  group: immersion-chapter-audio
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - name: Render only chapter 2 with established voices
+        working-directory: apps/immersion
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_MARA_VOICE_ID: ${{ vars.ELEVENLABS_MARA_VOICE_ID }}
+          ELEVENLABS_JONAS_VOICE_ID: ${{ vars.ELEVENLABS_JONAS_VOICE_ID }}
+          ELEVENLABS_LIA_VOICE_ID: ${{ vars.ELEVENLABS_LIA_VOICE_ID }}
+          ELEVENLABS_ECHO_VOICE_ID: ${{ vars.ELEVENLABS_ECHO_VOICE_ID }}
+          ELEVENLABS_CONTROL_VOICE_ID: ${{ vars.ELEVENLABS_CONTROL_VOICE_ID }}
+        run: python3 tools/render_chapter.py --generate --out chapter-pack
+      - name: Preserve generated pack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immersion-chapter-two-voice-pack
+          path: apps/immersion/chapter-pack
+          if-no-files-found: warn
+          retention-days: 7

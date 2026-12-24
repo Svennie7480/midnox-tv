@@ -165,7 +165,7 @@ func scare_wildlife(p: Vector2i) -> Dictionary:
 	if not wild_near(p): return result(false,"Gerade ist kein Wildtier in der Nähe.")
 	if w.wildlife.retreat: return result(false,"Das Wildtier zieht sich schon zurück.")
 	w.wildlife.retreat=true
-	w.wildlife.end=int(w.tick)+5
+	w.wildlife.end=int(w.tick)+6
 	award("mutig")
 	return result(true,"Du klatschst laut. "+WILD_NAMES[w.wildlife.kind]+" zieht sich zurück.","clap")
 
@@ -234,7 +234,8 @@ func wildlife_tick() -> bool:
 			animal_news(WILD_NAMES[a.kind]+(" grunzt und scharrt. " if a.kind=="wildschwein" else " knurrt kurz. ")+"Niemand wird verletzt!")
 	if tick_v-int(a.born)>=12 and not a.retreat:
 		a.retreat=true
-	if tick_v%2!=0: return false
+	# Verscheuchte Tiere laufen sofort und jeden Takt davon
+	if tick_v%2!=0 and not a.retreat: return false
 	var choices:Array[Vector2i]=[]
 	for d in DIRECTIONS:
 		var q:Vector2i=here+d

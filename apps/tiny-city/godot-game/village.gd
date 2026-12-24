@@ -480,6 +480,52 @@ func create_ui() -> void:
 	foot.add_child(hint)
 
 # „+3 Holz“ steigt über dem Feld auf – Rückmeldung direkt auf der Karte statt nur unten im Text
+const WILD_FACTS := {
+	"hirsch":"Hirsche tragen ihr Geweih nur bis zum Winter – dann wächst ein neues, größeres.",
+	"auerochse":"Der Auerochse ist der wilde Urahn unserer Hausrinder – riesig und sehr scheu.",
+	"mammut":"Mammuts hatten dichtes Fell und lange Stoßzähne zum Schneeschieben.",
+	"wolf":"Wölfe leben im Rudel. Ein Lagerfeuer oder ein treuer Hund hält sie fern.",
+	"fuchs":"Füchse hören eine Maus unter dem Schnee und springen kopfüber hinein.",
+	"wildschwein":"Wildschweine wühlen mit der Schnauze nach Wurzeln und Eicheln.",
+	"dachs":"Dachse graben riesige Baue mit vielen Gängen und halten sie sehr sauber.",
+	"igel":"Igel fressen Käfer und Schnecken und schlafen den ganzen Winter.",
+	"eule":"Eulen fliegen fast lautlos – ihre Federn dämpfen jedes Geräusch.",
+	"fledermaus":"Fledermäuse finden ihren Weg im Dunkeln mit Ultraschall-Rufen.",
+}
+# Sichtbare Rückmeldung direkt über dem Wildtier (nicht nur unten in der Hinweisleiste)
+func wild_note(t: String) -> void:
+	if DisplayServer.get_name()=="headless" or not world.walk_tracks.has("wildlife"): return
+	var l=label(t,30)
+	l.add_theme_color_override("font_color",Color("#fff8e6"))
+	l.add_theme_color_override("font_outline_color",Color("#3d4a2c"))
+	l.add_theme_constant_override("outline_size",8)
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	float_layer.add_child(l)
+	var p=world.get_global_transform_with_canvas()*world.project(world.walk_tracks["wildlife"].pos)
+	l.position=p-Vector2(l.get_minimum_size().x*.5,120)
+	var tw=l.create_tween()
+	tw.tween_property(l,"position:y",l.position.y-40,1.6)
+	tw.parallel().tween_property(l,"modulate:a",0.0,1.6).set_delay(.6)
+	tw.tween_callback(l.queue_free)
+func wild_watch() -> void:
+	var kind=str(city.w.wildlife.get("kind",""))
+	var r=city.watch_wildlife(cursor)
+	act(r)
+	if not r.ok: return
+	world.highlight_resident="wildlife"
+	wild_note(str(city.WILD_NAMES.get(kind,"Wildtier"))+" beobachtet")
+	status.text=r.message+"\n"+str(WILD_FACTS.get(kind,""))
+	get_tree().create_timer(5.0).timeout.connect(func(): if world.highlight_resident=="wildlife": world.highlight_resident="")
+func wild_scare() -> void:
+	var r=city.scare_wildlife(cursor)
+	act(r)
+	if not r.ok: return
+	wild_note("Husch!")
+	status.text=r.message
+	# sofort ein Stück weglaufen lassen, nicht erst beim nächsten Spieltakt
+	city.wildlife_tick()
+	sync_world()
+
 func float_text(msg: String,t: Vector2i) -> void:
 	var m=RegEx.create_from_string("^([+−-]\\d+ \\S+)").search(msg)
 	if m==null or DisplayServer.get_name()=="headless": return
@@ -756,11 +802,11 @@ func tile_menu() -> void:
 	if city.fishing_water(cursor)!=null:
 		add_button("Wasser schöpfen",func():act(city.scoop_water(cursor)))
 	if selected_wild:
-		add_button("Wildtier beobachten",func():act(city.watch_wildlife(cursor)))
+		add_button("Wildtier beobachten",func(): wild_watch())
 		if city.GAME_MEAT.has(city.w.wildlife.kind):
 			add_button("Jagen · "+city.weapon_name(),func():var r=city.hunt_wildlife(cursor);act(r);if_ok_tile(r))
 			add_button("Jagdwaffen herstellen",weapon_menu)
-		add_button("Wildtier verscheuchen",func():act(city.scare_wildlife(cursor)))
+		add_button("Wildtier verscheuchen",func(): wild_scare())
 	if has_animal:
 		add_button("Tier trainieren",func():act(city.train(cursor)))
 		add_button("Zucht / Partner wählen",func():act(city.cross(cursor,true)))

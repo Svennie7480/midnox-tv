@@ -1192,8 +1192,9 @@ func sleigh(c:CanvasItem) -> void:
 	# Alle 45 s fliegt der Weihnachtsmann mit seinen Rentieren übers Dorf – in Farbe, mit Schatten am Boden und Sternenstaub.
 	var t:=fposmod(clock,45.0)
 	if t>11.0: return
-	# Himmel bleibt am Bildschirm stehen: Kartenverschiebung (position) herausrechnen
-	c.draw_set_transform(-position)
+	# Der Schlitten fliegt über dem Dorf (Weltkoordinaten): beim Wischen wandert er mit der Karte
+	# wie alles andere – er klebt nicht wie ein Aufkleber am Bildschirm.
+	c.draw_set_transform(project(Vector2.ZERO)-origin)
 	sleigh_draw(c,t)
 	c.draw_set_transform(Vector2.ZERO)
 func sleigh_draw(c:CanvasItem,t:float) -> void:

@@ -2234,6 +2234,10 @@ func run_selftest() -> void:
 	assert(world.chatter_clock==0.0 and sounds.has("chatter_16"))
 	for kind in world.sprite_meta.walk:
 		assert(world.sprite_meta.walk[kind][0].rect!=world.sprite_meta.walk[kind][1].rect)
+		if world.LEG_SPLIT.has(kind):
+			# Vierbeiner: fließende Beinbewegung statt Wechselbilder
+			assert(world.frame_index(kind,0.0,true)==-1)
+			continue
 		assert(world.frame_index(kind,0.0,true)==0)
 		assert(world.frame_index(kind,PI/2,true)==(1 if kind in ["vogel","biene","schmetterling","libelle"] else -1))
 		assert(world.frame_index(kind,PI,true)==(0 if kind in ["vogel","biene","schmetterling","libelle"] else 1))

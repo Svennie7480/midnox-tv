@@ -1008,6 +1008,8 @@ func fence(c: CanvasItem,p: Vector2,front: bool) -> void:
 # or vertically bouncing standstill sprite. The static pose is the passing frame.
 func frame_index(kind: String,gait: float,walking: bool) -> int:
 	if not walking or not sprite_meta.walk.has(kind): return -1
+	# Vierbeiner laufen mit fließend schwingenden Beinen (gait_draw) statt mit zwei Wechselbildern
+	if LEG_SPLIT.has(kind): return -1
 	var phase=posmod(floori(gait*2.0/PI),4)
 	if kind in ["vogel","biene","schmetterling","libelle"]: return phase%2
 	return 0 if phase==0 else (1 if phase==2 else -1)
@@ -1042,11 +1044,38 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 		ellipse(c,q,rx*1.15,ry*1.1,Color(.14,.17,.10,strength*.55),18)
 		ellipse(c,q,rx,ry,Color(.14,.17,.10,strength),16)
 		ellipse(c,q,rx*.55,ry*.55,Color(.10,.12,.07,strength*1.3),12)
-	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,1.0))
+	# Tiere atmen im Stand ganz leicht (kein starres Standbild)
+	var breath=1.0
+	if not walking and lift==0.0 and LEG_SPLIT.has(kind): breath=1.0+sin(clock*2.3+p.x*.031)*.014
+	if walking and frame<0 and LEG_SPLIT.has(kind):
+		# Tiere ohne gezeichnete Laufbilder: Vorder- und Hinterbeine schwingen gegengleich
+		gait_draw(c,tex,src,w,h,float(meta.pivot),tint,gait,face,p-Vector2(0,lift),float(LEG_SPLIT[kind]))
+		return
+	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,breath))
 	c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h,w,h),src,tint)
 	# Winter: Schneehauben auf Dächern, Baumkronen und Felsen
 	if snow_amount>0.01 and frame<0 and snow_tex.has(tex) and kind not in NO_SNOW and not kind.begins_with("crop_"):
 		c.draw_texture_rect_region(snow_tex[tex],Rect2(-w*float(meta.pivot),-h,w,h),src,Color(1,1,1,snow_amount*tint.a))
+	c.draw_set_transform(Vector2.ZERO)
+
+# Wo bei jedem Tier die Beine beginnen (Anteil der Bildhöhe von oben)
+const LEG_SPLIT := {"hirsch":.56,"auerochse":.64,"mammut":.68,"dachs":.70,"igel":.74,
+	"schaf":.64,"kuh":.64,"pferd":.58,"hund":.62,"katze":.66,"wolf":.60,"wildschwein":.66,"fuchs":.64,"elefant":.66}
+func gait_draw(c:CanvasItem,tex:Texture2D,src:Rect2,w:float,h:float,pivot:float,tint:Color,gait:float,face:float,origin:Vector2,split:float) -> void:
+	var base=Transform2D(0.0,Vector2(face,1.0),0.0,origin)
+	var bob=absf(sin(gait))*h*.018
+	var left=-w*pivot
+	# Rumpf mit leichtem Auf und Ab
+	c.draw_set_transform_matrix(base)
+	c.draw_texture_rect_region(tex,Rect2(left,-h-bob,w,h*split+1.0),Rect2(src.position,Vector2(src.size.x,src.size.y*split+1.0)),tint)
+	# Beine: vordere und hintere Hälfte des Beinstreifens gegengleich geschert
+	var hl=h*(1.0-split)
+	var sy=src.size.y*split
+	for half in range(2):
+		var k=sin(gait+float(half)*PI)*.38
+		var x0=left+float(half)*w*.5
+		c.draw_set_transform_matrix(base*Transform2D(Vector2(1,0),Vector2(k,1),Vector2(x0,-hl-bob*.5)))
+		c.draw_texture_rect_region(tex,Rect2(0,0,w*.5,hl+bob*.5),Rect2(src.position+Vector2(src.size.x*.5*float(half),sy),Vector2(src.size.x*.5,src.size.y-sy)),tint)
 	c.draw_set_transform(Vector2.ZERO)
 
 # Baugerüst um ein Wunder im Bau: Holzstangen bis knapp über die fertige Höhe

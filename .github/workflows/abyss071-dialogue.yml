@@ -1,0 +1,59 @@
+name: ABYSS 0.7.1 alternative dialogue
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/abyss071-dialogue.yml']
+permissions:
+  contents: read
+jobs:
+  record:
+    if: github.run_attempt == 1 && contains(github.event.head_commit.message, '[abyss071 audio]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - name: Record 9 alternative German lines
+        working-directory: apps/immersion
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_MARA_VOICE_ID: ${{ vars.ELEVENLABS_MARA_VOICE_ID }}
+          ELEVENLABS_JONAS_VOICE_ID: ${{ vars.ELEVENLABS_JONAS_VOICE_ID }}
+          ELEVENLABS_LIA_VOICE_ID: ${{ vars.ELEVENLABS_LIA_VOICE_ID }}
+          ELEVENLABS_ECHO_VOICE_ID: ${{ vars.ELEVENLABS_ECHO_VOICE_ID }}
+          ELEVENLABS_CONTROL_VOICE_ID: ${{ vars.ELEVENLABS_CONTROL_VOICE_ID }}
+        run: |
+          python3 - <<'PY'
+          lines=[["bell_alt_1","jonas","Ich hab bloß zugesehen. Die Kerben hören genau an dem Tag auf, an dem Vater in Rente ging."],["bell_alt_2","jonas","Der Wagen hängt am Fangarm. Der Schwarm hat noch was auf den Sitz gelegt. Vaters alte Thermoskanne."],["bell_alt_3","jonas","Ich hab sie weiterziehen lassen. Sie haben den Wagen vor der alten Kantine abgestellt. Auf die Minute zur Pause."],["spring_alt_1","lia","Danke, dass die Karte bei mir bleibt. Ich hab hinten noch einen winzigen Apfelbaum entdeckt."],["spring_alt_2","lia","Am Riff gehen die Flaschen auf. Die Kleinen schwimmen genau die Strecke, die ich ihnen geleuchtet habe."],["spring_alt_3","lia","Als das Labor dunkel wurde, leuchteten die Flaschen von innen. Die Kleinen haben sich selbst den Weg gezeigt."],["shore_alt_1","mara","Danke fürs Wegsehen. Ich hab ein Boot aus dem Schichtplan gefaltet. Diesmal bin ich dran."],["shore_alt_2","mara","Sie haben auf meine Kennung geantwortet. Mit dem falschen Takt. Genau wie meine Schwester, wenn sie mich ärgern wollte."],["shore_alt_3","mara","Bei geschlossener Blende konnte ich wieder klar denken. Ich weiß sogar noch die Nummer meiner Schwester."]]
+          from tools import render_elevenlabs as base
+          import os,json,pathlib,shutil
+          cast={'mara':'WQP7cQUF5aAS6Axh5yaa','jonas':'gOupLcAkjEnguROwi4oS','lia':'OZ0L6eISlOejga3XjDFt','echo':'dvbL7qkNGZY1IqPGZAjM','control':'6WwXjDDEMyNmFG95zycZ'}
+          dest=pathlib.Path("abyss061")
+          dest.mkdir(exist_ok=True)
+          cache={}
+          cost=0
+          for ident,role,text in lines:
+           f=dest/('voice_'+ident+'.ogg')
+           if f.exists() and base.duration(f)>.25:
+            cache[role,text]=f
+            continue
+           if (role,text) in cache:
+            shutil.copy(cache[role,text],f)
+            continue
+           _,stability,style=base.ROLES[role]
+           voice=os.getenv('ELEVENLABS_'+role.upper()+'_VOICE_ID') or cast[role]
+           data,bill=base.request(os.environ['ELEVENLABS_API_KEY'],'/v1/text-to-speech/'+voice+'?output_format=mp3_44100_128',{'text':text,'model_id':'eleven_multilingual_v2','voice_settings':{'stability':stability,'similarity_boost':.75,'style':style,'use_speaker_boost':True}})
+           base.encode(data,f,('highpass=f=170,lowpass=f=4200,acompressor=threshold=0.09:ratio=2.5' if role=='echo' else 'highpass=f=85,lowpass=f=7000')+',loudnorm=I=-19:TP=-2:LRA=11')
+           cost+=int(bill or 0)
+           cache[role,text]=f
+           print(ident,cost,flush=True)
+          print('Unique recordings',len(cache),'Character cost',cost)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abyss071-voices
+          path: apps/immersion/abyss061/*.ogg
+          retention-days: 7

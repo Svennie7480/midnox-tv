@@ -64,6 +64,14 @@ static func next_goal(city) -> Dictionary:
 		return {"id":"geschenke","title":"%d Geschenk%s vom Weihnachtsmann"%[n,"e" if n>1 else ""],
 			"how":"Sie liegen rund um dein Zuhause und glitzern. Hingehen und OK drücken – jedes bringt Rohstoffe und gute Laune."}
 	if city.creative(): return {}
+	# Essen geht vor: wer hungert oder bald nichts mehr hat, bekommt das als nächstes Ziel
+	if city.has_method("food_portions") and city.w.get("hunger_enabled",true):
+		var people:int=city.w.residents.size()
+		var food:int=city.food_portions()
+		var hungry:int=city.hungry_count()
+		if hungry>0 or (people>=2 and food<people):
+			return {"id":"essen","title":("%d Bewohner haben Hunger!"%hungry) if hungry>0 else "Vorräte auffüllen",
+				"how":"Alle 3 Tage isst jeder Bewohner 1 Portion – Vorrat: %d für %d Bewohner. Ernte Beerensträucher und Obstbäume (OK), pflanze neue (%s › Pflanzen), angle am Fluss oder koche am Lagerfeuer."%[food,people,M]}
 	for s in steps(city):
 		if not s.done: return s
 	var rem: Array=[]

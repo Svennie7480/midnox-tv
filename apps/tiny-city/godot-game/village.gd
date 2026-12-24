@@ -180,7 +180,12 @@ func update_back() -> void:
 			back_button.focus_neighbor_bottom=back_button.get_path_to(first)
 
 
+static var errlog: Logger = null
 func _ready() -> void:
+	# Fehlerprotokoll so früh wie möglich einhängen (einmal pro Programmstart)
+	if errlog==null:
+		errlog=preload("res://error_log.gd").new()
+		OS.add_logger(errlog)
 	add_child(world)
 	world.bind_model(city)
 	interior.host=self
@@ -692,6 +697,10 @@ const BETA_NEWS := [
 	"Neue Ereignisse: Glänzender Fels, Heilerin, Erntedank, Hochwasser",
 	"Wildtiere beobachten (mit Tier-Wissen) und verscheuchen – jetzt sichtbar",
 	"Weihnachtsgruß von Sarah & Sven im Startmenü (1. Dezember bis 6. Januar)",
+	"Flüssiger: Karte baut sich rund 6× schneller auf",
+	"Hunger: eigenes Ziel „Vorräte auffüllen“, Schonzeit in den ersten 12 Tagen",
+	"Anleitungen auf dem Tablet in Touch-Sprache; Zielkarte antippen klappt sie auf",
+	"Fehlerbericht in Kamera & Einstellungen – Screenshot an Sven schicken",
 ]
 func beta_news() -> void:
 	clear_buttons()
@@ -718,6 +727,26 @@ func open_greeting() -> void:
 		greeting=null
 		music.stream_paused=not city.w.get("music",true)
 		show_title())
+
+# Fehlerbericht für Tester: einfach einen Screenshot davon an Sven schicken
+func error_report() -> void:
+	submenu("Fehlerbericht")
+	if errlog: errlog.flush()
+	var head="Tiny City %s · %s%s\nGerät: %s · %s %s\nTag %d · %s · %s · %d Bewohner"%[
+		str(ProjectSettings.get_setting("application/config/version")),city.edition,(" · BETA" if city.beta else ""),
+		OS.get_model_name(),OS.get_name(),OS.get_version(),
+		int(city.w.get("day",0)),str(city.data.ERAS[int(city.w.get("era",0))]),("Endlos" if city.creative() else "Abenteuer"),city.w.get("residents",{}).size()]
+	var lines:Array=[]
+	var list:Array=errlog.entries if errlog else []
+	for i in range(list.size()-1,maxi(-1,list.size()-7),-1):
+		var e=list[i]
+		lines.append("• %s%s: %s\n   %s · zuletzt %s"%[e.kind,(" ×%d"%int(e.count) if int(e.count)>1 else ""),str(e.text).left(110),e.where,str(e.last).substr(5,11)])
+	field.text="Fehlerbericht"
+	status.text=head+"\n\n"+("Keine Fehler aufgezeichnet. 👍" if lines.is_empty() else "\n".join(lines))+"\n\nMach einen Screenshot und schick ihn an Sven."
+	add_button("Bericht leeren",func():
+		if errlog: errlog.clear()
+		error_report())
+	focus_first()
 
 func era_switch_menu() -> void:
 	submenu("Epoche wechseln")
@@ -1228,6 +1257,13 @@ func quick_action() -> bool:
 
 func update_goal() -> void:
 	if goal_panel==null: return
+	if not goal_panel.has_meta("tap"):
+		goal_panel.set_meta("tap",true)
+		goal_panel.mouse_filter=Control.MOUSE_FILTER_STOP
+		goal_panel.gui_input.connect(func(e):
+			if (e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed):
+				goal_how.visible=not goal_how.visible
+				goal_panel.size=Vector2(360,0))
 	var g=GUIDE.next_goal(city)
 	var show_it=not g.is_empty() and not on_title and city.w.get("guide",true) and not cave.visible and not interior.visible
 	goal_panel.visible=show_it
@@ -1244,8 +1280,26 @@ func update_goal() -> void:
 				goal_panel.size=Vector2(360,0))
 	goal_id=str(g.id)
 	goal_title.text=str(g.title)
-	goal_how.text=str(g.how)
+	goal_how.text=touch_text(str(g.how))
 	goal_panel.size=Vector2(360,0)
+
+# Anleitungen sprechen von Fernbedienung (Steuerkreuz, OK, ≡ Menü). Auf dem Tablet umformulieren.
+func touch_mode() -> bool:
+	return touch_bar!=null and (DisplayServer.is_touchscreen_available() or Time.get_ticks_msec()-last_touch_ms<60000)
+func touch_text(t: String) -> String:
+	if not touch_mode(): return t
+	t=t.replace("Geh mit dem Steuerkreuz zu einem Baum oder Felsen und drück OK.","Tippe auf einen Baum oder Felsen und dann auf den ★-Knopf oben im Menü.")
+	t=t.replace("Hingehen und OK drücken","Antippen")
+	t=t.replace("hingehen und OK drücken","antippen")
+	t=t.replace("drück auf dem Strauch OK zum Ernten","tippe den Strauch an und dann ★ Ernten")
+	t=t.replace("Stell dich auf eine freie Wiese,","Tippe eine freie Wiese an,")
+	t=t.replace("stell dich auf eine Höhle","tippe eine Höhle an")
+	t=t.replace("Stell dich ","Tippe ")
+	t=t.replace("≡ Menü","Feldmenü")
+	t=RegEx.create_from_string("\\(([^()]*): OK\\)").sub(t,"($1: antippen)",true)
+	t=RegEx.create_from_string("\\bmit OK\\b").sub(t,"per Antippen",true)
+	t=RegEx.create_from_string("\\bOK\\b").sub(t,"★",true)
+	return t
 
 func celebrate(t: String) -> void:
 	if DisplayServer.get_name()=="headless": return
@@ -1805,6 +1859,7 @@ func settings_menu() -> void:
 		city.w.guide=not city.w.get("guide",true);save();update_goal();settings_menu())
 	if touch_bar!=null: add_button("Vibration bei Aktionen: "+("an" if city.w.get("vibrate",true) else "aus"),func():
 		city.w.vibrate=not city.w.get("vibrate",true);save();settings_menu())
+	add_button("Fehlerbericht · "+("keine Fehler" if errlog==null or errlog.total()==0 else "%d Meldungen"%errlog.total()),error_report)
 	add_button("Blickrichtung drehen",func():world.rotation_steps=(world.rotation_steps+1)%4;world.recenter(cursor,false))
 	add_button("Näher heran",func():zoom_by(.14))
 	add_button("Weiter heraus",func():zoom_by(-.14))
@@ -1984,11 +2039,12 @@ func _process(dt: float) -> void:
 		if n>0:
 			save()
 			celebrate("Ho ho ho!")
-			hint.text="Der Weihnachtsmann war da und hat %d Geschenk%s im Dorf versteckt – hingehen und OK drücken!"%[n,"e" if n>1 else ""]
+			hint.text=touch_text("Der Weihnachtsmann war da und hat %d Geschenk%s im Dorf versteckt – hingehen und OK drücken!"%[n,"e" if n>1 else ""])
 			update_labels()
 	tick_timer+=dt
 	if tick_timer>=1.0:
 		tick_timer-=1.0
+		if errlog: errlog.flush()
 		if int(city.w.tick)%5==0:
 			update_music_mood()
 			update_ambience()
@@ -2291,7 +2347,9 @@ func tap_at(pos: Vector2) -> void:
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready(): back_native()
-	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST: save()
+	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_WM_CLOSE_REQUEST:
+		save()
+		if errlog: errlog.flush()
 
 func run_selftest() -> void:
 	city.new_world("creative",6,2070)

@@ -220,16 +220,16 @@ func wildlife_tick() -> bool:
 	var center=pos(a.center)
 	if tick_v>=int(a.end):
 		w.wildlife={}
-		animal_news("Das Wildtier ist wieder im Wald. Alle sind wohlauf.")
+		quiet_news("Das Wildtier ist wieder im Wald. Alle sind wohlauf.")
 		return true
 	if not a.retreat and tick_v-int(a.born)>=5 and not a.alerted:
 		a.alerted=true
 		if a.kind in ["wolf","fuchs"] and (wildlife_protected(here) or wildlife_protected(center)):
 			a.retreat=true
 			a.end=tick_v+5
-			animal_news("Lagerfeuer oder treuer Hund hält das Wildtier auf Abstand.")
+			quiet_news("Lagerfeuer oder treuer Hund hält das Wildtier auf Abstand.")
 		elif a.kind in NIGHT_WILD or a.kind in ["fuchs","hirsch","auerochse","mammut"]:
-			animal_news(WILD_NAMES[a.kind]+" streift friedlich umher.")
+			quiet_news(WILD_NAMES[a.kind]+" streift friedlich umher.")
 		else:
 			animal_news(WILD_NAMES[a.kind]+(" grunzt und scharrt. " if a.kind=="wildschwein" else " knurrt kurz. ")+"Niemand wird verletzt!")
 	if tick_v-int(a.born)>=12 and not a.retreat:
@@ -331,6 +331,21 @@ func walkable(p: Vector2i,own: String="") -> bool:
 func animal_news(msg: String) -> void:
 	w.news=msg
 	w.news_id=int(w.news_id)+1
+# Routine-Meldungen: überschreiben keine wichtige Warnung (z. B. Hunger) in der Hinweisleiste
+func quiet_news(msg: String) -> void:
+	if int(w.tick)<int(w.get("news_hold",-1)): return
+	animal_news(msg)
+func food_portions() -> int:
+	var n=0
+	for k in ["Mahlzeiten","Fische","Früchte","Gemüse","Hülsenfrüchte","Getreide","Honig","Wintervorräte"]: n+=int(w.res.get(k,0))
+	for t in w.tiles.values():
+		if t.has("facility") and data.FACILITIES.has(t.build) and data.FACILITIES[t.build].output in ["Mahlzeiten","Wintervorräte"]: n+=int(t.facility.stock)
+	return n
+func hungry_count() -> int:
+	var n=0
+	for id in w.residents:
+		if int(w.residents[id].get("hunger",0))>0: n+=1
+	return n
 
 func begin_escape(k: String) -> void:
 	var a: Dictionary=w.animals[k]
@@ -2179,11 +2194,14 @@ func food_day() -> bool:
 			r.hunger=maxi(0,int(r.hunger)-40)
 			r.energy=mini(100,int(r.energy)+8)
 		else:
-			r.hunger=mini(100,int(r.hunger)+25)
+			# Schonzeit für Einsteiger: in den ersten 12 Spieltagen stirbt niemand an Hunger
+			r.hunger=mini(75 if int(w.day)<12 else 100,int(r.hunger)+25)
 			r.energy=maxi(10,int(r.energy)-12)
 			r.mood=maxi(0,int(r.mood)-8)
 			missing+=1
-	if missing>0: animal_news("Nahrung fehlt für %d Bewohner! Jagd, Ernte, Angeln oder Kochen helfen."%missing)
+	if missing>0:
+		animal_news("Nahrung fehlt für %d Bewohner! Ernten, angeln, jagen oder kochen – sonst werden sie schwach."%missing)
+		w.news_hold=int(w.tick)+45
 	else: award("versorgung")
 	return true
 

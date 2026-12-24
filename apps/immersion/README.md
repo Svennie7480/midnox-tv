@@ -1,3 +1,11 @@
+# MIDNOX Immersion · ABYSS 0.7.1
+
+Android / Fire TV, de.midnox.immersion, versionCode 13. This build combines Station Zero (including Survival and Horror) with the separate Nachtschicht and Die vierte Person stories. The notes below describe earlier versions.
+
+The Station Zero campaign, Survival and Horror share the original save slot. Nachtschicht uses midnox.immersion.night.v1. Die vierte Person keeps midnox.immersion.four.1. On first load, a recognizable Nachtschicht branch from 0.6.1 is copied to the night slot if it is empty. Common scenes before branching cannot be distinguished from the older Station Zero save and remain in its slot. Settings are shared. Switching between pages closes any active LAN room.
+
+Build with bash tools/build_android.sh and the original external signing key. Run npm test with Playwright, CHROMIUM, a JDK, Python and ffprobe. The 94 existing voice files are bundled with 127 new recordings covering 129 additional lines, including all 12 decision-dependent responses. The primary campaign and episodes have separate audio manifests. The episode pack is rebuilt with python3 tools/pack061.py from the supplied OGG files. No API calls are needed for a build. No credential is distributed with this release.
+
 # MIDNOX Immersion · ABYSS
 
 Original independent Android / Fire TV interactive science-fiction experience, in German. Package `de.midnox.immersion`. First playable pilot, not a finished commercial movie. No relation to any existing game or film. The story is fiction and provides no diving or emergency procedure instructions.
@@ -91,96 +99,23 @@ Professional pre-rendered German voice recording pack, genuine generated video c
 - Validation: 24,000 reproducible simulated playthroughs, all 22 scenes / 9 scenario challenges / 5 types / 7 endings / both incidents covered; explicit invalid action, timeout, route solvability (all 8 seed rotations), and old-save tests. Browser test walks through the three station-system interfaces and full story/epilogue, plus prior D-pad, audio, mobile and LAN tests. Media verified with ffprobe. Physical Fire TV playback requires device testing.
 - Existing package `de.midnox.immersion`, signing certificate and launcher retained; versionCode 7, name 0.4.0. No new external account, cloud service or API key needed at runtime.
 
-## 0.4.1 – Fernbedienung und TV (2026-12-24)
+## 0.4.1 — Fully voiced Station Zero
 
-### Fernbedienung
-- Beim Start liegt der Fokus auf „Mission starten“ (bei vorhandenem Spielstand: „Neue Mission“;
-  „Mission fortsetzen“ bleibt erreichbar). Pfeil nach unten führt zu „Gemeinsam spielen“,
-  Pfeil nach oben zur Kopfzeile. Pfeile wählen räumliche Nachbarn, OK/Enter bestätigt.
-- Jede Dialog-, Auswahl-, Manöver- und Epilogansicht fokussiert automatisch ihre erste
-  sinnvolle Aktion. Ein fehlender Fokus wird wiederhergestellt. Zurück schließt zunächst
-  ein Overlay, ansonsten öffnet es das Pausenmenü; es beendet die App nicht.
-- TV-Layout: mindestens 22 CSS-Pixel, Dialog 34 CSS-Pixel, 75 % Bildbreite und 4 px Fokusrahmen.
-  Die Hochformat-Ansicht bleibt unverändert. Technische Diagnosen sind unter
-  Ton & Darstellung → Technische Infos verfügbar (standardmäßig aus).
+- All 21 additional scene dialogue lines from 0.4.0 generated with the existing cast (Elara, Darian, Talia, Elowen and Eldrin roles; original recordings reused, public Infinity voice IDs). 73 recorded scene lines + 21 recorded epilogue lines = 94 offline German recordings. The remaining 0.4.0 device-voice/subtitle path is a fallback for playback issues only.
+- The user approved the additional credit use; generation reports 1,926 character-cost units in API response headers. Account billing is authoritative. All previous audio assets remain byte-for-byte identical. The direct role IDs mean that voice-list permission is not required; no API credential in source, APK or store.
+- New recording manifests and all 73 scene clip durations are checked; browser playback verifies the first new scene actually requests its recording; rerun story, TV D-pad, mobile and LAN tests. Physical Fire TV playback requires device verification as before. Same package and signing certificate, versionCode 8 / 0.4.1.
 
-### Ende „Zurück ans Licht“ (Spoiler)
-Energie und Luft priorisieren, in „Die Nachricht“ die Option zum Energiesparen statt
-Notruf/Datenpaket wählen, in „Die Stunde der Entscheidung“ direkt zur Oberfläche
-aufbrechen (kein letzter Scan, kein Stationsaufenthalt). Das finale Aufstiegsmanöver
-erfolgreich abschließen und mindestens 29 Energie sowie 27 Luft behalten. Dieses Ende
-hat dann Vorrang vor Forschung und Teamgeist. Auch der alte Restpfad (kein höher
-priorisiertes Ende) bleibt erhalten. Der kapitelspezifische Rollenhinweis verrät die
-Route im Spiel. Verteilung mit demselben 24.000-Läufe-Mix: 810 / 24.000 = 3,375 %.
+## 0.5.0 — Nachtschicht
+- Based on the fully voiced 0.4.1 release. Version code 9. New scenes use the device's offline German voice when available, with captions. All 94 previous recordings are retained.
+- The chapter 1 blackout determines the chapter 2 memory (generator, lab or isolation). Each has two investigations with two outcomes each. After the chapter 3 incident, a matching memory comes back. Older saves past the branch continue on their original route. Replay from the start to see all three.
+- Twelve Canvas sequences with per-line camera cuts. Disable motion for a still. The scenes run locally and reuse the ambient sound library.
+- Run node tests/night.test.js with CHROMIUM set to the browser executable and Playwright installed. The full audio tests cover all pre-recorded 0.4.1 lines. Build using bash tools/build_android.sh with external signing credentials.
 
-### Aufnahmen und Release
-Die 21 schon gerenderten Station-Zero-Aufnahmen aus dem vorherigen Produktionsbestand
-wurden übernommen (identischer Story-Text und vorhandenes ElevenLabs-Manifest).
-Alle 52 bisherigen Story- und 21 Epilog-Aufnahmen unverändert; insgesamt 94 Offline-
-Aufnahmen. Keine erneute API-Belastung. Vollständigkeit jeder Story-Zeile wird beim
-Audiotest zwingend geprüft. `python3 tools/render_elevenlabs.py --supplement --out .`
-prüft den Bestand ohne API. Für tatsächlich fehlende neue Aufnahmen darf die
-GitHub-CI mit `--generate` ausschließlich das bestehende `ELEVENLABS_API_KEY`-Secret
-und die fünf etablierten Voice-ID-Variablen verwenden. Keine Ersatzstimmen.
+## 0.6.0 — Die vierte Person
+Episode 02 is a separate solo story. The existing "Nachtschicht" campaign and its co-op mode still use their original save key. Episode 02 uses midnox.immersion.four.1 for one local autosave. Re-entering an unfinished investigation starts on the station map. Completed tasks, conversations, finds and film positions persist. A puzzle in progress can be restarted. Play the second episode via the second title-screen button.
+Seven rooms, six puzzles, two difficulties, fourteen finds, three crew interviews, the optional recording "Die erste Boje" and five closing sequences. Some ending choices require the chamber puzzle, crew support and earlier decisions. Animated telemetry, timed cuts, illustrations and the original ambient loops run locally. New dialogue uses German device speech when installed. No embedded voice API, key or remote service. Existing 94 recorded lines remain in the first episode.
+Use node tests/four.test.js for the new episode. Set CHROMIUM to the browser executable. To build use bash tools/build_android.sh with Android build tools 36, a JDK and your external signing credentials as above. Version code 10.
 
-VersionCode 8 / VersionName 0.4.1; Paket, Signatur und Schlüssel für Spielstände bleiben gleich.
-`releases/` enthält nur die jeweils aktuelle Store-APK. Künftige archivierte Builds
-in GitHub Releases ablegen (keine Änderung der Git-Historie).
-
-Tests: `npm test` (Playwright, Chromium, Java-JDK, Python, FFmpeg/ffprobe erforderlich).
-Physischer Fire TV und Android-Geräte sind weiterhin manuell zu testen.
-
-## 0.5.0 – Station Zero: Survival (2026-12-24)
-
-- „Survival starten“: freie Erkundung von sieben Sektoren mit vier Schwierigkeitsgraden,
-  begrenzten Vorräten, Luft, Energie, Hülle und steigender Bedrohung.
-  Die klassische Mission bleibt separat spielbar. Über „Station erkunden“ kann
-  die Expedition auch in einer laufenden Mission optional begonnen werden.
-- Räume lassen sich einmal durchsuchen. Schlüsselkarte, Sicherungen und weitere
-  Gegenstände helfen bei Zwischenfällen. Verletzungen und Crew-Vertrauen wirken
-  sich auf Hilfeleistungen und die Hauptmission aus.
-- Zwei optionale Rätsel (Relais und Archivcode), variable Zwischenfälle und ein
-  Missionsprotokoll. Die Expedition endet durch bewussten Rückzug oder erschöpfte
-  Reserven und führt in die Haupthandlung zurück. Story-Archiv mit persistenten
-  Entdeckungen, Erfolgen und erreichten Enden; alle bisherigen sieben Enden bleiben.
-- Bei gekoppelten Handys erhalten die Rollen eigene Hinweise und stimmen über
-  Zwischenfälle ab; die Entscheidung wird wie bisher am TV bestätigt.
-- Zwei neue Raumillustrationen mit abschaltbaren, langsamen Kamerabewegungen und
-  ein zusätzlicher Kreaturen-Effekt; bestehende Musik und 94 Dialogaufnahmen unverändert.
-  Keine neu animierten Schauspieler oder neue gesprochene Dialoge.
-- Fernbedienung: Pfeile navigieren, OK bestätigt; Zurück öffnet Pause bzw.
-  schließt das aktuelle Overlay. Für die Expedition sind keine Touch-Eingaben nötig.
-- VersionCode 9, Paket, Signatur und vorhandene Spielstände bleiben kompatibel.
-  Modelltests (640 Expeditionen), D-Pad- und Mobiltests inklusive Archiv, Rätseln,
-  LAN-Hinweisen und Wiederaufnahme; Gerätetest auf echtem Fire TV bleibt erforderlich.
-
-## 0.6.0 – Horror-Einsatz: Die Tiefe antwortet (2026-12-24)
-
-- „Horror starten“ ist ein zusätzlicher, optionaler Modus. Klassische Story und
-  Survival ohne Horror bleiben unverändert spielbar. Die neue Mission unterstützt
-  dieselben vier Schwierigkeitsgrade (50, 35, 25 beziehungsweise 18 Sekunden
-  je Horror-Notfall).
-- Drei abwechslungsreiche Begegnungen: Sperrmuster am Sichtfenster, falscher
-  Funkimpuls und Verfolgung. Die erste Begegnung beginnt nach zwei Stationsaktionen,
-  weitere nach variablen Abständen; es gibt keine Endlosschleife.
-- Eine transparente, separat animierte Original-Kreaturenillustration bewegt sich
-  vor den Stationsebenen; der zusätzliche Scheibenaufprall-Sound wurde für das
-  Spiel erzeugt. Keine Flackerlichter, kein Gore, keine externe Verbindung.
-  Bewegte Szenen, Schockeffekte und Zeitdruck lassen sich separat ausschalten.
-- Timer zählen nur während des aktiven Spiels. Pause, App-Hintergrund und
-  gespeicherte Spielstände halten die verbleibende Zeit fest. Falsche Eingaben
-  kosten vier Sekunden; Zeitablauf kostet Reserven und kann Crew verletzen.
-- Vor der Auswertung der klassischen Geschichte folgt im Horror-Modus das
-  dreiteilige Finale: Signalmuster, Prioritätsentscheidung und letzte Echo-Ortung.
-  Ergebnis wirkt auf Ressourcen, Vertrauen, Erkenntnisse und damit das bestehende
-  Ende. Die sieben Original-Epiloge einschließlich aller 94 Aufnahmen bleiben.
-  Die zusätzlichen Terminaltexte haben keine neue Sprecheraufnahme.
-- Drei weitere Erfolge und ein Horror-Protokoll im Missionsbericht. Gekoppelte
-  Handys erhalten Hinweise; die zeitkritischen Eingaben erfolgen bewusst am TV.
-- VersionCode 10 / VersionName 0.6.0, Paket de.midnox.immersion, gleiches
-  Signaturzertifikat und kompatibler lokaler Spielstand. Die bisherigen Versionen
-  bleiben in der Git-Historie, im releases-Verzeichnis nur die aktuelle APK.
-- Model-, Browser- und Medienprüfungen einschließlich pausierbarem Timer,
-  falsch eingegebener Symbole, Speicherwiederaufnahme und TV-Fokus.
-  Die Bewegungen sind schichtbasierte 2D-Animation, keine gerenderte 3D-Kreatur.
-  Wiedergabe und Eingaben auf echtem Fire TV müssen noch manuell geprüft werden.
+## 0.6.1 — Film sequences (staging)
+Episode 2 adds three eight-second H.264 sequences rendered with tools/deep.sh. Seven additional scenes use a local particle and lighting layer in tides.js. Test playback using tests/tides.test.js in a browser with H.264 support. Episode 1 retains the original video files.
+The build supports recorded dialogue for both episodes. The baseline uses 94 existing voice files and device speech for the remaining lines. tools/render061.py lists the missing recordings without consuming credits. Only run with --generate after approval. Keep the output in abyss061 to resume interrupted sessions, copy verified OGG files to assets/audio and run python3 tools/pack061.py before rebuilding. No signing material or API credentials belong in the repository.

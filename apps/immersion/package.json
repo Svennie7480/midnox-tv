@@ -1,9 +1,9 @@
 {
   "name": "midnox-immersion",
-  "version": "0.6.0",
+  "version": "0.7.1",
   "private": true,
   "scripts": {
-    "test": "node tests/story.test.js && node tests/survival.test.js && node tests/horror.test.js && node tests/audio.test.js --require-elevenlabs --require-elevenlabs-sfx && node tests/ui.test.js --require-elevenlabs && node tests/remote.test.js && node tests/survival-ui.test.js && node tests/horror-ui.test.js && bash tools/test_lan.sh && python3 tests/audio_renderer.test.py"
+    "test": "node tests/story.test.js && node tests/survival.test.js && node tests/horror.test.js && node tests/audio.test.js --require-elevenlabs --require-elevenlabs-sfx && node tests/ui.test.js --require-elevenlabs && node tests/remote.test.js && node tests/survival-ui.test.js && node tests/horror-ui.test.js && bash tools/test_lan.sh && python3 tests/audio_renderer.test.py && node tests/night.test.js && node tests/four.test.js && node tests/tides.test.js && node tests/merge.test.js && node tests/voice-episodes.test.js && node tests/recordings.test.js"
   },
   "devDependencies": {
     "playwright": "1.62.1"

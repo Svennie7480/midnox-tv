@@ -35,7 +35,13 @@ let saveData = null,
   toastTimer = 0,
   lastScene = "";
 try {
-  saveData = A.validate(JSON.parse(localStorage.getItem(A.KEY)));
+  const legacy = JSON.parse(localStorage.getItem(A.KEY));
+  if (legacy && !legacy.station && !legacy.horror && !localStorage.getItem("midnox.immersion.night.v1") &&
+      (["tram","platform","shoal","nursery","paper","brood","beacon","skiff","lens","bell","spring","shore"].includes(legacy.scene)
+       || Array.isArray(legacy.history) && legacy.history.some(h=>["tram","nursery","beacon"].includes(h.scene)))) {
+    localStorage.setItem("midnox.immersion.night.v1",JSON.stringify(legacy));
+  }
+  saveData = A.validate(legacy);
   // A damaged optional station extension must never invalidate a usable original story save.
   try { S.restore(saveData); } catch (_ignored) { delete saveData.station; }
   try { HH.restore(saveData); } catch (_ignored) { delete saveData.horror; }
@@ -126,17 +132,20 @@ function background(name) {
   }
   motionSync();
 }
+function nightActive() {
+  try { const n=JSON.parse(localStorage.getItem("midnox.immersion.night.v1")); return n && !n.ended; } catch (_) { return false; }
+}
 function home() {
   background("station");
-  $("#episode").textContent = "ORIGINAL EPISODE 01";
+  $("#episode").textContent = "STATION ZERO";
   app.innerHTML =
     '<section class="home"><div class="heroContent"><span class="tag"><span class="dot"></span> INTERAKTIVES ' +
-      'KINO · STATION ZERO · 0.6.0</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
+      'KINO · STATION ZERO · 0.7.1</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
       'class="description">Die Tiefseestation antwortet nicht mehr. Etwas im Ozean reagiert auf eure Signale. ' +
       'Führe die Besatzung durch eine Nacht, die niemand vergessen wird.</p><div class="homeActions">' +
-    (saveData && !saveData.ended ? button("▶ Mission fortsetzen", "resume", "", "primary") : "") +
+    (saveData && !saveData.ended ? button("Mission fortsetzen", "resume", "", "primary") : "") +
     button(
-      saveData && !saveData.ended ? "Neue Mission" : "▶ Mission starten",
+      saveData && !saveData.ended ? "Neue Mission" : "Mission starten",
       "start",
       "",
       "" + (saveData && !saveData.ended ? "ghost" : "primary"),
@@ -144,6 +153,8 @@ function home() {
     button("Gemeinsam spielen", "coop", "", "ghost") +
     button("Survival starten", "survival-start", "", "primary survival-entry") +
     button("Horror starten", "horror-start", "", "horror-entry") +
+    button(nightActive() ? "Nachtschicht fortsetzen" : "Nachtschicht", "episodes", "night", "episode-entry") +
+    button("Die vierte Person", "episodes", "four", "episode-entry") +
     button("Story-Archiv", "archive", "", "ghost") +
     '</div><div class="homeMeta"><span>1–3 ' +
       'Personen</span><span>Entscheidungsstory</span><span>Deutsch</span><span>Offline-Grundspiel</span></div><p' +
@@ -369,6 +380,8 @@ function end() {
     '</div><p class="ending-hint">Es gibt weitere Enden – andere Entscheidungen verändern den Ausgang.</p><div class="endActions">' +
     button("Neue Mission", "restart", "", "primary") +
     button("Startseite", "home", "", "ghost") +
+    button(nightActive() ? "Nachtschicht fortsetzen" : "Nachtschicht", "episodes", "night", "episode-entry") +
+    button("Die vierte Person", "episodes", "four", "episode-entry") +
     button("Story-Archiv", "archive", "", "ghost") +
     "</div></section>";
 }
@@ -803,6 +816,13 @@ function poll() {
 function handle(a, id) {
   unlock();
   try {
+    if (a === "episodes") {
+      stopVoice(); stopAllAudio();
+      if (bridge && bridge.stopSession) bridge.stopSession();
+      sessionStorage.setItem("abyss.open",id);
+      location.replace("episodes.html");
+      return;
+    }
     if (a === "horror-start") {
       openModal("Horror-Einsatz", HorrorUI.difficulty(saveData && !saveData.ended),
         button("Abbrechen", "close", "", "ghost"));
@@ -1081,3 +1101,4 @@ if (bridge && bridge.audioSet) {
   audioUnlocked = true;
   syncMusic();
 }
+

@@ -2121,7 +2121,37 @@ func save_game(path: String="") -> Error:
 	if f==null: return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(w))
 	f.close()
-	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
+	var err=DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
+	if err==OK: rotate_backups(path)
+	return err
+# Sicherungskopien: alle 5 Minuten Spielzeit eine, die letzten 3 bleiben (…-sicherung1 ist die neueste)
+var _last_backup_ms := -10000000
+func backup_path(path: String,i: int) -> String: return path.trim_suffix(".json")+"-sicherung%d.json"%i
+func rotate_backups(path: String,force: bool=false) -> void:
+	if not force and Time.get_ticks_msec()-_last_backup_ms<300000: return
+	_last_backup_ms=Time.get_ticks_msec()
+	var g=func(p): return ProjectSettings.globalize_path(p)
+	for i in range(3,1,-1):
+		if FileAccess.file_exists(backup_path(path,i-1)): DirAccess.rename_absolute(g.call(backup_path(path,i-1)),g.call(backup_path(path,i)))
+	DirAccess.copy_absolute(g.call(path),g.call(backup_path(path,1)))
+func backups(path: String) -> Array:
+	var out=[]
+	for i in range(1,4):
+		var b=backup_path(path,i)
+		if FileAccess.file_exists(b):
+			var v=JSON.parse_string(FileAccess.get_file_as_string(b))
+			if v is Dictionary and v.get("version")==3: out.append({"path":b,"day":int(v.get("day",1)),"era":int(v.get("era",0)),"mode":str(v.get("mode","")),"time":FileAccess.get_modified_time(b)})
+	return out
+# Hauptspielstand kaputt? Dann automatisch die neueste lesbare Sicherung nehmen.
+func load_with_backup(path: String) -> bool:
+	if load_game(path): return true
+	if not FileAccess.file_exists(path): return false
+	for b in backups(path):
+		if load_game(b.path):
+			w.news="Der Spielstand war beschädigt – die Sicherung von Tag %d wurde geladen."%int(b.day)
+			w.news_id=int(w.get("news_id",0))+1
+			return true
+	return false
 func load_game(path: String=MAIN_SLOT) -> bool:
 	if not FileAccess.file_exists(path): return false
 	var v=JSON.parse_string(FileAccess.get_file_as_string(path))

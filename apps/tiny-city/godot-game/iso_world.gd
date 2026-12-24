@@ -1077,6 +1077,23 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 		c.draw_texture_rect_region(snow_tex[tex],Rect2(-w*float(meta.pivot),-h,w,h),src,Color(1,1,1,snow_amount*tint.a))
 	c.draw_set_transform(Vector2.ZERO)
 
+# Zielhilfe: hüpfender Pfeil und Leuchtring über dem Feld, das zum aktuellen Ziel passt
+var goal_tile: Variant = null
+func goal_marker(c: CanvasItem) -> void:
+	if goal_tile==null or not visible_tiles.has(goal_tile): return
+	var p=project(Vector2(goal_tile))
+	var pulse=.5+.5*sin(clock*3.2)
+	c.draw_polyline(diamond(p,1.0+.08*pulse),Color(1,.93,.55,.55+.35*pulse),2.5*zoom,true)
+	var top=p-Vector2(0,(74.0+10.0*absf(sin(clock*3.0)))*zoom)
+	var a=PackedVector2Array([top+Vector2(-13,-16)*zoom,top+Vector2(13,-16)*zoom,top])
+	var stem=PackedVector2Array([top+Vector2(-5,-16)*zoom,top+Vector2(5,-16)*zoom,top+Vector2(5,-34)*zoom,top+Vector2(-5,-34)*zoom])
+	for poly in [stem,a]:
+		var sh=PackedVector2Array()
+		for q in poly: sh.append(q+Vector2(2,2)*zoom)
+		c.draw_colored_polygon(sh,Color(0,0,0,.28))
+		c.draw_colored_polygon(poly,Color("#ffd34d"))
+	c.draw_polyline(PackedVector2Array([a[0],a[2],a[1]]),Color("#8a5a00"),1.5*zoom,true)
+
 # Wo bei jedem Tier die Beine beginnen (Anteil der Bildhöhe von oben)
 const LEG_SPLIT := {"hirsch":.56,"auerochse":.64,"mammut":.68,"dachs":.70,"igel":.74,
 	"schaf":.64,"kuh":.64,"pferd":.58,"hund":.62,"katze":.66,"wolf":.60,"wildschwein":.66,"fuchs":.64,"elefant":.66}
@@ -1499,6 +1516,7 @@ func draw_actors(c: CanvasItem) -> void:
 			var gt: Vector2i=model.pos(k)
 			if not visible_tiles.has(gt): continue
 			gift(c,project(Vector2(gt))+Vector2(18,6)*zoom,bool(model.gifts()[k].get("big",false)),float(gt.x*7+gt.y*3))
+	goal_marker(c)
 	weather_overlay(c)
 
 func draw_lights(c:CanvasItem) -> void:

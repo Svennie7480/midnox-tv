@@ -211,7 +211,7 @@ func _ready() -> void:
 	if "--selftest" in OS.get_cmdline_user_args():
 		run_selftest()
 		return
-	if city.load_game() or city.load_game(city.ENDLESS_SLOT):
+	if city.load_with_backup(city.MAIN_SLOT) or city.load_with_backup(city.ENDLESS_SLOT):
 		cursor=Vector2i(int(city.w.cursor[0]),int(city.w.cursor[1]))
 		start_mode=city.w.mode
 		start_era=int(city.w.era)
@@ -604,8 +604,8 @@ func show_title() -> void:
 	status.text="Abenteuer: sammle, versorge dein Dorf und erreiche neue Epochen.\nEndlos-Bauen: unbegrenzte Rohstoffe, kein Hunger, alle Gebäude – einfach drauflos bauen."
 	var has_main=FileAccess.file_exists(city.MAIN_SLOT)
 	var has_end=FileAccess.file_exists(city.ENDLESS_SLOT)
-	if has_main: add_button("Weiterspielen · Abenteuer",func(): city.load_game(city.MAIN_SLOT);begin())
-	if has_end: add_button("Weiterspielen · Endlos-Bauen ∞",func(): city.load_game(city.ENDLESS_SLOT);begin())
+	if has_main: add_button("Weiterspielen · Abenteuer",func(): city.load_with_backup(city.MAIN_SLOT);begin())
+	if has_end: add_button("Weiterspielen · Endlos-Bauen ∞",func(): city.load_with_backup(city.ENDLESS_SLOT);begin())
 	if greeting_season(): add_button("🎄 Weihnachtsgruß von Sarah & Sven",open_greeting)
 	if not city.full_version() and city.era_locked(start_era): start_era=0
 	add_button("Neues Abenteuer · Rohstoffe sammeln, Epochen erreichen",func():
@@ -701,6 +701,8 @@ const BETA_NEWS := [
 	"Hunger: eigenes Ziel „Vorräte auffüllen“, Schonzeit in den ersten 12 Tagen",
 	"Anleitungen auf dem Tablet in Touch-Sprache; Zielkarte antippen klappt sie auf",
 	"Fehlerbericht in Kamera & Einstellungen – Screenshot an Sven schicken",
+	"Zielpfeil: ein gelber Pfeil zeigt, wo es beim aktuellen Ziel weitergeht",
+	"Automatische Sicherungen (alle 5 Min., letzte 3) – Sicherung laden in den Einstellungen",
 ]
 func beta_news() -> void:
 	clear_buttons()
@@ -727,6 +729,24 @@ func open_greeting() -> void:
 		greeting=null
 		music.stream_paused=not city.w.get("music",true)
 		show_title())
+
+func backup_menu() -> void:
+	submenu("Sicherungen")
+	field.text="Sicherung laden"
+	status.text="Alle 5 Minuten wird automatisch eine Sicherung angelegt (die letzten 3 bleiben). Laden ersetzt den aktuellen Stand – der wird vorher selbst gesichert."
+	for b in city.backups(city.slot()):
+		var t=Time.get_datetime_dict_from_unix_time(int(b.time))
+		var bp:String=b.path
+		add_button("Tag %d · %s · gespeichert %02d.%02d. %02d:%02d"%[int(b.day),str(city.data.ERAS[int(b.era)]),int(t.day),int(t.month),int(t.hour),int(t.minute)],func():
+			# erst die gewählte Sicherung beiseitelegen, dann den aktuellen Stand sichern, dann laden
+			var tmp="user://sicherung-laden.json"
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(bp),ProjectSettings.globalize_path(tmp))
+			city.rotate_backups(city.slot(),true)
+			if city.load_game(tmp):
+				begin()
+				hint.text="Sicherung geladen."
+			else: hint.text="Diese Sicherung ließ sich nicht laden.")
+	focus_first()
 
 # Fehlerbericht für Tester: einfach einen Screenshot davon an Sven schicken
 func error_report() -> void:
@@ -1267,6 +1287,7 @@ func update_goal() -> void:
 	var g=GUIDE.next_goal(city)
 	var show_it=not g.is_empty() and not on_title and city.w.get("guide",true) and not cave.visible and not interior.visible
 	goal_panel.visible=show_it
+	world.goal_tile=goal_target(str(g.get("id",""))) if show_it else null
 	if g.is_empty(): return
 	if goal_id!="" and goal_id!=str(g.id):
 		celebrate("Ziel geschafft!")
@@ -1282,6 +1303,38 @@ func update_goal() -> void:
 	goal_title.text=str(g.title)
 	goal_how.text=touch_text(str(g.how))
 	goal_panel.size=Vector2(360,0)
+
+# Passendes Feld zum Ziel in der Nähe – dort zeigt ein Pfeil hin
+func goal_target(id: String) -> Variant:
+	var home=city.w.family.get("home","")
+	match id:
+		"geschenke":
+			return nearest(func(p): return city.gifts().has(city.key(p)))
+		"sammeln":
+			var need_wood=int(city.w.res.get("Holz",0))<3
+			return nearest(func(p): return city.building(p)=="" and city.ground(p)==("wood" if need_wood else "rock"))
+		"lager","heim":
+			if id=="heim":
+				var cv=nearest(func(p): return city.ground(p)=="cave" and city.building(p)=="",5)
+				if cv!=null: return cv
+			return nearest(func(p): return city.tile_free(p) and city.ground(p)=="grass")
+		"partner","bond","baby":
+			return city.pos(home) if str(home)!="" else null
+		"ernten","essen":
+			var ripe=nearest(func(p):
+				var pl=city.w.plants.get(city.key(p),{})
+				return not pl.is_empty() and int(pl.get("growth",0))>=100)
+			if ripe!=null: return ripe
+			if id=="ernten": return nearest(func(p): return city.tile_free(p) and city.ground(p)=="grass")
+	return null
+func nearest(pred: Callable,radius: int=8) -> Variant:
+	var best=null; var bd=1e9
+	for y in range(cursor.y-radius,cursor.y+radius+1):
+		for x in range(cursor.x-radius,cursor.x+radius+1):
+			var p=Vector2i(x,y)
+			var d=Vector2(p-cursor).length_squared()
+			if d<bd and pred.call(p): bd=d; best=p
+	return best
 
 # Anleitungen sprechen von Fernbedienung (Steuerkreuz, OK, ≡ Menü). Auf dem Tablet umformulieren.
 func touch_mode() -> bool:
@@ -1373,7 +1426,8 @@ func daily_check() -> void:
 	save()
 	sfx("reward")
 	celebrate("Tagesbonus!" if int(d.streak)<2 else "Tagesbonus – %d Tage in Folge!"%int(d.streak))
-	hint.text="Schön, dass du wieder da bist! Tagesbonus: %s%s"%[d.gain," · Komm morgen wieder, die Serie bringt mehr!" if int(d.streak)<7 else ""]
+	var first=int(city.w.day)<=1 and int(city.w.tick)<20
+	hint.text=("Willkommen in deiner kleinen Welt! Startbonus: %s%s" if first else "Schön, dass du wieder da bist! Tagesbonus: %s%s")%[d.gain," · Komm morgen wieder, die Serie bringt mehr!" if int(d.streak)<7 else ""]
 	update_labels()
 
 func show_event(e: Dictionary) -> void:
@@ -1859,6 +1913,7 @@ func settings_menu() -> void:
 		city.w.guide=not city.w.get("guide",true);save();update_goal();settings_menu())
 	if touch_bar!=null: add_button("Vibration bei Aktionen: "+("an" if city.w.get("vibrate",true) else "aus"),func():
 		city.w.vibrate=not city.w.get("vibrate",true);save();settings_menu())
+	if not city.backups(city.slot()).is_empty(): add_button("Sicherung laden",backup_menu)
 	add_button("Fehlerbericht · "+("keine Fehler" if errlog==null or errlog.total()==0 else "%d Meldungen"%errlog.total()),error_report)
 	add_button("Blickrichtung drehen",func():world.rotation_steps=(world.rotation_steps+1)%4;world.recenter(cursor,false))
 	add_button("Näher heran",func():zoom_by(.14))

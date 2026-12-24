@@ -269,3 +269,20 @@ body.reduced .horror-creature, body.reduced .horror-visual.shock .horror-creatur
   .horror-option { padding:9px; min-width:0; overflow-wrap:anywhere; }
   .horror-status { gap:8px 12px; }
 }
+
+.home .episode-entry {background:linear-gradient(115deg,#113a47,#16243a);border-color:#64cbd5aa;color:#e3fcff}
+.home .episode-entry:focus,.home .episode-entry:hover {background:#216075}
+@media(min-width:850px){.home .homeActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:680px;gap:10px}.home .homeActions button{margin:0;width:100%}}
+@media(min-width:850px) and (max-height:740px){.home .description,.home .tip{display:none}.home h1{font-size:64px}.home .homeActions button{min-height:42px;padding:10px}}
+@media(min-width:850px){
+ .home .homeActions button{min-width:0}
+ .homeActions [data-action=start]{grid-area:1/1}
+ .homeActions [data-action=coop]{grid-area:2/1}
+ .homeActions [data-action=survival-start]{grid-area:1/2}
+ .homeActions [data-action=horror-start]{grid-area:2/2}
+ .homeActions [data-id=night]{grid-area:3/1}
+ .homeActions [data-id=four]{grid-area:3/2}
+ .homeActions [data-action=resume]{grid-area:4/1}
+ .homeActions [data-action=archive]{grid-area:4/2}
+}
+@media(min-width:850px){.homeActions [data-id=four]+[data-action=archive]:nth-child(7){grid-column:1/3}}

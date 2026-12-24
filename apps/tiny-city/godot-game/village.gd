@@ -196,7 +196,9 @@ func _ready() -> void:
 		add_child(ov)
 		header.offset_left=100
 		res_row.add_theme_constant_override("separation",11)
-	if city.beta or DisplayServer.is_touchscreen_available(): create_touch_bar()
+	if city.beta or DisplayServer.is_touchscreen_available():
+		create_touch_bar()
+		actions.add_theme_constant_override("separation",12)
 	# midnox.de-Intro beim Start (nicht in automatischen Tests ohne Bildschirm)
 	if DisplayServer.get_name()!="headless" and not ("--selftest" in OS.get_cmdline_user_args()):
 		add_child(preload("res://midnox_intro.gd").new())
@@ -516,7 +518,8 @@ func add_button(t: String,cb: Callable) -> Button:
 	b.text=t
 	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.custom_minimum_size=Vector2(0,54)
+	# auf Touch-Geräten höhere Knöpfe mit mehr Abstand – weniger Danebentippen
+	b.custom_minimum_size=Vector2(0,66 if touch_bar!=null else 54)
 	button_style(b)
 	actions.add_child(b)
 	b.pressed.connect(func():

@@ -380,7 +380,11 @@ func standing_point(t:Vector2i) -> Vector2:
 func pan_view(tile: Vector2i, offset: Vector2) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	if pan!=null and pan.is_running(): pan.kill()
-	selected=tile
+	# Erst neu aufbauen, dann verschieben: Boden und Objekte speichern ihre Bildschirmpunkte
+	# relativ zum gewählten Feld. Ohne refresh() liefen Boden und Bäume auseinander.
+	if tile!=selected:
+		selected=tile
+		refresh()
 	position=offset
 func settle_view() -> void:
 	panning=false

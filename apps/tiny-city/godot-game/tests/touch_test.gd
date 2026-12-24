@@ -27,6 +27,23 @@ func _process(_dt) -> bool:
 	v.panel.visible=false
 	var start=v.cursor
 	var mid=Vector2(640,400)
+	# Was unter dem Finger liegt, muss beim Wischen genau mit dem Finger mitlaufen
+	var probe=start+Vector2i(2,1)
+	var screen_of=func(t:Vector2i) -> Vector2:
+		for r in v.world.rows:
+			if r.tile==t: return r.point+v.world.position
+		return Vector2(INF,INF)
+	var s0:Vector2=screen_of.call(probe)
+	touch(0,mid,true)
+	var worst=0.0
+	for k in range(1,16):
+		var d=Vector2(-23*k,-11*k)
+		drag(0,mid+d)
+		var sk:Vector2=screen_of.call(probe)
+		if sk.x!=INF: worst=maxf(worst,(sk-s0-d).length())
+	touch(0,mid+Vector2(-23*15,-11*15),false)
+	check(worst<2.0, "map follows finger exactly (max error %.1f px)"%worst)
+	start=v.cursor
 	# Wischen
 	touch(0,mid,true)
 	for k in range(1,11): drag(0,mid+Vector2(-26*k,-8*k))

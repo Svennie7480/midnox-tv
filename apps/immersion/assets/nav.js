@@ -14,6 +14,16 @@ const AbyssNav = (() => {
   const buttons = () => [...(modal.hidden ? document : modal).querySelectorAll(selector)].filter(valid);
   function primary() {
     if (!modal.hidden) return buttons()[0];
+    if (app.querySelector(".station-view")) {
+      for (const selector of [
+        '[data-action="station-choice"]', '[data-action="station-puzzle"]',
+        '[data-action="station-action"][data-id="search"]', '[data-action="station-action"][data-id="puzzle"]',
+        '[data-action="station-move"]', '[data-action="station-return"]',
+      ]) {
+        const b = [...app.querySelectorAll(selector)].find(valid);
+        if (b) return b;
+      }
+    }
     for (const action of ["start", "task", "epilogue-next", "next", "choose", "restart"]) {
       const b = [...app.querySelectorAll('[data-action="' + action + '"]')].find(valid);
       if (b) return b;

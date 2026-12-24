@@ -221,10 +221,10 @@
       "name": "midnox Immersion – ABYSS (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.immersion",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.4.1.apk",
-      "version": "0.4.1",
-      "desc": "Station Zero: interaktives Tiefsee-Kino für Fire TV (ab Fire OS 6), Android TV, Handy und Tablet. 22 Szenen, neun Manöver (Sonar, Kameras, Stationsplan, Signal und Energie), sieben mögliche Enden, variable Zwischenfälle, Crew-Vertrauen und geheime Spur. 94 deutschsprachige ElevenLabs-Aufnahmen (alle Dialoge und Epiloge), sechs Musikthemen, 20 Effekte, acht Klangkulissen und drei animierte Film-Loops. Mit Fernbedienung spielbar, optional bis zu drei Rollen per Handy im selben WLAN, Smart-Home-Lichtstimmungen und lokalem Spielstand. Offline-Grundspiel, kein Konto erforderlich. Beta.",
-      "notes": "Verbesserte Fire-TV-Fernbedienung, große TV-Schriften, alle Dialoge vertont und gezielt erreichbares Ende „Zurück ans Licht“.",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.5.0.apk",
+      "version": "0.5.0",
+      "desc": "Station Zero: interaktives Tiefsee-Kino und Survival-Thriller für Fire TV (ab Fire OS 6), Android TV, Handy und Tablet. Neue Expedition mit sieben erkundbaren Sektoren, vier Schwierigkeitsgraden, Inventar, dynamischen Gefahren, Crew-Verletzungen, zwei Rätseln und persistentem Story-Archiv. 22 Szenen, neun Manöver (Sonar, Kameras, Stationsplan, Signal und Energie), sieben mögliche Enden, variable Zwischenfälle, Crew-Vertrauen und geheime Spur. 94 deutschsprachige ElevenLabs-Aufnahmen (alle Dialoge und Epiloge), sechs Musikthemen, 21 Effekte, acht Klangkulissen und fünf animierte Film-Loops. Mit Fernbedienung spielbar, optional bis zu drei Rollen per Handy im selben WLAN, Smart-Home-Lichtstimmungen und lokalem Spielstand. Offline-Grundspiel, kein Konto erforderlich. Beta.",
+      "notes": "Neuer Survival-Modus: freie Stations-Erkundung, Inventar, wechselnde Gefahren, Crew-Verletzungen, vier Schwierigkeitsgrade, Rätsel und Story-Archiv.",
       "updated": "2026-12-24"
     },
     {

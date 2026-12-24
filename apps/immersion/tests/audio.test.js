@@ -15,3 +15,13 @@ vm.runInNewContext(fs.readFileSync(path.join(base,"director_pack.js"),"utf8"),co
 console.log("AUDIO PASS:",images.length,"ambiences,",cues.length,"effects, 6 new music loops + 8 action cues,",Object.keys(pack.voices).length,"recorded dialogue clips (complete)");
 
 for(const name of ["corridor","organism","dock"]){const meta=JSON.parse(cp.execFileSync("ffprobe",["-v","error","-show_streams","-show_format","-of","json",path.join(base,"video",name+".mp4")],{encoding:"utf8"}));A.equal(meta.streams[0].codec_name,"h264");A(Number(meta.format.duration)>=7.9);A(meta.streams[0].width===960)}console.log("MOTION PASS · 3 offline H.264 loops");
+A(duration("fx_creature.ogg") >= 7.9, "new creature effect");
+for(const name of ["archive","medbay"]){
+ const meta=JSON.parse(cp.execFileSync("ffprobe",["-v","error","-show_streams","-show_format","-of","json",
+ path.join(base,"video",name+".mp4")],{encoding:"utf8"}));
+ A.equal(meta.streams[0].codec_name,"h264"); A(Number(meta.format.duration)>=5.9);
+ A.equal(meta.streams[0].width,960);
+ A.equal(meta.streams.length,1,"camera loop silent (separate sound mix)");
+ A(fs.statSync(path.join(base,"img",name+".jpg")).size>10000);
+}
+console.log("SURVIVAL MEDIA PASS: creature effect and two new cinematic camera loops");

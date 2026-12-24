@@ -124,6 +124,8 @@ function stopAllAudio() {
 }
 function scoreKey() {
   if (screen === "home") return "title";
+  if (screen === "station" && state && state.station)
+    return state.station.event || state.station.threat >= 64 ? "crisis" : "mystery";
   if (state && state.ended)
     return state.ending && ["lost", "reserve", "fragile"].includes(state.ending.key) ? "dread" : "resolve";
   if (!state) return "title";
@@ -136,7 +138,8 @@ function syncMusic() {
   if (active && settings.music) track("music", "score_" + scoreKey() + ".mp3", true);
   else channelStop("music");
   if (active && settings.effects && state && screen !== "home")
-    track("ambience", "amb_" + (state.ended ? "surface" : A.current(state).img) + ".ogg", true);
+    track("ambience", "amb_" + (state.ended ? "surface" : screen === "station" ?
+      S.ROOMS[state.station.location].img : A.current(state).img) + ".ogg", true);
   else channelStop("ambience");
   if (!settings.effects || !active) stopCue();
 }
@@ -173,7 +176,7 @@ function playCue(name) {
 function actionFx(name) {
   if (!settings.effects || !audioUnlocked || audioPaused || document.hidden) return;
   let id = "fx_" + name;
-  let ext = Director.generatedEffects.includes(id) ? ".ogg" : ".mp3";
+  let ext = name === "creature" || Director.generatedEffects.includes(id) ? ".ogg" : ".mp3";
   track("action", id + ext, false);
 }
 function effect() {

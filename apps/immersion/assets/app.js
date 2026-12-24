@@ -1,5 +1,6 @@
 "use strict";
 const A = window.Abyss,
+  S = window.AbyssSurvival,
   $ = (s) => document.querySelector(s),
   app = $("#app"),
   modal = $("#modal"),
@@ -9,6 +10,8 @@ const H = (x) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
+const ARCHIVE_KEY = "midnox.immersion.archive.v1";
+let archiveData = S.archiveRead(null, A.finales);
 let saveData = null,
   state = null,
   screen = "home",
@@ -31,6 +34,12 @@ let saveData = null,
   lastScene = "";
 try {
   saveData = A.validate(JSON.parse(localStorage.getItem(A.KEY)));
+  // A damaged optional station extension must never invalidate a usable original story save.
+  try { S.restore(saveData); } catch (_ignored) { delete saveData.station; }
+} catch (_ignored) {}
+try {
+  archiveData = S.archiveRead(JSON.parse(localStorage.getItem(ARCHIVE_KEY)), A.finales);
+  if (saveData) S.archiveUpdate(archiveData, saveData);
 } catch (_ignored) {}
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem("midnox.immersion.settings") || "{}"));
@@ -39,6 +48,7 @@ function store() {
   if (state) {
     try {
       localStorage.setItem(A.KEY, JSON.stringify(state));
+      localStorage.setItem(ARCHIVE_KEY, JSON.stringify(S.archiveUpdate(archiveData, state)));
     } catch (_ignored) {}
     saveData = state;
   }
@@ -74,7 +84,7 @@ function button(text, a, id = "", cls = "", disabled = false) {
 function focusFirst() {
   AbyssNav.focus(AbyssNav.primary());
 }
-const motionFiles = { corridor: "corridor", organism: "organism", dock: "dock" };
+const motionFiles = { corridor: "corridor", organism: "organism", dock: "dock", archive: "archive", medbay: "medbay" };
 function motionSync() {
   let v = $("#motionVideo"),
     name = motionFiles[lastScene];
@@ -118,7 +128,7 @@ function home() {
   $("#episode").textContent = "ORIGINAL EPISODE 01";
   app.innerHTML =
     '<section class="home"><div class="heroContent"><span class="tag"><span class="dot"></span> INTERAKTIVES ' +
-      'KINO · STATION ZERO · 0.4.1</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
+      'KINO · STATION ZERO · 0.5.0</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
       'class="description">Die Tiefseestation antwortet nicht mehr. Etwas im Ozean reagiert auf eure Signale. ' +
       'Führe die Besatzung durch eine Nacht, die niemand vergessen wird.</p><div class="homeActions">' +
     (saveData && !saveData.ended ? button("▶ Mission fortsetzen", "resume", "", "primary") : "") +
@@ -129,6 +139,8 @@ function home() {
       "" + (saveData && !saveData.ended ? "ghost" : "primary"),
     ) +
     button("Gemeinsam spielen", "coop", "", "ghost") +
+    button("Survival starten", "survival-start", "", "primary survival-entry") +
+    button("Story-Archiv", "archive", "", "ghost") +
     '</div><div class="homeMeta"><span>1–3 ' +
       'Personen</span><span>Entscheidungsstory</span><span>Deutsch</span><span>Offline-Grundspiel</span></div><p' +
       ' class="tip">Fiktion · Originalbilder mit animierten Filmszenen. Ruhige Lichteffekte optional. Keine ' +
@@ -267,12 +279,16 @@ function mission() {
         "</div>"
       : "") +
     puzzlePanel() +
+    (state.station && state.station.forced ? '<div class="station-notice">' + H(state.station.notice) + '</div>' : "") +
     choices +
     (ready ? crewStrip() : "") +
     '</div><div class="statusrow"><span class="save-status" role="status" aria-live="polite"></span><span>' +
     button(session ? "Handys verbunden: " + session.count : "Handys koppeln", "coop", "", "ghost") +
     " " +
     button("Crew", "crew", "", "ghost") +
+    " " +
+    button("Station erkunden", "station-enter", "", "ghost",
+      !S.allowed(state) || !!challenge || !!(state.station && state.station.forced)) +
     " " +
     button("Mission speichern", "save", "", "ghost") +
     "</span></div></div></section>";
@@ -332,6 +348,7 @@ function end() {
       ? '<div class="task-result fine"><b>GEHEIME SPUR ENTDECKT</b> Die Nachricht von morgen wurde entschlüsselt.</div>'
       : "") +
     crewStrip() +
+    SurvivalUI.report(state) +
     '<h3>Dein Verlauf</h3><div class="decisions">' +
     state.history.map((h) => "<div><b>" + H(h.title) + "</b>" + H(h.choice) + "</div>").join("") +
     Object.entries(state.tasks || {})
@@ -348,6 +365,7 @@ function end() {
     '</div><p class="ending-hint">Es gibt weitere Enden – andere Entscheidungen verändern den Ausgang.</p><div class="endActions">' +
     button("Neue Mission", "restart", "", "primary") +
     button("Startseite", "home", "", "ghost") +
+    button("Story-Archiv", "archive", "", "ghost") +
     "</div></section>";
 }
 function render(preserve = true) {
@@ -355,22 +373,82 @@ function render(preserve = true) {
     old = preserve && f && f.dataset && f.dataset.action ? { a: f.dataset.action, id: f.dataset.id } : null;
   if (screen === "home") home();
   else if (screen === "mission") mission();
-  else end();
+  else if (screen === "station") {
+    $("#episode").textContent = "ABYSS · STATIONSTEUERUNG";
+    const room = S.ROOMS[state.station.location];
+    background(state.station.event && state.station.event.id === "contact" ? "organism" : room.visual || room.img);
+    app.innerHTML = SurvivalUI.renderStation(state);
+  } else end();
   AbyssNav.restore(old);
   publish();
 }
-function newGame() {
+function newGame(difficulty) {
   state = A.create();
   screen = "mission";
+  if (difficulty) { S.enter(state, difficulty); screen = "station"; }
   votes = {};
   reports = false;
   store();
   render(false);
   syncMusic();
   sendLight(A.current(state).tone);
-  effect(A.current(state).tone);
-  speak();
+  if (screen === "station") actionFx("groan");
+  else { effect(A.current(state).tone); speak(); }
   focusFirst();
+}
+function stationEnter() {
+  if (A.pending(state)) throw Error("Schließe zuerst das aktuelle Manöver ab.");
+  S.enter(state);
+  screen = "station";
+  votes = {};
+  stopVoice();
+  store();
+  render(false);
+  syncMusic();
+  actionFx("confirm");
+}
+function stationReturn() {
+  if (state.station.active) S.leave(state);
+  screen = "mission";
+  votes = {};
+  store();
+  render(false);
+  syncMusic();
+  sendLight(A.current(state).tone);
+  speak();
+}
+function stationAction(action, id) {
+  if (screen !== "station") throw Error("Station nicht geöffnet.");
+  const oldEvent = state.station.event;
+  if (action === "station-move") S.move(state, id);
+  else if (action === "station-item") S.use(state, id);
+  else if (action === "station-choice") S.resolve(state, id);
+  else if (action === "station-puzzle") S.puzzleInput(state, id);
+  else if (action === "station-action") {
+    if (id === "search") S.search(state);
+    else if (id === "quiet") S.quiet(state);
+    else if (id === "puzzle") S.beginPuzzle(state);
+    else throw Error("Unbekannte Stationsaktion.");
+  }
+  votes = {};
+  store();
+  if (!state.station.active) {
+    actionFx("breach");
+    stationReturn();
+    return;
+  }
+  render(action === "station-puzzle" && /^\d$/.test(id));
+  syncMusic();
+  if (state.station.event && state.station.event !== oldEvent) {
+    const event = S.EVENTS[state.station.event.id];
+    actionFx(event.cue);
+    sendLight("alert");
+  } else {
+    if (action === "station-move") playCue("door");
+    else if (id === "submit" || action === "station-choice") actionFx("confirm");
+    else actionFx("tick");
+    sendLight(state.station.threat >= 64 ? "alert" : "mystery");
+  }
 }
 function nextLine() {
   if (screen !== "mission" || !modal.hidden) return;
@@ -519,8 +597,33 @@ function sendLight(tone) {
     bridge && bridge.light && bridge.light(tone);
   } catch (_ignored) {}
 }
+function stationPublish() {
+  const s = state.station;
+  const event = s.event && S.EVENTS[s.event.id];
+  const room = S.ROOMS[s.location];
+  return {
+    turn: 100000 + s.step,
+    scene: event ? event.title : room.name,
+    chapter: "Station Zero · Erkundung",
+    speaker: "Stationsprotokoll",
+    text: event ? event.text : room.text,
+    energy: state.energy, air: state.air, trust: state.trust,
+    clues: event ? event.hints : {
+      captain: "Achte auf Luft, Hülle und Crew-Zustand.",
+      tech: "Batterien und Werkzeuge sparen Notreserve. Der Maschinenraum bietet Ersatzenergie.",
+      science: "Das Forschungsarchiv braucht eine Karte aus dem Labor.",
+    },
+    choices: event ? S.eventOptions(state).filter(o => o.enabled).map(o => ({ id:o.id,title:o.title,sub:o.sub })) : [],
+    votes,
+  };
+}
 function publish() {
   if (!(session && session.running) || !bridge) return;
+  if (state && screen === "station") {
+    const p = JSON.stringify(stationPublish());
+    if (p !== lastPublish) { bridge.publish(p); lastPublish = p; }
+    return;
+  }
   if (!state || screen !== "mission") {
     let p = JSON.stringify({ turn: -1, waiting: true });
     if (p !== lastPublish) {
@@ -564,6 +667,13 @@ function poll() {
     let events = JSON.parse(bridge.takeVotes());
     let changed = old !== session.count;
     for (let v of events) {
+      if (screen === "station" && state.station.event &&
+          100000 + state.station.step === v.turn &&
+          S.eventOptions(state).some(o => o.enabled && o.id === v.choice)) {
+        votes[v.role] = v.choice;
+        changed = true;
+        continue;
+      }
       if (
         screen === "mission" &&
         state.turn === v.turn &&
@@ -586,6 +696,25 @@ function poll() {
 function handle(a, id) {
   unlock();
   try {
+    if (a === "survival-start") {
+      openModal("Survival-Mission", SurvivalUI.chooseDifficulty(saveData && !saveData.ended),
+        button("Abbrechen", "close", "", "ghost"));
+      return;
+    }
+    if (a === "survival-mode") {
+      modal.hidden = true;
+      newGame(id);
+      return;
+    }
+    if (a === "archive") {
+      openModal("Story-Archiv", SurvivalUI.archiveBody(archiveData), button("Zurück", "close", "", "primary"));
+      return;
+    }
+    if (a === "station-enter") { stationEnter(); return; }
+    if (a === "station-return") { stationReturn(); return; }
+    if (["station-action","station-move","station-item","station-choice","station-puzzle"].includes(a)) {
+      stationAction(a,id); return;
+    }
     if (a === "crew") {
       openModal(
         "Besatzung",
@@ -654,14 +783,15 @@ function handle(a, id) {
       newGame();
     } else if (a === "resume") {
       state = A.validate(JSON.parse(JSON.stringify(saveData)));
-      screen = state.ended ? "end" : "mission";
+      try { S.restore(state); } catch (_ignored) { delete state.station; }
+      screen = state.ended ? "end" : state.station && state.station.active ? "station" : "mission";
       votes = {};
       reports = false;
       render(false);
       syncMusic();
       if (!state.ended) {
-        sendLight(A.current(state).tone);
-        speak();
+        sendLight(screen === "station" ? "mystery" : A.current(state).tone);
+        if(screen === "mission") speak();
       }
       focusFirst();
     } else if (a === "next") nextLine();

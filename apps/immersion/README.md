@@ -129,3 +129,27 @@ in GitHub Releases ablegen (keine Änderung der Git-Historie).
 
 Tests: `npm test` (Playwright, Chromium, Java-JDK, Python, FFmpeg/ffprobe erforderlich).
 Physischer Fire TV und Android-Geräte sind weiterhin manuell zu testen.
+
+## 0.5.0 – Station Zero: Survival (2026-12-24)
+
+- „Survival starten“: freie Erkundung von sieben Sektoren mit vier Schwierigkeitsgraden,
+  begrenzten Vorräten, Luft, Energie, Hülle und steigender Bedrohung.
+  Die klassische Mission bleibt separat spielbar. Über „Station erkunden“ kann
+  die Expedition auch in einer laufenden Mission optional begonnen werden.
+- Räume lassen sich einmal durchsuchen. Schlüsselkarte, Sicherungen und weitere
+  Gegenstände helfen bei Zwischenfällen. Verletzungen und Crew-Vertrauen wirken
+  sich auf Hilfeleistungen und die Hauptmission aus.
+- Zwei optionale Rätsel (Relais und Archivcode), variable Zwischenfälle und ein
+  Missionsprotokoll. Die Expedition endet durch bewussten Rückzug oder erschöpfte
+  Reserven und führt in die Haupthandlung zurück. Story-Archiv mit persistenten
+  Entdeckungen, Erfolgen und erreichten Enden; alle bisherigen sieben Enden bleiben.
+- Bei gekoppelten Handys erhalten die Rollen eigene Hinweise und stimmen über
+  Zwischenfälle ab; die Entscheidung wird wie bisher am TV bestätigt.
+- Zwei neue Raumillustrationen mit abschaltbaren, langsamen Kamerabewegungen und
+  ein zusätzlicher Kreaturen-Effekt; bestehende Musik und 94 Dialogaufnahmen unverändert.
+  Keine neu animierten Schauspieler oder neue gesprochene Dialoge.
+- Fernbedienung: Pfeile navigieren, OK bestätigt; Zurück öffnet Pause bzw.
+  schließt das aktuelle Overlay. Für die Expedition sind keine Touch-Eingaben nötig.
+- VersionCode 9, Paket, Signatur und vorhandene Spielstände bleiben kompatibel.
+  Modelltests (640 Expeditionen), D-Pad- und Mobiltests inklusive Archiv, Rätseln,
+  LAN-Hinweisen und Wiederaufnahme; Gerätetest auf echtem Fire TV bleibt erforderlich.

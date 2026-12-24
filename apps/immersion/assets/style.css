@@ -187,3 +187,85 @@ button:focus{outline:3px solid #bdfcf0;outline-offset:3px;border-color:#96e7e3}.
   .station-view .inventory-item span, .archive-grid .archive-card span,
   .station-report .station-person span { font-size:22px; }
 }
+
+/* 0.6.0 — separate cinematic encounters. Motion is smooth; no strobes or flashes. */
+.horror-entry { background:#442d36; border-color:#d58d84; color:#ffe1d3; }
+.horror-view { width:92vw; max-width:1440px; margin:0 auto 28px; display:grid; gap:14px; }
+.horror-header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.horror-header h1 { margin:4px 0 0; font-size:38px; font-size:clamp(30px,4.2vw,56px); }
+.horror-header .tag { color:#ffd0bc; }
+.horror-time { flex:none; width:35%; max-width:300px; border:1px solid #d88e7f; border-radius:12px;
+  background:#371c26d9; padding:10px 16px; }
+.horror-time strong { display:block; font-size:36px; font-variant-numeric:tabular-nums; color:#ffddc6; }
+.horror-timebar { height:7px; background:#422c37; border-radius:9px; overflow:hidden; }
+.horror-timebar i { display:block; height:100%; background:#ffc1a0; transition:width .25s ease; }
+.horror-time strong.urgent { color:#ffb296; }
+.horror-visual { position:relative; height:30vh; min-height:180px; max-height:355px; background-position:center;
+  background-size:cover; overflow:hidden; border:1px solid #7396a2; border-radius:16px; }
+.horror-visual:after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg,#06131e50,transparent 45%,#06131e9c); }
+.horror-creature { position:absolute; width:88%; max-width:none; height:auto; left:6%; top:8%;
+  filter:drop-shadow(0 10px 28px #05131e); transform:translateX(12%) scale(.78);
+  animation:horror-swim 8s ease-in-out infinite alternate; will-change:transform; }
+.horror-visual.shock .horror-creature { animation:horror-lunge 5.5s cubic-bezier(.25,.65,.32,1) 1 forwards; }
+.horror-visual.resolved .horror-creature { animation:none; transform:translateX(-22%) scale(.65); opacity:.55; }
+@keyframes horror-swim {
+  from { transform:translateX(50%) translateY(3%) scale(.65) rotate(-4deg); }
+  to { transform:translateX(-38%) translateY(-4%) scale(1.02) rotate(4deg); }
+}
+@keyframes horror-lunge {
+  0% { transform:translateX(105%) scale(.5); }
+  24% { transform:translateX(40%) scale(.7); }
+  38% { transform:translateX(-4%) scale(1.16); }
+  48% { transform:translateX(-7%) scale(1.08); }
+  100% { transform:translateX(-42%) scale(.8); }
+}
+body.reduced .horror-creature, body.reduced .horror-visual.shock .horror-creature {
+  animation:none; transform:translateX(0) scale(.86); will-change:auto;
+}
+@media (prefers-reduced-motion:reduce) {
+  .horror-creature,.horror-visual.shock .horror-creature { animation:none; transform:none; will-change:auto; }
+}
+.horror-panel { background:linear-gradient(135deg,#102a37f2,#101b28fa); border:1px solid #708c96;
+  padding:18px; padding:clamp(14px,2vw,24px); border-radius:16px; }
+.horror-narrative { font-size:24px; font-size:clamp(19px,2.4vw,34px); line-height:1.28; margin:0 0 12px; }
+.horror-instruction { color:#c2dfe5; margin:0 0 8px; }
+.horror-pattern { display:flex; gap:12px; margin:8px 0 15px; flex-wrap:wrap; }
+.horror-pattern span { display:grid; place-items:center; width:62px; height:62px;
+  background:#1b3444; border:2px solid #648992; border-radius:12px; font-size:38px; }
+.horror-pattern span.current { border-color:#ffd0bc; }
+.horror-pattern span.done { color:#87eadc; border-color:#87eadc; background:#164842; }
+.horror-reference { margin:8px 0; color:#95eadf; }
+.horror-reference strong { font-size:30px; }
+.horror-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+.horror-option { display:grid; gap:5px; text-align:left; min-height:70px; padding:12px 16px; }
+.horror-option span { color:#c4d6e0; font-weight:400; }
+.horror-result { border-left:5px solid #86e6d9; padding:12px; margin-bottom:13px;
+  background:#153d42; border-radius:6px; font-size:24px; font-size:clamp(20px,2.2vw,30px); }
+.horror-error { color:#ffd0bb; margin-bottom:0; }
+.horror-status { display:flex; align-items:center; gap:12px 24px; flex-wrap:wrap; margin-top:14px;
+  border-top:1px solid #46616f; padding-top:10px; }
+.horror-status span { color:#bbd1da; }
+.horror-status button { margin-left:auto; }
+.horror-status b { color:#e1fff6; }
+@media (min-width:1000px) and (orientation:landscape) {
+  .horror-view * { font-size:22px; }
+  .horror-header h1 { font-size:48px; }
+  .horror-narrative { font-size:34px; }
+  .horror-time strong { font-size:36px; }
+  .horror-pattern span { font-size:38px; }
+  .horror-reference strong,.horror-result { font-size:30px; }
+  .horror-option { min-height:84px; }
+}
+@media (max-width:650px) {
+  .horror-view { width:94vw; gap:9px; }
+  .horror-header { align-items:flex-start; }
+  .horror-visual { height:160px; min-height:160px; }
+  .horror-time { width:110px; padding:6px 9px; }
+  .horror-time strong { font-size:25px; }
+  .horror-pattern { gap:6px; }
+  .horror-pattern span { width:42px; height:42px; font-size:25px; }
+  .horror-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .horror-option { padding:9px; min-width:0; overflow-wrap:anywhere; }
+  .horror-status { gap:8px 12px; }
+}

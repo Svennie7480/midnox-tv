@@ -1,6 +1,7 @@
 "use strict";
 const A = window.Abyss,
   S = window.AbyssSurvival,
+  HH = window.AbyssHorror,
   $ = (s) => document.querySelector(s),
   app = $("#app"),
   modal = $("#modal"),
@@ -29,6 +30,7 @@ let saveData = null,
     pressure: true,
     cinemaAuto: true,
     technical: false,
+    shocks: true,
   },
   toastTimer = 0,
   lastScene = "";
@@ -36,6 +38,7 @@ try {
   saveData = A.validate(JSON.parse(localStorage.getItem(A.KEY)));
   // A damaged optional station extension must never invalidate a usable original story save.
   try { S.restore(saveData); } catch (_ignored) { delete saveData.station; }
+  try { HH.restore(saveData); } catch (_ignored) { delete saveData.horror; }
 } catch (_ignored) {}
 try {
   archiveData = S.archiveRead(JSON.parse(localStorage.getItem(ARCHIVE_KEY)), A.finales);
@@ -128,7 +131,7 @@ function home() {
   $("#episode").textContent = "ORIGINAL EPISODE 01";
   app.innerHTML =
     '<section class="home"><div class="heroContent"><span class="tag"><span class="dot"></span> INTERAKTIVES ' +
-      'KINO · STATION ZERO · 0.5.0</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
+      'KINO · STATION ZERO · 0.6.0</span><h1>ABYSS</h1><p class="subtitle">4.800 Meter unter dem Meer</p><p ' +
       'class="description">Die Tiefseestation antwortet nicht mehr. Etwas im Ozean reagiert auf eure Signale. ' +
       'Führe die Besatzung durch eine Nacht, die niemand vergessen wird.</p><div class="homeActions">' +
     (saveData && !saveData.ended ? button("▶ Mission fortsetzen", "resume", "", "primary") : "") +
@@ -140,6 +143,7 @@ function home() {
     ) +
     button("Gemeinsam spielen", "coop", "", "ghost") +
     button("Survival starten", "survival-start", "", "primary survival-entry") +
+    button("Horror starten", "horror-start", "", "horror-entry") +
     button("Story-Archiv", "archive", "", "ghost") +
     '</div><div class="homeMeta"><span>1–3 ' +
       'Personen</span><span>Entscheidungsstory</span><span>Deutsch</span><span>Offline-Grundspiel</span></div><p' +
@@ -208,9 +212,9 @@ function mission() {
         .map((o) =>
           button(
             "<b>" +
-              H(o.title) +
+              H(state.horror && !state.horror.finalDone && o.next === "END" ? "Letzter Kontakt" : o.title) +
               "</b><span>" +
-              H(o.sub) +
+              H(state.horror && !state.horror.finalDone && o.next === "END" ? "Dreiteiliges Horror-Finale starten." : o.sub) +
               "</span>" +
               (session ? '<span class="voteNum">' + countVotes(o.id) + " Stimme(n)</span>" : ""),
             "choose",
@@ -348,7 +352,7 @@ function end() {
       ? '<div class="task-result fine"><b>GEHEIME SPUR ENTDECKT</b> Die Nachricht von morgen wurde entschlüsselt.</div>'
       : "") +
     crewStrip() +
-    SurvivalUI.report(state) +
+    SurvivalUI.report(state) + HorrorUI.report(state) +
     '<h3>Dein Verlauf</h3><div class="decisions">' +
     state.history.map((h) => "<div><b>" + H(h.title) + "</b>" + H(h.choice) + "</div>").join("") +
     Object.entries(state.tasks || {})
@@ -378,14 +382,22 @@ function render(preserve = true) {
     const room = S.ROOMS[state.station.location];
     background(state.station.event && state.station.event.id === "contact" ? "organism" : room.visual || room.img);
     app.innerHTML = SurvivalUI.renderStation(state);
+  } else if (screen === "horror") {
+    $("#episode").textContent = "ABYSS · HORROR-EINSATZ";
+    background(HH.DEFINITIONS[state.horror.active.id].image);
+    app.innerHTML = HorrorUI.render(state);
   } else end();
   AbyssNav.restore(old);
   publish();
 }
-function newGame(difficulty) {
+function newGame(difficulty, horror = false) {
   state = A.create();
   screen = "mission";
-  if (difficulty) { S.enter(state, difficulty); screen = "station"; }
+  if (difficulty) {
+    S.enter(state, difficulty);
+    if (horror) HH.create(state);
+    screen = "station";
+  }
   votes = {};
   reports = false;
   store();
@@ -437,6 +449,10 @@ function stationAction(action, id) {
     stationReturn();
     return;
   }
+  if (HH.maybeEncounter(state)) {
+    startHorrorScene();
+    return;
+  }
   render(action === "station-puzzle" && /^\d$/.test(id));
   syncMusic();
   if (state.station.event && state.station.event !== oldEvent) {
@@ -450,6 +466,76 @@ function stationAction(action, id) {
     sendLight(state.station.threat >= 64 ? "alert" : "mystery");
   }
 }
+function startHorrorScene() {
+  screen = "horror";
+  votes = {};
+  stopVoice();
+  store();
+  render(false);
+  syncMusic();
+  const cueName = HH.DEFINITIONS[state.horror.active.id].cue;
+  if (settings.effects && audioUnlocked && !audioPaused && !document.hidden &&
+      settings.shocks && ["glass", "creature"].includes(cueName)) {
+    track("cue", "fx_" + cueName + ".ogg", false);
+  } else actionFx(settings.shocks || !["glass", "creature"].includes(cueName) ? cueName : "pulse");
+  sendLight("alert");
+}
+function horrorAction(id) {
+  if (screen !== "horror") return;
+  const oldErrors = state.horror.active.errors;
+  HH.answer(state, id, settings.pressure);
+  store();
+  const a = state.horror.active;
+  // Replace only the console while the encounter plays; the creature keeps swimming.
+  if (!a.result) {
+    const updated = document.createElement("div");
+    updated.innerHTML = HorrorUI.render(state);
+    $(".horror-header").innerHTML = updated.querySelector(".horror-header").innerHTML;
+    $(".horror-panel").innerHTML = updated.querySelector(".horror-panel").innerHTML;
+    AbyssNav.restore({ a: "horror-answer", id });
+  } else render(false);
+  actionFx(a.result ? (a.remaining === 0 ? "breach" : "confirm") :
+    a.errors > oldErrors ? "error" : "tick");
+}
+function horrorProceed() {
+  if (screen !== "horror") return;
+  const r = HH.proceed(state);
+  store();
+  if (r.next === "horror") {
+    startHorrorScene();
+    return;
+  }
+  screen = r.next;
+  votes = {};
+  if (r.choice) {
+    choose(r.choice);
+    return;
+  }
+  render(false);
+  syncMusic();
+  if (screen === "mission") speak();
+  sendLight(screen === "station" ? "mystery" : A.current(state).tone);
+}
+function horrorTick() {
+  if (!state || screen !== "horror" || !settings.pressure || audioPaused ||
+      document.hidden || !modal.hidden || !state.horror.active) return;
+  if (!HH.tick(state)) return;
+  store();
+  const a = state.horror.active;
+  if (a.result) {
+    render(false);
+    actionFx("breach");
+    return;
+  }
+  const clock = $("#horrorClock");
+  if (clock) {
+    clock.textContent = a.remaining + " s";
+    clock.classList.toggle("urgent", a.remaining <= 10);
+  }
+  const bar = $("#horrorBar");
+  if (bar) bar.style.width = a.remaining / a.limit * 100 + "%";
+  if (a.remaining === 10 || a.remaining === 5) actionFx("pulse");
+}
 function nextLine() {
   if (screen !== "mission" || !modal.hidden) return;
   if (!A.advance(state)) return;
@@ -461,6 +547,11 @@ function nextLine() {
 }
 function choose(id) {
   if (screen !== "mission") return;
+  if (!A.pending(state) && state.line === A.current(state).lines.length - 1 &&
+      A.current(state).choices.some(c => c.id === id && c.next === "END") && HH.startFinal(state, id)) {
+    startHorrorScene();
+    return;
+  }
   A.choose(state, id);
   votes = {};
   reports = false;
@@ -482,6 +573,7 @@ function choose(id) {
   focusFirst();
 }
 function openModal(title, body, actions) {
+  if (screen === "horror") stopCue();
   clearTimeout(epilogueTimer);
   stopVoice();
   modal.hidden = false;
@@ -520,6 +612,7 @@ function settingsModal() {
       button("Musik testen", "preview-music", "", "ghost") +
       button("Sonar testen", "preview-sfx", "signal", "ghost", !settings.effects) +
       button("Bewegte Szenen: " + (settings.motion ? "AN" : "AUS"), "toggle", "motion") +
+      button("Schockeffekte: " + (settings.shocks ? "AN" : "AUS"), "toggle", "shocks") +
       button("Automatischer Dialog: " + (settings.auto ? "AN" : "AUS"), "toggle", "auto") +
       button("Zeitdruck bei Manövern: " + (settings.pressure ? "AN" : "AUS"), "toggle", "pressure") +
       button(
@@ -619,6 +712,20 @@ function stationPublish() {
 }
 function publish() {
   if (!(session && session.running) || !bridge) return;
+  if (state && screen === "horror") {
+    const a = state.horror.active, d = HH.DEFINITIONS[a.id];
+    const p = JSON.stringify({
+      turn: 200000 + state.horror.records.length, scene: d.title, chapter: "Horror-Einsatz",
+      speaker: "Stationsprotokoll", text: a.result || d.text, energy: state.energy, air: state.air,
+      trust: state.trust, clues: {
+        captain: "Der Notfall wird am TV gesteuert. Achtet gemeinsam auf das Zeitlimit.",
+        tech: d.instruction,
+        science: "Verluste an Energie, Luft und Vertrauen beeinflussen das Ende."
+      }, choices: [], votes: {}
+    });
+    if (p !== lastPublish) { bridge.publish(p); lastPublish = p; }
+    return;
+  }
   if (state && screen === "station") {
     const p = JSON.stringify(stationPublish());
     if (p !== lastPublish) { bridge.publish(p); lastPublish = p; }
@@ -696,6 +803,18 @@ function poll() {
 function handle(a, id) {
   unlock();
   try {
+    if (a === "horror-start") {
+      openModal("Horror-Einsatz", HorrorUI.difficulty(saveData && !saveData.ended),
+        button("Abbrechen", "close", "", "ghost"));
+      return;
+    }
+    if (a === "horror-mode") {
+      modal.hidden = true;
+      newGame(id, true);
+      return;
+    }
+    if (a === "horror-answer") { horrorAction(id); return; }
+    if (a === "horror-next") { horrorProceed(); return; }
     if (a === "survival-start") {
       openModal("Survival-Mission", SurvivalUI.chooseDifficulty(saveData && !saveData.ended),
         button("Abbrechen", "close", "", "ghost"));
@@ -784,13 +903,15 @@ function handle(a, id) {
     } else if (a === "resume") {
       state = A.validate(JSON.parse(JSON.stringify(saveData)));
       try { S.restore(state); } catch (_ignored) { delete state.station; }
-      screen = state.ended ? "end" : state.station && state.station.active ? "station" : "mission";
+      try { HH.restore(state); } catch (_ignored) { delete state.horror; }
+      screen = state.ended ? "end" : state.horror && state.horror.active ? "horror" :
+        state.station && state.station.active ? "station" : "mission";
       votes = {};
       reports = false;
       render(false);
       syncMusic();
       if (!state.ended) {
-        sendLight(screen === "station" ? "mystery" : A.current(state).tone);
+        sendLight(screen === "horror" ? "alert" : screen === "station" ? "mystery" : A.current(state).tone);
         if(screen === "mission") speak();
       }
       focusFirst();
@@ -911,6 +1032,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 setInterval(atmosphere, 1500);
+setInterval(horrorTick, 1000);
 setInterval(() => {
   if (
     !settings.pressure ||

@@ -64,6 +64,9 @@
     },
   };
   const ACHIEVEMENTS = {
+    horror_contact: { title: "Hinter dem Glas", description: "Das erste Horror-Manöver bestehen." },
+    horror_survivor: { title: "Sie folgen euch", description: "Alle drei Horror-Begegnungen bestehen." },
+    horror_final: { title: "Die letzte Antwort", description: "Alle Finale-Phasen ohne Fehlschlag abschließen." },
     explorer: { title: "Jeder Winkel", description: "Alle sieben Räume erkunden." },
     engineer: { title: "Strom aus der Tiefe", description: "Das Relais-System stabilisieren." },
     investigator: { title: "Was sie verschwiegen", description: "Die Forschungsakte entschlüsseln." },

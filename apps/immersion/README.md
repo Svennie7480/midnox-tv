@@ -153,3 +153,34 @@ Physischer Fire TV und Android-Geräte sind weiterhin manuell zu testen.
 - VersionCode 9, Paket, Signatur und vorhandene Spielstände bleiben kompatibel.
   Modelltests (640 Expeditionen), D-Pad- und Mobiltests inklusive Archiv, Rätseln,
   LAN-Hinweisen und Wiederaufnahme; Gerätetest auf echtem Fire TV bleibt erforderlich.
+
+## 0.6.0 – Horror-Einsatz: Die Tiefe antwortet (2026-12-24)
+
+- „Horror starten“ ist ein zusätzlicher, optionaler Modus. Klassische Story und
+  Survival ohne Horror bleiben unverändert spielbar. Die neue Mission unterstützt
+  dieselben vier Schwierigkeitsgrade (50, 35, 25 beziehungsweise 18 Sekunden
+  je Horror-Notfall).
+- Drei abwechslungsreiche Begegnungen: Sperrmuster am Sichtfenster, falscher
+  Funkimpuls und Verfolgung. Die erste Begegnung beginnt nach zwei Stationsaktionen,
+  weitere nach variablen Abständen; es gibt keine Endlosschleife.
+- Eine transparente, separat animierte Original-Kreaturenillustration bewegt sich
+  vor den Stationsebenen; der zusätzliche Scheibenaufprall-Sound wurde für das
+  Spiel erzeugt. Keine Flackerlichter, kein Gore, keine externe Verbindung.
+  Bewegte Szenen, Schockeffekte und Zeitdruck lassen sich separat ausschalten.
+- Timer zählen nur während des aktiven Spiels. Pause, App-Hintergrund und
+  gespeicherte Spielstände halten die verbleibende Zeit fest. Falsche Eingaben
+  kosten vier Sekunden; Zeitablauf kostet Reserven und kann Crew verletzen.
+- Vor der Auswertung der klassischen Geschichte folgt im Horror-Modus das
+  dreiteilige Finale: Signalmuster, Prioritätsentscheidung und letzte Echo-Ortung.
+  Ergebnis wirkt auf Ressourcen, Vertrauen, Erkenntnisse und damit das bestehende
+  Ende. Die sieben Original-Epiloge einschließlich aller 94 Aufnahmen bleiben.
+  Die zusätzlichen Terminaltexte haben keine neue Sprecheraufnahme.
+- Drei weitere Erfolge und ein Horror-Protokoll im Missionsbericht. Gekoppelte
+  Handys erhalten Hinweise; die zeitkritischen Eingaben erfolgen bewusst am TV.
+- VersionCode 10 / VersionName 0.6.0, Paket de.midnox.immersion, gleiches
+  Signaturzertifikat und kompatibler lokaler Spielstand. Die bisherigen Versionen
+  bleiben in der Git-Historie, im releases-Verzeichnis nur die aktuelle APK.
+- Model-, Browser- und Medienprüfungen einschließlich pausierbarem Timer,
+  falsch eingegebener Symbole, Speicherwiederaufnahme und TV-Fokus.
+  Die Bewegungen sind schichtbasierte 2D-Animation, keine gerenderte 3D-Kreatur.
+  Wiedergabe und Eingaben auf echtem Fire TV müssen noch manuell geprüft werden.

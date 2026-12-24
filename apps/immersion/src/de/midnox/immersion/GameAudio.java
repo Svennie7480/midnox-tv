@@ -17,7 +17,7 @@ final class GameAudio {
  static boolean allowed(String channel,String file){if(channel==null||file==null)return false;
   if("music".equals(channel))return file.matches("score_(title|mystery|crisis|escape|resolve|dread)\\.mp3");
   if("ambience".equals(channel))return file.matches("amb_(bridge|corridor|dock|lab|organism|reactor|station|surface)\\.ogg");
-  if("cue".equals(channel)||"action".equals(channel))return file.matches("sfx_(ascent|blackout|contact|dock|door|radio|signal|warning)\\.ogg")||file.matches("fx_(confirm|error|tick|impact|pulse|success|reveal|breach)\\.mp3")||file.matches("fx_(groan|rushing|presence|disconnect|creature)\\.ogg");
+  if("cue".equals(channel)||"action".equals(channel))return file.matches("sfx_(ascent|blackout|contact|dock|door|radio|signal|warning)\\.ogg")||file.matches("fx_(confirm|error|tick|impact|pulse|success|reveal|breach)\\.mp3")||file.matches("fx_(groan|rushing|presence|disconnect|creature|glass)\\.ogg");
   return false;
  }
  private float gain(float value){return Float.isNaN(value)?0:Math.max(0,Math.min(1,value));}

@@ -25,3 +25,6 @@ for(const name of ["archive","medbay"]){
  A(fs.statSync(path.join(base,"img",name+".jpg")).size>10000);
 }
 console.log("SURVIVAL MEDIA PASS: creature effect and two new cinematic camera loops");
+A(duration("fx_glass.ogg") >= 4.9, "timed creature impact");
+A(fs.statSync(path.join(base,"img","creature.png")).size>10000, "moving creature sprite");
+console.log("HORROR MEDIA PASS: new glass impact and alpha creature asset");

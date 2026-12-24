@@ -14,6 +14,10 @@ const AbyssNav = (() => {
   const buttons = () => [...(modal.hidden ? document : modal).querySelectorAll(selector)].filter(valid);
   function primary() {
     if (!modal.hidden) return buttons()[0];
+    if (app.querySelector(".horror-view")) {
+      const first = [...app.querySelectorAll('[data-action="horror-answer"], [data-action="horror-next"]')].find(valid);
+      if (first) return first;
+    }
     if (app.querySelector(".station-view")) {
       for (const selector of [
         '[data-action="station-choice"]', '[data-action="station-puzzle"]',

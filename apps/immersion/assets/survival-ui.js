@@ -133,7 +133,8 @@ const SurvivalUI = (() => {
     const s = state.station, loc = S.ROOMS[s.location];
     return '<section class="station-view ' + (s.event ? "station-alert" : "") + '">' +
       '<div class="station-title"><div><span class="station-kicker">ABYSS · STATION ZERO · ' +
-      H(S.LEVELS[s.difficulty].name.toUpperCase()) + '</span><h1>Station erkunden</h1></div>' +
+      H(S.LEVELS[s.difficulty].name.toUpperCase()) + (state.horror ? " · HORROR" : "") +
+      '</span><h1>Station erkunden</h1></div>' +
       '<div class="station-exit">' + button("Zur Mission", "station-return", "", "primary", !!s.event || !!s.puzzle) +
       button("Handys koppeln", "coop", "", "ghost") + "</div></div>" + stationMetrics(state) +
       goals(state) + '<div class="station-main">' + map(state) +

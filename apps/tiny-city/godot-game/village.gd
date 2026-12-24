@@ -58,6 +58,7 @@ var scroll: ScrollContainer
 var menu := "tile"
 var world_mode := true
 var header: PanelContainer
+var greeting: CanvasLayer = null
 var touch_bar: VBoxContainer
 var on_title := true
 var start_mode := "discover"
@@ -600,6 +601,7 @@ func show_title() -> void:
 	var has_end=FileAccess.file_exists(city.ENDLESS_SLOT)
 	if has_main: add_button("Weiterspielen · Abenteuer",func(): city.load_game(city.MAIN_SLOT);begin())
 	if has_end: add_button("Weiterspielen · Endlos-Bauen ∞",func(): city.load_game(city.ENDLESS_SLOT);begin())
+	if greeting_season(): add_button("🎄 Weihnachtsgruß von Sarah & Sven",open_greeting)
 	if not city.full_version() and city.era_locked(start_era): start_era=0
 	add_button("Neues Abenteuer · Rohstoffe sammeln, Epochen erreichen",func():
 		start_mode="discover"
@@ -689,6 +691,7 @@ const BETA_NEWS := [
 	"Schönere Landschaft: Wälder in Gruppen, Lichtungen, Flusstiefe, Wolkenschatten",
 	"Neue Ereignisse: Glänzender Fels, Heilerin, Erntedank, Hochwasser",
 	"Wildtiere beobachten (mit Tier-Wissen) und verscheuchen – jetzt sichtbar",
+	"Weihnachtsgruß von Sarah & Sven im Startmenü (1. Dezember bis 6. Januar)",
 ]
 func beta_news() -> void:
 	clear_buttons()
@@ -696,6 +699,25 @@ func beta_news() -> void:
 	status.text="• "+"\n• ".join(BETA_NEWS)+"\n\nDies ist eine Testversion. Fehler bitte an Sven melden."
 	add_button("Zurück",show_title)
 	focus_first()
+
+# Persönlicher Gruß von Sarah & Sven im Startmenü: 1. Dezember bis 6. Januar,
+# nicht in der öffentlichen Amazon-Ausgabe.
+func greeting_season() -> bool:
+	if city.edition=="amazon": return false
+	# Bild und Stimmen sind privat und liegen nicht im öffentlichen Repo – ohne sie kein Knopf
+	if not ResourceLoader.exists("res://art/gruss/bild.webp"): return false
+	var d: Dictionary=city.date_override if not city.date_override.is_empty() else Time.get_date_dict_from_system()
+	return int(d.month)==12 or (int(d.month)==1 and int(d.day)<=6)
+func open_greeting() -> void:
+	if greeting!=null: return
+	music.stream_paused=true
+	if touch_bar: touch_bar.visible=false
+	greeting=preload("res://greeting.gd").new()
+	add_child(greeting)
+	greeting.closed.connect(func():
+		greeting=null
+		music.stream_paused=not city.w.get("music",true)
+		show_title())
 
 func era_switch_menu() -> void:
 	submenu("Epoche wechseln")
@@ -1940,7 +1962,7 @@ func update_labels() -> void:
 		if b=="sitzbank": status.text="Holzbank · Erholung und gute Stimmung."
 
 func _process(dt: float) -> void:
-	if panel!=null: panel.visible=not (world_mode and not on_title)
+	if panel!=null: panel.visible=not (world_mode and not on_title) and greeting==null
 	if shop!=null: poll_shop(dt)
 	if city.w.is_empty() or on_title: return
 	fling_step(dt)
@@ -2033,7 +2055,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_BACKSPACE,KEY_ESCAPE,KEY_BACK]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B,JOY_BUTTON_BACK]):
-		back_native()
+		if greeting!=null: greeting.back()
+		else: back_native()
 		get_viewport().set_input_as_handled()
 		return
 	if cave.visible and menu=="Höhle" and cave_walk_mode:

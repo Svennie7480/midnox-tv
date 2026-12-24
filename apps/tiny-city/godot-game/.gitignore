@@ -2,3 +2,5 @@
 build/
 *.apk
 *.aab
+# Privater Weihnachtsgruß (Fotos/Stimmen von Sarah & Sven) – nicht ins öffentliche Repo
+art/gruss/

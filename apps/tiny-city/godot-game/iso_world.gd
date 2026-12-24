@@ -76,12 +76,20 @@ func reset_living() -> void:
 	romance_clock=-1.0
 	chatter_clock=-1.0
 
-func dynamic_entry(id: String,kind: String,t: Vector2i,goal: Vector2,scale_v: float,phase: float,rate: float=0.65) -> void:
+# Kleiner, alle paar Sekunden wechselnder Versatz innerhalb des Feldes (je Tier verschieden)
+func graze_offset(r: float,amount: float) -> Vector2:
+	var slot=int((clock+r*11.0)/2.4)
+	var a=model.rand_at(Vector2i(slot,int(r*1000.0)),57)*TAU
+	var m=.45+.55*model.rand_at(Vector2i(int(r*1000.0),slot),58)
+	return Vector2(cos(a),sin(a)*.8)*amount*m
+func dynamic_entry(id: String,kind: String,t: Vector2i,goal: Vector2,scale_v: float,phase: float,rate: float=0.65,graze: float=0.0) -> void:
 	if not walk_tracks.has(id):
 		walk_tracks[id]={"pos":goal,"goal":goal,"face":1.0,"step":phase*TAU,"walking":false,"speed":rate,"path":[],"path_goal":goal}
 	var track: Dictionary=walk_tracks[id]
 	track.goal=goal
 	track.speed=rate
+	track.graze=graze
+	track.gr=phase
 	object_entries.append({"id":id,"tile":t,"kind":kind,"point":project(track.pos),"scale":scale_v,"actor":true,"r":phase})
 
 # ---------------------------------------------------------------- Wegfindung (0.24)
@@ -557,16 +565,17 @@ func refresh() -> void:
 		var loc_screen=project(Vector2(loc))
 		if not visible_tiles.has(t) and not visible_tiles.has(loc) and (loc_screen.x< -200 or loc_screen.x>1480 or loc_screen.y< -200 or loc_screen.y>960): continue
 		var r: float=model.rand_at(t,32)
+		# Zwischen den Feld-Schritten des Spiels grasen/stöbern Tiere sichtbar auf ihrem Feld herum
 		var goal=Vector2(loc)+Vector2(.11,.14)
 		if model.fenced(k):
 			# Four safe little destinations entirely inside the pen.
 			var step=posmod(int(model.w.tick/2.0)+int(r*9),4)
 			goal=Vector2(t)+[Vector2(-.23,-.12),Vector2(.23,-.12),Vector2(.23,.21),Vector2(-.23,.21)][step]
-		dynamic_entry("animal:"+k,a.type,t,goal,1.0,r,1.9 if int(a.escape_at)>=0 else .76)
+		dynamic_entry("animal:"+k,a.type,t,goal,1.0,r,1.9 if int(a.escape_at)>=0 else .76,0.0 if model.fenced(k) or int(a.escape_at)>=0 else .30)
 	if not model.w.wildlife.is_empty():
 		var wild:Dictionary=model.w.wildlife
 		var spot:Vector2i=model.wild_pos()
-		dynamic_entry("wildlife",wild.kind,spot,Vector2(spot),1.0,.3,1.45 if wild.retreat else .87)
+		dynamic_entry("wildlife",wild.kind,spot,Vector2(spot),1.0,.3,1.45 if wild.retreat else .87,0.0 if wild.retreat else .34)
 	if not model.w.event.is_empty():
 		var t:Vector2i=model.pos(model.w.event.place)
 		if visible_tiles.has(t):
@@ -1154,6 +1163,11 @@ func sleigh(c:CanvasItem) -> void:
 	# Alle 45 s fliegt der Weihnachtsmann mit seinen Rentieren übers Dorf – in Farbe, mit Schatten am Boden und Sternenstaub.
 	var t:=fposmod(clock,45.0)
 	if t>11.0: return
+	# Himmel bleibt am Bildschirm stehen: Kartenverschiebung (position) herausrechnen
+	c.draw_set_transform(-position)
+	sleigh_draw(c,t)
+	c.draw_set_transform(Vector2.ZERO)
+func sleigh_draw(c:CanvasItem,t:float) -> void:
 	var x:=1400.0-t*150.0
 	var y:=230.0+sin(t*1.7)*16.0
 	var fur:=Color("#8a5a36"); var fur_dark:=Color("#5e3b22"); var antler:=Color("#d9c39a")
@@ -1538,7 +1552,8 @@ func _process(dt: float) -> void:
 		var track: Dictionary=walk_tracks[id]
 		var src: Vector2=track.pos
 		var target: Vector2=track.goal
-		if Vector2(track.get("path_goal",Vector2(1e9,1e9))).distance_to(target)>.3:
+		if float(track.get("graze",0.0))>0.0: target+=graze_offset(float(track.gr),float(track.graze))
+		if Vector2(track.get("path_goal",Vector2(1e9,1e9))).distance_to(target)>.6:
 			track.path_goal=target
 			track.path=plan_path(src,target)
 		track.pos=follow(src,target,track.path,dt*float(track.speed))

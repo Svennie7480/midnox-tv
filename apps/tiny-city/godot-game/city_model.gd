@@ -1357,6 +1357,7 @@ func family_status() -> String:
 func new_world(mode: String, era: int, seed: int = 2070) -> void:
 	w = {"version":3,"mode":mode,"era":clampi(era,0,8),"seed":seed,"day":1,"tick":0,"next":1,"res":{},"tiles":{},"plants":{},"animals":{},"milestones":{},"ach":{},"people":1,"research":0,"clothes":false,"job":false,"cursor":[0,0],"music":true,"effects":true,"nature":true,"crossPlant":"","crossAnimal":""}
 	w.family=fresh_family()
+	w.gen=2
 	w.fences={}
 	w.escape_enabled=true
 	w.chatter_enabled=true
@@ -1391,7 +1392,26 @@ func ground(p: Vector2i) -> String:
 	if absf(p.x-(5+sin(p.y*.34)*2.0))<.76: return "water"
 	var r=rand_at(p,1)
 	if not w.plants.has(key(p)) and not w.animals.has(key(p)) and (p==Vector2i(2,1) or (r>=.16 and r<.23 and rand_at(p,49)<.16)): return "cave"
+	if int(w.get("gen",1))>=2:
+		# Welt-Generation 2: Wälder in Gruppen, offene Wiesen, Felsen in kleinen Nestern
+		var f=smooth_noise(p,5.5,71)
+		var dist=Vector2(p).length()
+		if dist>3.2 and ((f>.60 and r<.86) or r<.035): return "wood"
+		var stone=smooth_noise(p,4.0,83)
+		if dist>2.2 and stone>.70 and rand_at(p,7)<.55: return "rock"
+		if r<.22 and smooth_noise(p,3.0,91)>.52: return "wild"
+		return "grass"
 	return "wood" if r<.16 else "rock" if r<.23 else "wild" if r<.30 else "grass"
+func corner_rand(c: Vector2i,salt: int) -> float:
+	return float(abs(hash("%d:%d:%d:%d"%[c.x,c.y,int(w.seed),salt]))%100000)/100000.0
+func smooth_noise(p: Vector2i,cell: float,salt: int) -> float:
+	var q=Vector2(p)/cell
+	var b=Vector2i(floori(q.x),floori(q.y))
+	var f=q-Vector2(b)
+	f=f*f*(Vector2(3,3)-2.0*f)
+	var a=lerpf(corner_rand(b,salt),corner_rand(b+Vector2i(1,0),salt),f.x)
+	var d=lerpf(corner_rand(b+Vector2i(0,1),salt),corner_rand(b+Vector2i(1,1),salt),f.x)
+	return lerpf(a,d,f.y)
 func tile(p: Vector2i) -> Dictionary: return w.tiles.get(key(p),{})
 func building(p: Vector2i) -> String: return str(tile(p).get("build",""))
 func building_level(p:Vector2i) -> int:
@@ -1447,7 +1467,55 @@ func facility_spec(t:Dictionary) -> Dictionary:
 	f.amount=int(base.amount)+(level-1)*ceili(float(base.amount)*.5)+int(tech_level("handwerk")/2.0)
 	f.duration=maxi(2,int(base.duration)-level+1)
 	f.capacity=30+15*(level-1)
+	var syn=synergy(t)
+	f.synergy=syn
+	if not syn.is_empty(): f.amount=int(f.amount)+syn.size()
 	return f
+
+# Nachbarschaft lohnt sich: passende Gebäude/Gelände in der Nähe (2 Felder)
+# geben je +1 Ertrag pro Charge. So wird die Planung des Dorfs wichtig.
+const SYNERGY := {
+	"wassermuehle":[["~water","Fluss direkt nebenan"]],
+	"baeckerei":[["wassermuehle","Mühle in der Nähe"],["brunnen","Brunnen in der Nähe"]],
+	"saegewerk":[["~wood","Wald in der Nähe"]],
+	"raeucherei":[["~water","Fischwasser nebenan"],["meiler","Holzkohle vom Meiler"]],
+	"gasthaus":[["markt","Marktplatz in der Nähe"],["baeckerei","Bäckerei in der Nähe"]],
+	"werkstatt":[["saegewerk","Sägewerk liefert Bretter"],["lager","Lagerfeuer wärmt"]],
+	"kompost":[["garten","Garten nebenan"],["acker","Acker nebenan"]],
+	"trockenspeicher":[["acker","Acker nebenan"],["garten","Garten nebenan"]],
+	"speicher":[["acker","Acker nebenan"]],
+	"warenhaus":[["markt","Marktplatz in der Nähe"]],
+	"kupferofen":[["meiler","Holzkohle vom Meiler"],["~rock","Felsen in der Nähe"]],
+	"bronzegiesserei":[["meiler","Holzkohle vom Meiler"],["kupferofen","Kupferofen in der Nähe"]],
+	"eisenschmiede":[["meiler","Holzkohle vom Meiler"],["werkstatt","Werkstatt in der Nähe"]],
+	"aufbereitung":[["~rock","Felsen in der Nähe"]],
+	"schule":[["brunnen","Dorfplatz mit Brunnen"]],
+	"labor":[["schule","Schule in der Nähe"]],
+	"lager":[["brunnen","Wasser vom Brunnen"]],
+	"garten":[["brunnen","Brunnen zum Gießen"],["~water","Wasser nebenan"]],
+	"fabrik":[["werkstatt","Werkstatt in der Nähe"]],
+}
+func synergy(t:Dictionary) -> Array:
+	var out:Array=[]
+	if not t.has("facility") or str(t.facility.get("at",""))=="": return out
+	var rules:Array=SYNERGY.get(str(t.build),[])
+	if rules.is_empty(): return out
+	var a:=pos(str(t.facility.at))
+	var foot:int=footprint_size(a)
+	for rule in rules:
+		var want:String=rule[0]
+		var hit=false
+		for y in range(a.y-2,a.y+foot+2):
+			for x in range(a.x-2,a.x+foot+2):
+				var q=Vector2i(x,y)
+				if q.x>=a.x and q.x<a.x+foot and q.y>=a.y and q.y<a.y+foot: continue
+				if want.begins_with("~"):
+					if ground(q)==want.substr(1): hit=true
+				elif building(plot_anchor(q) if occupied_plot(q) else q)==want: hit=true
+				if hit: break
+			if hit: break
+		if hit: out.append(rule[1])
+	return out
 
 func season_factor(r:String) -> float:
 	var season=season_index()
@@ -1948,8 +2016,11 @@ func tick() -> bool:
 	if insect_tick(): changed=true
 	if int(w.tick)%3==0 and check_wishes(): changed=true
 	if fishing_ready() and int(w.fishing.ready)==int(w.tick): animal_news("Ein Fisch beißt an! Öffne Angeln und hole ihn ein.")
-	for t in w.tiles.values():
-		if not t.has("facility") or not t.facility.active: continue
+	for tk in w.tiles.keys():
+		var t=w.tiles[tk]
+		if not t.has("facility"): continue
+		t.facility.at=tk
+		if not t.facility.active: continue
 		var f=t.facility
 		var d=facility_spec(t)
 		if f.remaining==0:
@@ -1991,16 +2062,29 @@ func tick() -> bool:
 				if not found: continue
 			add(data.ANIMALS[a.type].resource,int(a.skill))
 	return changed
-func save_game(path: String="user://tiny-city-3d.json") -> Error:
+# Abenteuer (Entdecken) und Endlos-Bauen haben getrennte Spielstände.
+const MAIN_SLOT := "user://tiny-city-3d.json"
+const ENDLESS_SLOT := "user://tiny-city-endless.json"
+func slot() -> String: return ENDLESS_SLOT if creative() else MAIN_SLOT
+func set_era(era:int) -> Dictionary:
+	if not creative(): return result(false,"Epochen frei wählen geht nur im Endlos-Bauen.")
+	if era_locked(era): return result(false,"Diese Epoche gehört zur Vollversion.")
+	w.era=clampi(era,0,data.ERAS.size()-1)
+	return result(true,"Epoche: "+str(data.ERAS[int(w.era)]),"build")
+func save_game(path: String="") -> Error:
+	if path=="": path=slot()
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if f==null: return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(w))
 	f.close()
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))
-func load_game(path: String="user://tiny-city-3d.json") -> bool:
+func load_game(path: String=MAIN_SLOT) -> bool:
 	if not FileAccess.file_exists(path): return false
 	var v=JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not v is Dictionary or v.get("version")!=3: return false
+	# Alte Freies-Bauen-Welt im Hauptspeicher: in den eigenen Endlos-Speicher umziehen
+	if path==MAIN_SLOT and str(v.get("mode",""))=="creative" and not FileAccess.file_exists(ENDLESS_SLOT):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(MAIN_SLOT),ProjectSettings.globalize_path(ENDLESS_SLOT))
 	for k in ["res","tiles","plants","animals","milestones","ach","era","cursor","music","effects","mode","day","tick","seed","people","job","clothes","nature","crossPlant","crossAnimal"]:
 		if not v.has(k): return false
 	w=v

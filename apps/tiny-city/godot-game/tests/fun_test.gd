@@ -24,13 +24,13 @@ func _initialize() -> void:
 	check(not d.is_empty() and int(d.streak)==1, "daily")
 	check(FUN.daily_bonus(c).is_empty(), "daily once")
 	# Alle Ereignisse und alle Wahlmöglichkeiten durchspielen
-	var ids=["woelfe","unwetter","wanderer","beeren","bienen","krank","haendler","sternschnuppe"]
+	var ids=["woelfe","unwetter","wanderer","beeren","bienen","krank","haendler","sternschnuppe","fels","heilerin","erntedank","hochwasser"]
 	for id in ids:
 		for i in range(20):
 			var e=FUN.event_def(c,id)
 			check(not e.is_empty() and e.choices.size()>=2, "event "+id)
 			for ch in e.choices:
-				c.w.res.Holz=50; c.w.res.Früchte=50
+				c.w.res.Holz=50; c.w.res.Früchte=50; c.w.res.Stein=50
 				var r=FUN.resolve(c,ch[2],ch[1])
 				check(r.has("message") and str(r.message)!="Nichts geschieht.", "outcome "+str(ch[2]))
 	# Kosten werden geprüft
@@ -44,5 +44,5 @@ func _initialize() -> void:
 	check(not FUN.pick_event(c).is_empty(), "pick")
 	var cr=MODEL.new(); cr.new_world("creative",0,2070)
 	check(FUN.add_fame(cr,999).is_empty() and FUN.daily_bonus(cr).is_empty(), "creative no rewards")
-	if not failed: print("PASS fun: fame levels and rewards, lucky finds, daily bonus once per day, 8 events with all choices, cost checks, schedule.")
+	if not failed: print("PASS fun: fame levels and rewards, lucky finds, daily bonus once per day, 12 events with all choices, cost checks, schedule.")
 	quit(1 if failed else 0)

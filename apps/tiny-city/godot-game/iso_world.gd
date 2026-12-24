@@ -78,11 +78,72 @@ func reset_living() -> void:
 
 func dynamic_entry(id: String,kind: String,t: Vector2i,goal: Vector2,scale_v: float,phase: float,rate: float=0.65) -> void:
 	if not walk_tracks.has(id):
-		walk_tracks[id]={"pos":goal,"goal":goal,"face":1.0,"step":phase*TAU,"walking":false,"speed":rate}
+		walk_tracks[id]={"pos":goal,"goal":goal,"face":1.0,"step":phase*TAU,"walking":false,"speed":rate,"path":[],"path_goal":goal}
 	var track: Dictionary=walk_tracks[id]
 	track.goal=goal
 	track.speed=rate
 	object_entries.append({"id":id,"tile":t,"kind":kind,"point":project(track.pos),"scale":scale_v,"actor":true,"r":phase})
+
+# ---------------------------------------------------------------- Wegfindung (0.24)
+# Figuren laufen nicht mehr schnurgerade über Fluss, Bäume, Felsen und Häuser,
+# sondern über begehbare Felder; Pfade und Brücken sind bevorzugt.
+var nav: AStarGrid2D = null
+var nav_rect := Rect2i()
+var nav_dirty := true
+var nav_built_at := -100000
+var person_path: Array = []
+var person_path_goal := Vector2(1e9,1e9)
+func nav_cost(c: Vector2i) -> float:
+	var b=model.building(c)
+	if b in ["pfad","bruecke"]: return .45
+	if b!="" or model.occupied_plot(c): return -1.0
+	var g=model.ground(c)
+	# Ohne Brücke darf an einer Furt gewatet werden – sehr teuer, nur wenn es nicht anders geht
+	if g=="water": return 14.0
+	if g=="grass": return 1.0
+	if g=="wild": return 1.35
+	return -1.0
+func ensure_nav(a: Vector2i,b: Vector2i) -> void:
+	var need=Rect2i(Vector2i(mini(a.x,b.x),mini(a.y,b.y))-Vector2i(6,6),Vector2i(absi(a.x-b.x),absi(a.y-b.y))+Vector2i(13,13))
+	# Neuaufbau höchstens alle 1,5 s (refresh() kommt oft), außer der Bereich reicht nicht
+	if nav!=null and nav_rect.encloses(need) and (not nav_dirty or Time.get_ticks_msec()-nav_built_at<1500): return
+	nav_rect=need.merge(nav_rect) if nav!=null and not nav_dirty else need
+	nav_rect=nav_rect.merge(Rect2i(selected-Vector2i(14,14),Vector2i(29,29)))
+	nav=AStarGrid2D.new()
+	nav.region=nav_rect
+	nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
+	nav.update()
+	for y in range(nav_rect.position.y,nav_rect.end.y):
+		for x in range(nav_rect.position.x,nav_rect.end.x):
+			var c=Vector2i(x,y)
+			var cost=nav_cost(c)
+			if cost<0.0: nav.set_point_solid(c,true)
+			else: nav.set_point_weight_scale(c,cost)
+	nav_dirty=false
+	nav_built_at=Time.get_ticks_msec()
+func plan_path(from: Vector2,to: Vector2) -> Array:
+	var a=Vector2i(roundi(from.x),roundi(from.y))
+	var b=Vector2i(roundi(to.x),roundi(to.y))
+	if a==b or Vector2(a).distance_to(Vector2(b))<1.1: return []
+	ensure_nav(a,b)
+	if not nav.is_in_boundsv(a) or not nav.is_in_boundsv(b): return []
+	# Start- und Zielfeld dürfen belegt sein (Haustür, Feld, Ufer) – nur der Weg dazwischen nicht.
+	var sa=nav.is_point_solid(a); var sb=nav.is_point_solid(b)
+	nav.set_point_solid(a,false); nav.set_point_solid(b,false)
+	var ids:Array[Vector2i]=nav.get_id_path(a,b)
+	nav.set_point_solid(a,sa); nav.set_point_solid(b,sb)
+	if ids.size()<2: return []
+	var out:Array=[]
+	for i in range(1,ids.size()-1):
+		# leichte, gleichbleibende Versetzung, damit nicht alle auf derselben Linie laufen
+		out.append(Vector2(ids[i])+Vector2(.18,.18))
+	return out
+func follow(pos: Vector2,goal: Vector2,path: Array,step: float) -> Vector2:
+	var target: Vector2=goal if path.is_empty() else path[0]
+	var np=pos.move_toward(target,step)
+	if not path.is_empty() and np.distance_to(target)<.06: path.pop_front()
+	return np
 
 func person_goal(home: Vector2i,id: int) -> Vector2:
 	# Pick a walkable adjoining field; otherwise stroll in front of the shelter.
@@ -322,6 +383,7 @@ func recenter(tile: Vector2i, animate: bool=false) -> void:
 
 func refresh() -> void:
 	if not initialized or model==null or model.w.is_empty(): return
+	nav_dirty=true
 	var sig_parts:Array=[selected,zoom,model.season_index(),int(model.w.era),rotation_steps,model.w.get("fields",{}).hash(),int(model.w.tick/10) if not model.w.get("fields",{}).is_empty() else 0]
 	var ground_chars:=PackedByteArray()
 	rows.clear()
@@ -797,6 +859,7 @@ func _draw() -> void:
 		for cell in shoreline_cells:
 			var poly=shore_polygon(cell.cell,int(cell.mask),float(band[0]))
 			if poly.size()>=3: draw_colored_polygon(poly,band[1])
+	terrain_tone()
 	for tr in trails: draw_trail(tr)
 	for row in rows:
 		if row.build!="" and row.ground!="water" and model.construction_at(row.tile).is_empty(): yard(row.tile,row.build)
@@ -842,6 +905,38 @@ func _draw() -> void:
 					linked=true
 			if not linked:
 				draw_line(p+Vector2(-W*.19,H*.19)*zoom,p+Vector2(W*.19,-H*.19)*zoom,path_color,18*zoom,true)
+
+# Großflächige, weiche Farbwechsel im Gras (sonnige Lichtungen, satte Senken,
+# trockene Stellen) und Tiefe im Fluss – damit die Wiese nicht wie Tapete wirkt.
+func terrain_tone() -> void:
+	var season:int=model.season_index()
+	var light=[Color(.93,.90,.55),Color(.95,.86,.48),Color(.92,.70,.38),Color(.95,.97,1.0)][season]
+	var deep=[Color(.16,.30,.12),Color(.14,.28,.10),Color(.30,.22,.10),Color(.55,.62,.72)][season]
+	for row in rows:
+		var t:Vector2i=row.tile
+		var p:Vector2=row.point
+		if row.ground=="water":
+			# dunklere Flussmitte, die sich zum Ufer hin aufhellt
+			var edge=false
+			for d in [Vector2i.LEFT,Vector2i.RIGHT]:
+				if model.ground(t+d)!="water": edge=true
+			if not edge:
+				draw_colored_polygon(diamond(p,.82),Color(.22,.38,.42,.30))
+			continue
+		var n=model.smooth_noise(t,4.5,301)
+		var rad=W*1.25*zoom
+		if n>.62:
+			draw_texture_rect(glow_tex,Rect2(p-Vector2(rad,rad*.55),Vector2(rad*2,rad*1.1)),false,Color(light.r,light.g,light.b,(n-.62)*.55))
+		elif n<.36:
+			draw_texture_rect(glow_tex,Rect2(p-Vector2(rad,rad*.55),Vector2(rad*2,rad*1.1)),false,Color(deep.r,deep.g,deep.b,(.36-n)*.85))
+		# Waldboden: dunkler, moosiger Untergrund unter Baumgruppen
+		if row.ground=="wood":
+			var r2=W*.9*zoom
+			draw_texture_rect(glow_tex,Rect2(p-Vector2(r2,r2*.5)+Vector2(0,4*zoom),Vector2(r2*2,r2)),false,Color(.10,.17,.07,.30))
+		# trockene Erdstellen
+		if row.ground=="grass" and row.build=="" and model.rand_at(t,377)<.035:
+			ellipse(self,p+Vector2((row.r-.5)*20,3)*zoom,13*zoom,6*zoom,Color(.55,.44,.29,.30),14)
+			ellipse(self,p+Vector2((row.r-.5)*20+3,2)*zoom,7*zoom,3*zoom,Color(.62,.51,.35,.30),10)
 
 func fence(c: CanvasItem,p: Vector2,front: bool) -> void:
 	var corners=diamond(p,.87)
@@ -892,12 +987,14 @@ func sprite(c: CanvasItem,kind: String,p: Vector2,sz: float=1.0, tint: Color=Col
 	# Shadows touch the visible soles, trunk, or building foundation.
 	# No remote oval on the grass below a transparent sprite margin.
 	if kind in ["hund","katze","affe","schaf","pferd","elefant","huhn","kuh","human_early","human_late","human_man_late","human_woman_early","child_early","child_late","wolf","wildschwein","fuchs","elder_man","elder_woman","human_var_man","human_var_woman"]:
-		var rx=maxf(2.0*zoom,w*float(meta.contact)*.48)
-		var ry=clampf(h*.025,1.0*zoom,3.3*zoom)
-		var strength=.12 if lift==0.0 else .06
-		var q=p-Vector2(0,ry*.4)
-		ellipse(c,q,rx,ry,Color(.25,.30,.19,strength),16)
-		ellipse(c,q,rx*.67,ry*.60,Color(.25,.30,.19,strength),12)
+		# Kräftigerer Kontaktschatten mit dunklem Kern: Figuren stehen sichtbar auf dem Boden
+		var rx=maxf(3.0*zoom,w*float(meta.contact)*.62)
+		var ry=clampf(h*.05,1.8*zoom,5.0*zoom)
+		var strength=.20 if lift==0.0 else .08
+		var q=p-Vector2(0,ry*.25)
+		ellipse(c,q,rx*1.15,ry*1.1,Color(.14,.17,.10,strength*.55),18)
+		ellipse(c,q,rx,ry,Color(.14,.17,.10,strength),16)
+		ellipse(c,q,rx*.55,ry*.55,Color(.10,.12,.07,strength*1.3),12)
 	c.draw_set_transform(p-Vector2(0,lift),0.0,Vector2(face,1.0))
 	c.draw_texture_rect_region(tex,Rect2(-w*float(meta.pivot),-h,w,h),src,tint)
 	# Winter: Schneehauben auf Dächern, Baumkronen und Felsen
@@ -1113,6 +1210,15 @@ func gift(c: CanvasItem,p: Vector2,big: bool,seed_v: float) -> void:
 
 func draw_actors(c: CanvasItem) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
+	# Langsam ziehende Wolkenschatten am Tag – die Landschaft wirkt lebendig
+	if night_strength<.5 and model.w.get("effects",true):
+		var vs=get_viewport_rect().size
+		var cloudy=1.6 if str(model.w.get("weather","")) in ["wolken","regen","gewitter","nebel"] else 1.0
+		for i in range(3):
+			var sp=Vector2(14.0+i*5.0,5.0+i*2.0)
+			var base=Vector2(fposmod(clock*sp.x+i*730.0,vs.x+900.0)-450.0,fposmod(clock*sp.y+i*410.0+180.0,vs.y+500.0)-250.0)
+			var size=Vector2(520+i*120,260+i*60)*zoom
+			c.draw_texture_rect(glow_tex,Rect2(base-size*.5,size),false,Color(.05,.09,.12,.10*cloudy*(1.0-night_strength*2.0)))
 	# Gentle water reflections, not bright white grid lines.
 	for i in range(water_points.size()):
 		if i%2!=0: continue
@@ -1121,6 +1227,8 @@ func draw_actors(c: CanvasItem) -> void:
 		var length=(9.0+r*13.0)*zoom
 		var q=p+Vector2(-5,2)*zoom
 		c.draw_line(q-Vector2(length,0)*.5,q+Vector2(length,0)*.5,Color(.84,.90,.84,.20+.12*r),1.4*zoom,true)
+		var sh=sin(clock*1.9+float(i)*2.3)
+		if sh>.75: c.draw_circle(p+Vector2(6,-1)*zoom,1.3*zoom,Color(1,1,.92,(sh-.75)*2.4))
 	# Selected tile has a soft golden, non-flashing outline.
 	if not hide_cursor:
 		var shape=diamond(origin,.9)
@@ -1185,7 +1293,8 @@ func draw_actors(c: CanvasItem) -> void:
 			var working=resident_working(rid,walking)
 			if working and art=="":
 				# Arbeitsbewegung: kurzes Bücken/Ausholen und etwas Staub an den Füßen
-				lift=absf(sin(clock*6.5+r*7.0))*3.5*zoom
+				# kein Hochhüpfen mehr (wirkte wie Schweben): leichtes Hin-und-her-Wiegen am Boden
+				p.x+=sin(clock*5.2+r*7.0)*1.6*zoom
 				var ph=fposmod(clock*1.6+r*3.0,1.0)
 				if ph<.5:
 					for j in range(3):
@@ -1379,7 +1488,10 @@ func _process(dt: float) -> void:
 		if work!=null: goal=standing_point(work)
 	var old=person_tile
 	var sp=1.8 if romantic() else 1.35
-	person_tile=person_tile.move_toward(goal,dt*sp)
+	if person_path_goal.distance_to(goal)>.3:
+		person_path_goal=goal
+		person_path=plan_path(person_tile,goal)
+	person_tile=follow(person_tile,goal,person_path,dt*sp)
 	var delta=project_delta(person_tile-old)
 	person_walking=delta.length_squared()>.00001
 	if absf(delta.x)>.015: person_face=1.0 if delta.x>0 else -1.0
@@ -1388,7 +1500,10 @@ func _process(dt: float) -> void:
 		var track: Dictionary=walk_tracks[id]
 		var src: Vector2=track.pos
 		var target: Vector2=track.goal
-		track.pos=src.move_toward(target,dt*float(track.speed))
+		if Vector2(track.get("path_goal",Vector2(1e9,1e9))).distance_to(target)>.3:
+			track.path_goal=target
+			track.path=plan_path(src,target)
+		track.pos=follow(src,target,track.path,dt*float(track.speed))
 		var change=project_delta(track.pos-src)
 		track.walking=change.length_squared()>.00001
 		if absf(change.x)>.012: track.face=1.0 if change.x>0 else -1.0

@@ -87,6 +87,11 @@ static func pick_event(city) -> Dictionary:
 	else: list+= ["beeren","bienen","wanderer"]
 	list+= ["unwetter","krank"]
 	if int(city.w.era)>=1: list.append("haendler")
+	if not night:
+		list.append("fels")
+		if int(city.w.people)>=3: list.append("heilerin")
+		if city.season_index()==2: list+=["erntedank","erntedank"]
+		if city.season_index()==0: list.append("hochwasser")
 	if has_animals and night: list.append("woelfe")
 	var id:String=list[randi()%list.size()]
 	return event_def(city,id)
@@ -117,6 +122,18 @@ static func event_def(city, id: String) -> Dictionary:
 		"sternschnuppe": return {"id":id,"sound":"reward","title":"Eine Sternschnuppe!",
 			"text":"Ein heller Streif zieht über den Nachthimmel. Das ganze Dorf hält den Atem an. Was wünscht ihr euch?",
 			"choices":[["Eine gute Ernte",{},"stern_ernte"],["Gesundheit für alle",{},"stern_gesund"],["Mut und Ruhm",{},"stern_ruhm"]]}
+		"fels": return {"id":id,"sound":"event","title":"Glänzender Fels",
+			"text":"Beim Holzholen ist ein Fels mit glitzernden Adern aufgefallen. Graben kostet Zeit und Holz für Stützen.",
+			"choices":[["Graben · 2 Holz",{"Holz":2},"fels_graben"],["Nur oben abklopfen",{},"fels_klopfen"],["Liegen lassen",{},"fels_nein"]]}
+		"heilerin": return {"id":id,"sound":"event","title":"Eine weise Heilerin",
+			"text":"Eine Heilkundige möchte eine Weile bleiben und den Kindern Kräuter und Zahlen beibringen.",
+			"choices":[["Aufnehmen · 3 Früchte",{"Früchte":3},"heilerin_ja"],["Danke, nein",{},"heilerin_nein"]]}
+		"erntedank": return {"id":id,"sound":"reward","title":"Erntedank!",
+			"text":"Die Ernte ist eingebracht. Alle wünschen sich ein Fest mit Musik am Feuer – aber der Winter kommt.",
+			"choices":[["Großes Fest · 6 Früchte",{"Früchte":6},"fest_gross"],["Kleines Fest · 2 Früchte",{"Früchte":2},"fest_klein"],["Alles für den Winter einlagern",{},"fest_nein"]]}
+		"hochwasser": return {"id":id,"sound":"alarm","title":"Schneeschmelze – der Fluss steigt!",
+			"text":"Das Wasser steht schon an der Uferkante. Ein Damm aus Holz und Stein könnte die Gärten schützen.",
+			"choices":[["Damm bauen · 3 Holz + 2 Stein",{"Holz":3,"Stein":2},"flut_damm"],["Vorräte hochtragen",{},"flut_tragen"],["Abwarten",{},"flut_nichts"]]}
 	return {}
 
 static func mood_all(city, d: int) -> void:
@@ -186,6 +203,29 @@ static func resolve(city, outcome: String, cost: Dictionary) -> Dictionary:
 			for r in city.w.residents.values(): r.energy=100; r.mood=mini(100,int(r.mood)+15)
 			return R.call(true,"Alle wachen erholt und fröhlich auf.","reward",6)
 		"stern_ruhm": return R.call(true,"Das Dorf fühlt sich mutig und stark. Viel Ruhm!","reward",15)
+		"fels_graben":
+			city.add("Stein",5); city.add("Feuerstein",2)
+			if luck<.25: city.add("Kupfererz",2); return R.call(true,"Stein, Feuerstein – und sogar Kupfererz! +5 Stein, +2 Feuerstein, +2 Kupfererz.","reward",8)
+			return R.call(true,"Gute Ausbeute: +5 Stein, +2 Feuerstein.","mine",5)
+		"fels_klopfen": city.add("Stein",2); return R.call(true,"Ein paar lose Brocken: +2 Stein.","mine",1)
+		"fels_nein": return R.call(true,"Der Fels bleibt, wo er ist.","click",0)
+		"heilerin_ja":
+			city.add("Wissen",3); city.add("Kräuter",2); mood_all(city,6)
+			return R.call(true,"Die Kinder lernen Heilkräuter kennen: +3 Wissen, +2 Kräuter. Alle fühlen sich wohler.","reward",7)
+		"heilerin_nein": mood_all(city,-2); return R.call(true,"Die Heilerin zieht freundlich weiter.","click",0)
+		"fest_gross": mood_all(city,18); return R.call(true,"Ein Fest, von dem man noch lange erzählt! Alle sind bester Laune.","reward",12)
+		"fest_klein": mood_all(city,7); return R.call(true,"Ein gemütlicher Abend am Feuer.","success",4)
+		"fest_nein": city.add("Wintervorräte",3); mood_all(city,-6); return R.call(true,"Vernünftig: +3 Wintervorräte. Ein bisschen traurig sind trotzdem alle.","click",2)
+		"flut_damm": mood_all(city,5); return R.call(true,"Der Damm hält – das Wasser fließt brav vorbei.","success",8)
+		"flut_tragen":
+			if luck<.6: return R.call(true,"Alles ist im Trockenen. Nur die Füße sind nass.","success",4)
+			for k in city.w.plants: city.w.plants[k].growth=maxi(0,int(city.w.plants[k].growth)-20)
+			return R.call(false,"Die Vorräte sind gerettet, aber die Beete stehen unter Wasser.","fail",2)
+		"flut_nichts":
+			if luck<.3: return R.call(true,"Das Wasser sinkt rechtzeitig. Glück gehabt!","click",1)
+			for k in city.w.plants: city.w.plants[k].growth=maxi(0,int(city.w.plants[k].growth)-35)
+			mood_all(city,-8)
+			return R.call(false,"Hochwasser! Die Gärten sind verschlammt: −%d Früchte."%take(city,"Früchte",3),"fail",0)
 	return R.call(false,"Nichts geschieht.","click",0)
 
 # Prüft, ob ein neues Ereignis fällig ist (etwa alle 6–10 Spieltage, nicht in den ersten Tagen).

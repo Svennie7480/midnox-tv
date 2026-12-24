@@ -194,7 +194,7 @@ func _ready() -> void:
 	if "--selftest" in OS.get_cmdline_user_args():
 		run_selftest()
 		return
-	if city.load_game():
+	if city.load_game() or city.load_game(city.ENDLESS_SLOT):
 		cursor=Vector2i(int(city.w.cursor[0]),int(city.w.cursor[1]))
 		start_mode=city.w.mode
 		start_era=int(city.w.era)
@@ -525,17 +525,22 @@ func show_title() -> void:
 	menu="title"
 	clear_buttons()
 	field.text="Deine kleine Welt"
-	status.text="Entdecke die Epochen oder gestalte frei. Keine Zeitnot, keine Pflicht zum Geldverdienen."
-	if FileAccess.file_exists("user://tiny-city-3d.json"): add_button("Weiterspielen",func(): city.load_game();begin())
-	if not city.full_version():
-		if start_mode=="creative" or city.era_locked(start_era): start_mode="discover";start_era=0
-	add_button("Spielmodus: "+("Freies Bauen" if start_mode=="creative" else "Entdecken")+("" if city.full_version() else "  (Freies Bauen: Vollversion)"),func():
-		if not city.full_version(): show_buy("title");return
-		start_mode="discover" if start_mode=="creative" else "creative";show_title())
-	add_button("Start: "+city.data.ERAS[start_era],func(): show_eras())
-	add_button("Neue Welt",func(): 
-		if FileAccess.file_exists("user://tiny-city-3d.json"): confirm_new()
+	status.text="Abenteuer: sammle, versorge dein Dorf und erreiche neue Epochen.\nEndlos-Bauen: unbegrenzte Rohstoffe, kein Hunger, alle Gebäude – einfach drauflos bauen."
+	var has_main=FileAccess.file_exists(city.MAIN_SLOT)
+	var has_end=FileAccess.file_exists(city.ENDLESS_SLOT)
+	if has_main: add_button("Weiterspielen · Abenteuer",func(): city.load_game(city.MAIN_SLOT);begin())
+	if has_end: add_button("Weiterspielen · Endlos-Bauen ∞",func(): city.load_game(city.ENDLESS_SLOT);begin())
+	if not city.full_version() and city.era_locked(start_era): start_era=0
+	add_button("Neues Abenteuer · Rohstoffe sammeln, Epochen erreichen",func():
+		start_mode="discover"
+		if has_main: confirm_new()
 		else: new_game())
+	add_button("Endlos-Bauen ∞ · alles unbegrenzt, einfach bauen"+("" if city.full_version() else "  (Vollversion)"),func():
+		if not city.full_version(): show_buy("title");return
+		start_mode="creative"
+		if has_end: confirm_new()
+		else: new_game())
+	add_button("Start-Epoche: "+city.data.ERAS[start_era],func(): show_eras())
 	if not city.full_version(): add_button("Vollversion freischalten · "+shop_price(),func():show_buy("title"))
 	add_button("Spiel beenden",quit_game)
 	era_label.text="MIDNOX  ·  TINY CITY    /    "+("BETA " if city.edition=="midnox" else "Version ")+str(ProjectSettings.get_setting("application/config/version"))
@@ -564,7 +569,7 @@ func poll_shop(dt:float) -> void:
 	city.entitled=pro
 	if not pro: return
 	sfx("collect")
-	hint.text="Vollversion freigeschaltet – alle Epochen und Freies Bauen sind jetzt offen. Viel Spaß!"
+	hint.text="Vollversion freigeschaltet – alle Epochen und das Endlos-Bauen sind jetzt offen. Viel Spaß!"
 	if menu=="Vollversion": leave_buy()
 
 func shop_price() -> String:
@@ -581,7 +586,7 @@ func show_buy(origin:String) -> void:
 	else:
 		submenu("Vollversion")
 	field.text="Vollversion freischalten"
-	status.text="Stein- und Jungsteinzeit sind gratis. Mit der Vollversion führst du dein Dorf durch alle Epochen – Bronzezeit, Antike, Mittelalter, Industrialisierung, Moderne, Gegenwart und Zukunft – und kannst im Modus „Freies Bauen“ ohne Grenzen gestalten.\n\nEinmal kaufen · keine Werbung · kein Abo · dein Spielstand bleibt erhalten."
+	status.text="Stein- und Jungsteinzeit sind gratis. Mit der Vollversion führst du dein Dorf durch alle Epochen – Bronzezeit, Antike, Mittelalter, Industrialisierung, Moderne, Gegenwart und Zukunft – und kannst im Endlos-Bauen mit unbegrenzten Rohstoffen ohne Grenzen gestalten.\n\nEinmal kaufen · keine Werbung · kein Abo · dein Spielstand bleibt erhalten."
 	add_button("Für "+shop_price()+" freischalten",start_purchase)
 	add_button("Später",leave_buy)
 	focus_first()
@@ -596,11 +601,29 @@ func leave_buy() -> void:
 	elif shop_return=="progress": progress_menu()
 	else: open_world()
 
+func synergy_text(t:Dictionary,d:Dictionary) -> String:
+	var rules:Array=city.SYNERGY.get(str(t.build),[])
+	if rules.is_empty(): return ""
+	var have:Array=d.get("synergy",[])
+	var parts:Array=[]
+	for r in rules: parts.append(("✓ " if have.has(r[1]) else "○ ")+str(r[1]))
+	return "\nNachbarschaft (+1 je ✓): "+" · ".join(parts)
+
+func era_switch_menu() -> void:
+	submenu("Epoche wechseln")
+	status.text="Im Endlos-Bauen wählst du den Baustil frei – vor und zurück. Gebäude bleiben stehen."
+	for i in range(city.data.ERAS.size()):
+		var mark="✓ " if i==int(city.w.era) else ""
+		add_button(mark+city.data.ERAS[i]+("  · Vollversion" if city.era_locked(i) else ""),func():
+			act(city.set_era(i))
+			sync_world(true);update_labels())
+	focus_first()
+
 func confirm_new() -> void:
 	menu="confirm_new"
 	clear_buttons()
-	field.text="Neue Welt beginnen?"
-	status.text="Dein bisheriger Spielstand wird überschrieben."
+	field.text=("Neues Endlos-Bauen beginnen?" if start_mode=="creative" else "Neues Abenteuer beginnen?")
+	status.text=("Deine bisherige Endlos-Welt" if start_mode=="creative" else "Dein bisheriges Abenteuer")+" wird überschrieben. Der andere Spielstand bleibt erhalten."
 	add_button("Abbrechen",show_title)
 	add_button("Neue Welt beginnen",new_game)
 	focus_first()
@@ -1566,6 +1589,7 @@ func progress_menu() -> void:
 	add_button("Kleidung besorgen",func():act(city.clothing()))
 	add_button("Bewerben",func():act(city.job()))
 	add_button("Angel herstellen · "+city.cost_text(city.ROD_COST),func():act(city.craft_rod()))
+	if city.creative(): add_button("Epoche wechseln (Baustil)",era_switch_menu)
 	add_button("Nächste Epoche"+("  · Vollversion" if city.era_locked(int(city.w.era)+1) and int(city.w.era)<8 else ""),func():
 		if city.era_locked(int(city.w.era)+1) and int(city.w.era)<8: show_buy("progress");return
 		act(city.advance()))
@@ -1667,7 +1691,7 @@ func settings_menu() -> void:
 		settings_menu()
 		hint.text="Wildtierbesuche "+("an" if city.w.wildlife_enabled else "aus"))
 	add_button("Hunger / Verhungern: "+("an" if city.w.hunger_enabled and not city.creative() else "aus"),func():
-		if city.creative(): hint.text="Freies Bauen hat keinen tödlichen Hunger.";return
+		if city.creative(): hint.text="Im Endlos-Bauen gibt es keinen Hunger.";return
 		city.w.hunger_enabled=not city.w.hunger_enabled
 		city.w.food_next=int(city.w.day)+3
 		if not city.w.hunger_enabled:
@@ -1712,7 +1736,7 @@ func show_license(path: String) -> void:
 func update_labels() -> void:
 	if on_title: return
 	check_village_level()
-	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("FREIES BAUEN" if city.creative() else "ENTDECKEN")
+	era_label.text="TINY CITY   /   "+city.data.ERAS[int(city.w.era)]+"   ·   Tag "+str(int(city.w.day))+(" · "+city.sky_label() if city.sky_label()!="Tag" else "")+" · "+city.season_name()+" · "+city.weather_name()+"   ·   "+("ENDLOS-BAUEN ∞" if city.creative() else "ABENTEUER")
 	update_goal()
 	hud.visible=city.creative()
 	res_row.visible=not city.creative()
@@ -1790,6 +1814,7 @@ func update_labels() -> void:
 		var d=city.facility_spec(t)
 		var f=t.facility
 		status.text="%s → %d %s\nLager %d/%d · %s"%[city.cost_text(d.input),int(d.amount),d.output,int(f.stock),int(d.capacity),("%ds"%int(f.remaining) if f.remaining>0 else "wartet auf Material") if f.active else "pausiert"]
+		status.text+=synergy_text(t,d)
 	if b!="" and city.data.UPGRADES.has(b):
 		status.text+="\nAusbaustufe %d/%d"%[city.building_level(cursor),1+city.data.UPGRADES[b].size()]
 	if b!="" and city.data.BUILD[b].get("decor",false): 

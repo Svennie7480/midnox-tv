@@ -32,6 +32,7 @@ jobs:
           cast={'mara':'WQP7cQUF5aAS6Axh5yaa','jonas':'gOupLcAkjEnguROwi4oS','lia':'OZ0L6eISlOejga3XjDFt','echo':'dvbL7qkNGZY1IqPGZAjM','control':'6WwXjDDEMyNmFG95zycZ'}
           dest=pathlib.Path("abyss061")
           dest.mkdir(exist_ok=True)
+          if not os.environ.get('ELEVENLABS_API_KEY','').strip(): raise SystemExit('Missing ElevenLabs secret')
           cache={}
           cost=0
           for ident,role,text in lines:

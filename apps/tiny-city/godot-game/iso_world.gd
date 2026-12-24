@@ -383,6 +383,7 @@ func pan_view(tile: Vector2i, offset: Vector2) -> void:
 	selected=tile
 	position=offset
 func settle_view() -> void:
+	panning=false
 	if pan!=null and pan.is_running(): pan.kill()
 	pan=create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	pan.tween_property(self,"position",Vector2.ZERO,.16)
@@ -394,8 +395,11 @@ func screen_to_tile_delta(d: Vector2) -> Vector2i:
 	var t=Vector2((d.x*b.y-d.y*b.x)/det,(a.x*d.y-a.y*d.x)/det)
 	return Vector2i(roundi(t.x),roundi(t.y))
 
+var panning := false
 func recenter(tile: Vector2i, animate: bool=false) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
+	# Während der Finger die Karte schiebt, darf nichts die Kamera zurücksetzen (Spieltakt, Figur, Menü)
+	if panning: return
 	var delta=tile-selected
 	if animate and delta.length_squared()>0 and delta.length_squared()<20:
 		if pan!=null and pan.is_running(): pan.kill()

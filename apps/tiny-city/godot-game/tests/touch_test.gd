@@ -68,9 +68,28 @@ func part2(c) -> void:
 	b.pressed.connect(func(): v.set_meta("pressed_btn",true))
 	await process_frame
 	var bp=b.get_global_rect().get_center()
+	await create_timer(.45).timeout
 	rtouch(0,bp,true); rtouch(0,bp,false)
 	await process_frame
 	check(v.has_meta("pressed_btn"), "tap presses button")
+	# frisch geöffnetes Menü: sofortiges Tippen wird ignoriert
+	v.remove_meta("pressed_btn")
+	v.clear_buttons()
+	var nb=v.add_button("Sofort",func(): v.set_meta("pressed_btn",true))
+	await process_frame; await process_frame
+	var np=nb.get_global_rect().get_center()
+	rtouch(0,np,true); rtouch(0,np,false)
+	check(not v.has_meta("pressed_btn"), "tap right after menu opens is ignored")
+	# Panning: Spieltakt/Neuzentrieren darf die geschobene Karte nicht zurückspringen lassen
+	v.panel.visible=false
+	var m=Vector2(640,420)
+	touch(0,m,true)
+	for k in range(1,6): drag(0,m+Vector2(-20*k,0))
+	var off=v.world.position
+	v.sync_world(true)
+	check(v.world.position==off, "recenter during pan keeps offset")
+	touch(0,m+Vector2(-100,0),false)
+	check(not v.world.panning, "pan lock released")
 	# Geschenk antippen
 	v.back_action(); v.panel.visible=false
 	var gk=c.key(v.cursor+Vector2i(1,1))
@@ -81,5 +100,5 @@ func part2(c) -> void:
 	var wood=int(c.w.res.get("Holz",0))
 	touch(0,gp,true); touch(0,gp,false)
 	check(not c.gifts().has(gk), "tap opens gift")
-	if not failed: print("PASS touch: swipe pans, tap opens, pinch zooms, touch bar, finger scroll in menu without pressing, tap presses button, tap opens gift.")
+	if not failed: print("PASS touch: swipe pans, tap opens, pinch zooms, touch bar, finger scroll in menu without pressing, tap presses button, tap opens gift, menu debounce, pan lock.")
 	quit(1 if failed else 0)

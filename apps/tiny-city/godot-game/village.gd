@@ -494,7 +494,15 @@ func float_text(msg: String,t: Vector2i) -> void:
 	tw.tween_property(l,"modulate:a",0.0,1.4).set_delay(.5)
 	tw.chain().tween_callback(l.queue_free)
 
+# Schutz gegen „Durchtippen“: Ein Finger, der gerade ein Menü geöffnet hat, darf in den ersten
+# Augenblicken nicht schon einen Knopf des neuen Menüs auslösen.
+var menu_built_at := -10000
+var last_touch_ms := -10000
+func touch_guard() -> bool:
+	var now=Time.get_ticks_msec()
+	return now-last_touch_ms<1500 and now-menu_built_at<380
 func clear_buttons() -> void:
+	menu_built_at=Time.get_ticks_msec()
 	# Alte Fokus-Nachbarn verweisen sonst auf gelöschte Knöpfe (Steuerkreuz hängt an „Zurück“ fest).
 	if back_button!=null:
 		back_button.focus_neighbor_top=NodePath()
@@ -511,7 +519,9 @@ func add_button(t: String,cb: Callable) -> Button:
 	b.custom_minimum_size=Vector2(0,54)
 	button_style(b)
 	actions.add_child(b)
-	b.pressed.connect(cb)
+	b.pressed.connect(func():
+		if touch_guard(): return
+		cb.call())
 	return b
 
 func focus_first() -> void:
@@ -1242,6 +1252,8 @@ func world_hint(msg: String="") -> void:
 	var q=quick_label()
 	var place=field.text.split("\n")[0] if field!=null else ""
 	var keys=(place+"   ·   " if place!="" else "")+("OK: "+q+"   ·   ≡ Menü: alle Aktionen" if q!="" else "OK: Aktionen")+"   ·   Zurück: Hauptmenü"
+	if touch_bar!=null and (DisplayServer.is_touchscreen_available() or Time.get_ticks_msec()-last_touch_ms<60000):
+		keys=(place+"   ·   " if place!="" else "")+"Tippen: Feld wählen   ·   Wischen: Karte schieben   ·   2 Finger: Zoom   ·   ☰ Menü"
 	hint.text=(msg+"   ·   " if msg!="" else "")+keys
 
 func if_ok_tile(r: Dictionary) -> void:
@@ -1899,6 +1911,7 @@ var list_start := Vector2.ZERO
 var list_scroll0 := 0
 var list_scrolling := false
 func list_scroll_input(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag: last_touch_ms=Time.get_ticks_msec()
 	if scroll==null or not panel.visible: return false
 	if event is InputEventScreenTouch:
 		if event.pressed and list_touch==-1 and scroll.get_global_rect().has_point(event.position):
@@ -1909,7 +1922,7 @@ func list_scroll_input(event: InputEvent) -> bool:
 		return false
 	if event is InputEventScreenDrag and event.index==list_touch:
 		var dy=event.position.y-list_start.y
-		if not list_scrolling and absf(dy)>14.0: list_scrolling=true
+		if not list_scrolling and absf(dy)>18.0: list_scrolling=true
 		if list_scrolling:
 			scroll.scroll_vertical=list_scroll0-int(dy)
 			return true
@@ -2019,6 +2032,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var d:Vector2=event.position-drag_start
 			if not dragging and d.length()>TAP_SLOP: dragging=true
 			if dragging:
+				world.panning=true
 				var t=world.screen_to_tile_delta(-d)
 				cursor=drag_cursor+t
 				world.pan_view(cursor,d+world.project_delta(Vector2(t)))
@@ -2031,7 +2045,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			world.settle_view()
 			world_hint()
 			if panel.visible and menu==tile_menu_name(): tile_menu()
-		if touches.is_empty(): dragging=false
+		if touches.is_empty():
+			dragging=false
+			world.panning=false
 		get_viewport().set_input_as_handled()
 
 # Große Fingertasten links: Menü, Zoom, Drehen, Figur zentrieren. Kein Fokus (Fernbedienung bleibt unberührt).
@@ -2073,7 +2089,10 @@ func hint_panel() -> Control:
 
 func set_zoom(z: float) -> void:
 	world.zoom=clampf(z,.6,1.6)
+	var was=world.panning
+	world.panning=false
 	world.recenter(cursor,false)
+	world.panning=was
 
 func tile_menu_name() -> String: return "tile"
 

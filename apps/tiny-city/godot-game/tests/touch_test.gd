@@ -9,6 +9,12 @@ func touch(i:int,p:Vector2,down:bool) -> void:
 	var e=InputEventScreenTouch.new(); e.index=i; e.position=p; e.pressed=down; root.push_input(e,true)
 func drag(i:int,p:Vector2) -> void:
 	var e=InputEventScreenDrag.new(); e.index=i; e.position=p; root.push_input(e,true)
+var real:=false
+func at(p:Vector2) -> Vector2: return root.get_final_transform()*p
+func rtouch(i:int,p:Vector2,down:bool) -> void:
+	var e=InputEventScreenTouch.new(); e.index=i; e.position=at(p); e.pressed=down; Input.parse_input_event(e); Input.flush_buffered_events()
+func rdrag(i:int,p:Vector2,rel:Vector2) -> void:
+	var e=InputEventScreenDrag.new(); e.index=i; e.position=at(p); e.relative=rel; Input.parse_input_event(e); Input.flush_buffered_events()
 func _initialize():
 	v=load("res://main.tscn").instantiate()
 	root.add_child(v)
@@ -38,6 +44,42 @@ func _process(_dt) -> bool:
 	touch(1,Vector2(840,400),false); touch(0,Vector2(440,400),false)
 	check(v.world.zoom>z+.2, "pinch zooms in %.2f→%.2f"%[z,v.world.zoom])
 	check(v.touch_bar==null or v.touch_bar.get_child_count()==5, "touch bar")
-	if not failed: print("PASS touch: swipe pans without menu, tap opens, pinch zooms, touch bar.")
-	quit(1 if failed else 0)
+	part2(c)
 	return false
+func part2(c) -> void:
+	# Menü mit dem Finger scrollen (echte Eingabekette mit nachgebildeter Maus)
+	v.open_menu()
+	for i in range(30): v.add_button("Testeintrag %d"%i,func(): v.set_meta("pressed_btn",true))
+	await process_frame; await process_frame
+	var r=v.scroll.get_global_rect()
+	var p0=r.position+Vector2(r.size.x*.5,r.size.y*.8)
+	var m0=v.menu
+	rtouch(0,p0,true)
+	for k in range(1,9): rdrag(0,p0-Vector2(0,25*k),Vector2(0,-25))
+	rtouch(0,p0-Vector2(0,200),false)
+	await process_frame
+	check(v.scroll.scroll_vertical>100, "finger scroll %d"%v.scroll.scroll_vertical)
+	check(not v.has_meta("pressed_btn") and v.menu==m0, "scroll does not press a button")
+	# kurzes Tippen auf einen Knopf löst ihn aus
+	var b:Button=null
+	for ch in v.actions.get_children():
+		if ch is Button and r.has_point(ch.get_global_rect().get_center()): b=ch; break
+	for cn in b.pressed.get_connections(): b.pressed.disconnect(cn.callable)
+	b.pressed.connect(func(): v.set_meta("pressed_btn",true))
+	await process_frame
+	var bp=b.get_global_rect().get_center()
+	rtouch(0,bp,true); rtouch(0,bp,false)
+	await process_frame
+	check(v.has_meta("pressed_btn"), "tap presses button")
+	# Geschenk antippen
+	v.back_action(); v.panel.visible=false
+	var gk=c.key(v.cursor+Vector2i(1,1))
+	c.gifts()[gk]={"big":false}
+	v.world.recenter(v.cursor,false)
+	await process_frame
+	var gp=v.world.project(Vector2(v.cursor+Vector2i(1,1)))+Vector2(18,-8)*v.world.zoom+v.world.position
+	var wood=int(c.w.res.get("Holz",0))
+	touch(0,gp,true); touch(0,gp,false)
+	check(not c.gifts().has(gk), "tap opens gift")
+	if not failed: print("PASS touch: swipe pans, tap opens, pinch zooms, touch bar, finger scroll in menu without pressing, tap presses button, tap opens gift.")
+	quit(1 if failed else 0)

@@ -725,6 +725,8 @@ func tile_menu() -> void:
 	var has_fence=city.fence_at(cursor)
 	selected_wild=city.wild_near(cursor)
 	selected_site=not city.construction_at(cursor).is_empty()
+	var qa=quick_label()
+	if qa!="": add_button("★ "+qa,func(): quick_action())
 	if city.occupied_plot(cursor) and city.plot_anchor(cursor)!=cursor:
 		add_button("Großes Gebäude / Baustelle öffnen",open_menu)
 		add_button("Baustellenübersicht",construction_menu)
@@ -1891,7 +1893,39 @@ func _process(dt: float) -> void:
 		update_labels()
 		if int(city.w.tick)%12==0: save()
 
+# Menü mit dem Finger scrollen: Wischen über die Knöpfe scrollt, statt einen Knopf auszulösen.
+var list_touch := -1
+var list_start := Vector2.ZERO
+var list_scroll0 := 0
+var list_scrolling := false
+func list_scroll_input(event: InputEvent) -> bool:
+	if scroll==null or not panel.visible: return false
+	if event is InputEventScreenTouch:
+		if event.pressed and list_touch==-1 and scroll.get_global_rect().has_point(event.position):
+			list_touch=event.index; list_start=event.position; list_scroll0=scroll.scroll_vertical; list_scrolling=false
+		elif not event.pressed and event.index==list_touch:
+			list_touch=-1
+			if list_scrolling: return true
+		return false
+	if event is InputEventScreenDrag and event.index==list_touch:
+		var dy=event.position.y-list_start.y
+		if not list_scrolling and absf(dy)>14.0: list_scrolling=true
+		if list_scrolling:
+			scroll.scroll_vertical=list_scroll0-int(dy)
+			return true
+		return false
+	# Die vom System nachgebildeten Maus-Ereignisse: beim Scrollen das Loslassen ins Leere legen,
+	# damit kein Knopf ausgelöst wird.
+	if list_scrolling and event is InputEventMouseButton and not event.pressed and event.device==InputEvent.DEVICE_ID_EMULATION:
+		event.position=Vector2(-9999,-9999); event.global_position=event.position
+	if list_touch!=-1 and list_scrolling and event is InputEventMouseMotion and event.device==InputEvent.DEVICE_ID_EMULATION:
+		return true
+	return false
+
 func _input(event: InputEvent) -> void:
+	if list_scroll_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_BACKSPACE,KEY_ESCAPE,KEY_BACK]) or (event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B,JOY_BUTTON_BACK]):
 		back_native()
 		get_viewport().set_input_as_handled()
@@ -1966,6 +2000,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		idx=0; moved=true
 	else: return
 	var map_ok=not cave.visible and not interior.visible
+	# Berührungen auf Menü, Leisten und Fingertasten gehören nicht der Karte
+	if pressed and over_ui(event.position): return
 	if pressed:
 		touches[idx]=event.position
 		if touches.size()==1:
@@ -2028,6 +2064,13 @@ func create_touch_bar() -> void:
 		touch_bar.add_child(b)
 	touch_bar.visible=false
 
+func over_ui(p: Vector2) -> bool:
+	for c in [panel,header,touch_bar,hint_panel(),goal_panel]:
+		if c!=null and c.is_visible_in_tree() and c.get_global_rect().has_point(p): return true
+	return false
+func hint_panel() -> Control:
+	return hint.get_parent() as Control if hint!=null and hint.get_parent() is PanelContainer else hint
+
 func set_zoom(z: float) -> void:
 	world.zoom=clampf(z,.6,1.6)
 	world.recenter(cursor,false)
@@ -2047,6 +2090,14 @@ func tap_at(pos: Vector2) -> void:
 		if interior.visible:
 			interior.move_to(event.position)
 			get_viewport().set_input_as_handled()
+			return
+		var g=world.gift_from_screen(event.position)
+		if g!=null:
+			cursor=g
+			world.recenter(cursor,true)
+			world.person_target=world.standing_point(cursor)
+			quick_action()
+			world_hint()
 			return
 		var resident=world.resident_from_screen(event.position)
 		if resident!="":

@@ -208,6 +208,18 @@ func resident_from_screen(p:Vector2) -> String:
 		if d<distance: distance=d;closest=id
 	return closest
 
+# Tippen auf ein Geschenk: großzügige Trefferfläche um das gezeichnete Päckchen
+func gift_from_screen(p: Vector2) -> Variant:
+	if not model.has_method("gifts"): return null
+	var point=p-position
+	var best: Variant=null
+	var dist=46.0*zoom
+	for k in model.gifts():
+		var gt: Vector2i=model.pos(k)
+		var q=project(Vector2(gt))+Vector2(18,-8)*zoom
+		var d=q.distance_to(point)
+		if d<dist: dist=d; best=gt
+	return best
 func actor_tile_from_screen(p: Vector2) -> Variant:
 	# Touching a moving animal selects its stable pen/home anchor.
 	var point=p-position

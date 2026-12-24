@@ -57,6 +57,8 @@ var panel: PanelContainer
 var scroll: ScrollContainer
 var menu := "tile"
 var world_mode := true
+var header: PanelContainer
+var touch_bar: VBoxContainer
 var on_title := true
 var start_mode := "discover"
 var start_era := 0
@@ -188,6 +190,13 @@ func _ready() -> void:
 	create_audio()
 	city.load_edition()
 	start_shop()
+	if city.beta:
+		var ov=preload("res://beta_overlay.gd").new()
+		ov.version=str(ProjectSettings.get_setting("application/config/version"))
+		add_child(ov)
+		header.offset_left=100
+		res_row.add_theme_constant_override("separation",11)
+	if city.beta or DisplayServer.is_touchscreen_available(): create_touch_bar()
 	# midnox.de-Intro beim Start (nicht in automatischen Tests ohne Bildschirm)
 	if DisplayServer.get_name()!="headless" and not ("--selftest" in OS.get_cmdline_user_args()):
 		add_child(preload("res://midnox_intro.gd").new())
@@ -327,7 +336,7 @@ func create_ui() -> void:
 	layer.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var header=PanelContainer.new()
+	header=PanelContainer.new()
 	ui.add_child(header)
 	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	header.offset_left=34
@@ -520,6 +529,7 @@ func show_title() -> void:
 	interior.hide()
 	world.show()
 	on_title=true
+	if touch_bar: touch_bar.visible=false
 	world_mode=false
 	if goal_panel: goal_panel.visible=false
 	menu="title"
@@ -640,6 +650,7 @@ func new_game() -> void:
 	begin()
 func begin() -> void:
 	on_title=false
+	if touch_bar: touch_bar.visible=true
 	last_founder_uid=int(city.w.residents.founder.uid)
 	world.reset_living()
 	chatter_timer=19.0
@@ -1921,9 +1932,111 @@ func _input(event: InputEvent) -> void:
 		world_hint()
 		get_viewport().set_input_as_handled()
 
+# ---------------------------------------------------------------- Tablet-Steuerung (0.25)
+# Tippen = Feld wählen/öffnen · Wischen = Karte verschieben · Zwei Finger = Zoomen.
+# Getippt wird erst beim Loslassen, damit Wischen nicht versehentlich Menüs öffnet.
+const TAP_SLOP := 16.0
+var touches := {}
+var drag_start := Vector2.ZERO
+var drag_cursor := Vector2i.ZERO
+var dragging := false
+var pinch_dist := 0.0
+var pinch_zoom := 1.0
+var mouse_down := false
 func _unhandled_input(event: InputEvent) -> void:
 	if on_title: return
-	if (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
+	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device==InputEvent.DEVICE_ID_EMULATION: return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if not cave.visible and not interior.visible: zoom_by(.07 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -.07)
+		get_viewport().set_input_as_handled(); return
+	if event is InputEventMagnifyGesture:
+		if not cave.visible and not interior.visible: set_zoom(world.zoom*event.factor)
+		get_viewport().set_input_as_handled(); return
+	var idx:=-1
+	var pressed:=false
+	var released:=false
+	var moved:=false
+	if event is InputEventScreenTouch:
+		idx=event.index; pressed=event.pressed; released=not event.pressed
+	elif event is InputEventScreenDrag:
+		idx=event.index; moved=true
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		idx=0; pressed=event.pressed; released=not event.pressed; mouse_down=event.pressed
+	elif event is InputEventMouseMotion and mouse_down:
+		idx=0; moved=true
+	else: return
+	var map_ok=not cave.visible and not interior.visible
+	if pressed:
+		touches[idx]=event.position
+		if touches.size()==1:
+			drag_start=event.position; drag_cursor=cursor; dragging=false
+		elif touches.size()==2:
+			var pts=touches.values()
+			pinch_dist=maxf(1.0,pts[0].distance_to(pts[1])); pinch_zoom=world.zoom; dragging=true
+		get_viewport().set_input_as_handled(); return
+	if moved and touches.has(idx):
+		touches[idx]=event.position
+		if touches.size()>=2 and map_ok:
+			var pts=touches.values()
+			set_zoom(pinch_zoom*pts[0].distance_to(pts[1])/pinch_dist)
+		elif touches.size()==1 and map_ok:
+			var d:Vector2=event.position-drag_start
+			if not dragging and d.length()>TAP_SLOP: dragging=true
+			if dragging:
+				var t=world.screen_to_tile_delta(-d)
+				cursor=drag_cursor+t
+				world.pan_view(cursor,d+world.project_delta(Vector2(t)))
+		get_viewport().set_input_as_handled(); return
+	if released:
+		var single=touches.size()==1
+		touches.erase(idx)
+		if single and not dragging: tap_at(event.position)
+		elif dragging and touches.is_empty():
+			world.settle_view()
+			world_hint()
+			if panel.visible and menu==tile_menu_name(): tile_menu()
+		if touches.is_empty(): dragging=false
+		get_viewport().set_input_as_handled()
+
+# Große Fingertasten links: Menü, Zoom, Drehen, Figur zentrieren. Kein Fokus (Fernbedienung bleibt unberührt).
+func create_touch_bar() -> void:
+	touch_bar=VBoxContainer.new()
+	touch_bar.add_theme_constant_override("separation",10)
+	var host=header.get_parent()
+	host.add_child(touch_bar)
+	touch_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	touch_bar.offset_left=34; touch_bar.offset_bottom=-92; touch_bar.offset_top=-92-4*74-30
+	touch_bar.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	for spec in [["☰","Menü am gewählten Feld",func():
+			if on_title: return
+			if panel.visible and menu=="tile": back_action()
+			else: open_menu()],
+		["+","Näher heran",func(): set_zoom(world.zoom+.15)],
+		["−","Weiter heraus",func(): set_zoom(world.zoom-.15)],
+		["⟳","Blickrichtung drehen",func():
+			world.rotation_steps=(world.rotation_steps+1)%4; world.recenter(cursor,false)],
+		["◎","Zur Figur",func():
+			cursor=Vector2i(roundi(world.person_tile.x),roundi(world.person_tile.y)); world.recenter(cursor,true); world_hint()]]:
+		var b=Button.new()
+		b.text=spec[0]
+		b.tooltip_text=spec[1]
+		b.focus_mode=Control.FOCUS_NONE
+		b.custom_minimum_size=Vector2(66,62)
+		button_style(b)
+		b.add_theme_font_size_override("font_size",34)
+		b.pressed.connect(spec[2])
+		touch_bar.add_child(b)
+	touch_bar.visible=false
+
+func set_zoom(z: float) -> void:
+	world.zoom=clampf(z,.6,1.6)
+	world.recenter(cursor,false)
+
+func tile_menu_name() -> String: return "tile"
+
+func tap_at(pos: Vector2) -> void:
+	var event={"position":pos}
+	if true:
 		if cave.visible:
 			if menu=="Höhle":
 				var q=cave.cell_at(event.position)

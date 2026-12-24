@@ -364,6 +364,24 @@ func standing_point(t:Vector2i) -> Vector2:
 			return Vector2(bank)+Vector2(t-Vector2i(bank))*.27
 	return Vector2(t)+Vector2(-.18,.34)
 
+# Wischen auf dem Tablet: Kamera folgt dem Finger stufenlos, ohne dass die Figur springt.
+func pan_view(tile: Vector2i, offset: Vector2) -> void:
+	if not initialized or model==null or model.w.is_empty(): return
+	if pan!=null and pan.is_running(): pan.kill()
+	selected=tile
+	position=offset
+func settle_view() -> void:
+	if pan!=null and pan.is_running(): pan.kill()
+	pan=create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	pan.tween_property(self,"position",Vector2.ZERO,.16)
+# Bildschirm-Verschiebung → nächstliegender Feld-Schritt (Umkehrung von project_delta)
+func screen_to_tile_delta(d: Vector2) -> Vector2i:
+	var a=project_delta(Vector2(1,0)); var b=project_delta(Vector2(0,1))
+	var det=a.x*b.y-a.y*b.x
+	if absf(det)<.001: return Vector2i.ZERO
+	var t=Vector2((d.x*b.y-d.y*b.x)/det,(a.x*d.y-a.y*d.x)/det)
+	return Vector2i(roundi(t.x),roundi(t.y))
+
 func recenter(tile: Vector2i, animate: bool=false) -> void:
 	if not initialized or model==null or model.w.is_empty(): return
 	var delta=tile-selected

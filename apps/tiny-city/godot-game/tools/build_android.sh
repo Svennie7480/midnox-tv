@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Baut Tiny City aus dem Quellcode: "midnox" (alles frei, midnox Store) oder "amazon" (Gratis-Teil + Vollversion per IAP).
+# Baut Tiny City aus dem Quellcode: "midnox" (alles frei, midnox Store), "amazon" (Gratis-Teil + Vollversion per IAP)
+# oder "beta" (reine Testversion: eigene Paket-ID neben der normalen App, BETA-Symbol im Spiel und auf dem Icon).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 edition="${1:-midnox}"
-case "$edition" in midnox|amazon) ;; *) echo "Ausgabe: midnox oder amazon"; exit 2;; esac
+case "$edition" in midnox|amazon|beta) ;; *) echo "Ausgabe: midnox, amazon oder beta"; exit 2;; esac
 : "${ANDROID_HOME:?Set ANDROID_HOME}"
 : "${MIDNOX_KEYSTORE:?Private signing key path}"
 : "${MIDNOX_KEY_ALIAS:?Signing key alias}"
@@ -13,11 +14,19 @@ TEMPLATE="${GODOT_TEMPLATE:-$HOME/.local/share/godot/export_templates/4.7.2.stab
 AMAZON_DIR="${AMAZON_DIR:-../../amazon}"
 mkdir -p build
 # Amazon-Ausgabe: eigene Paket-ID, damit sie parallel zur midnox-Store-Version installiert sein kann
-pkg="de.midnox.tinycity3d"; [ "$edition" = amazon ] && pkg="de.midnox.tinycity3d.fire"
+pkg="de.midnox.tinycity3d"; [ "$edition" = amazon ] && pkg="de.midnox.tinycity3d.fire"; [ "$edition" = beta ] && pkg="de.midnox.tinycity3d.beta"
 original_edition="$(cat edition.json)"
 original_presets="$(cat export_presets.cfg)"
-trap 'printf "%s\n" "$original_edition" > edition.json; printf "%s\n" "$original_presets" > export_presets.cfg; rm -rf build/amazon' EXIT
-printf '{"edition":"%s"}\n' "$edition" > edition.json
+cp icon.png build/.icon-orig.png; cp banner.png build/.banner-orig.png
+trap 'printf "%s\n" "$original_edition" > edition.json; printf "%s\n" "$original_presets" > export_presets.cfg; cp build/.icon-orig.png icon.png; cp build/.banner-orig.png banner.png; rm -rf build/amazon' EXIT
+if [ "$edition" = beta ]; then
+  printf '{"edition":"midnox","beta":true}\n' > edition.json
+  sed -i 's/^package\/name=.*/package\/name="Tiny City BETA"/' export_presets.cfg
+  sed -i 's/^version\/name="\([^"]*\)"/version\/name="\1-beta"/' export_presets.cfg
+  python3 tools/beta_icons.py icon.png banner.png
+else
+  printf '{"edition":"%s"}\n' "$edition" > edition.json
+fi
 sed -i "s/^package\/unique_name=.*/package\/unique_name=\"$pkg\"/" export_presets.cfg
 godot --headless --path . --editor --import --quit
 godot --headless --path . --export-release "Android TV / Tablet" build/midnox-tiny-city-3d-unsigned.apk
@@ -41,7 +50,7 @@ if [ "$edition" = amazon ]; then
   python3 tools/amazon_patch.py build/midnox-tiny-city-3d-tv.apk "$work/dex/classes.dex" "$work/shop.json" "$key" "$work/amazon.apk"
   mv "$work/amazon.apk" build/midnox-tiny-city-3d-tv.apk
 fi
-out="build/midnox-tiny-city-3d.apk"; [ "$edition" = amazon ] && out="build/midnox-tiny-city-3d-amazon.apk"
+out="build/midnox-tiny-city-3d.apk"; [ "$edition" = amazon ] && out="build/midnox-tiny-city-3d-amazon.apk"; [ "$edition" = beta ] && out="build/midnox-tiny-city-3d-beta.apk"
 "$BT/zipalign" -P 16 -f 4 build/midnox-tiny-city-3d-tv.apk build/midnox-tiny-city-3d-aligned.apk
 "$BT/apksigner" sign --ks "$MIDNOX_KEYSTORE" --ks-key-alias "$MIDNOX_KEY_ALIAS" --ks-pass env:MIDNOX_KEY_PASS --key-pass env:MIDNOX_KEY_PASS --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$out" build/midnox-tiny-city-3d-aligned.apk
 "$BT/apksigner" verify --verbose --print-certs "$out"

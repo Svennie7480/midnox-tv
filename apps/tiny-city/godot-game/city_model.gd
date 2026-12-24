@@ -7,6 +7,7 @@ var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_F
 var w: Dictionary = {}
 # Ausgabe: "midnox" (alles frei) oder "amazon" (Stein- und Jungsteinzeit gratis, Rest per Vollversion)
 var edition: String = "midnox"
+var beta := false
 var entitled := false
 const FREE_ERAS := 2
 const HOUSING := {"huette":3,"haus":5,"hoehle":4,"langhaus":14,"gasthaus":20,"gemeinschaftshaus":36,"arkologie":70}
@@ -1967,10 +1968,12 @@ func load_edition() -> void:
 	var raw=FileAccess.get_file_as_string("res://edition.json")
 	if raw.is_empty(): return
 	var e=JSON.parse_string(raw)
-	if e is Dictionary: edition=str(e.get("edition","midnox"))
+	if e is Dictionary:
+		edition=str(e.get("edition","midnox"))
+		beta=bool(e.get("beta",false))
 
 func full_version() -> bool:
-	return edition=="midnox" or entitled
+	return edition=="midnox" or entitled or beta
 
 func era_locked(era:int) -> bool:
 	return not full_version() and era>=FREE_ERAS

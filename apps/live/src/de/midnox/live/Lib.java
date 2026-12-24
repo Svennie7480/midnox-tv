@@ -124,15 +124,17 @@ final class Lib {
         for (Model.Channel ch : vis) bi.put(ch.id, ch);
         byIdMap = bi;
         // Teuren Namens-Index (U.norm je Sender) im Hintergrund bauen, damit Start/Umschalten nicht blockieren.
-        final List<Model.Channel> fvis = vis; final int gen = ++nameGen;
+        final List<Model.Channel> fvis = vis; final int gen = ++nameGen; final Context fctx = c.getApplicationContext();
         new Thread(new Runnable() { public void run() {
             Map<String, List<Model.Channel>> bn = new HashMap<>();
             for (Model.Channel ch : fvis) {
                 if (gen != nameGen) return;   // neuere Liste da – Aufbau abbrechen
-                String nm = U.norm(ch.name);
+                String nm = U.key(ch);
                 List<Model.Channel> l = bn.get(nm); if (l == null) { l = new ArrayList<>(); bn.put(nm, l); } l.add(ch);
             }
             if (gen == nameGen) byName = bn;
+            // zusammengefasste Listen schon jetzt berechnen, damit „Senderliste öffnen“ nicht auf dem Hauptthread rechnet
+            try { if (gen == nameGen && mergeDupes(fctx)) { dedupeCached(fctx, "\u0000ALL", fvis); String sg = U.prefs(fctx).getString("group", null); if (sg != null && gen == nameGen) inGroup(fctx, sg); } } catch (Throwable ignored) {}
         }}).start();
         clearDedup();   // Cache für zusammengefasste Sender verwerfen, Liste hat sich geändert
         List<String> g = new ArrayList<>();
@@ -222,11 +224,66 @@ final class Lib {
     }
     /** Filme/Serien-Kategorien: Schluessel Quelle|Art|Name (Name statt ID, damit es Portal-Neuladen uebersteht). */
     static String vodKey(Vod.Cat k) { return k.src + "|" + k.kind + "|" + k.name; }
-    static Set<String> hiddenVod(Context c) { return new HashSet<>(U.prefs(c).getStringSet("vod_hidden", new HashSet<String>())); }
-    static void setHiddenVod(Context c, Set<String> s) { U.prefs(c).edit().putStringSet("vod_hidden", new HashSet<>(s)).apply(); }
-    static Set<String> hiddenGroups(Context c) { return new HashSet<>(U.prefs(c).getStringSet("hidden", new HashSet<String>())); }
+    // ------------------------------------------------------------ Ausländische Rubriken (2.31)
+    /** Länderkürzel, die als deutschsprachig gelten und sichtbar bleiben */
+    static final Set<String> DE_CODES = new HashSet<>(java.util.Arrays.asList("DE", "GER", "DEU", "AT", "AUT", "CH", "SUI", "DACH", "D", "DE/AT", "DE/CH", "GERMANY", "DEUTSCH", "DEUTSCHLAND"));
+    /** bekannte Länder-/Sprachkürzel – nur die zählen, damit „HD |“, „VIP |“, „4K |“ usw. nicht fälschlich ausgeblendet werden */
+    static final Set<String> CODES = new HashSet<>(java.util.Arrays.asList((
+        "AD AE AF AL AM AO AR AT AU AZ EN BA BD BE BG BH BO BR BY CA CH CL CN CO CR CU CY CZ DE DK DO DZ EC EE EG ES ET FI FR GB GE GH GR GT HK HN HR HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KR KW KZ LB LK LT LU LV LY MA MD ME MK ML MT MX MY NG NL NO NP NZ OM PA PE PH PK PL PR PS PT PY QA RO RS RU SA SD SE SG SI SK SN SO SV SY TH TN TR TW TZ UA UG UK US UY UZ VE VN YE ZA "
+      + "USA GER DEU AUT SUI FRA ESP ITA NED NLD BEL POL TUR ARA ARB RUS POR BRA IND PAK ALB SRB CRO BIH MKD ROM ROU BUL GRE HUN CZE SVK SWE NOR DEN DNK FIN ISL IRL ENG SCO KUR PER FAR IRN AFG CHN JPN KOR THA VIE PHI MAL INA AFR LAT LATAM LATINO CAR CARIB EXYU EX-YU YU BAL ASIA ASI MENA AFRICA ARABIC ARAB TURK TURKEY TURKISH ISR HEB UKR UKRAINE POLSKA FRANCE ITALIA ESPANA PORTUGAL BRASIL USA CANADA AUS NZL"
+      ).split(" ")));
+    private static final java.util.regex.Pattern CC = java.util.regex.Pattern.compile(
+        "^\\W{0,3}([A-Za-z]{1,3}(?:[-/][A-Za-z]{2,3})?|[A-Za-z]{4,10})\\s*(?:[|:\\]\\)»▎┃•·]|\\s[-–—]\\s)");
+    private static final java.util.regex.Pattern CC2 = java.util.regex.Pattern.compile("^([A-Z]{2,4})\\s+\\S");
+    /** Länderkürzel am Anfang eines Gruppennamens, sonst null.  Beispiele: „UK | Sport“, „|FR| Films“, „[TR] Ulusal“, „PL: Kino“, „AR - MBC“ */
+    static String country(String g) {
+        if (g == null) return null;
+        java.util.regex.Matcher m = CC.matcher(g.trim());
+        String cc;
+        if (m.find()) cc = m.group(1).toUpperCase(Locale.ROOT);
+        else {   // „EXYU DECIJI“, „MK MACEDONIA“, „AL SPORTS“: großgeschriebenes Kürzel, dann Leerzeichen
+            java.util.regex.Matcher m2 = CC2.matcher(g.trim());
+            if (!m2.find()) return null;
+            cc = m2.group(1);
+            return DE_CODES.contains(cc) || CODES.contains(cc) ? cc : null;
+        }
+        if (DE_CODES.contains(cc)) return cc;
+        String base = cc.replace("-", "").replace("/", "");
+        return CODES.contains(cc) || CODES.contains(base) || cc.contains("/") && CODES.contains(cc.substring(0, cc.indexOf('/'))) ? cc : null;
+    }
+    /** true = Rubrik hat ein fremdes (nicht deutschsprachiges) Länderkürzel */
+    static boolean foreign(String g) { String cc = country(g); return cc != null && !DE_CODES.contains(cc) && !(cc.contains("/") && DE_CODES.contains(cc.substring(0, cc.indexOf('/')))); }
+    static boolean foreignOff(Context c) { return U.prefs(c).getBoolean("foreign_off", true); }
+    /** Menge ausgeblendeter Rubriken: gespeicherte Auswahl plus automatisch ausgeblendete Auslandsrubriken (außer bewusst wieder eingeblendete). */
+    static final class HiddenSet extends HashSet<String> {
+        final boolean auto; final Set<String> keep; final boolean vod;
+        HiddenSet(Set<String> stored, boolean auto, Set<String> keep, boolean vod) { super(); this.auto = auto; this.keep = keep == null ? new HashSet<String>() : keep; this.vod = vod; if (stored != null) for (String x : stored) super.add(x); }
+        String nm(Object o) { String s = String.valueOf(o); if (!vod) return s; int a = s.indexOf('|'), b = a < 0 ? -1 : s.indexOf('|', a + 1); return b < 0 ? s : s.substring(b + 1); }
+        boolean autoHidden(Object o) { return auto && foreign(nm(o)) && !keep.contains(String.valueOf(o)); }
+        @Override public boolean contains(Object o) { return super.contains(o) || autoHidden(o); }
+        @Override public boolean remove(Object o) { boolean was = contains(o); super.remove(o); if (auto && foreign(nm(o))) keep.add(String.valueOf(o)); return was; }
+        @Override public boolean add(String o) { boolean was = contains(o); super.add(o); keep.remove(o); return !was; }
+    }
+    static Set<String> keepSet(Context c, String key) { return new HashSet<>(U.prefs(c).getStringSet(key, new HashSet<String>())); }
+    static Set<String> hiddenVod(Context c) { return new HiddenSet(U.prefs(c).getStringSet("vod_hidden", new HashSet<String>()), foreignOff(c), keepSet(c, "vod_foreign_keep"), true); }
+    static void setHiddenVod(Context c, Set<String> s) {
+        android.content.SharedPreferences.Editor e = U.prefs(c).edit().putStringSet("vod_hidden", new HashSet<>(s));
+        if (s instanceof HiddenSet) e.putStringSet("vod_foreign_keep", new HashSet<>(((HiddenSet) s).keep));
+        e.apply();
+    }
+    /** Für die Web-Einrichtung: komplette neue Auswahl; Auslandskategorien, die nicht darin stehen, gelten als bewusst eingeblendet. */
+    static void setHiddenVodFull(Context c, Set<String> s, Collection<String> allKeys) {
+        Set<String> keep = keepSet(c, "vod_foreign_keep");
+        for (String k : allKeys) { int a = k.indexOf('|'), b = a < 0 ? -1 : k.indexOf('|', a + 1); String n = b < 0 ? k : k.substring(b + 1); if (foreign(n)) { if (s.contains(k)) keep.remove(k); else keep.add(k); } }
+        U.prefs(c).edit().putStringSet("vod_hidden", new HashSet<>(s)).putStringSet("vod_foreign_keep", keep).apply();
+    }
+    static Set<String> hiddenGroups(Context c) { return new HiddenSet(U.prefs(c).getStringSet("hidden", new HashSet<String>()), foreignOff(c), keepSet(c, "foreign_keep"), false); }
     static void setHidden(Context c, Set<String> s) {
-        U.prefs(c).edit().putStringSet("hidden", new HashSet<>(s)).apply();
+        Set<String> keep = s instanceof HiddenSet ? new HashSet<>(((HiddenSet) s).keep) : keepSet(c, "foreign_keep");
+        if (!(s instanceof HiddenSet)) {   // komplette Auswahl (Web/Sync): Auslandsrubriken, die fehlen, sind bewusst eingeblendet
+            for (String[] g : allGroups(c)) if (foreign(g[0])) { if (s.contains(g[0])) keep.remove(g[0]); else keep.add(g[0]); }
+        }
+        U.prefs(c).edit().putStringSet("hidden", new HashSet<>(s)).putStringSet("foreign_keep", keep).apply();
         loadCache(c);
     }
 
@@ -239,7 +296,7 @@ final class Lib {
         final String nq = U.norm(q);
         List<Model.Channel> starts = new ArrayList<>(), contains = new ArrayList<>();
         if (nq.isEmpty()) return starts;
-        for (Model.Channel ch : channels) { String n = U.norm(ch.name); if (n.startsWith(nq)) starts.add(ch); else if (n.contains(nq)) contains.add(ch); }
+        for (Model.Channel ch : channels) { String n = U.key(ch); if (n.startsWith(nq)) starts.add(ch); else if (n.contains(nq)) contains.add(ch); }
         starts.addAll(contains);
         return dedupe(c, starts);
     }
@@ -249,9 +306,9 @@ final class Lib {
             String nk = U.norm(k); if (nk.isEmpty()) continue;
             List<Model.Channel> exact = new ArrayList<>(), part = new ArrayList<>();
             for (Model.Channel ch : channels) { String n = U.norm(ch.name.replaceAll("(?i)\\b(hd|fhd|uhd|4k|sd|hevc|raw|de|ger|german)\\b|^[a-z]{2,3}\\s*[:|]\\s*", " ")); if (n.equals(nk)) exact.add(ch); else if (n.startsWith(nk) || n.contains(nk)) part.add(ch); }
-            Collections.sort(part, new Comparator<Model.Channel>() { public int compare(Model.Channel a, Model.Channel b) { String x = U.norm(a.name), y = U.norm(b.name); return x.length() != y.length() ? x.length() - y.length() : x.compareTo(y); } });
-            for (Model.Channel ch : exact) if (!out.containsKey(U.norm(ch.name))) out.put(U.norm(ch.name), ch);
-            for (Model.Channel ch : part) if (!out.containsKey(U.norm(ch.name))) out.put(U.norm(ch.name), ch);
+            Collections.sort(part, new Comparator<Model.Channel>() { public int compare(Model.Channel a, Model.Channel b) { String x = U.key(a), y = U.key(b); return x.length() != y.length() ? x.length() - y.length() : x.compareTo(y); } });
+            for (Model.Channel ch : exact) if (!out.containsKey(U.key(ch))) out.put(U.key(ch), ch);
+            for (Model.Channel ch : part) if (!out.containsKey(U.key(ch))) out.put(U.key(ch), ch);
         }
         return new ArrayList<>(out.values());
     }
@@ -273,7 +330,7 @@ final class Lib {
     /** Gleichnamige Sender (aus mehreren Servern/MACs) in der Anzeige auf einen Eintrag zusammenfassen.
      *  Die Senderliste selbst bleibt vollständig – der Failover (MAC→MAC→anderer Server) nutzt weiter alle. */
     static boolean mergeDupes(Context c) { return U.prefs(c).getBoolean("merge_dupes", true); }
-    static final Map<String, List<Model.Channel>> dedupCache = new HashMap<>();
+    static final Map<String, List<Model.Channel>> dedupCache = new java.util.concurrent.ConcurrentHashMap<>();
     static void clearDedup() { dedupCache.clear(); }
     /** Zusammengefasste Gruppenliste gecached – wird pro Gruppe nur einmal berechnet, nicht bei jedem Zappen. */
     static List<Model.Channel> dedupeCached(Context c, String key, List<Model.Channel> l) {
@@ -287,13 +344,13 @@ final class Lib {
     static List<Model.Channel> dedupe(Context c, List<Model.Channel> l) {
         if (!mergeDupes(c)) return l;
         List<Model.Channel> out = new ArrayList<>(); Set<String> seen = new HashSet<>();
-        for (Model.Channel ch : l) { String k = U.norm(ch.name); if (k.isEmpty() || seen.add(k)) out.add(ch); }
+        for (Model.Channel ch : l) { String k = U.key(ch); if (k.isEmpty() || seen.add(k)) out.add(ch); }
         return out;
     }
     static Model.Channel byId(String id) { return byIdMap.get(id); }
     /** Gleichnamige Sender (für den Ausweich auf eine andere Quelle) – vorberechneter Index, sonst leer. */
     static List<Model.Channel> sameName(Model.Channel ch) {
-        List<Model.Channel> l = byName.get(U.norm(ch.name));
+        List<Model.Channel> l = byName.get(U.key(ch));
         return l == null ? Collections.<Model.Channel>emptyList() : l;
     }
     static Model.Channel byNum(int n) { for (Model.Channel ch : channels) if (ch.num == n) return ch; return null; }
@@ -316,7 +373,7 @@ final class Lib {
         if (n.isEmpty()) return null;
         Model.Channel best = null; int score = 0;
         for (Model.Channel ch : channels) {
-            String cn = U.norm(ch.name), ct = U.norm(ch.tvgId);
+            String cn = U.key(ch), ct = U.norm(ch.tvgId);
             int s = cn.equals(n) || ct.equals(n) ? 100 : ct.startsWith(n) ? 80 : cn.startsWith(n) ? 60 : cn.contains(n) ? 30 : 0;
             if (s > 0 && ch.name.toUpperCase(Locale.ROOT).contains("HD")) s += 5;
             if (s > score) { score = s; best = ch; }

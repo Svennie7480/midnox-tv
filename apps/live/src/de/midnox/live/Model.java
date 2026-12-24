@@ -8,6 +8,8 @@ final class Model {
     static final class Channel {
         String id, name, group = "", logo = "", url = "", tvgId = "", src = "", cmd = "", ua = "", referer = "";
         int num;
+        /** zwischengespeicherter normalisierter Name (nicht gespeichert) – U.key() */
+        transient volatile String nk;
         JSONObject json() throws JSONException {
             return new JSONObject().put("i", id).put("n", name).put("g", group).put("l", logo).put("u", url).put("t", tvgId)
                 .put("s", src).put("c", cmd).put("a", ua).put("r", referer).put("#", num);

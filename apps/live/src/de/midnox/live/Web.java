@@ -265,7 +265,7 @@ final class Web {
                 JSONArray a = new JSONArray();
                 for (Model.Channel ch : Lib.channels) {
                     if (a.length() >= 60) break;
-                    if ((!q.isEmpty() && U.norm(ch.name).contains(q)) || ch.name.toLowerCase(Locale.GERMANY).contains(raw)) a.put(Mapping.channelJson(ch));
+                    if ((!q.isEmpty() && U.key(ch).contains(q)) || ch.name.toLowerCase(Locale.GERMANY).contains(raw)) a.put(Mapping.channelJson(ch));
                 }
                 return new JSONObject().put("channels", a).toString();
             }
@@ -298,7 +298,9 @@ final class Web {
                 Set<String> s = new HashSet<>();
                 JSONArray a = in.optJSONArray("hidden");
                 for (int i = 0; a != null && i < a.length(); i++) s.add(a.getString(i));
-                Lib.setHiddenVod(c, s); changed();
+                List<String> allK = new ArrayList<>();
+                for (int kind : new int[]{Vod.MOVIE, Vod.SERIES}) try { for (Vod.Cat k : Vod.categories(c, kind)) allK.add(Lib.vodKey(k)); } catch (Exception ignored) {}
+                Lib.setHiddenVodFull(c, s, allK); changed();
                 return "{\"ok\":true}";
             }
         }

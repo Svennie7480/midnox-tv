@@ -5,3 +5,6 @@ midnox.jks
 __pycache__/
 apps/quiz/src/de/midnox/quiz/Secret.java
 apps/emby/libs/
+
+# TMDB-API-Schlüssel (nur im Build, nicht im öffentlichen Repo)
+apps/emby/assets/ui/js/tmdb_key.js

@@ -58,7 +58,12 @@ const MXTV = {
     { key: 'doku', name: 'Doku', emoji: '🌍', type: 'Movie,Episode', genres: ['Dokumentation', 'Documentary', 'Doku'] },
     { key: 'retro', name: '80er & 90er Kino', emoji: '📼', type: 'Movie', years: [1980, 1999] },
     // --- Jahreszeit (nur in der passenden Zeit auf Sendung) ---
-    { key: 'xmas', name: 'Weihnachtskanal', emoji: '🎄', type: 'Movie,Episode', months: [11, 12, 1], title: /weihnacht|christmas|xmas|x-mas|nikolaus|santa|grinch|kevin allein|home alone|polar ?express|bescherung|love actually|tatsächlich liebe|\belf\b|klaus|advent|schneemann|snowman|rentier|holiday/i, genres: ['Weihnacht', 'Christmas', 'Holiday'] },
+    // Weihnachten: fünf Sender, erkannt wie die Weihnachts-Rubrik (Titel, ~180 bekannte Filme, TMDB-Schlagwort „christmas“, Genre)
+    { key: 'xmas', name: 'Weihnachtskanal', emoji: '🎄', type: 'Movie,Episode', months: [11, 12, 1], xmas: 2, title: /weihnacht|christmas|xmas|x-mas|nikolaus|santa|grinch|polar ?express|bescherung|heiligabend|rentier|nordpol|north pole/i, genres: ['Weihnacht', 'Christmas', 'Holiday'] },
+    { key: 'xmasfun', name: 'Weihnachts-Komödien', emoji: '🤶', type: 'Movie', months: [11, 12, 1], xmas: 2, xg: ['Komödie', 'Comedy'] },
+    { key: 'xmaskids', name: 'Weihnachten für Kinder', emoji: '⛄', type: 'Movie', months: [11, 12, 1], xmas: 2, xg: ['Familie', 'Family', 'Animation', 'Zeichentrick', 'Kinder', 'Kids'], maxAge: 12 },
+    { key: 'xmaslove', name: 'Romantische Weihnachten', emoji: '💝', type: 'Movie', months: [11, 12, 1], xmas: 2, xg: ['Liebesfilm', 'Romance', 'Romanze'] },
+    { key: 'xmasclassic', name: 'Weihnachtsklassiker', emoji: '🕯️', type: 'Movie', months: [11, 12, 1], xmas: 1.5, xclassic: true },
     { key: 'halloween', name: 'Halloween-Nacht', emoji: '🎃', type: 'Movie,Episode', months: [10], title: /halloween|hexe|witch|vampir|zombie|geist|ghost|spuk|haunt|kürbis/i, genres: ['Horror'] },
     // --- Serien nach Art ---
     { key: 'krimiserie', name: 'Krimi-Serien', emoji: '🕵️', type: 'Episode', mode: 'series', sgenres: ['Krimi', 'Crime', 'Mystery', 'Thriller'] },
@@ -168,7 +173,7 @@ const MXTV = {
   async seq(fns) { const out = []; for (const f of fns) out.push(await f()); return out; },
   async init(force) {
     if (!EMBY.user || MXTV.building) return;
-    const ck = 'mxtv9_' + EMBY.user.id;   // 9: mehr Reihen & Stars; 8: Serientitel, Genres genauer, keine Folgen in Filmkanälen
+    const ck = 'mxtv10_' + EMBY.user.id;   // 10: fünf Weihnachtssender; 9: mehr Reihen & Stars; 8: Serientitel, Genres genauer, keine Folgen in Filmkanälen
     if (!force) {
       try {
         const c = JSON.parse(localStorage.getItem(ck) || 'null');
@@ -178,7 +183,7 @@ const MXTV = {
     }
     MXTV.building = true;
     try {
-      const f = { Recursive: true, Fields: 'Genres,ProductionYear,RunTimeTicks,SeriesId,SeriesName,ParentIndexNumber,IndexNumber,Studios,DateCreated,ProductionLocations,OfficialRating,Path', EnableImageTypes: 'Primary', ImageTypeLimit: 1, EnableUserData: false, EnableImages: false };   // ohne Beschreibungen: viel weniger Last für den Emby-Server
+      const f = { Recursive: true, Fields: 'Genres,ProductionYear,RunTimeTicks,SeriesId,SeriesName,ParentIndexNumber,IndexNumber,Studios,DateCreated,ProductionLocations,OfficialRating,Path,ProviderIds,OriginalTitle', EnableImageTypes: 'Primary', ImageTypeLimit: 1, EnableUserData: false, EnableImages: false };   // ohne Beschreibungen: viel weniger Last für den Emby-Server
       const [mv, ep, se] = await MXTV.seq([
         () => EMBY.get('/Users/' + EMBY.user.id + '/Items', Object.assign({ IncludeItemTypes: 'Movie', Limit: 4000 }, f)).catch(() => ({})),
         () => EMBY.get('/Users/' + EMBY.user.id + '/Items', Object.assign({ IncludeItemTypes: 'Episode', Limit: 12000, SortBy: 'SeriesSortName,ParentIndexNumber,IndexNumber' }, f)).catch(() => ({})),
@@ -200,8 +205,10 @@ const MXTV = {
         if (GROWN.has(d.key)) x = x.concat(NOT_KIDS, d.key === 'herz' || d.key === 'drama' ? [] : NOT_TOON);
         return x;
       };
+      const xs = MXTV.DEFS.some(d => d.xmas && d.months.includes(month)) && window.SEASON ? await SEASON.xmasScorer().catch(() => null) : null;
       for (const d of MXTV.DEFS) {
         if (d.months && !d.months.includes(month)) continue;                                   // Jahreszeit-Kanäle nur in ihrer Zeit
+        if (d.xmas && !xs) continue;
         const movieOk = (i) => {
           const min = i.RunTimeTicks / 6e8;
           if (d.years && !(i.ProductionYear >= d.years[0] && i.ProductionYear <= d.years[1])) return false;
@@ -210,6 +217,13 @@ const MXTV = {
           if (d.minMin && min < d.minMin) return false;
           if (d.addedDays && !(i.DateCreated && now - new Date(i.DateCreated) < d.addedDays * 864e5)) return false;
           if (d.fn) return d.fn(i, ctx);
+          if (d.xmas) {
+            const sc = xs(i);
+            if (d.xclassic) return (sc >= 2 && (i.ProductionYear || 3000) < 1995) || sc === 1.5;   // alte Weihnachtsfilme + Feiertags-Klassiker
+            if (sc < d.xmas) return false;
+            if (d.maxAge && MXTV.age(i.OfficialRating) > d.maxAge) return false;
+            return !d.xg || hasG(i.Genres, d.xg, 4);
+          }
           if (exclOf(d) .length && hasG(i.Genres, exclOf(d))) return false;                   // z. B. keine Dokus, Kinder- oder Trickfilme im Horrorkanal
           if (d.allG && !d.allG.every(g => hasG(i.Genres, g, 4))) return false;               // z. B. Action UND Komödie
           const topN = d.top || 3;
@@ -239,7 +253,7 @@ const MXTV = {
         if (pool.length < minItems || total < minH * 3600e3) continue;
         // kein Doppel: Kanal weglassen, wenn er fast dasselbe zeigt wie ein schon vorhandener
         const ids = new Set(pool.map(i => i.Id));
-        if (out.some(c => { let same = 0; for (const it of c.items) if (ids.has(it.i)) same++; return same >= ids.size * 0.85 && same >= c.items.length * 0.85; })) continue;
+        if (!d.months && out.some(c => { let same = 0; for (const it of c.items) if (ids.has(it.i)) same++; return same >= ids.size * 0.85 && same >= c.items.length * 0.85; })) continue;
         out.push({ key: d.key, name: d.name, emoji: d.emoji, mode: d.mode || '', items: pool.map(slim) });
       }
       // ---- Filmreihen: bekannte Reihen per Titel (Filme + Serien, in Reihenfolge), danach eigene Emby-Sammlungen ----

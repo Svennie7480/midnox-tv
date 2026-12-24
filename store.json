@@ -7,8 +7,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.live",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-live.apk",
-      "version": "2.29",
-      "desc": "Deine eigene IPTV-App: Live-TV und Mediathek mit Filmen und Serien (Poster, Staffeln, Weiterschauen) aus M3U, Xtream Codes und Stalker-Portalen mit mehreren MACs. TV-Guide, Senderlogos, Favoriten, Senderzuordnung. Quickübertragen: alle Geräte im Netzwerk mit einem Tastendruck auf denselben Stand bringen – ohne Server. Einrichten per Handy, PC oder Einrichtungscode."
+      "version": "2.31",
+      "desc": "Deine eigene IPTV-App: Live-TV und Mediathek mit Filmen und Serien (Poster, Staffeln, Weiterschauen) aus M3U, Xtream Codes und Stalker-Portalen mit mehreren MACs. TV-Guide, Senderlogos, Favoriten, Senderzuordnung. Quickübertragen: alle Geräte im Netzwerk mit einem Tastendruck auf denselben Stand bringen – ohne Server. Einrichten per Handy, PC oder Einrichtungscode.",
+      "notes": "Stabiler: kein Hängenbleiben mehr kurz nach dem Start (Senderlisten werden im Hintergrund vorbereitet). Neu: Auslands-Rubriken mit Länderkürzel (z. B. „EXYU“, „AL“, „MK“) werden automatisch ausgeblendet – im Menü abschaltbar, einzelne Rubriken lassen sich wieder einblenden."
     },
     {
       "id": "midnox-store",
@@ -27,9 +28,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.emby",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-      "version": "2.26",
+      "version": "2.27",
       "desc": "Neu: Live-TV mit Programmführer (Stalker, Xtream, M3U – übernimmt alles aus midnox Live) und „midnox TV“ – eigene Sender aus deiner Sammlung, die rund um die Uhr laufen. Moderner Client für Emby UND Jellyfin – auf Fernseher, Handy und Tablet – im midnox-Stil mit Glass-Optik – Filme, Serien und Musik. „Wer guckt?“-Profile über mehrere Server mit PIN, Kinderprofil mit Altersfreigabe, Anti-Spoiler und „Schaust du noch?“. Startseite mit drehendem Spotlight, Weiterschauen, Meine Liste, „Weil du … geschaut hast“ und Genres; Player mit Direktwiedergabe, Ton/Untertitel, Intro überspringen, Spul-Vorschau und Einschlaf-Timer. Dazu die midnox-Community: Bewertungen, Empfehlungs-Chat, synchrone Watch-Partys, „Was gucken wir heute?“ per Handy-Wischen, Errungenschaften, Jahresrückblick und Teilen per WhatsApp.",
-      "notes": "Neu: Feiertags-Rubriken auf der Startseite – Weihnachtsfilme (24.11. bis 1.1.), Silvester, Valentinstag, Ostern und Halloween, automatisch aus deiner Bibliothek zusammengestellt.",
+      "notes": "Mehr Weihnachten: fünf Weihnachtssender bei midnox TV (Weihnachtskanal, Komödien, für Kinder, Romantisch, Klassiker) und eine Weihnachtsfilme-Rubrik, die sich jedes Jahr die aktuelle Liste von TMDB holt (Schlagwort „christmas“) – dazu rund 180 fest bekannte Weihnachtsfilme und Feiertags-Klassiker wie Sissi.",
       "updated": "2026-12-23"
     },
     {

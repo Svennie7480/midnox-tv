@@ -53,7 +53,7 @@ final class Mapping {
         {"ndr", "ndrfernsehen", "ndrsh", "ndrfernsehensh"}, {"wdr", "wdrfernsehen"}, {"br", "brfernsehen"}, {"mdr", "mdrfernsehen"}, {"hr", "hrfernsehen"}, {"swr", "swrfernsehen"},
     };
     static String key(Model.Channel ch) {
-        String n = U.norm(ch.name);
+        String n = U.key(ch);
         for (String[] a : ALIASES) for (String x : a) if (n.equals(x)) return "alias:" + a[0];
         String e = Epg.key(ch);
         if (e != null) return "epg:" + e.toLowerCase(Locale.ROOT);

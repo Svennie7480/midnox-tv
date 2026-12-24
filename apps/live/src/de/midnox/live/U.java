@@ -75,12 +75,22 @@ final class U {
     static String get(String url, Map<String, String> headers) throws IOException { return read(stream(url, headers, 20000)); }
 
     static int hashColor(String s) { float[] hsv = {Math.abs(s.hashCode() % 360), 0.55f, 0.62f}; return Color.HSVToColor(hsv); }
+    // vorkompiliert: norm() läuft für jeden Sender, bei großen Listen zehntausendfach (2.30)
+    private static final java.util.regex.Pattern N1 = java.util.regex.Pattern.compile("\\([^)]*\\)|\\[[^]]*\\]"),
+        N2 = java.util.regex.Pattern.compile("(?i)\\b\\d{3,4}p\\b"), N3 = java.util.regex.Pattern.compile("^\\s*[A-Z]{2,3}\\s*[:|]\\s*"),
+        N4 = java.util.regex.Pattern.compile("\\b(fhd|uhd|hd|sd|4k|hevc|h265|de|ger|german|deutschland|\\|de\\|)\\b"), N5 = java.util.regex.Pattern.compile("[^a-z0-9+]");
     static String norm(String s) {
         if (s == null) return "";
-        s = s.replaceAll("\\([^)]*\\)|\\[[^]]*\\]", " ").replaceAll("(?i)\\b\\d{3,4}p\\b", " ").replaceAll("^\\s*[A-Z]{2,3}\\s*[:|]\\s*", "");
+        s = N3.matcher(N2.matcher(N1.matcher(s).replaceAll(" ")).replaceAll(" ")).replaceAll("");
         s = s.toLowerCase(Locale.GERMANY).replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss");
-        s = s.replaceAll("\\b(fhd|uhd|hd|sd|4k|hevc|h265|de|ger|german|deutschland|\\|de\\|)\\b", " ");
-        return s.replaceAll("[^a-z0-9+]", "");
+        s = N4.matcher(s).replaceAll(" ");
+        return N5.matcher(s).replaceAll("");
+    }
+    /** normalisierter Sendername, pro Sender nur einmal berechnet */
+    static String key(Model.Channel ch) {
+        String k = ch.nk;
+        if (k == null) { k = norm(ch.name); ch.nk = k; }
+        return k;
     }
 
     static String ownIp() {

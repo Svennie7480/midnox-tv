@@ -1182,6 +1182,12 @@ public class PlayerActivity extends Activity implements Views.ListCb {
             Lib.clearDedup();
             toast(!merged ? "Gleichnamige Sender werden zusammengefasst" : "Alle Sender werden einzeln gezeigt");
             refreshAll(); openMenu(); } });
+        final boolean foff = Lib.foreignOff(this);
+        l.add("🌍  Auslands-Rubriken ausblenden (Länderkürzel): " + (foff ? "An" : "Aus")); a.add(new Runnable() { public void run() {
+            U.prefs(PlayerActivity.this).edit().putBoolean("foreign_off", !foff).apply();
+            Lib.loadCache(PlayerActivity.this);
+            toast(!foff ? "Rubriken mit fremdem Länderkürzel (UK, FR, TR …) werden ausgeblendet" : "Alle Rubriken werden wieder gezeigt");
+            refreshAll(); openMenu(); } });
         l.add("↻  Sender und Programm neu laden"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); reloadSources(false); } });
         l.add("➕  M3U-Adresse hier eingeben"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); askM3u(); } });
         menu.set(current == null ? "midnox Live" : current.num + "  " + current.name, l, a);

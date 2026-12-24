@@ -36,7 +36,7 @@ final class Epg {
             if (p.containsKey(c.tvgId)) found = c.tvgId;
             else { String lc = c.tvgId.toLowerCase(Locale.ROOT); for (String x : p.keySet()) if (x.toLowerCase(Locale.ROOT).equals(lc)) { found = x; break; } }
         }
-        if (found == null) { String n = U.norm(c.name); if (!n.isEmpty()) found = names.get(n); }
+        if (found == null) { String n = U.key(c); if (!n.isEmpty()) found = names.get(n); }
         if (found == null && !c.tvgId.isEmpty()) found = names.get(U.norm(c.tvgId));
         resolved.put(c.id, found == null ? "" : found);
         return found;
@@ -71,7 +71,7 @@ final class Epg {
     }
     /** Passende EPG-Kennungen für einen Sender vorschlagen (nach Name). */
     static List<String> candidates(Model.Channel c, int max) {
-        String n = U.norm(c.name);
+        String n = U.key(c);
         LinkedHashSet<String> out = new LinkedHashSet<>();
         if (!n.isEmpty()) {
             for (String id : progs.keySet()) { String ni = U.norm(id); if (ni.equals(n) || ni.startsWith(n) || n.startsWith(ni)) out.add(id); }
@@ -123,7 +123,7 @@ final class Epg {
             List<Model.Channel> chans = Lib.channels;
             // Was wird gebraucht? tvg-ids und Namen der Sender
             Set<String> wantIds = new HashSet<>(), wantNames = new HashSet<>();
-            for (Model.Channel ch : chans) { if (!ch.tvgId.isEmpty()) wantIds.add(ch.tvgId.toLowerCase(Locale.ROOT)); wantNames.add(U.norm(ch.name)); if (!ch.tvgId.isEmpty()) wantNames.add(U.norm(ch.tvgId)); }
+            for (Model.Channel ch : chans) { if (!ch.tvgId.isEmpty()) wantIds.add(ch.tvgId.toLowerCase(Locale.ROOT)); wantNames.add(U.key(ch)); if (!ch.tvgId.isEmpty()) wantNames.add(U.norm(ch.tvgId)); }
             Map<String, List<Model.Prog>> m = new HashMap<>();
             Map<String, String> n = new HashMap<>();
             curIcons = new HashMap<>();

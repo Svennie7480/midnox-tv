@@ -27,9 +27,9 @@ final class Logos {
     }
     /** Logo nach Sendername bzw. tvg-id ("ZDF.de" -> zdf). */
     static String byName(Model.Channel ch) {
-        String u = idx.get(U.norm(ch.name));
+        String u = idx.get(U.key(ch));
         if (u == null && !ch.tvgId.isEmpty() && !ch.tvgId.startsWith("stalker:")) u = idx.get(U.norm(ch.tvgId.replaceAll("(?i)\\.(de|at|ch)(@.*)?$", "").replace('.', ' ')));
-        if (u == null) { String k = U.norm(ch.name).replaceAll("\\d+$", ""); if (k.length() >= 4) u = idx.get(k); }   // "Sky Sport Bundesliga 7" -> Sky Sport Bundesliga
+        if (u == null) { String k = U.key(ch).replaceAll("\\d+$", ""); if (k.length() >= 4) u = idx.get(k); }   // "Sky Sport Bundesliga 7" -> Sky Sport Bundesliga
         return u == null ? null : base + u;
     }
     /** Reihenfolge: Anbieter-Logo, EPG-Logo, freie Sammlung. */

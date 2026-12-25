@@ -25,17 +25,54 @@ var SEASON = window.SEASON = {
       classics: ['Sissi', 'Sissi - Die junge Kaiserin', 'Sissi - Schicksalsjahre einer Kaiserin', 'Das letzte Einhorn', 'The Last Unicorn', 'Die unendliche Geschichte', 'The NeverEnding Story', 'Der Zauberer von Oz', 'The Wizard of Oz', 'Mary Poppins', 'Die Eiskönigin - Völlig unverfroren', 'Frozen', 'Die Eiskönigin 2', 'Frozen II', 'Harry Potter und der Stein der Weisen', 'Harry Potter and the Philosopher\'s Stone', 'Harry Potter und die Kammer des Schreckens', 'Harry Potter und der Gefangene von Askaban', 'Harry Potter und der Feuerkelch', 'Der Herr der Ringe: Die Gefährten', 'The Lord of the Rings: The Fellowship of the Ring', 'Der Hobbit: Eine unerwartete Reise', 'Die Chroniken von Narnia: Der König von Narnia', 'The Chronicles of Narnia: The Lion, the Witch and the Wardrobe', 'Charlie und die Schokoladenfabrik', 'Willy Wonka & die Schokoladenfabrik', 'Wonka', 'Paddington', 'Paddington 2', 'Die Schöne und das Biest', 'Aschenputtel', 'Cinderella', 'Der Zauberlehrling', 'Ben Hur', 'Das Leben des Brian', 'Die Zehn Gebote', 'Pippi außer Rand und Band', 'Michel aus Lönneberga', 'Ronja Räubertochter', 'Die Brüder Löwenherz', 'Das kleine Gespenst', 'Hänsel und Gretel'] },
     { id: 'nye', title: '🎆 Filme für Silvester', small: 'Bis Mitternacht wach bleiben',
       active: (d) => d.getMonth() === 11 && d.getDate() >= 28 || d.getMonth() === 0 && d.getDate() <= 1,
+      tmdbKeywords: '613',
       genres: [], match: /silvester|new year|neujahr|jahreswechsel/i, overview: /silvester|neujahrs|new year'?s eve|jahreswechsel/i, ovGenres: ['Komödie', 'Comedy', 'Liebesfilm', 'Romance', 'Familie', 'Family'],
       known: ['Dinner for One', 'Happy New Year', 'Silvesternacht', 'Harry und Sally', 'When Harry Met Sally', 'Poseidon', 'Strange Days', 'Ocean\'s Eleven'] },
     { id: 'valentin', title: '💘 Valentinstag', small: 'Liebesfilme für zwei',
       active: (d) => d.getMonth() === 1 && d.getDate() >= 1 && d.getDate() <= 15,
+      tmdbKeywords: '160404|376604',
       genres: [], match: /valentin|liebe|love|romanze/i, matchNeedsGenre: true, overview: /verlieb|große liebe|liebesgeschichte|romanze/i, ovGenres: ['Liebesfilm', 'Romance'], notGenres: ['Horror', 'Thriller', 'Krimi', 'Crime', 'Kriegsfilm', 'War'], known: ['Pretty Woman', 'Titanic', 'Notting Hill', 'Wie ein einziger Tag', 'The Notebook', 'Dirty Dancing'] },
     { id: 'easter', title: '🐣 Osterfilme', small: 'Für die Feiertage',
       active: (d) => { const e = SEASON.easter(d.getFullYear()); return d >= new Date(e.getFullYear(), e.getMonth(), e.getDate() - 14) && d < new Date(e.getFullYear(), e.getMonth(), e.getDate() + 2); },
+      tmdbKeywords: '9921|9923',
       genres: ['Ostern', 'Easter'], match: /(^|[^a-zäöüß])(oster|easter)/i, overview: /(^|[^a-zäöüß])(ostern|osterhase|ostersonntag|osterfest|easter)/i, ovGenres: ['Familie', 'Family', 'Animation', 'Komödie', 'Comedy'],
       known: ['Hop - Osterhase oder Superstar', 'Die Abenteuer von Peter Hase', 'Peter Hase', 'Peter Rabbit', 'Die Zehn Gebote', 'Ben Hur', 'Die Passion Christi', 'Das Leben des Brian'] },
+    { id: 'karneval', title: '🎭 Karneval & Fasching', small: 'Helau und Alaaf – Komödien für die närrische Zeit',
+      // Weiberfastnacht bis Aschermittwoch
+      active: (d) => SEASON.around(d, -52, -46),
+      genres: [], match: /karneval|fasching|fastnacht|helau|alaaf|mardi gras|kostüm/i,
+      known: ['Die Feuerzangenbowle', 'Der Schuh des Manitu', '(T)Raumschiff Surprise - Periode 1', 'Der Wixxer', 'Otto - Der Film', 'Werner - Beinhart!', 'Manta Manta', 'Die Nackte Kanone', 'Hot Shots!', 'Ist ja irre - Der dreiste Cowboy'],
+      fallback: ['Komödie', 'Comedy'] },
+    { id: 'mutter', title: '💐 Zum Muttertag', small: 'Filme über Mütter, Töchter und Familie',
+      active: (d) => { const m = SEASON.motherDay(d.getFullYear()); return d >= SEASON.add(m, -6) && d <= m; },
+      tmdbKeywords: '173983', genres: [],
+      match: /mutter|mütter|mama|mom|mother/i, matchNeedsGenre: true, ovGenres: ['Komödie', 'Comedy', 'Drama', 'Familie', 'Family', 'Liebesfilm', 'Romance'], notGenres: ['Horror', 'Thriller'],
+      known: ['Mamma Mia!', 'Mamma Mia! Here We Go Again', 'Freaky Friday', 'Freaky Friday - Ein voll verrückter Freitag', 'Mrs. Doubtfire - Das stachelige Kindermädchen', 'Erin Brockovich', 'Magnolien aus Stahl', 'Steel Magnolias', 'Zeit der Zärtlichkeit', 'Terms of Endearment', 'Bad Moms', 'Lady Bird', 'Mama gegen Papa – Wer hier verliert, gewinnt'] },
+    { id: 'vater', title: '🍻 Zum Vatertag', small: 'Väter, Söhne und ein bisschen Männerabend',
+      // Christi Himmelfahrt (Ostern + 39) und die Tage davor
+      active: (d) => SEASON.around(d, 36, 39),
+      tmdbKeywords: '195439', genres: [],
+      match: /vater|väter|papa|dad|father/i, matchNeedsGenre: true, ovGenres: ['Komödie', 'Comedy', 'Drama', 'Familie', 'Family', 'Abenteuer', 'Adventure'], notGenres: ['Horror'],
+      known: ['Big Fish', 'Der König der Löwen', 'Findet Nemo', 'Daddy Cool', 'Daddy ohne Plan', 'Big Daddy', 'Der Vater der Braut', 'Ein Vater zuviel', 'Indiana Jones und der letzte Kreuzzug', 'Das Streben nach Glück', 'The Pursuit of Happyness', 'Kokowääh', 'Kokowääh 2', 'Hangover'] },
+    { id: 'pfingsten', title: '🕊️ Pfingst-Kino', small: 'Abenteuer fürs lange Wochenende',
+      // Pfingstsamstag bis Pfingstmontag (Ostern + 48 … + 50)
+      active: (d) => SEASON.around(d, 48, 50),
+      genres: ['Abenteuer', 'Adventure'], match: /pfingst|abenteuer|adventure|expedition|schatz/i, matchNeedsGenre: true, ovGenres: ['Abenteuer', 'Adventure', 'Familie', 'Family'],
+      known: ['Indiana Jones - Jäger des verlorenen Schatzes', 'Jäger des verlorenen Schatzes', 'Die Goonies', 'Zurück in die Zukunft', 'Jurassic Park', 'Fluch der Karibik', 'Die Mumie', 'Das Vermächtnis der Tempelritter', 'Der Herr der Ringe: Die Gefährten', 'Jumanji', 'Jumanji: Willkommen im Dschungel', 'Der Schatz im Silbersee', 'Winnetou 1. Teil'] },
+    { id: 'sommer', title: '☀️ Sommerkino', small: 'Strand, Ferien und laue Nächte',
+      active: (d) => d.getMonth() === 6 || d.getMonth() === 7,
+      tmdbKeywords: '14714|966', genres: [],
+      match: /sommer|summer|strand|beach|urlaub|ferien|surf|insel|island/i, matchNeedsGenre: true, ovGenres: ['Komödie', 'Comedy', 'Familie', 'Family', 'Liebesfilm', 'Romance', 'Abenteuer', 'Adventure'], notGenres: ['Horror'],
+      known: ['Mamma Mia!', 'Dirty Dancing', 'Grease', 'Der weiße Hai', 'Jaws', 'Endless Summer', 'Ferien auf Saltkrokan', 'Sommer in Orange', 'Call Me by Your Name', 'Moonrise Kingdom', 'Die Schatzinsel', 'Fack ju Göhte 2', 'Ich – Einfach unverbesserlich 2', 'Luca', 'Ganz weit hinten', 'The Way Way Back', 'Adventureland', 'Die Ferien des Monsieur Hulot', 'Kokowääh', 'Wir sind die Millers'] },
+    { id: 'einheit', title: '🇩🇪 Tag der Deutschen Einheit', small: 'Mauer, Wende und Wiedervereinigung',
+      // Rund um den 3. Oktober und den Mauerfall am 9. November
+      active: (d) => (d.getMonth() === 8 && d.getDate() >= 30) || (d.getMonth() === 9 && d.getDate() <= 3) || (d.getMonth() === 10 && d.getDate() >= 6 && d.getDate() <= 9),
+      tmdbKeywords: '156026|221825|292', genres: [],
+      match: /ddr|mauer|wende|stasi|ostberlin|grenze|einheit|wall/i, matchNeedsGenre: true, ovGenres: ['Drama', 'Komödie', 'Comedy', 'Historie', 'History', 'Thriller', 'Dokumentarfilm', 'Documentary'],
+      known: ['Good Bye, Lenin!', 'Das Leben der Anderen', 'Sonnenallee', 'Der Tunnel', 'Ballon', 'Bornholmer Straße', 'Helden wie wir', 'Der Turm', 'Gundermann', 'Barbara', 'Westen', 'Leander Haußmanns Stasikomödie', 'Kundschafter des Friedens', 'Das Wunder von Berlin', 'Berlin Is in Germany', 'Die Frau vom Checkpoint Charlie', 'Der Himmel über Berlin', 'In Zeiten des abnehmenden Lichts', 'Als wir träumten', 'Zwei zu eins', 'Der Hauptmann von Köpenick', 'Weissensee', 'Deutschland 83', 'NVA', 'Go Trabi Go'] },
     { id: 'halloween', title: '🎃 Halloween', small: 'Gruselfilme für die dunkle Jahreszeit',
       active: (d) => d.getMonth() === 9 && d.getDate() >= 10 || d.getMonth() === 10 && d.getDate() <= 2,
+      tmdbKeywords: '3335|232795|9694',
       genres: ['Halloween'], match: /halloween|hexe|witch|zombie|geister|ghost|vampir|kürbis|hocus|spuk|grusel|addams/i, overview: /halloween|spukhaus|geisterhaus|hexen|vampir|zombie/i, ovGenres: ['Horror', 'Fantasy', 'Familie', 'Family', 'Komödie', 'Comedy', 'Mystery'], matchNeedsGenre: true, notGenres: ['Science Fiction', 'Anime', 'Action'],
       known: ['Hocus Pocus', 'Beetlejuice', 'Nightmare Before Christmas', 'Coraline', 'Die Addams Family', 'Casper', 'Gänsehaut', 'Goosebumps', 'Ghostbusters', 'Halloween', 'Trick \'r Treat', 'Corpse Bride', 'Hotel Transsilvanien', 'ParaNorman', 'Frankenweenie', 'Monster House'] },
   ],
@@ -78,6 +115,17 @@ var SEASON = window.SEASON = {
       if (def.overview && it.Overview && def.overview.test(it.Overview) && genreOk) return 1;
       return 0;
     };
+  },
+  /** Datum relativ zu Ostern (Tage) */
+  add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); },
+  around(d, from, to) { const e = SEASON.easter(d.getFullYear()), t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return t >= SEASON.add(e, from) && t <= SEASON.add(e, to); },
+  /** Muttertag: zweiter Sonntag im Mai */
+  motherDay(y) { const f = new Date(y, 4, 1); return new Date(y, 4, 1 + ((7 - f.getDay()) % 7) + 7); },
+  /** Für midnox TV: Erkenner für beliebige Feiertags-Rubrik (Titel, bekannte Filme, TMDB-Schlagwort, Genre) */
+  async seasonScorer(id) {
+    const def = SEASON.DEFS.find(d => d.id === id); if (!def) return null;
+    const tm = await SEASON.tmdbIds(def).catch(() => null);
+    return SEASON.scorer(def, tm);
   },
   /** Für midnox TV: Weihnachts-Erkenner (echte Weihnachtsfilme ≥ 2, Klassiker separat) */
   async xmasScorer() {

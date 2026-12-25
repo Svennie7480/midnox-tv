@@ -78,9 +78,17 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/ui/index.html");
         web.requestFocus();
         initPlayer();
+        handleLink(getIntent());
         if (Update.due(this)) Update.check(this, new Update.Cb() { public void result(JSONObject u) { if (u != null) { pendingUpdate = u; js("APP.onUpdate(" + u + ")"); } } });
     }
 
+    /** Geteilte Szene per Link (midnox://szene/ID) */
+    void handleLink(android.content.Intent i) {
+        try { android.net.Uri u = i == null ? null : i.getData(); if (u == null || !"midnox".equals(u.getScheme()) || !"szene".equals(u.getHost())) return;
+            String id = u.getLastPathSegment(); if (id == null) return; id = id.replaceAll("[^A-Za-z0-9]", ""); if (id.length() < 8) return;
+            js("window.SCENE&&SCENE.link('" + id + "')"); } catch (Exception e) {}
+    }
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); setIntent(i); handleLink(i); }
     void js(String code) {
         if (!pageReady) { pendingJs = pendingJs == null ? code : pendingJs + ";" + code; return; }
         web.evaluateJavascript(code, null);
@@ -451,6 +459,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stop() { h.post(new Runnable() { public void run() { stopPlayer(); } }); }
         @JavascriptInterface public void track(final String type, final int group, final int index) { h.post(new Runnable() { public void run() { if (player != null) selectTrack(type, group, index); } }); }
         @JavascriptInterface public void video(final boolean show) { h.post(new Runnable() { public void run() { surface.setVisibility(show ? View.VISIBLE : View.GONE); keep(); } }); }
+        /** Text über das Android-Teilen-Menü verschicken (WhatsApp & Co.) */
+        @JavascriptInterface public void shareText(final String t) { h.post(new Runnable() { public void run() { try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, t);
+            startActivity(android.content.Intent.createChooser(i, "Szene teilen")); } catch (Exception e) {} } }); }
         /** Nachtmodus an/aus; läuft gerade durchgereichter Dolby-/DTS-Ton, wird die Tonspur kurz neu gewählt */
         @JavascriptInterface public void night(final boolean on) { h.post(new Runnable() { public void run() {
             boolean was = Night.on; Night.on = on; if (player == null || was == on) return;

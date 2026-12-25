@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.midnox.emby" android:versionCode="50" android:versionName="2.30">
+    package="de.midnox.emby" android:versionCode="51" android:versionName="2.31">
   <uses-sdk android:minSdkVersion="22" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -38,6 +38,12 @@
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="midnox" android:host="szene"/>
       </intent-filter>
     </activity>
     <service android:name=".PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>

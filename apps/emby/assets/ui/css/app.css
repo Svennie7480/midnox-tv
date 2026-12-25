@@ -308,6 +308,7 @@ input.tvinput { position: fixed; left: -100rem; top: 0; opacity: 0; width: 10px;
 .modal .qr .url { font-size: 1.3rem; font-weight: 700; color: var(--gold); word-break: break-all; }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes popin { from { transform: scale(.94); opacity: 0; } }
+#toasts .toast.tap { pointer-events: auto; cursor: pointer; }
 #toasts { position: fixed; top: 2.4rem; right: 3rem; z-index: 70; display: flex; flex-direction: column; gap: 1rem; align-items: flex-end; pointer-events: none; }
 .toast { max-width: 44rem; background: rgba(22,19,40,.96); border: .1rem solid rgba(var(--g4),.3); border-radius: 1.2rem; padding: 1.1rem 1.5rem; font-size: 1.25rem; line-height: 1.45;
   box-shadow: 0 1rem 3rem rgba(0,0,0,.5); display: flex; gap: 1rem; align-items: flex-start; animation: slidein .35s var(--ease); }

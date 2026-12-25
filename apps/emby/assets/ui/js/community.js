@@ -25,6 +25,7 @@ const COMM = {
       const unread = f.chatLast > seen && f.chatLastFrom !== EMBY.user.id ? 1 : 0;
       RAIL.badge('community', ROUTER.top() && ROUTER.top().name === 'community' ? 0 : unread);
       COMM.handleParties(f.parties || []);
+      if (window.SCENE) SCENE.handle(f.scenes || []);
     } catch (e) { COMM.ok = false; COMM.err = e.message; }
     COMM.feedT = setTimeout(COMM.feed, 20000);
   },
@@ -54,6 +55,7 @@ const COMM = {
     COMM._parties = now; COMM._partiesInit = true; COMM.parties = list;
   },
   menuAction() {
+    if (window.SCENE && SCENE.menuAction()) return true;
     if (COMM.invite && COMM.invite.until > Date.now()) { const p = COMM.invite.p; COMM.invite = null; PARTY.join(p); return true; }
     return false;
   },
@@ -306,7 +308,7 @@ ROUTER.reg('community', async (scr) => {
     const b = onOk(h('div', 'btn pri', 'Erneut versuchen'), async () => { await COMM.start(); ROUTER.go('community', null, { replace: true }); }); b.style.marginTop = '2rem'; body.appendChild(b);
     return;
   }
-  const T = [['chat', 'Chat & Tipps'], ['top', 'Bestenliste'], ['rate', 'Bewertungsmodus'], ['party', 'Watch-Partys'], ['online', 'Wer ist da']];
+  const T = [['chat', 'Chat & Tipps'], ['top', 'Bestenliste'], ['rate', 'Bewertungsmodus'], ['party', 'Watch-Partys'], ['scenes', '🎬 Szenen'], ['online', 'Wer ist da']];
   if (COMM.me && COMM.me.admin) T.push(['admin', 'Admin']);
   let cur = scr.arg || 'chat';
   const show = async (id) => {
@@ -425,6 +427,17 @@ const COMM_TABS = {
       const c = h('div', 'party-card'); const im = h('div', 'p'); im.style.backgroundImage = 'url("' + EMBY.api + '/Items/' + p.item + '/Images/Primary?maxWidth=220")'; c.appendChild(im);
       c.appendChild(h('div', '', '<b>' + esc((p.meta && p.meta.name) || 'Titel') + '</b><small>👑 ' + esc(p.host) + ' · ' + p.n + ' dabei: ' + esc(p.names.join(', ')) + '</small><small>OK = beitreten</small>'));
       onOk(c, () => PARTY.join(p)); body.appendChild(c);
+    }
+  },
+  async scenes(body) {
+    const r = await COMM.call('scenes'); body.innerHTML = '';
+    const list = r.list || [];
+    if (!list.length) body.appendChild(h('div', 'panel', '<h3>Noch keine Szenen für dich</h3><div style="font-size:1.3rem;line-height:1.55;color:#c9cbe0">Wenn dir jemand eine Szene schickt, landet sie hier.<br>Selbst teilen: Im Player die Leiste öffnen und <b>Szene</b> wählen – die letzten 30 Sekunden gehen an Freunde oder per Link zu WhatsApp & Co.</div>'));
+    for (const x of list) {
+      const c = h('div', 'party-card'); const im = h('div', 'p'); im.style.backgroundImage = 'url("' + EMBY.api + '/Items/' + x.item + '/Images/Primary?maxWidth=220")'; c.appendChild(im);
+      const ago = Math.max(0, Math.round((Date.now() / 1000 - x.t) / 60)); const when = ago < 60 ? 'vor ' + ago + ' Min.' : ago < 1440 ? 'vor ' + Math.round(ago / 60) + ' Std.' : 'vor ' + Math.round(ago / 1440) + ' Tagen';
+      c.appendChild(h('div', '', '<b>' + esc(x.title) + '</b><small>🎬 von ' + esc(x.from) + ' · ' + when + ' · ' + (x.e - x.s) + ' Sek. ab ' + SCENE.mmss(x.s) + '</small>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + (x.quote ? '<small><i>„' + esc(x.quote) + '“</i></small>' : '') + '<small>OK = ansehen</small>'));
+      onOk(c, () => SCENE.open(x.id)); body.appendChild(c);
     }
   },
   async online(body) {

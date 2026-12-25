@@ -84,7 +84,7 @@ const PLAYER = {
     if (window.RECP && RECP.active) RECP.stop(true);
     if (PLAYER.active) await PLAYER.stop('switch');
     PLAYER.active = true; PLAYER.ended = false; PLAYER.ready = false; PLAYER.upNextShown = false; PLAYER.nextItem = null; PLAYER.fallback = false;
-    PLAYER.party = opts.party || null; PLAYER.isTrailer = !!opts.trailer; PLAYER.pos = opts.startMs || 0; PLAYER.dur = (item.RunTimeTicks || 0) / 10000;
+    PLAYER.party = opts.party || null; PLAYER.isTrailer = !!opts.trailer; PLAYER.scene = opts.scene || null; PLAYER.cueLog = []; PLAYER.pos = opts.startMs || 0; PLAYER.dur = (item.RunTimeTicks || 0) / 10000;
     document.body.classList.add('playing'); document.documentElement.classList.add('playing');
     PLAYER.buildOsd(); PLAYER.showOsd(true);
     PLAYER.loading(true);
@@ -139,7 +139,7 @@ const PLAYER = {
     PLAYER.reportBody = () => ({ ItemId: it.Id, MediaSourceId: info.src.Id, PlaySessionId: info.playSessionId, PositionTicks: Math.round(PLAYER.pos * 10000), IsPaused: !PLAYER.playing, IsMuted: false,
       PlayMethod: info.method, AudioStreamIndex: PLAYER.audioIndex, SubtitleStreamIndex: PLAYER.subIndex == null ? -1 : PLAYER.subIndex, CanSeek: true, PlaybackRate: 1, VolumeLevel: 100,
       RunTimeTicks: it.RunTimeTicks, QueueableMediaTypes: ['Video', 'Audio'], RepeatMode: 'RepeatNone' });
-    if (first) EMBY.report('start', PLAYER.reportBody());
+    if (first) PLAYER.rep('start', PLAYER.reportBody());
     PLAYER.lastReport = Date.now();
     PLAYER.renderControls();
   },
@@ -192,22 +192,24 @@ const PLAYER = {
     switch (e.e) {
       case 'tick':
         PLAYER.pos = e.pos; if (e.dur > 0) PLAYER.dur = e.dur; PLAYER.buf = e.buf; PLAYER.state = e.state;
-        if (PLAYER.playing !== e.playing) { PLAYER.playing = e.playing; PLAYER.renderControls(); if (PLAYER.ready) EMBY.report('progress', Object.assign(PLAYER.reportBody(), { EventName: e.playing ? 'unpause' : 'pause' })); }
+        if (PLAYER.playing !== e.playing) { PLAYER.playing = e.playing; PLAYER.renderControls(); if (PLAYER.ready) PLAYER.rep('progress', Object.assign(PLAYER.reportBody(), { EventName: e.playing ? 'unpause' : 'pause' })); }
         PLAYER.loading(e.state === 2 && e.wantPlay);
         PLAYER.checkStall(e.state === 2 && e.wantPlay && e.playing !== undefined);
         PLAYER.renderTime();
         PLAYER.checkMarkers();
-        if (Date.now() - PLAYER.lastReport > 10000 && PLAYER.ready) { PLAYER.lastReport = Date.now(); EMBY.report('progress', Object.assign(PLAYER.reportBody(), { EventName: 'timeupdate' })); }
+        if (Date.now() - PLAYER.lastReport > 10000 && PLAYER.ready) { PLAYER.lastReport = Date.now(); PLAYER.rep('progress', Object.assign(PLAYER.reportBody(), { EventName: 'timeupdate' })); }
         if (PLAYER.party) PARTY.localTick();
         PLAYER.checkSleep();
-        WLOG.tick(e.playing);
+        if (PLAYER.scene && window.SCENE) SCENE.tick();
+        if (!PLAYER.scene) WLOG.tick(e.playing);
         break;
       case 'ready':
         if (!PLAYER.ready) { PLAYER.ready = true; PLAYER.loading(false); if (!PLAYER.party) setTimeout(() => PLAYER.hideOsdSoon(), 400); if (PLAYER.party) PARTY.localReady(); }
         break;
       case 'bif': if (e.id === TRICK.id) TRICK.ts = e.ts; break;
       case 'tracks': PLAYER.tracks = e.list || []; PLAYER.applyAudioTrack(); break;
-      case 'cues': { const sEl = $('#subs'); sEl.innerHTML = e.text ? '<span>' + esc(e.text).replace(/&lt;\/?(i|b|u)&gt;/g, '') + '</span>' : ''; break; }
+      case 'cues': { if (e.text) { const L = PLAYER.cueLog || (PLAYER.cueLog = []); L.push({ t: PLAYER.pos, text: String(e.text).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }); if (L.length > 80) L.splice(0, L.length - 80); }
+        const sEl = $('#subs'); sEl.innerHTML = e.text ? '<span>' + esc(e.text).replace(/&lt;\/?(i|b|u)&gt;/g, '') + '</span>' : ''; break; }
       case 'ended': PLAYER.onEnded(); break;
       case 'error': PLAYER.onError(e); break;
     }
@@ -232,13 +234,15 @@ const PLAYER = {
   },
 
   // ---------- Steuerung ----------
+  /** Fortschritt an Emby melden – nicht bei geteilten Szenen (sonst würde der eigene Fortsetzen-Punkt überschrieben) */
+  rep(kind, body) { if (PLAYER.scene) return; return EMBY.report(kind, body); },
   toggle() { if (PLAYER.playing) PLAYER.pause(true); else PLAYER.play(true); },
   pause(local) { ADAPTER.pause(); PLAYER.flash('pause'); if (local && PLAYER.party) PARTY.localAction(false, PLAYER.pos); PLAYER.showOsd(); },
   play(local) { if (PLAYER.ended) { PLAYER.ended = false; } ADAPTER.resume(); PLAYER.flash('play'); if (local && PLAYER.party) PARTY.localAction(true, PLAYER.pos); PLAYER.hideOsdSoon(); },
   seekTo(ms, local) { PLAYER._seekT = Date.now();
     ms = Math.max(0, Math.min(PLAYER.dur ? PLAYER.dur - 1000 : ms, ms)); PLAYER.pos = ms; ADAPTER.seek(ms); PLAYER.renderTime();
     if (local && PLAYER.party) PARTY.localAction(PLAYER.playing, ms);
-    EMBY.report('progress', Object.assign(PLAYER.reportBody ? PLAYER.reportBody() : {}, { EventName: 'timeupdate' }));
+    PLAYER.rep('progress', Object.assign(PLAYER.reportBody ? PLAYER.reportBody() : {}, { EventName: 'timeupdate' }));
   },
   volume(v) { ADAPTER.volume(Math.max(0, Math.min(1, v))); },
   remote(d) {
@@ -250,16 +254,17 @@ const PLAYER = {
   async stop(reason) {
     if (!PLAYER.active) return;
     const it = PLAYER.item, pos = PLAYER.pos, dur = PLAYER.dur, info = PLAYER.info;
-    if (info) { EMBY.report('stop', Object.assign(PLAYER.reportBody(), { PositionTicks: Math.round(pos * 10000) })); if (info.method === 'Transcode') EMBY.stopEncoding(info.playSessionId); }
+    if (info) { PLAYER.rep('stop', Object.assign(PLAYER.reportBody(), { PositionTicks: Math.round(pos * 10000) })); if (info.method === 'Transcode') EMBY.stopEncoding(info.playSessionId); }
     if (PLAYER.party && reason !== 'switch') PARTY.leave();
     ADAPTER.stop();
-    if (!PLAYER.isTrailer) WLOG.flush(!!(dur && pos / dur > .85) || reason === 'ended');
+    if (!PLAYER.isTrailer && !PLAYER.scene) WLOG.flush(!!(dur && pos / dur > .85) || reason === 'ended');
     TRICK.reset(); PLAYER.active = false; PLAYER.info = null; PLAYER.mediaSourceId = null; PLAYER.tracks = [];
     clearTimeout(PLAYER.osdTimer); clearTimeout(PLAYER.scrubT); clearInterval(PLAYER.upNextT);
     if (reason !== 'switch') PLAYER.close();
     APP.dirty = true;
     if (reason === 'user' || reason === 'error') { PLAYER.sleep = null; }
-    if (reason !== 'switch' && reason !== 'sleep' && !PLAYER.isTrailer && it && dur && (pos / dur > .85 || reason === 'ended') && (it.Type === 'Movie' || it.Type === 'Episode')) setTimeout(() => COMM.afterWatch(it), 400);
+    const wasScene = PLAYER.scene; PLAYER.scene = null;
+    if (reason !== 'switch' && reason !== 'sleep' && !PLAYER.isTrailer && !wasScene && it && dur && (pos / dur > .85 || reason === 'ended') && (it.Type === 'Movie' || it.Type === 'Episode')) setTimeout(() => COMM.afterWatch(it), 400);
   },
   close() {
     document.body.classList.remove('playing'); document.documentElement.classList.remove('playing');
@@ -393,6 +398,7 @@ const PLAYER = {
     add('sub', ic('sub') + '<span>' + esc(s ? langName(s.Language) || 'Untertitel' : 'Aus') + '</span>', () => PLAYER.chooseSub());
     if (PLAYER.nextItem && !PLAYER.party) add('next', ic('next') + '<span>Nächste Folge</span>', () => PLAYER.playNext());
     c.appendChild(h('div', 'spacer'));
+    if (window.SCENE && !PLAYER.isTrailer && !PLAYER.scene) add('scene', ic('share') + '<span>Szene</span>', () => SCENE.share());
     add('night', ic('night') + (HUD.night ? '<span>Nacht</span>' : ''), () => { HUD.setNight(!HUD.night); PLAYER.renderControls(); }, HUD.night ? 'on' : '');
     add('hudclock', ic('clock'), () => { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }, HUD.clockOn ? 'on' : '');
     add('hudtimer', ic('timer') + (HUD.at ? '<span>' + HUD.left() + '</span>' : ''), () => HUD.choose(), HUD.at ? 'on' : '');

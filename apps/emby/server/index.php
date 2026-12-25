@@ -27,6 +27,8 @@
  *   POST ?a=ach {got:{id:{lv,t}}, sum}    freigeschaltete Errungenschaften + Jahres-Kurzfassung speichern
  *   GET  ?a=board&year=                   Rangliste/Übersicht aller für den Rückblick der Runde
  *   POST ?a=share_new {kind,...}          Teilen-Karte (Errungenschaft/Rückblick) anlegen → Link + QR fürs Handy
+ *   POST ?a=share_new {kind:'scene',card:{item,title,sub,s,e,quote,to[],frame}}  Szene teilen (frame = JPEG als data-URL)
+ *   GET  ?a=scene&id=ID                   geteilte Szene abholen (zum Abspielen in der App)
  *   GET  ?s=ID                            öffentliche Teilen-Seite (mit Vorschaubild für WhatsApp & Co.)
  *   GET  ?check                           Selbsttest im Browser
  */
@@ -69,6 +71,7 @@ button, a.b { font: inherit; font-weight: 800; font-size: 16px; border: 0; borde
 <header><div class="logo">m</div><div><b>midnox Emby</b><small>Teilen</small></div></header>
 <img id="card" alt="">
 <div class="btns">
+  <a class="b pri" id="open" style="display:none">▶ In midnox Media ansehen</a>
   <button class="pri" id="share">Teilen …</button>
   <a class="b wa" id="wa" target="_blank" rel="noopener">WhatsApp</a>
   <a class="b" id="dl" download="midnox.png">Bild speichern</a>
@@ -110,7 +113,7 @@ function frame() {
   blob(150, 120, 700, 'rgba(124,58,237,.55)'); blob(1000, 500, 600, 'rgba(59,91,240,.35)'); blob(400, 1350, 700, 'rgba(6,182,212,.25)');
   rr(70, 70, 76, 76, 22); x.fillStyle = grad(70, 70, 146, 146); x.fill(); text('m', 108, 125, F(900, 46), '#fff', 'center');
   text('midnox', 168, 106, F(300, 34), '#fff'); x.font = F(300, 34); const mw = x.measureText('midnox ').width; text('Emby', 168 + mw, 106, F(800, 34), '#fff');
-  text((C.kind === 'wrapped' ? 'Jahresrückblick ' + C.year : 'Errungenschaften').toUpperCase(), 168, 140, F(700, 20), '#a5a8c8');
+  text((C.kind === 'wrapped' ? 'Jahresrückblick ' + C.year : C.kind === 'scene' ? 'Geteilte Szene' : 'Errungenschaften').toUpperCase(), 168, 140, F(700, 20), '#a5a8c8');
   x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(70, H - 130, W - 140, 2);
   text(C.name, 70, H - 72, F(800, 36), '#fff'); text('midnox.de', W - 70, H - 72, F(600, 30), '#a5a8c8', 'right');
 }
@@ -143,13 +146,44 @@ function drawWrapped(poster) {
     if (C.persona) text(C.personaE + ' ' + C.persona + (C.sub ? ' · ' + C.sub : ''), tx, y0 + 150, F(600, 30), '#c9cbe3', 'left', W - tx - 70);
   } else if (C.persona) { text(C.personaE + ' ' + C.persona, 70, y0 + 80, F(900, 56), '#fff'); }
 }
+const mmss = (v) => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+function drawScene(img) {
+  const fx = 70, fy = 190, fw = W - 140, fh = Math.round(fw * 9 / 16);
+  x.save(); rr(fx, fy, fw, fh, 30); x.clip();
+  if (img) { const r = Math.max(fw / img.width, fh / img.height); const iw = img.width * r, ih = img.height * r; x.drawImage(img, fx + (fw - iw) / 2, fy + (fh - ih) / 2, iw, ih); }
+  else { x.fillStyle = grad(fx, fy, fx + fw, fy + fh); x.fillRect(fx, fy, fw, fh); }
+  const g = x.createLinearGradient(0, fy + fh * .45, 0, fy + fh); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)'); x.fillStyle = g; x.fillRect(fx, fy, fw, fh);
+  x.restore();
+  x.save(); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.18)'; rr(fx, fy, fw, fh, 30); x.stroke(); x.restore();
+  // Play-Knopf
+  const cx = fx + fw / 2, cy = fy + fh / 2; x.beginPath(); x.arc(cx, cy, 70, 0, 7); x.fillStyle = 'rgba(11,10,20,.55)'; x.fill(); x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
+  x.beginPath(); x.moveTo(cx - 22, cy - 34); x.lineTo(cx + 38, cy); x.lineTo(cx - 22, cy + 34); x.closePath(); x.fillStyle = '#fff'; x.fill();
+  // Zeit-Pille
+  const tl = '⏱ ' + mmss(C.s) + ' · ' + (C.e - C.s) + ' Sek.'; x.font = F(800, 28); const tw = x.measureText(tl).width + 44;
+  rr(fx + 24, fy + fh - 74, tw, 52, 26); x.fillStyle = 'rgba(0,0,0,.55)'; x.fill(); text(tl, fx + 46, fy + fh - 38, F(800, 28), '#fff');
+  let y = fy + fh + 90;
+  text('🎬 ' + C.name.toUpperCase() + ' TEILT DIESE SZENE', 70, y, F(800, 24), '#a78bfa'); y += 70;
+  const n = wrapText(C.title + (C.year ? ' (' + C.year + ')' : ''), 70, y, F(900, 58), '#fff', W - 140, 64, 'left', 2); y += (n - 1) * 64 + 50;
+  if (C.sub) { text(C.sub, 70, y, F(600, 30), '#b9bbd6', 'left', W - 140); y += 70; } else y += 20;
+  if (C.quote) {
+    x.fillStyle = grad(70, 0, 76, 0); x.fillRect(70, y - 40, 8, 120);
+    wrapText('„' + C.quote + '“', 104, y, 'italic ' + F(700, 40), '#f4f4fb', W - 190, 48, 'left', 3);
+  } else if (C.note) wrapText(C.note, 70, y, F(600, 36), '#e4e5f3', W - 140, 46, 'left', 3);
+}
 function render(poster) {
   frame();
-  if (C.kind === 'ach') drawAch(); else if (C.kind === 'badges') drawBadges(); else drawWrapped(poster);
+  if (C.kind === 'ach') drawAch(); else if (C.kind === 'badges') drawBadges(); else if (C.kind === 'scene') drawScene(poster); else drawWrapped(poster);
   const url = cv.toDataURL('image/png'); const im = document.getElementById('card'); im.src = url; document.getElementById('dl').href = url;
   if (!S.png) cv.toBlob(b => { if (b) fetch(API + '?a=s_up&id=' + S.id, { method: 'POST', body: b }).catch(() => {}); }, 'image/png');
 }
-const shareText = C.kind === 'wrapped' ? 'Mein Jahr ' + C.year + ' bei midnox 🍿' : C.kind === 'badges' ? 'Meine midnox-Abzeichen 🏆' : 'Errungenschaft freigeschaltet: ' + C.icon + ' ' + C.title + ' (' + (LV[C.lv] || '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ')';
+if (C.kind === 'scene') {
+  const o = document.getElementById('open'); o.style.display = '';
+  const fb = 'https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk';
+  o.href = /Android/i.test(navigator.userAgent) ? 'intent://szene/' + S.id + '#Intent;scheme=midnox;package=de.midnox.emby;S.browser_fallback_url=' + encodeURIComponent(fb) + ';end' : 'midnox://szene/' + S.id;
+  document.getElementById('share').classList.remove('pri');
+  document.getElementById('hint').textContent = 'Öffnet die Szene direkt in midnox Media (Android). Noch nicht installiert? Dann startet der Download.';
+}
+const shareText = C.kind === 'scene' ? '🎬 Schau dir diese Szene an: „' + C.title + '“' + (C.quote ? ' – „' + C.quote + '“' : '') : C.kind === 'wrapped' ? 'Mein Jahr ' + C.year + ' bei midnox 🍿' : C.kind === 'badges' ? 'Meine midnox-Abzeichen 🏆' : 'Errungenschaft freigeschaltet: ' + C.icon + ' ' + C.title + ' (' + (LV[C.lv] || '').toLowerCase().replace(/^./, c => c.toUpperCase()) + ')';
 document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + S.url);
 document.getElementById('share').onclick = () => {
   cv.toBlob(async (b) => {
@@ -162,7 +196,8 @@ document.getElementById('share').onclick = () => {
   }, 'image/png');
 };
 document.getElementById('copy').onclick = async () => { try { await navigator.clipboard.writeText(S.url); document.getElementById('hint').textContent = 'Link kopiert ✓'; } catch (e) { prompt('Link kopieren:', S.url); } };
-if (C.kind === 'wrapped' && C.poster) { const p = new Image(); p.onload = () => render(p); p.onerror = () => render(null); p.src = API + '?a=s_img&id=' + S.id + '&item=' + encodeURIComponent(C.poster); }
+if (C.kind === 'scene') { const p = new Image(); p.onload = () => render(p); p.onerror = () => { const q = new Image(); q.onload = () => render(q); q.onerror = () => render(null); q.src = API + '?a=s_img&id=' + S.id + '&item=' + encodeURIComponent(C.item); }; p.src = C.frame ? API + '?a=s_img&id=' + S.id + '&item=frame' : API + '?a=s_img&id=' + S.id + '&item=' + encodeURIComponent(C.item); }
+else if (C.kind === 'wrapped' && C.poster) { const p = new Image(); p.onload = () => render(p); p.onerror = () => render(null); p.src = API + '?a=s_img&id=' + S.id + '&item=' + encodeURIComponent(C.poster); }
 else (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => render(null));
 </script></body></html>
 SHAREPAGE;
@@ -348,13 +383,14 @@ if (isset($_GET['s'])) {
     $h = function ($x) { return htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8'); };
     $page = str_replace(['%TITLE%', '%DESC%', '%URL%', '%OGIMG%', '%DATA%', '%API%'],
         [$h($r['og_t'] ?? 'midnox Emby'), $h($r['og_d'] ?? ''), $h($self), $png ? '<meta property="og:image" content="' . $h($base . 'index.php?a=s_png&id=' . $id) . '"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">' : '',
-         json_encode(['id' => $id, 'png' => $png, 'url' => $self, 'card' => $r['card']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP), $h($base . 'index.php')], SHARE_PAGE);
+         json_encode(['id' => $id, 'png' => $png, 'url' => $self, 'card' => array_diff_key($r['card'], ['to' => 1, 'uid' => 1])], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP), $h($base . 'index.php')], SHARE_PAGE);
     header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-cache'); echo $page; exit;
 }
 $a = (string) ($_GET['a'] ?? '');
 if ($a === 's_png' || $a === 's_img' || $a === 's_up') {
     $id = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_GET['id'] ?? '')); $r = share_load($id); if (!$r) fail('gone', 404);
     if ($a === 's_png') { $f = "$DATA/sharepng_$id.png"; if (!file_exists($f)) fail('none', 404); header('Content-Type: image/png'); header('Cache-Control: public, max-age=604800'); readfile($f); exit; }
+    if ($a === 's_img' && ($_GET['item'] ?? '') === 'frame') { $f = "$DATA/sharejpg_$id.jpg"; if (!file_exists($f)) fail('none', 404); header('Content-Type: image/jpeg'); header('Cache-Control: public, max-age=604800'); readfile($f); exit; }
     if ($a === 's_img') { $it = safe_id((string) ($_GET['item'] ?? '')); if (!in_array($it, $r['items'] ?? [], true)) fail('bad', 404); emby_img($it, '', 500); }
     // s_up: das Handy lädt das gezeichnete Bild einmalig hoch (für die Link-Vorschau)
     $f = "$DATA/sharepng_$id.png"; if (file_exists($f)) out(['ok' => true, 'had' => true]);
@@ -445,7 +481,9 @@ case 'feed': {
         $parties[] = ['id' => $r['id'], 'item' => $r['item'], 'meta' => $r['meta'], 'host' => $r['hostName'], 'hostId' => $r['host'], 'n' => count($alive),
             'names' => array_values(array_map(function ($m) { return $m['name']; }, $alive)), 'created' => $r['created']];
     }
-    out(['now' => now_ms(), 'me' => $me, 'news' => $news, 'chatLast' => $last ? $last['id'] : 0,
+    $scenes = [];
+    foreach (load('scenes') as $x) if (($x['t'] ?? 0) > $t - 172800 && in_array($me['id'], $x['to'] ?? [], true)) { unset($x['to']); $scenes[] = $x; }
+    out(['now' => now_ms(), 'me' => $me, 'news' => $news, 'scenes' => array_slice($scenes, -10), 'chatLast' => $last ? $last['id'] : 0,
         'chatLastFrom' => $last ? $last['uid'] : '', 'online' => $online, 'parties' => $parties]);
 }
 
@@ -602,9 +640,29 @@ case 'board': {
 
 case 'share_new': {
     $b = body(); rate_limit('share', $me['id'], 1);
-    $kind = in_array($b['kind'] ?? '', ['ach', 'badges', 'wrapped'], true) ? $b['kind'] : 'ach';
+    $kind = in_array($b['kind'] ?? '', ['ach', 'badges', 'wrapped', 'scene'], true) ? $b['kind'] : 'ach';
     $c = (array) ($b['card'] ?? []);
     $str = function ($v, $n) { return clean((string) $v, $n); };
+    if ($kind === 'scene') {
+        $it = safe_id((string) ($c['item'] ?? '')); if ($it === '') fail('bad', 400, 'Titel fehlt');
+        $st = max(0, (int) ($c['s'] ?? 0)); $en = max($st + 5, min($st + 180, (int) ($c['e'] ?? $st + 30)));
+        $to = []; foreach (array_slice((array) ($c['to'] ?? []), 0, 20) as $u) { $u = safe_id((string) $u); if ($u !== '' && $u !== $me['id']) $to[] = $u; }
+        $card = ['kind' => 'scene', 'name' => $me['name'], 'uid' => $me['id'], 'item' => $it, 'title' => $str($c['title'] ?? '', 80), 'sub' => $str($c['sub'] ?? '', 90),
+            'year' => (int) ($c['year'] ?? 0), 's' => $st, 'e' => $en, 'quote' => $str($c['quote'] ?? '', 160), 'note' => $str($c['note'] ?? '', 120), 'frame' => false, 'to' => $to];
+        $id = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 10);
+        $fr = (string) ($c['frame'] ?? '');
+        if (strpos($fr, 'data:image/jpeg;base64,') === 0) { $raw = base64_decode(substr($fr, 23), true);
+            if ($raw && strlen($raw) < 400000 && substr($raw, 0, 3) === "\xFF\xD8\xFF" && @getimagesizefromstring($raw)) { file_put_contents("$DATA/sharejpg_$id.jpg", $raw, LOCK_EX); $card['frame'] = true; } }
+        $mm = function ($x) { return sprintf('%d:%02d', intdiv($x, 60), $x % 60); };
+        $og_t = $me['name'] . ' teilt eine Szene aus „' . $card['title'] . '“';
+        $og_d = ($card['quote'] !== '' ? '„' . $card['quote'] . '“ · ' : '') . 'ab ' . $mm($st) . ' · ' . ($en - $st) . ' Sekunden';
+        store('share_' . $id, function (&$d) use ($card, $it, $me, $og_t, $og_d) { $d = ['t' => time(), 'uid' => $me['id'], 'card' => $card, 'items' => [$it], 'og_t' => $og_t, 'og_d' => $og_d]; });
+        if ($to) store('scenes', function (&$d) use ($id, $card, $to) {
+            $d[] = ['id' => $id, 't' => time(), 'from' => $card['name'], 'fromId' => $card['uid'], 'to' => $to, 'title' => $card['title'], 'sub' => $card['sub'], 'item' => $card['item'], 's' => $card['s'], 'e' => $card['e'], 'quote' => $card['quote'], 'note' => $card['note']];
+            $d = array_values(array_filter($d, function ($x) { return ($x['t'] ?? 0) > time() - 86400 * 30; })); if (count($d) > 300) $d = array_slice($d, -300); });
+        bump($me['id'], 'scenes');
+        out(['ok' => true, 'id' => $id]);
+    }
     $card = ['kind' => $kind, 'name' => $me['name'], 'year' => (int) ($c['year'] ?? date('Y')), 'title' => $str($c['title'] ?? '', 60), 'sub' => $str($c['sub'] ?? '', 120),
         'icon' => $str($c['icon'] ?? '', 8), 'lv' => max(0, min(4, (int) ($c['lv'] ?? 0))), 'kicker' => $str($c['kicker'] ?? '', 50),
         'stats' => [], 'medals' => [], 'poster' => '', 'posterName' => $str($c['posterName'] ?? '', 60), 'persona' => $str($c['persona'] ?? '', 40), 'personaE' => $str($c['personaE'] ?? '', 8), 'pts' => (int) ($c['pts'] ?? 0)];
@@ -615,8 +673,19 @@ case 'share_new': {
     $og_t = $kind === 'wrapped' ? $me['name'] . 's Jahr ' . $card['year'] . ' bei midnox' : ($kind === 'badges' ? $me['name'] . ' hat ' . count($card['medals']) . ' Abzeichen' : $me['name'] . ' hat „' . $card['title'] . '“ freigeschaltet');
     $og_d = $kind === 'ach' ? ($card['sub'] . ' · ' . (['', 'Bronze', 'Silber', 'Gold', 'Platin'][$card['lv']] ?? '')) : $card['sub'];
     store('share_' . $id, function (&$d) use ($card, $items, $me, $og_t, $og_d) { $d = ['t' => time(), 'uid' => $me['id'], 'card' => $card, 'items' => $items, 'og_t' => $og_t, 'og_d' => $og_d]; });
-    foreach (glob("$DATA/share_*.json") ?: [] as $f) if (filemtime($f) < time() - SHARE_TTL) { @unlink($f); @unlink(str_replace(['share_', '.json'], ['sharepng_', '.png'], $f)); }
+    foreach (glob("$DATA/share_*.json") ?: [] as $f) if (filemtime($f) < time() - SHARE_TTL) { @unlink($f); @unlink(str_replace(['share_', '.json'], ['sharepng_', '.png'], $f)); @unlink(str_replace(['share_', '.json'], ['sharejpg_', '.jpg'], $f)); }
     out(['ok' => true, 'id' => $id]);
+}
+
+case 'scene': {
+    $r = share_load((string) ($_GET['id'] ?? '')); if (!$r || ($r['card']['kind'] ?? '') !== 'scene') fail('gone', 404, 'Diese Szene gibt es nicht mehr');
+    $c = $r['card']; unset($c['to']); out(['ok' => true, 'scene' => $c]);
+}
+
+case 'scenes': {
+    $mine = array_values(array_filter(load('scenes'), function ($x) use ($me) { return in_array($me['id'], $x['to'] ?? [], true); }));
+    $mine = array_map(function ($x) { unset($x['to']); return $x; }, array_reverse($mine));
+    out(['list' => array_slice($mine, 0, 40)]);
 }
 
 case 'match_new': {

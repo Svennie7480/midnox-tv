@@ -5,7 +5,7 @@
 const ADAPTER = HAS_ANDROID ? {
   play(o) { Android.play(JSON.stringify(o)); }, pause() { Android.pause(); }, resume() { Android.resume(); },
   seek(ms) { Android.seek(ms); }, stop() { Android.stop(); }, track(t, g, i) { Android.track(t, g, i); },
-  speed(r) { Android.speed(r); }, volume(v) { Android.volume(v); },
+  speed(r) { Android.speed(r); }, volume(v) { Android.volume(v); }, night(on) { try { Android.night(!!on); } catch (e) {} },
 } : {
   // Simulation: läuft in Echtzeit, damit OSD, Fortschritt und Watch-Party im Browser testbar sind.
   t: null, pos: 0, dur: 0, playing: false, rate: 1, last: 0,
@@ -20,7 +20,7 @@ const ADAPTER = HAS_ANDROID ? {
   },
   pause() { ADAPTER.playing = false; }, resume() { if (ADAPTER.pos >= ADAPTER.dur) ADAPTER.pos = 0; ADAPTER.playing = true; ADAPTER.last = performance.now(); },
   seek(ms) { ADAPTER.pos = Math.max(0, Math.min(ADAPTER.dur, ms)); }, stop() { clearInterval(ADAPTER.t); ADAPTER.playing = false; },
-  track() {}, speed(r) { ADAPTER.rate = r; }, volume() {},
+  track() {}, speed(r) { ADAPTER.rate = r; }, volume() {}, night() {},
 };
 
 /** Spul-Vorschaubilder: Emby liefert eine BIF-Datei (Roku-Format), Jellyfin Bilderkacheln (Trickplay). */
@@ -393,6 +393,7 @@ const PLAYER = {
     add('sub', ic('sub') + '<span>' + esc(s ? langName(s.Language) || 'Untertitel' : 'Aus') + '</span>', () => PLAYER.chooseSub());
     if (PLAYER.nextItem && !PLAYER.party) add('next', ic('next') + '<span>Nächste Folge</span>', () => PLAYER.playNext());
     c.appendChild(h('div', 'spacer'));
+    add('night', ic('night') + (HUD.night ? '<span>Nacht</span>' : ''), () => { HUD.setNight(!HUD.night); PLAYER.renderControls(); }, HUD.night ? 'on' : '');
     add('hudclock', ic('clock'), () => { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }, HUD.clockOn ? 'on' : '');
     add('hudtimer', ic('timer') + (HUD.at ? '<span>' + HUD.left() + '</span>' : ''), () => HUD.choose(), HUD.at ? 'on' : '');
     const sl = PLAYER.sleep; add('sleep', ic('moon') + (sl ? '<span>' + (sl.end ? 'Ende' : Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.') + '</span>' : ''), () => PLAYER.chooseSleep(), sl ? 'on' : '');
@@ -516,9 +517,13 @@ window.PLAYER = PLAYER; window.ADAPTER = ADAPTER;
 
 // ---------------------------------------------------------------- Uhr & Timer (unten links, im OSD schaltbar)
 const HUD = {
-  clockOn: false, at: 0, mins: 0, iv: 0,
-  init() { try { HUD.clockOn = !!STORE.get('hud_clock', false); } catch (e) {} if (!HUD.iv) HUD.iv = setInterval(HUD.tick, 1000); HUD.tick(); },
+  clockOn: false, at: 0, mins: 0, iv: 0, night: false,
+  init() { try { HUD.clockOn = !!STORE.get('hud_clock', false); HUD.night = !!STORE.get('night_mode', false); } catch (e) {} ADAPTER.night(HUD.night); if (!HUD.iv) HUD.iv = setInterval(HUD.tick, 1000); HUD.tick(); },
   setClock(on) { HUD.clockOn = on; try { STORE.set('hud_clock', on); } catch (e) {} UI.toast(on ? 'Uhr wird unten links angezeigt' : 'Uhr ausgeblendet', { icon: '🕒' }); HUD.tick(); },
+  setNight(on) {
+    HUD.night = on; try { STORE.set('night_mode', on); } catch (e) {} ADAPTER.night(on);
+    UI.toast(on ? 'Nachtmodus an: Stimmen deutlicher, laute Stellen gedämpft' : 'Nachtmodus aus', { icon: on ? '🌙' : '🔊', ms: 3500 });
+  },
   left() { const s = Math.max(0, Math.ceil((HUD.at - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   choose() {
     const opts = [{ label: 'Aus', value: 0, sel: !HUD.at }].concat([5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => ({ label: m + ' Minuten', value: m, sel: HUD.at && HUD.mins === m })));

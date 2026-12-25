@@ -96,7 +96,7 @@ public class MainActivity extends Activity {
             public androidx.media3.datasource.DataSource createDataSource() { return new SwitchDataSource(ds.createDataSource(), new RtpDataSource(MainActivity.this)); } };
         androidx.media3.extractor.DefaultExtractorsFactory ex = new androidx.media3.extractor.DefaultExtractorsFactory()
             .setTsExtractorFlags(androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES | androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
-        player = new ExoPlayer.Builder(this).setLoadControl(lc).setMediaSourceFactory(new DefaultMediaSourceFactory(mixed, ex)).build();
+        player = new ExoPlayer.Builder(this, Night.factory(this)).setLoadControl(lc).setMediaSourceFactory(new DefaultMediaSourceFactory(mixed, ex)).build();
         player.setVideoSurfaceView(surface);
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.addListener(new Player.Listener() {
@@ -451,6 +451,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stop() { h.post(new Runnable() { public void run() { stopPlayer(); } }); }
         @JavascriptInterface public void track(final String type, final int group, final int index) { h.post(new Runnable() { public void run() { if (player != null) selectTrack(type, group, index); } }); }
         @JavascriptInterface public void video(final boolean show) { h.post(new Runnable() { public void run() { surface.setVisibility(show ? View.VISIBLE : View.GONE); keep(); } }); }
+        /** Nachtmodus an/aus; läuft gerade durchgereichter Dolby-/DTS-Ton, wird die Tonspur kurz neu gewählt */
+        @JavascriptInterface public void night(final boolean on) { h.post(new Runnable() { public void run() {
+            boolean was = Night.on; Night.on = on; if (player == null || was == on) return;
+            if (Night.isEncoded(player.getAudioFormat())) {
+                final TrackSelectionParameters p = player.getTrackSelectionParameters();
+                player.setTrackSelectionParameters(p.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build());
+                h.postDelayed(new Runnable() { public void run() { if (player != null) player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).build()); } }, 150);
+            }
+        } }); }
         @JavascriptInterface public void volume(final double v) { h.post(new Runnable() { public void run() { if (player != null) player.setVolume((float) v); } }); }
         @JavascriptInterface public void keyboard(final boolean show) {
             h.post(new Runnable() { public void run() {

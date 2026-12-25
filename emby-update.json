@@ -1,6 +1,6 @@
 {
-  "versionCode": 51,
-  "versionName": "2.31",
+  "versionCode": 52,
+  "versionName": "2.32",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Neu: 🎬 Szene teilen – im Player „Szene“ wählen und die letzten 30 Sekunden an Freunde oder per WhatsApp-Link schicken. 🌙 Nachtmodus: Stimmen deutlicher, laute Stellen gedämpft. 🕒 Uhr unten links und ⏱ Timer, beides im Player ein- und ausschaltbar."
+  "notes": "Player-Leiste aufgeräumt: neuer Qualitäts-Knopf (Auto, 4K, 1080p, 720p, 480p) während des Films. Nachtmodus, Uhr, Timer, Einschlaf-Timer und Infos stecken jetzt im Knopf „⋯ Mehr“ (goldener Punkt, wenn etwas aktiv ist)."
 }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 53,
-  "versionName": "2.33",
+  "versionCode": 54,
+  "versionName": "2.34",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Player-Leiste passt jetzt immer in die Breite: wird es eng, zeigen Szene, Party & Co. nur noch ihr Symbol. Qualitäts-Knopf und „⋯ Mehr“ (Nachtmodus, Uhr, Timer, Einschlaf-Timer, Infos) bleiben immer sichtbar."
+  "notes": "Szene teilen: verbindet sich bei Bedarf sofort neu mit dem Community-Server, statt gleich abzubrechen. Community-Verbindung stabiler."
 }

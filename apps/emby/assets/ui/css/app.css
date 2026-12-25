@@ -373,7 +373,8 @@ input.tvinput { position: fixed; left: -100rem; top: 0; opacity: 0; width: 10px;
 .seek .thumb.has .ti { display: block; }
 .seek .tip { font-size: 1.4rem; font-weight: 800; background: #fff; color: #0b0a14; padding: .3rem .8rem; border-radius: .6rem; font-variant-numeric: tabular-nums; }
 .times { display: flex; justify-content: space-between; margin-top: .9rem; font-size: 1.25rem; font-weight: 600; color: #d6d8ea; font-variant-numeric: tabular-nums; }
-.ctrl { display: flex; gap: 1rem; align-items: center; margin-top: 1.6rem; }
+.ctrl { display: flex; gap: 1rem; align-items: center; margin-top: 1.6rem; min-width: 0; }
+.ctrl .btn { flex-shrink: 0; white-space: nowrap; }
 .ctrl .spacer { flex: 1; }
 #osd .big-state { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 9rem; height: 9rem; border-radius: 50%; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s; }
 #osd .big-state svg { width: 4.4rem; height: 4.4rem; }

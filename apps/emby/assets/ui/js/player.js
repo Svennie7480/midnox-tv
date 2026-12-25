@@ -400,11 +400,22 @@ const PLAYER = {
     c.appendChild(h('div', 'spacer'));
     if (window.SCENE && !PLAYER.isTrailer && !PLAYER.scene) add('scene', ic('share') + '<span>Szene</span>', () => SCENE.share());
     add('quality', ic('hd') + '<span>' + PLAYER.qualityLabel() + '</span>', () => PLAYER.chooseQuality(), PLAYER.tmpBitrate ? 'on' : '');
-    if (!PLAYER.party && !PLAYER.isTrailer) add('party', ic('party') + '<span>Watch-Party</span>', () => PARTY.startFromPlayer());
+    if (!PLAYER.party && !PLAYER.isTrailer) add('party', ic('party') + '<span>Party</span>', () => PARTY.startFromPlayer());
     else add('react', '<span>😂 Reagieren</span>', () => PARTY.reactBar());
     const st = PLAYER.moreState();
     add('more', ic('dots') + (st ? '<i class="dot"></i>' : ''), () => PLAYER.chooseMore(), st ? 'on' : '');
+    PLAYER.fitControls(c);
     if (keep) { const k = $('[data-k="' + keep + '"]', c); if (k && PLAYER.osdOn) NAV.focus(k); }
+  },
+  /** Passt die Leiste nicht in die Breite, werden Beschriftungen nach Wichtigkeit eingeklappt (nur noch Symbol) */
+  fitControls(c) {
+    const fits = () => c.scrollWidth <= c.clientWidth + 1 && [...c.children].every(b => b.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1);
+    if (!c.clientWidth || fits()) return;
+    for (const k of ['party', 'scene', 'next', 'quality', 'sub', 'audio']) {
+      const b = $('[data-k="' + k + '"]', c); if (!b) continue;
+      const sp = $('span', b); if (sp) { b.title = sp.textContent; sp.remove(); b.classList.add('icon'); }
+      if (fits()) return;
+    }
   },
   renderTime() {
     const o = $('#osd'); if (!o || !PLAYER.seekEl) return;
@@ -427,6 +438,7 @@ const PLAYER = {
   showOsd(focusSeek) {
     const o = $('#osd'); if (!o) return;
     o.classList.add('show'); PLAYER.osdOn = true;
+    const c = $('#osd .ctrl'); if (c) PLAYER.fitControls(c);
     if (focusSeek || !NAV.cur || !o.contains(NAV.cur)) NAV.focus(PLAYER.seekEl);
     PLAYER.hideOsdSoon();
   },

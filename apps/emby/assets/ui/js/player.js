@@ -393,6 +393,8 @@ const PLAYER = {
     add('sub', ic('sub') + '<span>' + esc(s ? langName(s.Language) || 'Untertitel' : 'Aus') + '</span>', () => PLAYER.chooseSub());
     if (PLAYER.nextItem && !PLAYER.party) add('next', ic('next') + '<span>Nächste Folge</span>', () => PLAYER.playNext());
     c.appendChild(h('div', 'spacer'));
+    add('hudclock', ic('clock'), () => { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }, HUD.clockOn ? 'on' : '');
+    add('hudtimer', ic('timer') + (HUD.at ? '<span>' + HUD.left() + '</span>' : ''), () => HUD.choose(), HUD.at ? 'on' : '');
     const sl = PLAYER.sleep; add('sleep', ic('moon') + (sl ? '<span>' + (sl.end ? 'Ende' : Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.') + '</span>' : ''), () => PLAYER.chooseSleep(), sl ? 'on' : '');
     if (!PLAYER.party && !PLAYER.isTrailer) add('party', ic('party') + '<span>Watch-Party</span>', () => PARTY.startFromPlayer());
     else add('react', '<span>😂 Reagieren</span>', () => PARTY.reactBar());
@@ -511,3 +513,44 @@ const LANGS = { ger: 'Deutsch', deu: 'Deutsch', de: 'Deutsch', eng: 'Englisch', 
   tur: 'Türkisch', tr: 'Türkisch', pol: 'Polnisch', rus: 'Russisch', jpn: 'Japanisch', ja: 'Japanisch', kor: 'Koreanisch', dut: 'Niederländisch', nld: 'Niederländisch', dan: 'Dänisch', swe: 'Schwedisch', nor: 'Norwegisch', und: 'Unbekannt' };
 function langName(l) { return l ? (LANGS[String(l).toLowerCase()] || String(l).toUpperCase()) : ''; }
 window.PLAYER = PLAYER; window.ADAPTER = ADAPTER;
+
+// ---------------------------------------------------------------- Uhr & Timer (unten links, im OSD schaltbar)
+const HUD = {
+  clockOn: false, at: 0, mins: 0, iv: 0,
+  init() { try { HUD.clockOn = !!STORE.get('hud_clock', false); } catch (e) {} if (!HUD.iv) HUD.iv = setInterval(HUD.tick, 1000); HUD.tick(); },
+  setClock(on) { HUD.clockOn = on; try { STORE.set('hud_clock', on); } catch (e) {} UI.toast(on ? 'Uhr wird unten links angezeigt' : 'Uhr ausgeblendet', { icon: '🕒' }); HUD.tick(); },
+  left() { const s = Math.max(0, Math.ceil((HUD.at - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  choose() {
+    const opts = [{ label: 'Aus', value: 0, sel: !HUD.at }].concat([5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => ({ label: m + ' Minuten', value: m, sel: HUD.at && HUD.mins === m })));
+    UI.choose('Timer', opts, 'Läuft unten links mit. Wenn er abläuft, gibt es einen Ton und die Wiedergabe hält an.').then(v => {
+      if (v == null) return;
+      HUD.at = v ? Date.now() + v * 60000 : 0; HUD.mins = v;
+      if (v) UI.toast('Timer läuft: ' + v + ' Minuten', { icon: '⏱️' });
+      HUD.tick(); if (window.PLAYER && PLAYER.active) PLAYER.renderControls();
+    });
+  },
+  beep() {
+    try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A();
+      [0, .35, .7].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination);
+        g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.35, c.currentTime + t + .02); g.gain.linearRampToValueAtTime(0, c.currentTime + t + .28); o.start(c.currentTime + t); o.stop(c.currentTime + t + .3); });
+      setTimeout(() => c.close(), 1500); } catch (e) {}
+  },
+  done() {
+    HUD.at = 0; HUD.beep();
+    if (window.PLAYER && PLAYER.active && PLAYER.playing) PLAYER.toggle();
+    UI.alert('⏱️ Timer abgelaufen', 'Deine ' + HUD.mins + ' Minuten sind um.' + (window.PLAYER && PLAYER.active ? ' Die Wiedergabe ist angehalten.' : ''));
+    if (window.PLAYER && PLAYER.active) PLAYER.renderControls();
+  },
+  tick() {
+    if (HUD.at && Date.now() >= HUD.at) HUD.done();
+    const el = document.getElementById('hud'); if (!el) return;
+    const on = HUD.clockOn || HUD.at;
+    el.classList.toggle('on', !!on);
+    if (!on) { if (el.innerHTML) el.innerHTML = ''; return; }
+    const ls = HUD.at ? (HUD.at - Date.now()) / 1000 : 0;
+    const html = (HUD.clockOn ? '<span class="c">' + clock() + '</span>' : '') + (HUD.at ? '<span class="t' + (ls <= 60 ? ' urgent' : '') + '">⏱ ' + HUD.left() + '</span>' : '');
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    if (window.PLAYER && PLAYER.active && PLAYER.osdOn && HUD.at) { const b = document.querySelector('#osd [data-k="hudtimer"] span'); if (b) b.textContent = HUD.left(); }
+  },
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HUD.init()); else HUD.init();

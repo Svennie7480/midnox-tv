@@ -1139,3 +1139,14 @@ body:not(.tvlive) #mxsoon { display: none; }
 .season-halloween h2 { background-image: linear-gradient(90deg, #fff, #fdba74 50%, #c4b5fd); }
 .season-easter h2 { background-image: linear-gradient(90deg, #fff, #fef08a 45%, #a7f3d0); }
 .season-valentin h2 { background-image: linear-gradient(90deg, #fff, #fbcfe8 50%, #fda4af); }
+
+/* Uhr & Timer unten links im Player (im OSD ein-/ausschaltbar) */
+#hud { position: fixed; left: 3.2rem; bottom: 2.6rem; z-index: 39; display: none; gap: .8rem; pointer-events: none; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+html.playing #hud.on { display: flex; }
+#osd.show:not(.hid) ~ #hud { opacity: 0; }
+#hud span { padding: .5rem 1.2rem; border-radius: 1.4rem; background: rgba(8,7,20,.55); border: .1rem solid rgba(255,255,255,.12); font-size: 1.9rem; font-weight: 700; color: #fff; text-shadow: 0 .1rem .3rem rgba(0,0,0,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#hud .t { color: var(--gold); }
+#hud .t.urgent { color: #fff; background: rgba(220,38,38,.75); animation: hudp 1s infinite; }
+@keyframes hudp { 50% { opacity: .55; } }
+body.touch #hud { left: 1.4rem; bottom: 1.4rem; }
+body.touch #hud span { font-size: 1.5rem; padding: .35rem .9rem; }

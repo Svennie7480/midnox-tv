@@ -396,16 +396,14 @@ const PLAYER = {
     const a = auds.find(x => x.Index === PLAYER.audioIndex), s = subs.find(x => x.Index === PLAYER.subIndex);
     add('audio', ic('audio') + '<span>' + esc(a ? langName(a.Language) || 'Ton' : 'Ton') + '</span>', () => PLAYER.chooseAudio());
     add('sub', ic('sub') + '<span>' + esc(s ? langName(s.Language) || 'Untertitel' : 'Aus') + '</span>', () => PLAYER.chooseSub());
-    if (PLAYER.nextItem && !PLAYER.party) add('next', ic('next') + '<span>Nächste Folge</span>', () => PLAYER.playNext());
+    if (PLAYER.nextItem && !PLAYER.party) add('next', ic('next') + '<span>Nächste</span>', () => PLAYER.playNext());
     c.appendChild(h('div', 'spacer'));
     if (window.SCENE && !PLAYER.isTrailer && !PLAYER.scene) add('scene', ic('share') + '<span>Szene</span>', () => SCENE.share());
-    add('night', ic('night') + (HUD.night ? '<span>Nacht</span>' : ''), () => { HUD.setNight(!HUD.night); PLAYER.renderControls(); }, HUD.night ? 'on' : '');
-    add('hudclock', ic('clock'), () => { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }, HUD.clockOn ? 'on' : '');
-    add('hudtimer', ic('timer') + (HUD.at ? '<span>' + HUD.left() + '</span>' : ''), () => HUD.choose(), HUD.at ? 'on' : '');
-    const sl = PLAYER.sleep; add('sleep', ic('moon') + (sl ? '<span>' + (sl.end ? 'Ende' : Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.') + '</span>' : ''), () => PLAYER.chooseSleep(), sl ? 'on' : '');
+    add('quality', ic('hd') + '<span>' + PLAYER.qualityLabel() + '</span>', () => PLAYER.chooseQuality(), PLAYER.tmpBitrate ? 'on' : '');
     if (!PLAYER.party && !PLAYER.isTrailer) add('party', ic('party') + '<span>Watch-Party</span>', () => PARTY.startFromPlayer());
     else add('react', '<span>😂 Reagieren</span>', () => PARTY.reactBar());
-    add('info', ic('info'), () => PLAYER.showInfo());
+    const st = PLAYER.moreState();
+    add('more', ic('dots') + (st ? '<i class="dot"></i>' : ''), () => PLAYER.chooseMore(), st ? 'on' : '');
     if (keep) { const k = $('[data-k="' + keep + '"]', c); if (k && PLAYER.osdOn) NAV.focus(k); }
   },
   renderTime() {
@@ -454,6 +452,53 @@ const PLAYER = {
       { const x = subs.find(y => y.Index === v); PLAYER.rememberTrack('s', v < 0 ? 'off' : ((x && x.Language) || 'ger').toLowerCase()); }
       const wasPlaying = PLAYER.playing;
       await PLAYER.load(PLAYER.pos, { paused: !wasPlaying });
+    });
+  },
+  /** Anzeige für den Qualitäts-Knopf: Auto, Original oder die gewählte Grenze */
+  qualityLabel() {
+    if (PLAYER.tmpBitrate) return PLAYER.tmpBitrate >= 1000000 ? Math.round(PLAYER.tmpBitrate / 1000000) + ' Mbit' : 'Niedrig';
+    const v = PLAYER.info && (PLAYER.info.src.MediaStreams || []).find(x => x.Type === 'Video');
+    const r = v ? (v.Width >= 3200 || v.Height >= 1700 ? '4K' : v.Height >= 1000 || v.Width >= 1800 ? '1080p' : v.Height >= 700 ? '720p' : 'SD') : '';
+    return r || 'Auto';
+  },
+  chooseQuality() {
+    const cur = PLAYER.tmpBitrate || 0, info = PLAYER.info;
+    const how = !info ? '' : info.method === 'Transcode' ? 'Der Server wandelt gerade um.' : 'Läuft gerade in Originalqualität (direkt).';
+    const opts = [{ label: '✨ Automatisch (beste Qualität)', value: 0 }, { label: '4K · bis 40 Mbit/s', value: 40000000 }, { label: '1080p hoch · 20 Mbit/s', value: 20000000 },
+      { label: '1080p · 10 Mbit/s', value: 10000000 }, { label: '720p · 6 Mbit/s', value: 6000000 }, { label: '720p sparsam · 3 Mbit/s', value: 3000000 }, { label: '480p · 1,5 Mbit/s (mobil)', value: 1500000 }]
+      .map(o => Object.assign(o, { sel: o.value === cur }));
+    UI.choose('Wiedergabequalität', opts, how + ' Eine feste Stufe lässt den Server umwandeln – gut bei Ruckeln oder unterwegs.').then(async v => {
+      if (v == null || +v === cur) return;
+      PLAYER.tmpBitrate = +v; PLAYER.fallback = !!+v;
+      PLAYER.loading(true); await PLAYER.load(PLAYER.pos);
+      UI.toast(+v ? 'Qualität: ' + opts.find(o => o.value === +v).label : 'Qualität: automatisch', { icon: '🎞️' });
+      PLAYER.renderControls();
+    });
+  },
+  /** Kleine Statusanzeige auf dem „Mehr“-Knopf (was gerade aktiv ist) */
+  moreState() {
+    const a = [];
+    if (HUD.night) a.push('🌙');
+    if (HUD.clockOn) a.push('🕒');
+    if (HUD.at) a.push('⏱ ' + HUD.left());
+    const sl = PLAYER.sleep; if (sl) a.push('💤 ' + (sl.end ? 'Ende' : Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.'));
+    return a.join(' ');
+  },
+  chooseMore() {
+    const sl = PLAYER.sleep;
+    const opts = [
+      { label: (HUD.night ? '✅' : '⬜') + ' 🌙 Nachtmodus – Stimmen deutlicher, laute Stellen leiser', value: 'night' },
+      { label: (HUD.clockOn ? '✅' : '⬜') + ' 🕒 Uhr unten links', value: 'clock' },
+      { label: '⏱ Timer' + (HUD.at ? ' (noch ' + HUD.left() + ')' : ' …'), value: 'timer' },
+      { label: '💤 Einschlaf-Timer' + (sl ? ' (' + (sl.end ? 'am Ende' : 'noch ' + Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.') + ')' : ' …'), value: 'sleep' },
+      { label: 'ⓘ Infos zum Titel', value: 'info' },
+    ];
+    UI.choose('Mehr', opts).then(v => {
+      if (v === 'night') { HUD.setNight(!HUD.night); PLAYER.renderControls(); }
+      else if (v === 'clock') { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }
+      else if (v === 'timer') HUD.choose();
+      else if (v === 'sleep') PLAYER.chooseSleep();
+      else if (v === 'info') PLAYER.showInfo();
     });
   },
   chooseSleep() {
@@ -561,7 +606,6 @@ const HUD = {
     const ls = HUD.at ? (HUD.at - Date.now()) / 1000 : 0;
     const html = (HUD.clockOn ? '<span class="c">' + clock() + '</span>' : '') + (HUD.at ? '<span class="t' + (ls <= 60 ? ' urgent' : '') + '">⏱ ' + HUD.left() + '</span>' : '');
     if (el._h !== html) { el.innerHTML = html; el._h = html; }
-    if (window.PLAYER && PLAYER.active && PLAYER.osdOn && HUD.at) { const b = document.querySelector('#osd [data-k="hudtimer"] span'); if (b) b.textContent = HUD.left(); }
   },
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HUD.init()); else HUD.init();

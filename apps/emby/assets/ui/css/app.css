@@ -1151,3 +1151,7 @@ html.playing #hud.on { display: flex; }
 @keyframes hudp { 50% { opacity: .55; } }
 body.touch #hud { left: 1.4rem; bottom: 1.4rem; }
 body.touch #hud span { font-size: 1.5rem; padding: .35rem .9rem; }
+
+/* „Mehr“-Knopf im Player: Punkt, wenn Nachtmodus/Uhr/Timer aktiv */
+#osd .ctrl .btn .dot { position: absolute; top: .55rem; right: .55rem; width: .9rem; height: .9rem; border-radius: 50%; background: var(--gold); box-shadow: 0 0 .6rem var(--gold); }
+#osd .ctrl .btn { position: relative; }

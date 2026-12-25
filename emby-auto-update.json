@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.16",
+  "versionCode": 18,
+  "versionName": "1.17",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Mehr Weihnachten: fünf Weihnachtssender bei midnox TV (Weihnachtskanal, Komödien, für Kinder, Romantisch, Klassiker) und eine Weihnachtsfilme-Rubrik, die sich jedes Jahr die aktuelle Liste von TMDB holt (Schlagwort „christmas“) – dazu rund 180 fest bekannte Weihnachtsfilme und Feiertags-Klassiker wie Sissi."
+  "notes": "Feiertagssender bei midnox TV: Osterkino, Pfingst-Kino, Narrenkanal (Karneval), Muttertags-Kino, Vatertags-Kanal, Valentinskanal, Silvester-Kanal, Sommerkino und Einheits-Kanal (3. Oktober & Mauerfall). Jeder Sender läuft nur zu seiner Zeit – die Termine rechnet die App jedes Jahr selbst aus."
 }

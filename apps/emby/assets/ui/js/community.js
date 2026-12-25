@@ -19,15 +19,20 @@ const COMM = {
     clearTimeout(COMM.feedT);
     try {
       const w = PLAYER.active && PLAYER.item && EMBY.settings().showWatching ? '&w=' + encodeURIComponent(PLAYER.item.Type === 'Episode' ? (PLAYER.item.SeriesName || '') : PLAYER.item.Name) : (EMBY.settings().showWatching ? '&w=' : '');
-      const f = await COMM.call('feed', null, w); COMM.lastFeed = f; COMM.ok = true;
+      const f = await COMM.call('feed', null, w); COMM.lastFeed = f; COMM.ok = true; COMM.err = '';
+      try { COMM.onFeed(f); } catch (e2) { console.warn('Community-Feed', e2); }   // Anzeige-Fehler machen die Verbindung nicht „kaputt“
+    } catch (e) { COMM.ok = false; COMM.err = e.message; }
+    COMM.feedT = setTimeout(COMM.feed, 20000);
+  },
+  onFeed(f) {
+    {
       COMM.handleNews(f.news || []);
       const seen = STORE.get('chatSeen', 0);
       const unread = f.chatLast > seen && f.chatLastFrom !== EMBY.user.id ? 1 : 0;
       RAIL.badge('community', ROUTER.top() && ROUTER.top().name === 'community' ? 0 : unread);
       COMM.handleParties(f.parties || []);
       if (window.SCENE) SCENE.handle(f.scenes || []);
-    } catch (e) { COMM.ok = false; COMM.err = e.message; }
-    COMM.feedT = setTimeout(COMM.feed, 20000);
+    }
   },
   handleNews(list) {
     const seen = STORE.get('newsSeen', []);

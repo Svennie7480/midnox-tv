@@ -33,7 +33,10 @@ const SCENE = {
 
   async share() {
     if (!PLAYER.active || !PLAYER.item) return;
-    if (!COMM.ok) { UI.alert('Szene teilen', 'Dafür wird der Community-Server gebraucht – er ist gerade nicht erreichbar.'); return; }
+    if (!COMM.ok) {   // nicht gleich aufgeben: sofort neu verbinden
+      try { const r = await COMM.call('hello'); COMM.me = r.me; COMM.ok = true; COMM.err = ''; }
+      catch (e) { UI.alert('Szene teilen', 'Der Community-Server antwortet gerade nicht' + (e && e.message ? ' (' + e.message + ')' : '') + '. Bitte gleich noch einmal versuchen.'); return; }
+    }
     const it = PLAYER.item, at = Math.floor(PLAYER.pos / 1000), dur = Math.floor((PLAYER.dur || 0) / 1000) || at + 120;
     const wasPlaying = PLAYER.playing; if (wasPlaying) ADAPTER.pause();
     const len = await UI.choose('🎬 Szene teilen', [

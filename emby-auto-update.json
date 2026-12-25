@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "1.21",
+  "versionCode": 23,
+  "versionName": "1.22",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "Player-Leiste aufgeräumt: neuer Qualitäts-Knopf (Auto, 4K, 1080p, 720p, 480p) während des Films. Nachtmodus, Uhr, Timer, Einschlaf-Timer und Infos stecken jetzt im Knopf „⋯ Mehr“ (goldener Punkt, wenn etwas aktiv ist)."
+  "notes": "Player-Leiste passt jetzt immer in die Breite: wird es eng, zeigen Szene, Party & Co. nur noch ihr Symbol. Qualitäts-Knopf und „⋯ Mehr“ (Nachtmodus, Uhr, Timer, Einschlaf-Timer, Infos) bleiben immer sichtbar."
 }

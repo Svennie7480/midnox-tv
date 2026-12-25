@@ -1,6 +1,6 @@
 {
-  "versionCode": 52,
-  "versionName": "2.32",
+  "versionCode": 53,
+  "versionName": "2.33",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Player-Leiste aufgeräumt: neuer Qualitäts-Knopf (Auto, 4K, 1080p, 720p, 480p) während des Films. Nachtmodus, Uhr, Timer, Einschlaf-Timer und Infos stecken jetzt im Knopf „⋯ Mehr“ (goldener Punkt, wenn etwas aktiv ist)."
+  "notes": "Player-Leiste passt jetzt immer in die Breite: wird es eng, zeigen Szene, Party & Co. nur noch ihr Symbol. Qualitäts-Knopf und „⋯ Mehr“ (Nachtmodus, Uhr, Timer, Einschlaf-Timer, Infos) bleiben immer sichtbar."
 }

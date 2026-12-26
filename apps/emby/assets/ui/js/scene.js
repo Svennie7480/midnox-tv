@@ -78,6 +78,7 @@ const SCENE = {
       box.appendChild(q);
       if (canClip) { const pr = h('div', 'clipprog', '🎞️ Video wird erstellt … 0 %'); pr.style.cssText = 'margin:1rem 0 0;font-size:1.4rem;color:var(--gold)'; box.appendChild(pr); SCENE.progEl = pr; }
       const b = h('div', 'btns'); b.appendChild(onOk(h('div', 'btn pri', 'Fertig'), () => close(true)));
+      if (canClip && Android.shareClip && document.body.classList.contains('touch')) { const vb = onOk(h('div', 'btn pri', '📤 Video teilen'), () => { try { Android.shareClip(r.id, '🎬 „' + card.title + '“ – ' + url); } catch (e4) {} }); vb.style.display = 'none'; b.appendChild(vb); SCENE.vidBtn = vb; SCENE.vidFor = r.id; }
       if (HAS_ANDROID && window.Android && Android.shareText) b.appendChild(onOk(h('div', 'btn', ic('share') + 'Teilen …'), () => { try { Android.shareText('🎬 Schau dir diese Szene an: „' + card.title + '“\n' + url); } catch (e4) {} }));
       box.appendChild(b);
     });
@@ -106,7 +107,9 @@ const SCENE = {
     if (c.pid) EMBY.del('/Videos/ActiveEncodings', { DeviceId: c.dev, PlaySessionId: c.pid }).catch(() => {});
     if (ok) { try { await COMM.call('scene_done', {}, '&id=' + encodeURIComponent(id)); } catch (e) { ok = false; msg = e.message; } }
     const t = ok ? '✅ Video fertig – der Link zeigt jetzt die echte Szene' : '⚠️ Video konnte nicht erstellt werden – der Link zeigt das Standbild';
-    if (SCENE.progEl && SCENE.progEl.isConnected) SCENE.progEl.textContent = t; else UI.toast(t, { icon: '🎞️', ms: 5000 });
+    const hasFile = ok && window.Android && Android.hasClip && Android.hasClip(id);
+    if (hasFile && SCENE.vidBtn && SCENE.vidBtn.isConnected && SCENE.vidFor === id) { SCENE.vidBtn.style.display = ''; try { NAV.focus(SCENE.vidBtn); } catch (e) {} }
+    if (SCENE.progEl && SCENE.progEl.isConnected) SCENE.progEl.textContent = t + (hasFile ? ' · oder direkt als Video teilen' : ''); else UI.toast(t, { icon: '🎞️', ms: 5000 });
     if (!ok) console.warn('Szenen-Video', msg);
   },
 

@@ -461,11 +461,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void video(final boolean show) { h.post(new Runnable() { public void run() { surface.setVisibility(show ? View.VISIBLE : View.GONE); keep(); } }); }
         /** Szenen-Clip erzeugen und hochladen (Fortschritt/Ergebnis an SCENE.clipProg / SCENE.clipDone) */
         @JavascriptInterface public void clip(final String id, final String m3u8, final double from, final double to, final String upload, final String headers) {
-            Clip.run(m3u8, from, to, upload, headers, new Clip.Cb() {
+            File[] old = UpdateProvider.clipDir(MainActivity.this).listFiles(); if (old != null) for (File f : old) if (f.lastModified() < System.currentTimeMillis() - 2 * 86400000L) f.delete();
+            final File keep = new File(UpdateProvider.clipDir(MainActivity.this), id.replaceAll("[^A-Za-z0-9]", "") + ".mp4");
+            Clip.run(m3u8, from, to, upload, headers, keep, new Clip.Cb() {
                 public void progress(final int pct) { h.post(new Runnable() { public void run() { MainActivity.this.js("window.SCENE&&SCENE.clipProg(" + q(id) + "," + pct + ")"); } }); }
                 public void done(final boolean ok, final String msg) { h.post(new Runnable() { public void run() { MainActivity.this.js("window.SCENE&&SCENE.clipDone(" + q(id) + "," + ok + "," + q(msg) + ")"); } }); }
             });
         }
+        /** Fertiges Szenen-Video direkt teilen (WhatsApp & Co.) */
+        @JavascriptInterface public boolean hasClip(String id) { return new File(UpdateProvider.clipDir(MainActivity.this), id.replaceAll("[^A-Za-z0-9]", "") + ".mp4").length() > 1000; }
+        @JavascriptInterface public void shareClip(final String id, final String text) { h.post(new Runnable() { public void run() { try {
+            String n = id.replaceAll("[^A-Za-z0-9]", "") + ".mp4";
+            Uri u = Uri.parse("content://" + UpdateProvider.AUTH + "/clip/" + n);
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND); i.setType("video/mp4");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, u); if (text != null && !text.isEmpty()) i.putExtra(android.content.Intent.EXTRA_TEXT, text);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.content.Intent ch = android.content.Intent.createChooser(i, "Szene teilen"); ch.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(ch); } catch (Exception e) { } } }); }
         /** Text über das Android-Teilen-Menü verschicken (WhatsApp & Co.) */
         @JavascriptInterface public void shareText(final String t) { h.post(new Runnable() { public void run() { try {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, t);

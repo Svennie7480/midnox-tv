@@ -12,7 +12,9 @@ import org.json.JSONObject;
 final class Clip {
     interface Cb { void progress(int pct); void done(boolean ok, String msg); }
 
-    static void run(final String m3u8, final double from, final double to, final String upload, final String headers, final Cb cb) {
+    static void run(final String m3u8, final double from, final double to, final String upload, final String headers, final Cb cb) { run(m3u8, from, to, upload, headers, null, cb); }
+    /** keep != null: Stücke zusätzlich lokal sammeln und als MP4 (genau zugeschnitten) ablegen – zum direkten Teilen */
+    static void run(final String m3u8, final double from, final double to, final String upload, final String headers, final File keep, final Cb cb) {
         new Thread(new Runnable() { public void run() {
             try {
                 String pl = get(m3u8);
@@ -37,15 +39,49 @@ final class Clip {
                 if (last - first > 60) last = first + 60;
                 JSONObject hh = new JSONObject(headers == null ? "{}" : headers);
                 int n = 0, total = last - first + 1;
+                File tsF = keep == null ? null : new File(keep.getPath() + ".ts");
+                OutputStream ts = tsF == null ? null : new FileOutputStream(tsF);
+                double off = Math.max(0, from - starts.get(first));
                 for (int i = first; i <= last; i++, n++) {
                     byte[] seg = getBytes(uris.get(i));
                     if (seg.length < 188 || seg[0] != 0x47) throw new IOException("Kein Videostück");
+                    if (ts != null) ts.write(seg);
                     post(upload + "&n=" + n + "&d=" + String.format(Locale.US, "%.3f", durs.get(i)) + (i == first ? "&off=" + String.format(Locale.US, "%.2f", Math.max(0, from - starts.get(i))) : ""), seg, hh);
                     cb.progress((int) Math.round(100.0 * (n + 1) / total));
                 }
+                if (ts != null) { ts.close(); try { toMp4(tsF, keep, off, to - from); } catch (Throwable e) { keep.delete(); } tsF.delete(); }
                 cb.done(true, "" + total);
             } catch (Exception e) { cb.done(false, e.getClass().getSimpleName() + ": " + e.getMessage()); }
         } }, "clip").start();
+    }
+
+    /** MPEG-TS → MP4 umpacken (ohne Neukodierung), ab off Sekunden für len Sekunden */
+    static void toMp4(File in, File out, double off, double len) throws Exception {
+        android.media.MediaExtractor ex = new android.media.MediaExtractor(); ex.setDataSource(in.getPath());
+        android.media.MediaMuxer mx = new android.media.MediaMuxer(out.getPath(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+        int[] map = new int[ex.getTrackCount()]; Arrays.fill(map, -1); int vt = -1;
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+            android.media.MediaFormat f = ex.getTrackFormat(i); String mime = f.getString(android.media.MediaFormat.KEY_MIME);
+            if (mime == null || !(mime.startsWith("video/") || mime.startsWith("audio/"))) continue;
+            ex.selectTrack(i); map[i] = mx.addTrack(f); if (mime.startsWith("video/")) vt = i;
+        }
+        mx.start();
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(4 * 1024 * 1024); android.media.MediaCodec.BufferInfo bi = new android.media.MediaCodec.BufferInfo();
+        long t0 = -1, cut = -1, endUs = -1; boolean started = vt < 0;
+        while (true) {
+            int ti = ex.getSampleTrackIndex(); if (ti < 0) break;
+            int size = ex.readSampleData(buf, 0); if (size < 0) break;
+            long pts = ex.getSampleTime();
+            if (t0 < 0) { t0 = pts; cut = t0 + (long) (off * 1e6); endUs = cut + (long) (len * 1e6); }
+            boolean key = (ex.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0;
+            if (!started && ti == vt && key && pts >= cut - 1500000) { started = true; cut = Math.min(cut, pts); }
+            if (started && pts >= cut && pts <= endUs && map[ti] >= 0) {
+                bi.offset = 0; bi.size = size; bi.presentationTimeUs = pts - cut; bi.flags = key ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0;
+                mx.writeSampleData(map[ti], buf, bi);
+            }
+            ex.advance();
+        }
+        mx.stop(); mx.release(); ex.release();
     }
 
     static HttpURLConnection open(String url) throws IOException {

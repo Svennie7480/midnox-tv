@@ -642,6 +642,8 @@ const TICKER = {
     hh: { label: 'Hamburg', url: 'https://www.ndr.de/nachrichten/hamburg/index-rss.xml' },
     han: { label: 'Hannover', url: 'https://www.ndr.de/nachrichten/niedersachsen/hannover_weser-leinegebiet/index-rss.xml' },
     ber: { label: 'Berlin', url: 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml' },
+    h96: { label: 'Hannover 96', url: 'https://newsfeed.kicker.de/team/hannover-96', must: /Hannover|\b96\b/ },
+    fcb: { label: 'FC Bayern', url: 'https://newsfeed.kicker.de/team/fc-bayern-muenchen', must: /Bayern|\bFCB\b/ },
     wetter: { label: 'Wetter' },
     markt: { label: 'Börse' },
   },
@@ -651,6 +653,15 @@ const TICKER = {
     56: ['🌧️', 'gefrierender Niesel'], 57: ['🌧️', 'gefrierender Niesel'], 61: ['🌧️', 'leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'starker Regen'], 66: ['🌧️', 'Eisregen'], 67: ['🌧️', 'Eisregen'],
     71: ['🌨️', 'leichter Schnee'], 73: ['🌨️', 'Schnee'], 75: ['❄️', 'starker Schnee'], 77: ['🌨️', 'Schneegriesel'], 80: ['🌦️', 'Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'heftige Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['🌨️', 'Schneeschauer'],
     95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'Gewitter mit Hagel'] },
+  /** Klick-Köder und Service-Meldungen erkennen (Fragen, Tipps, Öffnungszeiten, Überblicke, Liveblogs …) */
+  bad(t) {
+    if (!t || t.length < 12) return true;
+    if (/\?\s*["“”»«']?\s*$/.test(t)) return true;
+    const parts = [t].concat(t.split(/:\s+|\s[-–]\s/).slice(1));
+    const W = /^(so|wie|was|wo|wann|warum|wieso|weshalb|welche[rsmn]?|wer|wen|wem|diese[rsmn]?|das sind|hier|alles|alle|fünf|sechs|sieben|acht|neun|zehn|\d+)\b/i;
+    if (parts.some(x => W.test(x.trim()))) return true;
+    return /tipps?\b|öffnungszeit|geöffnet|einkaufen|einkaufsmöglich|im überblick|überblick|aktuell:|nachrichten im|liveblog|live-?ticker|\blive\b|\bquiz|podcast|video|bilder|fotos|bildergalerie|rezept|gewinnspiel|verlosung|ausflugs?tipp|veranstaltung|termine\b|programm\b|kommentar|meinung|interview|alles wichtige|müssen sie wissen|wissen müssen|so läuft|zeitplan|ratgeber|service|checkliste|newsletter|ranking|die besten|die schönsten|kurios|rückblick|nachrichten aus|(fußball|sport)?jahr 20\d\d\b|des jahres\b/i.test(t);
+  },
   num(v, d) { return Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); },
   chg(p) { const up = p >= 0; return '<i class="' + (up ? 'up' : 'dn') + '">' + (up ? '▲ +' : '▼ −') + TICKER.num(Math.abs(p), 1) + ' %</i>'; },
   async getJson(url) { const r = await NET.request('GET', url, { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, null, 15000); if (r.status >= 400) throw new Error(r.status); return JSON.parse(r.text); },
@@ -681,6 +692,8 @@ const TICKER = {
     try { TICKER.on = !!STORE.get('ticker_on', false); TICKER.cats = STORE.get('ticker_cats', null); TICKER.ort = STORE.get('ticker_ort', 'bs'); } catch (e) {}
     if (!Array.isArray(TICKER.cats) || !TICKER.cats.length) TICKER.cats = Object.keys(TICKER.FEEDS);
     try { if (!STORE.get('ticker_v2', false)) { ['wetter', 'markt'].forEach(k => { if (!TICKER.cats.includes(k)) TICKER.cats.push(k); }); STORE.set('ticker_v2', true); } } catch (e) {}
+    try { if (!STORE.get('ticker_v3', false)) { ['h96', 'fcb'].forEach(k => { if (!TICKER.cats.includes(k)) TICKER.cats.push(k); }); STORE.set('ticker_v3', true); } } catch (e) {}
+    TICKER.cats = Object.keys(TICKER.FEEDS).filter(k => TICKER.cats.includes(k));
     if (TICKER.on) TICKER.load();
   },
   ready() { return TICKER.items.length > 0; },
@@ -699,7 +712,16 @@ const TICKER = {
         const r = await NET.request('GET', TICKER.FEEDS[k].url, { Accept: 'application/rss+xml, application/xml, text/xml' }, null, 15000);
         if (r.status >= 400 || !r.text) return;
         const doc = new DOMParser().parseFromString(r.text, 'text/xml');
-        per[k] = [...doc.querySelectorAll('item')].slice(0, 6).map(it => (it.querySelector('title') || {}).textContent || '').map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t.length > 8).map(t => ({ t }));
+        const F = TICKER.FEEDS[k], clean = v => String(v || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        per[k] = [...doc.querySelectorAll('item')].map(it => {
+          const t = clean((it.querySelector('title') || {}).textContent), d = clean((it.querySelector('description') || {}).textContent);
+          if (F.must && !F.must.test(t + ' ' + d)) return null;
+          if (!TICKER.bad(t)) return { t };
+          // Frage-Überschrift („Was bedeutet …?“): stattdessen den sachlichen ersten Satz nehmen – Listen, Tipps & Co. fliegen ganz raus
+          if (!/\?\s*["“”»«']?\s*$/.test(t)) return null;
+          const s1 = (d.match(/^.{40,170}?[^\d\s][.!](?=\s|$)/) || [])[0];
+          return s1 && !TICKER.bad(s1) ? { t: s1 } : null;
+        }).filter(Boolean).slice(0, 6);
       } catch (e) {}
     }));
     TICKER.busy = false; TICKER.at = Date.now();
@@ -731,7 +753,7 @@ const TICKER = {
     const opts = Object.keys(TICKER.FEEDS).map(k => ({ label: (TICKER.cats.includes(k) ? '✅ ' : '⬜ ') + TICKER.FEEDS[k].label, value: k }));
     opts.push({ label: '📍 Wetter-Ort: ' + (TICKER.ORTE[TICKER.ort] || TICKER.ORTE.bs)[0] + ' …', value: '_ort' });
     opts.push({ label: '✔️ Fertig', value: '_ok', sel: true });
-    UI.choose('📰 Ticker-Themen', opts, 'Antippen zum An- und Abwählen. Quellen: tagesschau, sportschau, NDR, rbb24, Open-Meteo, CoinGecko und Yahoo Finance.').then(v => {
+    UI.choose('📰 Ticker-Themen', opts, 'Antippen zum An- und Abwählen. Quellen: tagesschau, sportschau, NDR, rbb24, kicker, Open-Meteo, CoinGecko und Yahoo Finance. Lockvogel- und Service-Meldungen werden ausgefiltert.').then(v => {
       if (v == null || v === '_ok') { TICKER.load(true); return; }
       if (v === '_ort') {
         UI.choose('📍 Wetter-Ort', Object.keys(TICKER.ORTE).map(k => ({ label: TICKER.ORTE[k][0], value: k, sel: k === TICKER.ort }))).then(o => {

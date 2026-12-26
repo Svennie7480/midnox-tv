@@ -1173,3 +1173,4 @@ body.touch #hud .tk em { font-size: 1.4rem; }
 #hud .tk i { font-style: normal; font-weight: 800; font-size: 1.45rem; margin-left: .3rem; }
 #hud .tk i.up { color: #4ade80; } #hud .tk i.dn { color: #f87171; }
 #hud .tk em.sep { margin: 0 1.2rem; color: rgba(255,255,255,.45); }
+#hud .tk .k-h96 { background: #15803d; } #hud .tk .k-fcb { background: #b91c1c; }

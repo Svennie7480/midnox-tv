@@ -492,6 +492,7 @@ const PLAYER = {
     const a = [];
     if (HUD.night) a.push('🌙');
     if (HUD.clockOn) a.push('🕒');
+    if (TICKER.on) a.push('📰');
     if (HUD.at) a.push('⏱ ' + HUD.left());
     const sl = PLAYER.sleep; if (sl) a.push('💤 ' + (sl.end ? 'Ende' : Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.'));
     return a.join(' ');
@@ -501,6 +502,8 @@ const PLAYER = {
     const opts = [
       { label: (HUD.night ? '✅' : '⬜') + ' 🌙 Nachtmodus – Stimmen deutlicher, laute Stellen leiser', value: 'night' },
       { label: (HUD.clockOn ? '✅' : '⬜') + ' 🕒 Uhr unten links', value: 'clock' },
+      { label: (TICKER.on ? '✅' : '⬜') + ' 📰 Nachrichtenticker', value: 'ticker' },
+      { label: '📰 Ticker-Themen … (' + TICKER.cats.map(k => TICKER.FEEDS[k].label).join(', ') + ')', value: 'tickercats' },
       { label: '⏱ Timer' + (HUD.at ? ' (noch ' + HUD.left() + ')' : ' …'), value: 'timer' },
       { label: '💤 Einschlaf-Timer' + (sl ? ' (' + (sl.end ? 'am Ende' : 'noch ' + Math.max(1, Math.ceil((sl.at - Date.now()) / 60000)) + ' Min.') + ')' : ' …'), value: 'sleep' },
       { label: 'ⓘ Infos zum Titel', value: 'info' },
@@ -509,6 +512,8 @@ const PLAYER = {
       if (v === 'night') { HUD.setNight(!HUD.night); PLAYER.renderControls(); }
       else if (v === 'clock') { HUD.setClock(!HUD.clockOn); PLAYER.renderControls(); }
       else if (v === 'timer') HUD.choose();
+      else if (v === 'ticker') { TICKER.set(!TICKER.on); PLAYER.renderControls(); }
+      else if (v === 'tickercats') TICKER.chooseCats();
       else if (v === 'sleep') PLAYER.chooseSleep();
       else if (v === 'info') PLAYER.showInfo();
     });
@@ -612,12 +617,92 @@ const HUD = {
   tick() {
     if (HUD.at && Date.now() >= HUD.at) HUD.done();
     const el = document.getElementById('hud'); if (!el) return;
-    const on = HUD.clockOn || HUD.at;
-    el.classList.toggle('on', !!on);
-    if (!on) { if (el.innerHTML) el.innerHTML = ''; return; }
-    const ls = HUD.at ? (HUD.at - Date.now()) / 1000 : 0;
-    const html = (HUD.clockOn ? '<span class="c">' + clock() + '</span>' : '') + (HUD.at ? '<span class="t' + (ls <= 60 ? ' urgent' : '') + '">⏱ ' + HUD.left() + '</span>' : '');
-    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    if (!el._c) {   // feste Bausteine: Uhr, Timer, Ticker (der Ticker wird nie neu aufgebaut, sonst springt das Laufband)
+      el.innerHTML = '<span class="c"></span><span class="t"></span><div class="tk"><div class="tkin"></div></div>';
+      el._c = el.querySelector('.c'); el._t = el.querySelector('.t'); el._k = el.querySelector('.tk');
+    }
+    const tk = TICKER.on && TICKER.ready();
+    const on = HUD.clockOn || HUD.at || tk;
+    el.classList.toggle('on', !!on); el.classList.toggle('wide', !!tk);
+    el._c.style.display = HUD.clockOn ? '' : 'none'; if (HUD.clockOn) { const c = clock(); if (el._c.textContent !== c) el._c.textContent = c; }
+    el._t.style.display = HUD.at ? '' : 'none';
+    if (HUD.at) { const ls = (HUD.at - Date.now()) / 1000; el._t.textContent = '⏱ ' + HUD.left(); el._t.classList.toggle('urgent', ls <= 60); }
+    el._k.style.display = tk ? '' : 'none';
+    if (TICKER.on) TICKER.pump(el._k);
   },
 };
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => HUD.init()); else HUD.init();
+
+// ---------------------------------------------------------------- Nachrichtenticker (tagesschau, sportschau, NDR, rbb24)
+const TICKER = {
+  FEEDS: {
+    inland: { label: 'Inland', url: 'https://www.tagesschau.de/inland/index~rss2.xml' },
+    ausland: { label: 'Ausland', url: 'https://www.tagesschau.de/ausland/index~rss2.xml' },
+    sport: { label: 'Sport', url: 'https://www.sportschau.de/index~rss2.xml' },
+    sh: { label: 'Schleswig-Holstein', url: 'https://www.ndr.de/nachrichten/schleswig-holstein/index-rss.xml' },
+    hh: { label: 'Hamburg', url: 'https://www.ndr.de/nachrichten/hamburg/index-rss.xml' },
+    han: { label: 'Hannover', url: 'https://www.ndr.de/nachrichten/niedersachsen/hannover_weser-leinegebiet/index-rss.xml' },
+    ber: { label: 'Berlin', url: 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml' },
+  },
+  on: false, cats: null, items: [], at: 0, busy: false, pend: null, shown: '',
+  init() {
+    try { TICKER.on = !!STORE.get('ticker_on', false); TICKER.cats = STORE.get('ticker_cats', null); } catch (e) {}
+    if (!Array.isArray(TICKER.cats) || !TICKER.cats.length) TICKER.cats = Object.keys(TICKER.FEEDS);
+    if (TICKER.on) TICKER.load();
+  },
+  ready() { return TICKER.items.length > 0; },
+  set(on) {
+    TICKER.on = on; try { STORE.set('ticker_on', on); } catch (e) {}
+    UI.toast(on ? 'Nachrichtenticker an – unten im Bild' : 'Nachrichtenticker aus', { icon: '📰' });
+    if (on) TICKER.load(true); HUD.tick();
+  },
+  async load(force) {
+    if (TICKER.busy || (!force && Date.now() - TICKER.at < 10 * 60000)) return;
+    TICKER.busy = true;
+    const per = {};
+    await Promise.all(TICKER.cats.filter(k => TICKER.FEEDS[k]).map(async k => {
+      try {
+        const r = await NET.request('GET', TICKER.FEEDS[k].url, { Accept: 'application/rss+xml, application/xml, text/xml' }, null, 15000);
+        if (r.status >= 400 || !r.text) return;
+        const doc = new DOMParser().parseFromString(r.text, 'text/xml');
+        per[k] = [...doc.querySelectorAll('item')].slice(0, 6).map(it => (it.querySelector('title') || {}).textContent || '').map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t.length > 8);
+      } catch (e) {}
+    }));
+    TICKER.busy = false; TICKER.at = Date.now();
+    // abwechselnd mischen: Inland, Sport, Hamburg, … – damit jedes Thema regelmäßig drankommt
+    const out = [], keys = TICKER.cats.filter(k => per[k] && per[k].length); let i = 0, any = true;
+    while (any) { any = false; for (const k of keys) { const t = per[k][i]; if (t) { out.push({ k, t }); any = true; } } i++; }
+    if (out.length) TICKER.items = out;
+    HUD.tick();
+  },
+  html() { return TICKER.items.map(x => '<b class="cat k-' + x.k + '">' + esc(TICKER.FEEDS[x.k].label) + '</b><em>' + esc(x.t) + '</em>').join(''); },
+  /** Laufband füllen; neue Meldungen erst übernehmen, wenn eine Runde durch ist (kein Springen) */
+  pump(box) {
+    if (Date.now() - TICKER.at > 10 * 60000) TICKER.load();
+    const inner = box.firstChild; if (!inner || !TICKER.items.length) return;
+    const h = TICKER.html();
+    if (!TICKER.shown) { TICKER.apply(inner, h); return; }
+    if (h !== TICKER.shown) TICKER.pend = h;
+    if (!inner._it) { inner._it = true; inner.addEventListener('animationiteration', () => { if (TICKER.pend) { const p = TICKER.pend; TICKER.pend = null; TICKER.apply(inner, p); } }); }
+  },
+  apply(inner, h) {
+    TICKER.shown = h; inner.innerHTML = h + h;   // doppelt für eine nahtlose Schleife
+    requestAnimationFrame(() => {
+      const w = inner.scrollWidth / 2, px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+      inner.style.animationDuration = Math.max(20, w / (px * 7)) + "s";   // ca. 7rem pro Sekunde – gut lesbar
+      inner.style.animationName = 'none'; void inner.offsetWidth; inner.style.animationName = '';
+    });
+  },
+  chooseCats() {
+    const opts = Object.keys(TICKER.FEEDS).map(k => ({ label: (TICKER.cats.includes(k) ? '✅ ' : '⬜ ') + TICKER.FEEDS[k].label, value: k }));
+    opts.push({ label: '✔️ Fertig', value: '_ok', sel: true });
+    UI.choose('📰 Ticker-Themen', opts, 'Antippen zum An- und Abwählen. Quellen: tagesschau, sportschau, NDR und rbb24.').then(v => {
+      if (v == null || v === '_ok') { TICKER.load(true); return; }
+      const i = TICKER.cats.indexOf(v); if (i >= 0) { if (TICKER.cats.length > 1) TICKER.cats.splice(i, 1); } else TICKER.cats.push(v);
+      TICKER.cats = Object.keys(TICKER.FEEDS).filter(k => TICKER.cats.includes(k));
+      try { STORE.set('ticker_cats', TICKER.cats); } catch (e) {}
+      TICKER.chooseCats();
+    });
+  },
+};
+window.TICKER = TICKER;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { TICKER.init(); HUD.init(); }); else { TICKER.init(); HUD.init(); }

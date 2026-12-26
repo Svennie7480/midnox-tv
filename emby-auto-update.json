@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "1.26",
+  "versionCode": 28,
+  "versionName": "1.27",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "📰 Nachrichtenticker im Player: Schlagzeilen aus Inland, Ausland, Sport, Schleswig-Holstein, Hamburg, Hannover und Berlin (tagesschau, sportschau, NDR, rbb24) als Laufband – ein- und ausschaltbar unter „⋯ Mehr“, Themen frei wählbar. Die Uhr sitzt links daneben."
+  "notes": "📰 Ticker jetzt auch mit Wetter (Ort wählbar) und Börse: DAX, Bitcoin, Ethereum, XRP, Brent-Öl, Gold und Euro/Dollar mit Tagesveränderung."
 }

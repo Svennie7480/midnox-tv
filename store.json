@@ -222,11 +222,11 @@
       "name": "midnox Immersion – ABYSS (Beta)",
       "cat": "midnox",
       "pkg": "de.midnox.immersion",
-      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.7.1.apk",
-      "version": "0.7.1",
-      "desc": "Interaktiver Tiefsee-Thriller für Fire TV, Android TV, Handy und Tablet. Station Zero mit Survival, Horror und lokalem Mehrspielermodus. In Nachtschicht bestimmen deine Entscheidungen, woran die Crew sich erinnert. In Die vierte Person durchsuchst du sieben Räume, löst sechs Rätsel und entscheidest, wer zurückkehrt. 221 deutsche Sprachaufnahmen und acht Filmsequenzen sind offline verfügbar.",
-      "notes": "Neu in 0.7.1 sind 127 zusätzliche Sprachaufnahmen für beide Episoden. Drei getrennte Spielstände für Station Zero, Nachtschicht und Die vierte Person. Bedienung per Fernbedienung oder Touch.",
-      "updated": "2026-12-24"
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/immersion/releases/MIDNOX-Immersion-ABYSS-0.8.0.apk",
+      "version": "0.8.0",
+      "desc": "4.800 Meter unter dem Meer. In Du bist nicht allein jagt dich ein Wesen durch neun Räume. Aktiviere drei Relais, lenke es mit Funkködern ab und erreiche das Dock. Enthält Station Zero mit Survival, Horror und lokalem Mehrspielermodus sowie Nachtschicht und Die vierte Person. Offline auf Fire TV, Android TV, Handy und Tablet.",
+      "notes": "Neuer Solo-Einsatz Du bist nicht allein mit drei Schwierigkeitsgraden, Verfolgung, Verstecken, Kameraspuren und stressbedingten Täuschungen. Separater Spielstand und vier Ausgänge.",
+      "updated": "2026-12-26"
     },
     {
       "id": "emby",

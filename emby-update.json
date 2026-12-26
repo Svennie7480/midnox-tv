@@ -1,6 +1,6 @@
 {
-  "versionCode": 58,
-  "versionName": "2.38",
+  "versionCode": 59,
+  "versionName": "2.39",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "📰 Ticker jetzt auch mit Wetter (Ort wählbar) und Börse: DAX, Bitcoin, Ethereum, XRP, Brent-Öl, Gold und Euro/Dollar mit Tagesveränderung."
+  "notes": "📰 Ticker: Klick-Köder und Service-Meldungen (Öffnungszeiten, Tipps, Listen, Fragen, Liveblogs) werden ausgefiltert. Neu: Hannover 96 und FC Bayern (kicker)."
 }

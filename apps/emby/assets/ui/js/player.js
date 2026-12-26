@@ -736,6 +736,7 @@ const TICKER = {
   pump(box) {
     if (Date.now() - TICKER.at > 10 * 60000) TICKER.load();
     const inner = box.firstChild; if (!inner || !TICKER.items.length) return;
+    TICKER.speed(inner);
     const h = TICKER.html();
     if (!TICKER.shown) { TICKER.apply(inner, h); return; }
     if (h !== TICKER.shown) TICKER.pend = h;
@@ -743,11 +744,17 @@ const TICKER = {
   },
   apply(inner, h) {
     TICKER.shown = h; inner.innerHTML = h + h;   // doppelt für eine nahtlose Schleife
-    requestAnimationFrame(() => {
-      const w = inner.scrollWidth / 2, px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
-      inner.style.animationDuration = Math.max(20, w / (px * 7)) + "s";   // ca. 7rem pro Sekunde – gut lesbar
-      inner.style.animationName = 'none'; void inner.offsetWidth; inner.style.animationName = '';
-    });
+    inner._durOk = false; TICKER.speed(inner);
+  },
+  /** Tempo aus der echten Breite – erst messen, wenn das Band sichtbar ist (unsichtbar ist die Breite 0 → sonst rast es) */
+  speed(inner) {
+    if (inner._durOk) return;
+    const w = inner.scrollWidth / 2; if (!w || !inner.offsetParent) return;
+    const px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+    const chars = (inner.textContent || '').length / 2;
+    inner.style.animationDuration = Math.max(20, w / (px * 7), chars * 0.16) + 's';   // ca. 7rem/s, mindestens ~6 Zeichen pro Sekunde
+    inner.style.animationName = 'none'; void inner.offsetWidth; inner.style.animationName = '';
+    inner._durOk = true;
   },
   chooseCats() {
     const opts = Object.keys(TICKER.FEEDS).map(k => ({ label: (TICKER.cats.includes(k) ? '✅ ' : '⬜ ') + TICKER.FEEDS[k].label, value: k }));

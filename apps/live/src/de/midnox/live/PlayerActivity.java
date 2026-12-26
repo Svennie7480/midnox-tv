@@ -6,6 +6,8 @@ import android.content.*;
 import android.graphics.*;
 import android.os.*;
 import android.text.InputType;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import org.json.*;
 import android.view.*;
 import android.widget.*;
@@ -31,6 +33,7 @@ public class PlayerActivity extends Activity implements Views.ListCb {
     Views.Banner banner;
     Views.Guide guide;
     Views.Menu menu;
+    News news;
     WebView sportWeb;
     TextView status, numEntry;
     LinearLayout setup;
@@ -54,6 +57,8 @@ public class PlayerActivity extends Activity implements Views.ListCb {
         surface = new SurfaceView(this);
         videoBox.addView(surface, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         root.addView(videoBox, new FrameLayout.LayoutParams(-1, -1));
+        news = new News(this);   // Nachrichtenticker, Uhr & Timer über dem Bild
+        root.addView(news, new FrameLayout.LayoutParams(-1, -1));
         banner = new Views.Banner(this); banner.setVisibility(View.GONE);
         root.addView(banner, new FrameLayout.LayoutParams(-1, -1));
         list = new Views.ListPanel(this, this); list.setVisibility(View.GONE);
@@ -91,6 +96,13 @@ public class PlayerActivity extends Activity implements Views.ListCb {
         setup = buildSetup();
         root.addView(setup, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        news.isBlocked = new java.util.concurrent.Callable<Boolean>() { public Boolean call() {
+            return banner.getVisibility() == View.VISIBLE || list.getVisibility() == View.VISIBLE || guide.getVisibility() == View.VISIBLE || menu.getVisibility() == View.VISIBLE
+                || vodOsd.getVisibility() == View.VISIBLE || library.getVisibility() == View.VISIBLE || sportWeb.getVisibility() == View.VISIBLE || setup.getVisibility() == View.VISIBLE;
+        } };
+        news.onTimer = new Runnable() { public void run() { timerDone(); } };
+        if (news.ticker) news.load(true);
+        h.postDelayed(new Runnable() { public void run() { newsHint(); } }, 6000);
 
         scale = U.prefs(this).getInt("scale", 0);
         U.osdPct = U.prefs(this).getInt("osd", 92);
@@ -1140,6 +1152,7 @@ public class PlayerActivity extends Activity implements Views.ListCb {
             l.add("\u21BA  Von vorn"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); player.seekTo(0); showVodOsd(); } });
             l.add("\u25A3  Bildformat: " + new String[]{"Anpassen", "Füllen", "Zoom"}[scale]); a.add(new Runnable() { public void run() { scale = (scale + 1) % 3; U.prefs(PlayerActivity.this).edit().putInt("scale", scale).apply(); layoutVideo(); openMenu(); } });
             l.add(osdLabel()); final int oi = l.size() - 1; a.add(new Runnable() { public void run() { setOsd(U.osdPct >= 100 ? 30 : U.osdPct + 10, oi); } });
+            addHudItems(l, a);
             l.add("\u23F9  Film beenden"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); stopVod(); } });
             menu.set(vodItem == null ? "Film" : vodItem.name, l, a);
             for (int i = 0; i < l.size(); i++) if (l.get(i).startsWith("\u25D0")) { final int idx = i;
@@ -1171,6 +1184,7 @@ public class PlayerActivity extends Activity implements Views.ListCb {
             l.add("▣  Bildformat: " + new String[]{"Anpassen", "Füllen", "Zoom"}[scale]); a.add(new Runnable() { public void run() {
                 scale = (scale + 1) % 3; U.prefs(PlayerActivity.this).edit().putInt("scale", scale).apply(); layoutVideo(); openMenu(); } });
         }
+        addHudItems(l, a);
         l.add("⏳  Zugänge & Ablaufdatum"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); showExpiry(); } });
         l.add(pendingUpdate != null ? "\u2B06  Update auf " + pendingUpdate.optString("versionName") + " installieren" : "\u2B06  Nach Update suchen"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); doUpdate(); } });
         l.add("\uD83D\uDD11  Einrichtungscode eingeben" + (Cloud.linked(this) ? "  (" + Cloud.packageName(this) + ")" : "")); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); askCode(); } });
@@ -1194,6 +1208,55 @@ public class PlayerActivity extends Activity implements Views.ListCb {
         for (int i = 0; i < l.size(); i++) if (l.get(i).startsWith("\u25D0")) { final int idx = i;
             menu.sliders.put(i, new Runnable[]{ new Runnable() { public void run() { setOsd(U.osdPct - 10, idx); } }, new Runnable() { public void run() { setOsd(U.osdPct + 10, idx); } } }); }
         menu.setVisibility(View.VISIBLE);
+    }
+    /** Menüeinträge für Nachrichtenticker, Uhr und Timer */
+    void addHudItems(List<String> l, List<Runnable> a) {
+        l.add("📰  Nachrichtenticker: " + (news.ticker ? "An" : "Aus")); a.add(new Runnable() { public void run() {
+            news.setTicker(!news.ticker); toast(news.ticker ? "Nachrichtenticker an – unten im Bild" : "Nachrichtenticker aus"); openMenu(); } });
+        l.add("📰  Ticker-Themen …"); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); chooseNewsCats(); } });
+        l.add("📍  Wetter-Ort: " + News.ortName(news.ort)); a.add(new Runnable() { public void run() {
+            int i = 0; for (int k = 0; k < News.ORTE.length; k++) if (News.ORTE[k][0].equals(news.ort)) i = k;
+            news.ort = News.ORTE[(i + 1) % News.ORTE.length][0]; news.save(); news.load(true); openMenu(); } });
+        l.add("🕒  Uhr unten links: " + (news.clock ? "An" : "Aus") + (news.ticker ? "  (bei Ticker im Laufband)" : "")); a.add(new Runnable() { public void run() {
+            news.setClock(!news.clock); openMenu(); } });
+        l.add("⏱  Timer: " + (news.timerAt > 0 ? "noch " + news.timerLeft() : "Aus")); a.add(new Runnable() { public void run() { menu.setVisibility(View.GONE); chooseTimer(); } });
+    }
+    void chooseNewsCats() {
+        final String[] keys = new String[News.FEEDS.length], labels = new String[News.FEEDS.length]; final boolean[] on = new boolean[News.FEEDS.length];
+        for (int i = 0; i < keys.length; i++) { keys[i] = News.FEEDS[i][0]; labels[i] = News.FEEDS[i][1]; on[i] = news.cats.contains(keys[i]); }
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("📰  Ticker-Themen")
+            .setMultiChoiceItems(labels, on, new DialogInterface.OnMultiChoiceClickListener() { public void onClick(DialogInterface d, int w, boolean c) { on[w] = c; } })
+            .setPositiveButton("Speichern", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                Set<String> n = new LinkedHashSet<>(); for (int i = 0; i < keys.length; i++) if (on[i]) n.add(keys[i]);
+                if (n.isEmpty()) n.add("inland");
+                news.cats = n; news.save(); news.load(true); toast("Ticker-Themen gespeichert"); } })
+            .setNegativeButton("Abbrechen", null).show();
+    }
+    void chooseTimer() {
+        final int[] m = {0, 5, 10, 15, 20, 30, 45, 60, 90, 120};
+        String[] lb = new String[m.length]; for (int i = 0; i < m.length; i++) lb[i] = m[i] == 0 ? "Aus" : m[i] + " Minuten";
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("⏱  Timer")
+            .setItems(lb, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                news.setTimer(m[w]); toast(m[w] == 0 ? "Timer aus" : "Timer läuft: " + m[w] + " Minuten"); } }).show();
+    }
+    void timerDone() {
+        try { final ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_MUSIC, 90); tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 1200); h.postDelayed(new Runnable() { public void run() { tg.release(); } }, 1600); } catch (Exception ignored) {}
+        if (player != null && player.isPlaying()) player.pause();
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("⏱  Timer abgelaufen")
+            .setMessage("Deine " + news.timerMins + " Minuten sind um. Die Wiedergabe ist angehalten.")
+            .setPositiveButton("Weiterschauen", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                if (vodMode) { if (player != null) player.play(); } else if (current != null) start(current, false); } }).show();
+    }
+    /** Einmaliger Hinweis auf die Neuerungen */
+    void newsHint() {
+        if (U.prefs(this).getBoolean("hint_news_1", false) || setup.getVisibility() == View.VISIBLE || isFinishing()) return;
+        U.prefs(this).edit().putBoolean("hint_news_1", true).apply();
+        new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK).setTitle("✨  Neu in midnox Live")
+            .setMessage("📰  Nachrichtenticker – Schlagzeilen aus Inland, Ausland, Sport, Schleswig-Holstein, Hamburg, Hannover, Berlin, Hannover 96 und FC Bayern, dazu Wetter und Börse (DAX, Bitcoin, XRP, Öl, Gold …). Läuft unten im Bild, mit fester Uhr links.\n\n"
+                + "🕒  Uhr – auf Wunsch dauerhaft unten links.\n\n⏱  Timer – z. B. 30 Minuten; danach gibt es einen Ton und das Bild hält an.\n\n"
+                + "So schaltest du es ein: Menü-Taste ☰ auf der Fernbedienung (oder in der Senderliste „Einstellungen“) → „📰 Nachrichtenticker“, „🕒 Uhr“ oder „⏱ Timer“.")
+            .setPositiveButton("Ticker jetzt einschalten", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { news.setTicker(true); toast("Nachrichtenticker an – Themen im Menü wählbar"); } })
+            .setNegativeButton("Später", null).show();
     }
     String osdLabel() { return "\u25D0  Deckkraft der Anzeigen:   \u25C0  " + U.osdPct + " %  \u25B6"; }
     void setOsd(int pct, int idx) {

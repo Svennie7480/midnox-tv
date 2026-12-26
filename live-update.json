@@ -1,6 +1,6 @@
 {
- "versionCode": 41,
- "versionName": "2.31",
- "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-live.apk",
- "notes": "Stabiler: kein Hängenbleiben mehr kurz nach dem Start (Senderlisten werden im Hintergrund vorbereitet). Neu: Auslands-Rubriken mit Länderkürzel (z. B. „EXYU“, „AL“, „MK“) werden automatisch ausgeblendet – im Menü abschaltbar, einzelne Rubriken lassen sich wieder einblenden."
+  "versionCode": 42,
+  "versionName": "2.32",
+  "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-live.apk",
+  "notes": "📰 Neu: Nachrichtenticker wie bei midnox Media (Inland, Ausland, Sport, SH, Hamburg, Hannover, Berlin, Hannover 96, FC Bayern, Wetter, Börse) mit fester Uhr im Laufband, 🕒 Uhr unten links und ⏱ Timer – alles im Menü (☰) ein- und ausschaltbar."
 }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "1.28",
+  "versionCode": 30,
+  "versionName": "1.29",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-media-auto.apk",
-  "notes": "📰 Ticker: Klick-Köder und Service-Meldungen (Öffnungszeiten, Tipps, Listen, Fragen, Liveblogs) werden ausgefiltert. Neu: Hannover 96 und FC Bayern (kicker)."
+  "notes": "📰 Ticker läuft jetzt in ruhigem, gut lesbarem Tempo (vorher konnte er durchs Bild rasen)."
 }

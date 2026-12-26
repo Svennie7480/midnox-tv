@@ -1,6 +1,6 @@
 {
-  "versionCode": 54,
-  "versionName": "2.34",
+  "versionCode": 55,
+  "versionName": "2.35",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Szene teilen: verbindet sich bei Bedarf sofort neu mit dem Community-Server, statt gleich abzubrechen. Community-Verbindung stabiler."
+  "notes": "Szene teilen jetzt als echtes Video: der Ausschnitt wird automatisch erstellt und hochgeladen – Freunde sehen ihn über den Link direkt im Browser, auch ohne midnox Media."
 }

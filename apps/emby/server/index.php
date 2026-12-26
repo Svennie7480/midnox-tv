@@ -29,6 +29,9 @@
  *   POST ?a=share_new {kind,...}          Teilen-Karte (Errungenschaft/Rückblick) anlegen → Link + QR fürs Handy
  *   POST ?a=share_new {kind:'scene',card:{item,title,sub,s,e,quote,to[],frame}}  Szene teilen (frame = JPEG als data-URL)
  *   GET  ?a=scene&id=ID                   geteilte Szene abholen (zum Abspielen in der App)
+ *   POST ?a=scene_seg&id=ID&n=N&d=SEK     Videostück (MPEG-TS) der eigenen Szene hochladen
+ *   POST ?a=scene_done&id=ID              Szenen-Video fertig
+ *   GET  ?a=s_hls&id=ID / ?a=s_ts&id=ID&n=N   öffentliches Szenen-Video (HLS)
  *   GET  ?s=ID                            öffentliche Teilen-Seite (mit Vorschaubild für WhatsApp & Co.)
  *   GET  ?check                           Selbsttest im Browser
  */
@@ -69,6 +72,7 @@ button, a.b { font: inherit; font-weight: 800; font-size: 16px; border: 0; borde
 </style></head>
 <body><div class="wrap">
 <header><div class="logo">m</div><div><b>midnox Emby</b><small>Teilen</small></div></header>
+<video id="vid" controls playsinline preload="metadata" style="display:none;width:100%;max-width:720px;border-radius:18px;background:#000;margin:0 auto 18px;box-shadow:0 20px 60px rgba(0,0,0,.5)"></video>
 <img id="card" alt="">
 <div class="btns">
   <a class="b pri" id="open" style="display:none">▶ In midnox Media ansehen</a>
@@ -175,6 +179,15 @@ function render(poster) {
   if (C.kind === 'ach') drawAch(); else if (C.kind === 'badges') drawBadges(); else if (C.kind === 'scene') drawScene(poster); else drawWrapped(poster);
   const url = cv.toDataURL('image/png'); const im = document.getElementById('card'); im.src = url; document.getElementById('dl').href = url;
   if (!S.png) cv.toBlob(b => { if (b) fetch(API + '?a=s_up&id=' + S.id, { method: 'POST', body: b }).catch(() => {}); }, 'image/png');
+}
+if (C.kind === 'scene' && C.video) {
+  const v = document.getElementById('vid'); v.style.display = 'block';
+  v.poster = API + '?a=s_img&id=' + S.id + '&item=' + (C.frame ? 'frame' : encodeURIComponent(C.item));
+  const src = API + '?a=s_hls&id=' + S.id, off = C.off || 0;
+  const start = () => { try { if (off && v.currentTime < off) v.currentTime = off; } catch (e) {} };
+  if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = src; v.addEventListener('loadedmetadata', start, { once: true }); }
+  else { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+    sc.onload = () => { if (!window.Hls || !Hls.isSupported()) return; const h = new Hls({ startPosition: off }); h.loadSource(src); h.attachMedia(v); }; document.head.appendChild(sc); }
 }
 if (C.kind === 'scene') {
   const o = document.getElementById('open'); o.style.display = '';
@@ -387,6 +400,17 @@ if (isset($_GET['s'])) {
     header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-cache'); echo $page; exit;
 }
 $a = (string) ($_GET['a'] ?? '');
+if ($a === 's_hls' || $a === 's_ts') {
+    $id = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_GET['id'] ?? '')); $r = share_load($id); if (!$r || empty($r['card']['video'])) fail('gone', 404);
+    $segs = $r['segs'] ?? [];
+    if ($a === 's_ts') { $n = (int) ($_GET['n'] ?? -1); $f = "$DATA/sharets_{$id}_$n.ts"; if ($n < 0 || !file_exists($f)) fail('none', 404);
+        header('Content-Type: video/mp2t'); header('Cache-Control: public, max-age=604800'); header('Content-Length: ' . filesize($f)); readfile($f); exit; }
+    $mx = 1; foreach ($segs as $d) $mx = max($mx, (int) ceil((float) $d));
+    $o = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-TARGETDURATION:$mx\n#EXT-X-MEDIA-SEQUENCE:0\n";
+    foreach ($segs as $i => $d) $o .= '#EXTINF:' . sprintf('%.3f', (float) $d) . ",\n?a=s_ts&id=$id&n=$i\n";
+    $o .= "#EXT-X-ENDLIST\n";
+    header('Content-Type: application/vnd.apple.mpegurl'); header('Cache-Control: public, max-age=300'); echo $o; exit;
+}
 if ($a === 's_png' || $a === 's_img' || $a === 's_up') {
     $id = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_GET['id'] ?? '')); $r = share_load($id); if (!$r) fail('gone', 404);
     if ($a === 's_png') { $f = "$DATA/sharepng_$id.png"; if (!file_exists($f)) fail('none', 404); header('Content-Type: image/png'); header('Cache-Control: public, max-age=604800'); readfile($f); exit; }
@@ -674,7 +698,27 @@ case 'share_new': {
     $og_d = $kind === 'ach' ? ($card['sub'] . ' · ' . (['', 'Bronze', 'Silber', 'Gold', 'Platin'][$card['lv']] ?? '')) : $card['sub'];
     store('share_' . $id, function (&$d) use ($card, $items, $me, $og_t, $og_d) { $d = ['t' => time(), 'uid' => $me['id'], 'card' => $card, 'items' => $items, 'og_t' => $og_t, 'og_d' => $og_d]; });
     foreach (glob("$DATA/share_*.json") ?: [] as $f) if (filemtime($f) < time() - SHARE_TTL) { @unlink($f); @unlink(str_replace(['share_', '.json'], ['sharepng_', '.png'], $f)); @unlink(str_replace(['share_', '.json'], ['sharejpg_', '.jpg'], $f)); }
+    foreach (glob("$DATA/sharets_*.ts") ?: [] as $f) if (filemtime($f) < time() - 86400 * 30) @unlink($f);   // Szenen-Videos 30 Tage
     out(['ok' => true, 'id' => $id]);
+}
+
+case 'scene_seg': {
+    $id = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_GET['id'] ?? '')); $r = share_load($id);
+    if (!$r || ($r['card']['kind'] ?? '') !== 'scene' || ($r['uid'] ?? '') !== $me['id']) fail('gone', 404, 'Szene nicht gefunden');
+    $n = (int) ($_GET['n'] ?? -1); $d = (float) ($_GET['d'] ?? 0); if ($n < 0 || $n > 60 || $d <= 0 || $d > 15) fail('bad', 400, 'Ungültiges Stück');
+    $raw = file_get_contents('php://input', false, null, 0, 6 * 1024 * 1024 + 10);
+    if (!$raw || strlen($raw) > 6 * 1024 * 1024 || $raw[0] !== "\x47") fail('bad', 400, 'Kein Videostück');
+    file_put_contents("$DATA/sharets_{$id}_$n.ts", $raw, LOCK_EX);
+    $off = isset($_GET['off']) ? max(0, (float) $_GET['off']) : null;
+    store('share_' . $id, function (&$x) use ($n, $d, $off) { $x['segs'] = $x['segs'] ?? []; $x['segs'][$n] = round($d, 3); ksort($x['segs']); $x['segs'] = array_values($x['segs']); if ($off !== null) $x['card']['off'] = round($off, 2); });
+    out(['ok' => true]);
+}
+
+case 'scene_done': {
+    $id = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_GET['id'] ?? '')); $r = share_load($id);
+    if (!$r || ($r['uid'] ?? '') !== $me['id'] || empty($r['segs'])) fail('gone', 404, 'Szene nicht gefunden');
+    store('share_' . $id, function (&$x) { $x['card']['video'] = true; });
+    out(['ok' => true]);
 }
 
 case 'scene': {

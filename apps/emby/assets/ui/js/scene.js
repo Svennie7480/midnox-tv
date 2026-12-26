@@ -66,6 +66,8 @@ const SCENE = {
     let r; try { r = await COMM.call('share_new', { kind: 'scene', card }); } catch (e3) { busy.close(); UI.alert('Szene teilen', e3.message); if (wasPlaying) ADAPTER.resume(); return; }
     busy.close();
     const url = SHARE.base() + '?s=' + r.id;
+    const canClip = HAS_ANDROID && window.Android && Android.clip && it.MediaType !== 'Audio';
+    if (canClip) SCENE.makeClip(r.id, it, s, e);
     const names = to === '*' ? 'alle in der Community' : (toList.length ? (users.find(u => u.id === to) || {}).name : '');
     await UI.modal((box, close) => {
       box.classList.add('sharebox');
@@ -74,11 +76,38 @@ const SCENE = {
       q.appendChild(h('div', '', '<p><b>' + esc(card.title) + '</b><br>' + SCENE.mmss(s) + ' – ' + SCENE.mmss(e) + ' · ' + (e - s) + ' Sekunden' + (card.quote ? '<br><i>„' + esc(card.quote) + '“</i>' : '') + '</p>'
         + '<p>' + (names ? 'Zusätzlich' : 'Scanne den Code mit dem Handy und') + ' teile den Link per WhatsApp & Co. – mit midnox Media öffnet er die Szene direkt.</p><p class="url" style="margin-top:1.4rem">' + esc(url) + '</p>'));
       box.appendChild(q);
+      if (canClip) { const pr = h('div', 'clipprog', '🎞️ Video wird erstellt … 0 %'); pr.style.cssText = 'margin:1rem 0 0;font-size:1.4rem;color:var(--gold)'; box.appendChild(pr); SCENE.progEl = pr; }
       const b = h('div', 'btns'); b.appendChild(onOk(h('div', 'btn pri', 'Fertig'), () => close(true)));
       if (HAS_ANDROID && window.Android && Android.shareText) b.appendChild(onOk(h('div', 'btn', ic('share') + 'Teilen …'), () => { try { Android.shareText('🎬 Schau dir diese Szene an: „' + card.title + '“\n' + url); } catch (e4) {} }));
       box.appendChild(b);
     });
     if (wasPlaying && PLAYER.active) ADAPTER.resume();
+  },
+
+  /** 30-Sekunden-Video: Server wandelt in H.264/AAC (HLS) um, das Gerät lädt die Stücke zu midnox.de hoch */
+  clips: {},
+  async makeClip(id, it, s, e) {
+    try {
+      const info = await EMBY.playbackInfo(it, { startMs: 0, forceTranscode: true, maxBitrate: 2500000, audioIndex: PLAYER.audioIndex, subIndex: -1, mediaSourceId: PLAYER.mediaSourceId });
+      if (!info || !/m3u8/i.test(info.url)) throw new Error('Kein Video-Stream');
+      const u = new URL(info.url);
+      u.searchParams.set('VideoCodec', 'h264'); u.searchParams.set('AudioCodec', 'aac'); u.searchParams.set('TranscodingMaxAudioChannels', '2'); u.searchParams.set('MaxAudioChannels', '2');
+      u.searchParams.delete('StartTimeTicks'); u.searchParams.set('MaxWidth', '1280'); u.searchParams.set('VideoBitrate', '2000000'); u.searchParams.set('AudioBitrate', '128000');
+      if (!u.searchParams.get('api_key') && !u.searchParams.get('ApiKey')) u.searchParams.set(EMBY.jf ? 'ApiKey' : 'api_key', EMBY.token);
+      const dev = DEVICE.deviceId + '-clip'; u.searchParams.set('DeviceId', dev);   // eigene Geräte-ID: stört die laufende Wiedergabe nicht
+      SCENE.clips[id] = { pid: info.playSessionId, dev };
+      const hd = Object.assign({}, COMM.hdr()); delete hd['Content-Type'];
+      Android.clip(id, u.toString(), s, e, COMM.url() + '?a=scene_seg&id=' + encodeURIComponent(id), JSON.stringify(hd));
+    } catch (err) { SCENE.clipDone(id, false, err.message || String(err)); }
+  },
+  clipProg(id, pct) { if (SCENE.progEl && SCENE.progEl.isConnected) SCENE.progEl.textContent = '🎞️ Video wird erstellt … ' + pct + ' %'; },
+  async clipDone(id, ok, msg) {
+    const c = SCENE.clips[id] || {}; delete SCENE.clips[id];
+    if (c.pid) EMBY.del('/Videos/ActiveEncodings', { DeviceId: c.dev, PlaySessionId: c.pid }).catch(() => {});
+    if (ok) { try { await COMM.call('scene_done', {}, '&id=' + encodeURIComponent(id)); } catch (e) { ok = false; msg = e.message; } }
+    const t = ok ? '✅ Video fertig – der Link zeigt jetzt die echte Szene' : '⚠️ Video konnte nicht erstellt werden – der Link zeigt das Standbild';
+    if (SCENE.progEl && SCENE.progEl.isConnected) SCENE.progEl.textContent = t; else UI.toast(t, { icon: '🎞️', ms: 5000 });
+    if (!ok) console.warn('Szenen-Video', msg);
   },
 
   /** Link aus WhatsApp & Co. (midnox://szene/ID) – wartet, bis Anmeldung und Community bereit sind */

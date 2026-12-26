@@ -459,6 +459,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void stop() { h.post(new Runnable() { public void run() { stopPlayer(); } }); }
         @JavascriptInterface public void track(final String type, final int group, final int index) { h.post(new Runnable() { public void run() { if (player != null) selectTrack(type, group, index); } }); }
         @JavascriptInterface public void video(final boolean show) { h.post(new Runnable() { public void run() { surface.setVisibility(show ? View.VISIBLE : View.GONE); keep(); } }); }
+        /** Szenen-Clip erzeugen und hochladen (Fortschritt/Ergebnis an SCENE.clipProg / SCENE.clipDone) */
+        @JavascriptInterface public void clip(final String id, final String m3u8, final double from, final double to, final String upload, final String headers) {
+            Clip.run(m3u8, from, to, upload, headers, new Clip.Cb() {
+                public void progress(final int pct) { h.post(new Runnable() { public void run() { MainActivity.this.js("window.SCENE&&SCENE.clipProg(" + q(id) + "," + pct + ")"); } }); }
+                public void done(final boolean ok, final String msg) { h.post(new Runnable() { public void run() { MainActivity.this.js("window.SCENE&&SCENE.clipDone(" + q(id) + "," + ok + "," + q(msg) + ")"); } }); }
+            });
+        }
         /** Text über das Android-Teilen-Menü verschicken (WhatsApp & Co.) */
         @JavascriptInterface public void shareText(final String t) { h.post(new Runnable() { public void run() { try {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, t);

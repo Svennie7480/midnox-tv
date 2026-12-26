@@ -1,6 +1,6 @@
 {
-  "versionCode": 60,
-  "versionName": "2.40",
+  "versionCode": 61,
+  "versionName": "2.41",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "📰 Ticker läuft jetzt in ruhigem, gut lesbarem Tempo (vorher konnte er durchs Bild rasen)."
+  "notes": "📰 Neuer Ticker-Look wie bei Nachrichtensendern: Laufband über die ganze Breite mit fester Uhr und Datum links. Ist der Ticker an, läuft der Timer oben links und Untertitel rücken nach oben."
 }

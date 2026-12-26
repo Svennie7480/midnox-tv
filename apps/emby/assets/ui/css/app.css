@@ -1157,20 +1157,32 @@ body.touch #hud span { font-size: 1.5rem; padding: .35rem .9rem; }
 #osd .ctrl .btn .dot { position: absolute; top: .55rem; right: .55rem; width: .9rem; height: .9rem; border-radius: 50%; background: var(--gold); box-shadow: 0 0 .6rem var(--gold); }
 #osd .ctrl .btn { position: relative; }
 
-/* Nachrichtenticker: Laufband unten, die Uhr sitzt links davor */
-#hud.wide { right: 3.2rem; align-items: center; }
-#hud .tk { flex: 1; min-width: 0; overflow: hidden; border-radius: 1.4rem; background: rgba(8,7,20,.66); border: .1rem solid rgba(255,255,255,.12); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+/* Nachrichtenticker: professionelles Laufband über die ganze Breite, Uhr fest links, Timer wandert nach oben links */
+#hud.wide { left: 0; right: 0; bottom: 2.4rem; gap: 0; display: none; }
+html.playing #hud.wide.on { display: block; }
+#hud.wide .t { position: fixed; top: 3rem; left: 3.2rem; }
+#hud .bar { display: flex; align-items: stretch; height: 5.4rem; background: linear-gradient(180deg, rgba(14,12,32,.92), rgba(8,7,20,.94)); box-shadow: 0 -.6rem 2.4rem rgba(0,0,0,.45); position: relative; }
+#hud .bar::before { content: ''; position: absolute; left: 0; right: 0; top: -.3rem; height: .3rem; background: linear-gradient(90deg, #8b5cf6, #3b82f6 55%, #06b6d4); }
+#hud .tkc { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 13rem; padding: 0 2rem 0 3.4rem; background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; font-variant-numeric: tabular-nums; clip-path: polygon(0 0, 100% 0, calc(100% - 1.6rem) 100%, 0 100%); }
+#hud .tkc b { font-size: 2.6rem; font-weight: 800; line-height: 1; letter-spacing: .02em; }
+#hud .tkc small { font-size: 1.1rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-top: .3rem; }
+#hud .tk { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; margin-left: -.6rem;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5%, #000 97.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2.5%, #000 97.5%, transparent); }
-#hud .tkin { display: inline-flex; align-items: center; white-space: nowrap; padding: .55rem 0; animation: tkr 60s linear infinite; will-change: transform; }
-#hud .tk em { font-style: normal; font-size: 1.75rem; font-weight: 600; color: #f4f4fb; text-shadow: 0 .1rem .3rem rgba(0,0,0,.6); }
-#hud .tk .cat { font-size: 1.15rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; padding: .25rem .7rem; border-radius: .6rem; margin: 0 .9rem 0 3rem; background: #6d5bd0; }
+#hud .tkl { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 3.4rem 0 2rem; font-size: 1.5rem; font-weight: 800; letter-spacing: .02em; color: #fff; border-left: .1rem solid rgba(255,255,255,.12); }
+#hud .tkl i { font-style: normal; font-size: .95rem; letter-spacing: .32em; margin-top: .2rem; background: linear-gradient(90deg, #a78bfa, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#hud .tkin { display: inline-flex; align-items: center; white-space: nowrap; animation: tkr 60s linear infinite; will-change: transform; }
+#hud .tk em { font-style: normal; font-size: 1.9rem; font-weight: 600; color: #f4f4fb; }
+#hud .tk .cat { font-size: 1.1rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; padding: .3rem .75rem; border-radius: .4rem; margin: 0 1rem 0 3.4rem; background: #6d5bd0; }
 #hud .tk .k-inland { background: #2563eb; } #hud .tk .k-ausland { background: #0e7490; } #hud .tk .k-sport { background: #16a34a; }
 #hud .tk .k-sh { background: #1d4ed8; } #hud .tk .k-hh { background: #dc2626; } #hud .tk .k-han { background: #ca8a04; } #hud .tk .k-ber { background: #be123c; }
-@keyframes tkr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-body.touch #hud.wide { right: 1.4rem; }
-body.touch #hud .tk em { font-size: 1.4rem; }
-#hud .tk .k-wetter { background: #0284c7; } #hud .tk .k-markt { background: #7c3aed; }
-#hud .tk i { font-style: normal; font-weight: 800; font-size: 1.45rem; margin-left: .3rem; }
+#hud .tk .k-wetter { background: #0284c7; } #hud .tk .k-markt { background: #7c3aed; } #hud .tk .k-h96 { background: #15803d; } #hud .tk .k-fcb { background: #b91c1c; }
+#hud .tk i { font-style: normal; font-weight: 800; font-size: 1.5rem; margin-left: .3rem; }
 #hud .tk i.up { color: #4ade80; } #hud .tk i.dn { color: #f87171; }
-#hud .tk em.sep { margin: 0 1.2rem; color: rgba(255,255,255,.45); }
-#hud .tk .k-h96 { background: #15803d; } #hud .tk .k-fcb { background: #b91c1c; }
+#hud .tk em.sep { margin: 0 1.2rem; color: rgba(255,255,255,.4); }
+@keyframes tkr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+html.ticker #subs { bottom: calc(7% + 6rem); }
+body.touch #hud.wide { left: 0; right: 0; bottom: 0; }
+body.touch #hud.wide .t { top: 1.4rem; left: 1.4rem; }
+body.touch #hud .bar { height: 4.2rem; }
+body.touch #hud .tkc { min-width: 9.5rem; padding: 0 1.4rem 0 1.6rem; } body.touch #hud .tkc b { font-size: 1.9rem; } body.touch #hud .tkc small { font-size: .9rem; }
+body.touch #hud .tk em { font-size: 1.45rem; } body.touch #hud .tkl { display: none; }

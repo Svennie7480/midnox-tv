@@ -501,7 +501,7 @@ const PLAYER = {
     const sl = PLAYER.sleep;
     const opts = [
       { label: (HUD.night ? '✅' : '⬜') + ' 🌙 Nachtmodus – Stimmen deutlicher, laute Stellen leiser', value: 'night' },
-      { label: (HUD.clockOn ? '✅' : '⬜') + ' 🕒 Uhr unten links', value: 'clock' },
+      { label: (HUD.clockOn ? '✅' : '⬜') + ' 🕒 Uhr unten links' + (TICKER.on ? ' (bei Ticker im Laufband)' : ''), value: 'clock' },
       { label: (TICKER.on ? '✅' : '⬜') + ' 📰 Nachrichtenticker', value: 'ticker' },
       { label: '📰 Ticker-Themen … (' + TICKER.cats.map(k => TICKER.FEEDS[k].label).join(', ') + ')', value: 'tickercats' },
       { label: '⏱ Timer' + (HUD.at ? ' (noch ' + HUD.left() + ')' : ' …'), value: 'timer' },
@@ -618,16 +618,22 @@ const HUD = {
     if (HUD.at && Date.now() >= HUD.at) HUD.done();
     const el = document.getElementById('hud'); if (!el) return;
     if (!el._c) {   // feste Bausteine: Uhr, Timer, Ticker (der Ticker wird nie neu aufgebaut, sonst springt das Laufband)
-      el.innerHTML = '<span class="c"></span><span class="t"></span><div class="tk"><div class="tkin"></div></div>';
-      el._c = el.querySelector('.c'); el._t = el.querySelector('.t'); el._k = el.querySelector('.tk');
+      el.innerHTML = '<span class="c"></span><span class="t"></span><div class="bar"><div class="tkc"><b></b><small></small></div><div class="tk"><div class="tkin"></div></div><div class="tkl">midnox<i>NEWS</i></div></div>';
+      el._c = el.querySelector('.c'); el._t = el.querySelector('.t'); el._k = el.querySelector('.tk'); el._bar = el.querySelector('.bar');
+      el._tc = el.querySelector('.tkc b'); el._td = el.querySelector('.tkc small');
     }
     const tk = TICKER.on && TICKER.ready();
     const on = HUD.clockOn || HUD.at || tk;
     el.classList.toggle('on', !!on); el.classList.toggle('wide', !!tk);
-    el._c.style.display = HUD.clockOn ? '' : 'none'; if (HUD.clockOn) { const c = clock(); if (el._c.textContent !== c) el._c.textContent = c; }
+    document.documentElement.classList.toggle('ticker', !!tk && !!on);
+    // Mit Ticker: die Uhr sitzt fest im Laufband, die einzelne Uhr unten links wird ausgeblendet (Einstellung bleibt erhalten)
+    const solo = HUD.clockOn && !tk;
+    el._c.style.display = solo ? '' : 'none'; if (solo) { const c = clock(); if (el._c.textContent !== c) el._c.textContent = c; }
+    if (tk) { const c = clock(), n = new Date(), d = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][n.getDay()] + ' ' + String(n.getDate()).padStart(2, '0') + '.' + String(n.getMonth() + 1).padStart(2, '0') + '.';
+      if (el._tc.textContent !== c) el._tc.textContent = c; if (el._td.textContent !== d) el._td.textContent = d; }
     el._t.style.display = HUD.at ? '' : 'none';
     if (HUD.at) { const ls = (HUD.at - Date.now()) / 1000; el._t.textContent = '⏱ ' + HUD.left(); el._t.classList.toggle('urgent', ls <= 60); }
-    el._k.style.display = tk ? '' : 'none';
+    el._bar.style.display = tk ? '' : 'none';
     if (TICKER.on) TICKER.pump(el._k);
   },
 };

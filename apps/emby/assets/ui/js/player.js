@@ -642,11 +642,45 @@ const TICKER = {
     hh: { label: 'Hamburg', url: 'https://www.ndr.de/nachrichten/hamburg/index-rss.xml' },
     han: { label: 'Hannover', url: 'https://www.ndr.de/nachrichten/niedersachsen/hannover_weser-leinegebiet/index-rss.xml' },
     ber: { label: 'Berlin', url: 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml' },
+    wetter: { label: 'Wetter' },
+    markt: { label: 'Börse' },
   },
-  on: false, cats: null, items: [], at: 0, busy: false, pend: null, shown: '',
+  ORTE: { bs: ['Bad Schwartau', 53.919, 10.698], hl: ['Lübeck', 53.866, 10.686], hh: ['Hamburg', 53.551, 9.994], ki: ['Kiel', 54.323, 10.123], h: ['Hannover', 52.376, 9.732], b: ['Berlin', 52.520, 13.405] },
+  QUOTES: [['^GDAXI', 'DAX', '', 0], ['BZ=F', 'Brent-Öl', ' $', 2], ['GC=F', 'Gold', ' $', 0], ['EURUSD=X', 'Euro/Dollar', '', 4]],
+  WMO: { 0: ['☀️', 'sonnig'], 1: ['🌤️', 'überwiegend sonnig'], 2: ['⛅', 'teils bewölkt'], 3: ['☁️', 'bewölkt'], 45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Reifnebel'], 51: ['🌦️', 'Nieselregen'], 53: ['🌦️', 'Nieselregen'], 55: ['🌧️', 'starker Niesel'],
+    56: ['🌧️', 'gefrierender Niesel'], 57: ['🌧️', 'gefrierender Niesel'], 61: ['🌧️', 'leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'starker Regen'], 66: ['🌧️', 'Eisregen'], 67: ['🌧️', 'Eisregen'],
+    71: ['🌨️', 'leichter Schnee'], 73: ['🌨️', 'Schnee'], 75: ['❄️', 'starker Schnee'], 77: ['🌨️', 'Schneegriesel'], 80: ['🌦️', 'Schauer'], 81: ['🌧️', 'Schauer'], 82: ['⛈️', 'heftige Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['🌨️', 'Schneeschauer'],
+    95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'Gewitter mit Hagel'] },
+  num(v, d) { return Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); },
+  chg(p) { const up = p >= 0; return '<i class="' + (up ? 'up' : 'dn') + '">' + (up ? '▲ +' : '▼ −') + TICKER.num(Math.abs(p), 1) + ' %</i>'; },
+  async getJson(url) { const r = await NET.request('GET', url, { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, null, 15000); if (r.status >= 400) throw new Error(r.status); return JSON.parse(r.text); },
+  async wetter() {
+    const o = TICKER.ORTE[TICKER.ort] || TICKER.ORTE.bs;
+    const d = await TICKER.getJson('https://api.open-meteo.com/v1/forecast?latitude=' + o[1] + '&longitude=' + o[2] + '&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=Europe%2FBerlin&forecast_days=2');
+    const w = c => TICKER.WMO[c] || ['🌡️', ''], c = d.current, dd = d.daily, r = v => Math.round(v);
+    const now = w(c.weather_code), mo = w(dd.weather_code[1]);
+    return '<em>' + esc(o[0]) + ': ' + now[0] + ' ' + r(c.temperature_2m) + ' °C, ' + now[1] + ', Wind ' + r(c.wind_speed_10m) + ' km/h · heute ' + r(dd.temperature_2m_min[0]) + ' bis ' + r(dd.temperature_2m_max[0]) + ' °C, Regen ' + (dd.precipitation_probability_max[0] || 0) + ' %'
+      + ' · morgen ' + mo[0] + ' ' + r(dd.temperature_2m_min[1]) + ' bis ' + r(dd.temperature_2m_max[1]) + ' °C</em>';
+  },
+  async markt() {
+    const parts = [];
+    try { const c = await TICKER.getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,ripple&vs_currencies=eur&include_24hr_change=true');
+      [['bitcoin', 'Bitcoin', 0], ['ethereum', 'Ethereum', 0], ['ripple', 'XRP', 3]].forEach(([id, n, dg]) => { const x = c[id]; if (x) parts.push('<em>' + n + ' ' + TICKER.num(x.eur, dg) + ' € ' + TICKER.chg(x.eur_24h_change || 0) + '</em>'); }); } catch (e) {}
+    await Promise.all(TICKER.QUOTES.map(async (q, i) => {
+      try { const res = (await TICKER.getJson('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(q[0]) + '?range=5d&interval=1d')).chart.result[0], m = res.meta;
+        // Vortages-Schluss aus den Tageskursen (der vorletzte Tag mit Kurs)
+        const cl = (((res.indicators || {}).quote || [])[0] || {}).close || []; const ok = cl.filter(v => v != null);
+        const pc = ok.length >= 2 ? ok[ok.length - 2] : (m.previousClose || 0); const p = pc ? (m.regularMarketPrice / pc - 1) * 100 : 0;
+        parts[100 + i] = '<em>' + q[1] + ' ' + TICKER.num(m.regularMarketPrice, q[3]) + q[2] + ' ' + (pc ? TICKER.chg(p) : '') + '</em>'; } catch (e) {}
+    }));
+    const order = [100, 0, 2, 101, 102, 1, 103]; const out = order.map(i => parts[i]).filter(Boolean);
+    return out.length ? out.join('<em class="sep">·</em>') : '';
+  },
+  on: false, cats: null, items: [], at: 0, busy: false, pend: null, shown: '', ort: 'bs',
   init() {
-    try { TICKER.on = !!STORE.get('ticker_on', false); TICKER.cats = STORE.get('ticker_cats', null); } catch (e) {}
+    try { TICKER.on = !!STORE.get('ticker_on', false); TICKER.cats = STORE.get('ticker_cats', null); TICKER.ort = STORE.get('ticker_ort', 'bs'); } catch (e) {}
     if (!Array.isArray(TICKER.cats) || !TICKER.cats.length) TICKER.cats = Object.keys(TICKER.FEEDS);
+    try { if (!STORE.get('ticker_v2', false)) { ['wetter', 'markt'].forEach(k => { if (!TICKER.cats.includes(k)) TICKER.cats.push(k); }); STORE.set('ticker_v2', true); } } catch (e) {}
     if (TICKER.on) TICKER.load();
   },
   ready() { return TICKER.items.length > 0; },
@@ -661,20 +695,21 @@ const TICKER = {
     const per = {};
     await Promise.all(TICKER.cats.filter(k => TICKER.FEEDS[k]).map(async k => {
       try {
+        if (k === 'wetter' || k === 'markt') { const hh = await TICKER[k](); if (hh) per[k] = [{ h: hh }]; return; }
         const r = await NET.request('GET', TICKER.FEEDS[k].url, { Accept: 'application/rss+xml, application/xml, text/xml' }, null, 15000);
         if (r.status >= 400 || !r.text) return;
         const doc = new DOMParser().parseFromString(r.text, 'text/xml');
-        per[k] = [...doc.querySelectorAll('item')].slice(0, 6).map(it => (it.querySelector('title') || {}).textContent || '').map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t.length > 8);
+        per[k] = [...doc.querySelectorAll('item')].slice(0, 6).map(it => (it.querySelector('title') || {}).textContent || '').map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t.length > 8).map(t => ({ t }));
       } catch (e) {}
     }));
     TICKER.busy = false; TICKER.at = Date.now();
     // abwechselnd mischen: Inland, Sport, Hamburg, … – damit jedes Thema regelmäßig drankommt
     const out = [], keys = TICKER.cats.filter(k => per[k] && per[k].length); let i = 0, any = true;
-    while (any) { any = false; for (const k of keys) { const t = per[k][i]; if (t) { out.push({ k, t }); any = true; } } i++; }
+    while (any) { any = false; for (const k of keys) { const x = per[k][i]; if (x) { out.push(Object.assign({ k }, x)); any = true; } } i++; }
     if (out.length) TICKER.items = out;
     HUD.tick();
   },
-  html() { return TICKER.items.map(x => '<b class="cat k-' + x.k + '">' + esc(TICKER.FEEDS[x.k].label) + '</b><em>' + esc(x.t) + '</em>').join(''); },
+  html() { return TICKER.items.map(x => '<b class="cat k-' + x.k + '">' + esc(TICKER.FEEDS[x.k].label) + '</b>' + (x.h || '<em>' + esc(x.t) + '</em>')).join(''); },
   /** Laufband füllen; neue Meldungen erst übernehmen, wenn eine Runde durch ist (kein Springen) */
   pump(box) {
     if (Date.now() - TICKER.at > 10 * 60000) TICKER.load();
@@ -694,9 +729,17 @@ const TICKER = {
   },
   chooseCats() {
     const opts = Object.keys(TICKER.FEEDS).map(k => ({ label: (TICKER.cats.includes(k) ? '✅ ' : '⬜ ') + TICKER.FEEDS[k].label, value: k }));
+    opts.push({ label: '📍 Wetter-Ort: ' + (TICKER.ORTE[TICKER.ort] || TICKER.ORTE.bs)[0] + ' …', value: '_ort' });
     opts.push({ label: '✔️ Fertig', value: '_ok', sel: true });
-    UI.choose('📰 Ticker-Themen', opts, 'Antippen zum An- und Abwählen. Quellen: tagesschau, sportschau, NDR und rbb24.').then(v => {
+    UI.choose('📰 Ticker-Themen', opts, 'Antippen zum An- und Abwählen. Quellen: tagesschau, sportschau, NDR, rbb24, Open-Meteo, CoinGecko und Yahoo Finance.').then(v => {
       if (v == null || v === '_ok') { TICKER.load(true); return; }
+      if (v === '_ort') {
+        UI.choose('📍 Wetter-Ort', Object.keys(TICKER.ORTE).map(k => ({ label: TICKER.ORTE[k][0], value: k, sel: k === TICKER.ort }))).then(o => {
+          if (o) { TICKER.ort = o; try { STORE.set('ticker_ort', o); } catch (e) {} }
+          TICKER.chooseCats();
+        });
+        return;
+      }
       const i = TICKER.cats.indexOf(v); if (i >= 0) { if (TICKER.cats.length > 1) TICKER.cats.splice(i, 1); } else TICKER.cats.push(v);
       TICKER.cats = Object.keys(TICKER.FEEDS).filter(k => TICKER.cats.includes(k));
       try { STORE.set('ticker_cats', TICKER.cats); } catch (e) {}

@@ -1169,3 +1169,7 @@ body.touch #hud span { font-size: 1.5rem; padding: .35rem .9rem; }
 @keyframes tkr { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 body.touch #hud.wide { right: 1.4rem; }
 body.touch #hud .tk em { font-size: 1.4rem; }
+#hud .tk .k-wetter { background: #0284c7; } #hud .tk .k-markt { background: #7c3aed; }
+#hud .tk i { font-style: normal; font-weight: 800; font-size: 1.45rem; margin-left: .3rem; }
+#hud .tk i.up { color: #4ade80; } #hud .tk i.dn { color: #f87171; }
+#hud .tk em.sep { margin: 0 1.2rem; color: rgba(255,255,255,.45); }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 55,
-  "versionName": "2.35",
+  "versionCode": 56,
+  "versionName": "2.36",
   "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-emby.apk",
-  "notes": "Szene teilen jetzt als echtes Video: der Ausschnitt wird automatisch erstellt und hochgeladen – Freunde sehen ihn über den Link direkt im Browser, auch ohne midnox Media."
+  "notes": "Szene teilen am Handy: das Video lässt sich jetzt direkt als MP4 an WhatsApp & Co. schicken („📤 Video teilen“) – zusätzlich zum Link."
 }

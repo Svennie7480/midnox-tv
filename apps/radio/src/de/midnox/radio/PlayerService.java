@@ -33,6 +33,11 @@ public class PlayerService extends MediaBrowserService {
     boolean playing, preparing;
     String error;
     int session;
+    // Auto-Reconnect: bricht der Stream ab (Funkloch, Tunnel, Serverhänger), bauen wir die
+    // Verbindung automatisch mit ansteigendem Abstand neu auf, statt zu stoppen.
+    boolean reconnecting;
+    int reconnectTries;
+    final Runnable reconnectRun = new Runnable() { public void run() { if (station != null) start(); } };
     long sleepAt;
     AudioManager am;
     AudioManager.OnAudioFocusChangeListener focus;
@@ -255,7 +260,12 @@ public class PlayerService extends MediaBrowserService {
             final Net.Proxy fpx = px;
             h.post(new Runnable() { public void run() {
                 if (my != session || !preparing) { if (fpx != null) fpx.stop(); return; }
-                if (url == null) { preparing = false; error = msg; foreground(false); changed(); return; }
+                if (url == null) {
+                    preparing = false;
+                    if (reconnecting) scheduleReconnect();   // noch kein Signal -> weiter versuchen
+                    else { error = msg; foreground(false); }
+                    changed(); return;
+                }
                 proxy = fpx;
                 startPlayer(url);
             }});
@@ -269,19 +279,38 @@ public class PlayerService extends MediaBrowserService {
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             player.setDataSource(url);
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) {
-                preparing = false; playing = true; mp.start(); changed();
+                preparing = false; playing = true; reconnecting = false; reconnectTries = 0; mp.start(); changed();
             }});
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
-                stop(); error = "Dieser Stream lässt sich nicht abspielen"; changed(); return true;
+                streamLost(); return true;
             }});
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer mp) {
-                stop(); error = "Verbindung zum Sender verloren"; changed();
+                streamLost();
             }});
             player.prepareAsync();
         } catch (Exception ex) { stop(); error = "Wiedergabe nicht möglich"; changed(); }
     }
 
+    // Stream verloren: Player/Proxy abbauen, aber Audiofokus + laufende Session behalten,
+    // und mit ansteigendem Abstand automatisch neu verbinden.
+    void scheduleReconnect() {
+        reconnecting = true;
+        long delay = Math.min(15000L, 2000L << Math.min(reconnectTries, 3));   // 2s, 4s, 8s, dann 15s
+        reconnectTries++;
+        h.removeCallbacks(reconnectRun);
+        h.postDelayed(reconnectRun, delay);
+    }
+
+    void streamLost() {
+        if (player != null) { try { player.reset(); } catch (Exception ignored) {} player.release(); player = null; }
+        if (proxy != null) { proxy.stop(); proxy = null; }
+        playing = false; preparing = false; error = null;
+        changed();
+        scheduleReconnect();
+    }
+
     void stop() {
+        reconnecting = false; reconnectTries = 0; h.removeCallbacks(reconnectRun);
         preparing = false; playing = false;
         if (player != null) { try { player.stop(); } catch (Exception ignored) {} player.release(); player = null; }
         if (proxy != null) { proxy.stop(); proxy = null; }

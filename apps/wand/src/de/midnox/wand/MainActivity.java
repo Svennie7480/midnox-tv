@@ -167,10 +167,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ---------- Ansichten HA / NZB + Radio ----------
     void showMenu() {
-        final String[] items = { "Home Assistant", "midnox NZB", radioOn ? "Radio aus" : "Radio an" };
+        final String[] items = { "Home Assistant", "midnox NZB", "midnox Media", radioOn ? "Radio aus" : "Radio an" };
         new AlertDialog.Builder(this).setItems(items, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
             if (which == 0) loadView(p.getString("url", ""));
             else if (which == 1) loadView(p.getString("nzb_url", ""));
+            else if (which == 2) loadView(p.getString("media_url", ""));
             else toggleRadio();
         }}).show();
     }
@@ -363,6 +364,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText nzb = add(box, "midnox NZB-Adresse (optional)", p.getString("nzb_url", "http://192.168.178.53:8742"));
         nzb.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
+        final EditText media = add(box, "Media / Emby-Web (optional, z. B. http://192.168.178.x:8096/web)", p.getString("media_url", ""));
+        media.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+
         final EditText radioUrl = add(box, "Radio-Stream (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
         radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
@@ -398,6 +402,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 p.edit()
                     .putString("url", url.getText().toString().trim())
                     .putString("nzb_url", nzb.getText().toString().trim())
+                    .putString("media_url", media.getText().toString().trim())
                     .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))

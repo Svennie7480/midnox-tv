@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
         player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
         player.addListener(new Player.Listener() {
             @Override public void onPlaybackStateChanged(int st) {
-                if (st == Player.STATE_READY) send("{\"e\":\"ready\"}");
+                if (st == Player.STATE_READY) { reconnectTries = 0; send("{\"e\":\"ready\"}"); }
                 if (st == Player.STATE_ENDED) send("{\"e\":\"ended\"}");
                 keep(); tick();
             }
@@ -120,6 +120,12 @@ public class MainActivity extends Activity {
             @Override public void onRenderedFirstFrame() { keep(); }
             @Override public void onPlayerError(PlaybackException e) {
                 send("{\"e\":\"error\",\"code\":" + e.errorCode + ",\"msg\":" + q(e.getErrorCodeName() + (e.getCause() != null ? ": " + e.getCause().getMessage() : "")) + "}");
+                if (liveStream && recoverable(e)) {   // Radio: automatisch neu verbinden
+                    long delay = Math.min(15000L, 2000L << Math.min(reconnectTries, 3));   // 2s, 4s, 8s, dann 15s
+                    reconnectTries++;
+                    send("{\"e\":\"reconnect\",\"in\":" + delay + ",\"try\":" + reconnectTries + "}");
+                    h.removeCallbacks(reconnectRun); h.postDelayed(reconnectRun, delay);
+                }
             }
             @Override public void onTracksChanged(Tracks t) { send(tracksJson(t)); }
             @Override public void onCues(CueGroup g) {
@@ -171,6 +177,24 @@ public class MainActivity extends Activity {
     }
 
     DefaultHttpDataSource.Factory ds;
+
+    // ----- Auto-Reconnect für Radio/Audio-Streams -----
+    // Live-Audio (Radio) bricht unterwegs schon mal ab (Tunnel, Funkloch, Serverhänger).
+    // Statt den Fehler nur zu melden (und den Nutzer neu wählen zu lassen) verbinden wir uns
+    // automatisch mit kurzem, ansteigendem Abstand neu. Video/VOD bleibt unberührt.
+    boolean liveStream;
+    int reconnectTries;
+    final Runnable reconnectRun = new Runnable() { public void run() {
+        if (player == null || !liveStream) return;
+        try { player.seekToDefaultPosition(); player.prepare(); player.setPlayWhenReady(true); } catch (Exception ignored) {}
+        h.removeCallbacks(ticker); h.post(ticker);
+    } };
+    static boolean recoverable(PlaybackException e) {
+        int c = e.errorCode;
+        // Netzwerk/IO (2000–2999), Timeout, oder hinter dem Live-Fenster -> erneut versuchen
+        return c == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW || c == PlaybackException.ERROR_CODE_TIMEOUT || (c >= 2000 && c < 3000);
+    }
+
     void play(JSONObject o) throws JSONException {
         String url = o.getString("url");
         // Live-TV: eigener User-Agent (z. B. MAG-Box fuer Stalker-Portale) und Referer
@@ -193,6 +217,9 @@ public class MainActivity extends Activity {
             mb.setSubtitleConfigurations(sc);
         }
         boolean video = o.optBoolean("video", true);
+        liveStream = o.optBoolean("reconnect", !video);   // Radio/Audio: Auto-Reconnect an (per "reconnect" überschreibbar)
+        reconnectTries = 0;
+        h.removeCallbacks(reconnectRun);
         surface.setVisibility(video ? View.VISIBLE : View.GONE);
         TrackSelectionParameters.Builder tp = player.getTrackSelectionParameters().buildUpon().clearOverrides()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !o.optBoolean("textOn", false))
@@ -216,6 +243,7 @@ public class MainActivity extends Activity {
     }
     void stopPlayer() {
         if (player == null) return;
+        liveStream = false; h.removeCallbacks(reconnectRun);   // Reconnect abbrechen, wenn der Nutzer stoppt
         player.stop(); player.clearMediaItems();
         surface.setVisibility(View.GONE);
         keep();

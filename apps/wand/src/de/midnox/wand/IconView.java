@@ -9,7 +9,7 @@ import android.view.View;
 
 /** Schlanke, scharf gezeichnete Linien-Icons für die Seitenleiste. */
 public class IconView extends View {
-    public static final int HOME = 0, DOWNLOAD = 1, MEDIA = 2, RADIO = 3, GEAR = 4;
+    public static final int HOME = 0, DOWNLOAD = 1, MEDIA = 2, RADIO = 3, GEAR = 4, NOTE = 5;
 
     int icon;
     int color = 0xFFFFFFFF;
@@ -77,6 +77,15 @@ public class IconView extends View {
                 cv.drawArc(new RectF(cx - rad, cy - rad, cx + rad, cy + rad), -50, 100, false, pt);
                 cv.drawArc(new RectF(cx - rad, cy - rad, cx + rad, cy + rad), 130, 100, false, pt);
             }
+
+        } else if (icon == NOTE) {
+            cv.drawLine(cx + r * 0.22f, cy - r * 0.55f, cx + r * 0.22f, cy + r * 0.42f, pt);
+            Path flag = new Path();
+            flag.moveTo(cx + r * 0.22f, cy - r * 0.55f);
+            flag.lineTo(cx + r * 0.6f, cy - r * 0.28f);
+            cv.drawPath(flag, pt);
+            pt.setStyle(Paint.Style.FILL);
+            cv.drawOval(new RectF(cx - r * 0.34f, cy + r * 0.26f, cx + r * 0.22f, cy + r * 0.62f), pt);
 
         } else if (icon == GEAR) {
             cv.drawCircle(cx, cy, r * 0.52f, pt);

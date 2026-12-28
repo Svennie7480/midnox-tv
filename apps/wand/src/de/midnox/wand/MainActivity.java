@@ -86,7 +86,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     String currentView = "ha";
 
     // Tab-Container für Aktiv-Zustand
-    LinearLayout tabHa, tabNzb, tabMedia, tabRadio;
+    LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio;
 
     float downX, downY;
 
@@ -188,11 +188,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         sub.setPadding(0, dp(1), 0, dp(18));
         rail.addView(sub);
 
-        tabHa    = tab(IconView.HOME,     "Home",  new Runnable(){ public void run(){ selectView("ha"); }});
-        tabNzb   = tab(IconView.DOWNLOAD, "NZB",   new Runnable(){ public void run(){ selectView("nzb"); }});
-        tabMedia = tab(IconView.MEDIA,    "Media", new Runnable(){ public void run(){ selectView("media"); }});
-        tabRadio = tab(IconView.RADIO,    "Radio", new Runnable(){ public void run(){ showRadioPicker(); }});
-        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabRadio);
+        tabHa     = tab(IconView.HOME,     "Home",   new Runnable(){ public void run(){ selectView("ha"); }});
+        tabNzb    = tab(IconView.DOWNLOAD, "NZB",    new Runnable(){ public void run(){ selectView("nzb"); }});
+        tabMedia  = tab(IconView.MEDIA,    "Media",  new Runnable(){ public void run(){ selectView("media"); }});
+        tabDeezer = tab(IconView.NOTE,     "Deezer", new Runnable(){ public void run(){ selectView("deezer"); }});
+        tabRadio  = tab(IconView.RADIO,    "Radio",  new Runnable(){ public void run(){ showRadioPicker(); }});
+        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabDeezer); rail.addView(tabRadio);
 
         View spacer = new View(this);
         rail.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
@@ -252,18 +253,24 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void refreshTabs() {
-        setTabActive(tabHa,    "ha".equals(currentView));
-        setTabActive(tabNzb,   "nzb".equals(currentView));
-        setTabActive(tabMedia, "media".equals(currentView));
-        setTabActive(tabRadio, radioOn);
+        setTabActive(tabHa,     "ha".equals(currentView));
+        setTabActive(tabNzb,    "nzb".equals(currentView));
+        setTabActive(tabMedia,  "media".equals(currentView));
+        setTabActive(tabDeezer, "deezer".equals(currentView));
+        setTabActive(tabRadio,  radioOn);
+    }
+
+    String viewUrl(String v) {
+        if ("ha".equals(v)) return p.getString("url", "");
+        if ("deezer".equals(v)) return p.getString("deezer_url", "https://www.deezer.com/");
+        return p.getString(v + "_url", "");
     }
 
     void selectView(String v) {
         currentView = v;
-        String url = p.getString("ha".equals(v) ? "url" : v + "_url", "");
         refreshTabs();
         closeRail();
-        loadView(url);
+        loadView(viewUrl(v));
     }
 
     void openRail() {
@@ -327,8 +334,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void reloadCurrent() {
-        String key = "ha".equals(currentView) ? "url" : currentView + "_url";
-        String url = p.getString(key, "");
+        String url = viewUrl(currentView);
         if (url != null && !url.trim().isEmpty()) web.loadUrl(url.trim());
     }
 
@@ -629,7 +635,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText media = add(box, "Media / Emby-Web (optional, z. B. http://192.168.178.x:8096/web)", p.getString("media_url", ""));
         media.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
-        final EditText radioUrl = add(box, "Radio-Stream (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
+        final EditText deezer = add(box, "Deezer-Web (optional)", p.getString("deezer_url", "https://www.deezer.com/"));
+        deezer.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+
+        final EditText radioUrl = add(box, "Radio-Stream Fallback (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
         radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
         final RadioGroup mode = new RadioGroup(this);
@@ -665,6 +674,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putString("url", url.getText().toString().trim())
                     .putString("nzb_url", nzb.getText().toString().trim())
                     .putString("media_url", media.getText().toString().trim())
+                    .putString("deezer_url", deezer.getText().toString().trim())
                     .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))

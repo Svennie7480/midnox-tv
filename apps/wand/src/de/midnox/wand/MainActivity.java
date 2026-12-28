@@ -12,6 +12,8 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,6 +41,11 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 /** midnox Wand – Kiosk-WebView für die HA-Wandsteuerung. */
 public class MainActivity extends Activity implements SensorEventListener {
 
@@ -51,6 +58,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     SensorManager sm;
     Sensor prox;
     MotionDetector motion;
+
+    Button menuBtn;
+    TextView npText;         // Radio-Titelanzeige
+    MediaPlayer radio;
+    boolean radioOn;
 
     boolean asleep;
     long lastTouch;
@@ -77,6 +89,28 @@ public class MainActivity extends Activity implements SensorEventListener {
         saver.setClickable(true);
         saver.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { wake(); } });
         root.addView(saver, new FrameLayout.LayoutParams(-1, -1));
+
+        // Menü-Knopf (unten links) zum Umschalten HA / NZB / Radio
+        menuBtn = new Button(this);
+        menuBtn.setText("≡");
+        menuBtn.setTextColor(Color.WHITE);
+        menuBtn.setBackgroundColor(0x99000000);
+        menuBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showMenu(); } });
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(46), dp(46));
+        mlp.gravity = Gravity.BOTTOM | Gravity.LEFT; mlp.leftMargin = dp(8); mlp.bottomMargin = dp(8);
+        root.addView(menuBtn, mlp);
+
+        npText = new TextView(this);
+        npText.setTextColor(Color.WHITE);
+        npText.setBackgroundColor(0x99000000);
+        npText.setPadding(dp(12), dp(6), dp(12), dp(6));
+        npText.setVisibility(View.GONE);
+        npText.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleRadio(); } });
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2);
+        nlp.gravity = Gravity.TOP | Gravity.RIGHT; nlp.topMargin = dp(8); nlp.rightMargin = dp(8);
+        root.addView(npText, nlp);
+
+        saver.bringToFront();   // Bildschirmschoner immer oben
 
         setContentView(root);
         setupWeb();
@@ -127,6 +161,97 @@ public class MainActivity extends Activity implements SensorEventListener {
         String url = p.getString("url", "");
         if (url == null || url.trim().isEmpty()) { openAdmin(true); return; }
         web.loadUrl(url.trim());
+    }
+
+    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    // ---------- Ansichten HA / NZB + Radio ----------
+    void showMenu() {
+        final String[] items = { "Home Assistant", "midnox NZB", radioOn ? "Radio aus" : "Radio an" };
+        new AlertDialog.Builder(this).setItems(items, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
+            if (which == 0) loadView(p.getString("url", ""));
+            else if (which == 1) loadView(p.getString("nzb_url", ""));
+            else toggleRadio();
+        }}).show();
+    }
+
+    void loadView(String url) {
+        wake();
+        if (url == null || url.trim().isEmpty()) { Toast.makeText(this, "Keine Adresse im Admin hinterlegt", Toast.LENGTH_SHORT).show(); return; }
+        web.loadUrl(url.trim());
+    }
+
+    void toggleRadio() { if (radioOn) stopRadio(); else startRadio(); }
+
+    void startRadio() {
+        final String url = p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3");
+        if (url == null || url.isEmpty()) return;
+        stopRadio();
+        try {
+            radio = new MediaPlayer();
+            radio.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            radio.setDataSource(url);
+            radio.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) { mp.start(); } });
+            radio.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
+                if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 5000);  // Auto-Reconnect
+                return true;
+            }});
+            radio.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer mp) {
+                if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 3000);
+            }});
+            radio.prepareAsync();
+            radioOn = true;
+            npText.setVisibility(View.VISIBLE);
+            npText.setText("♪ Radio …");
+            h.removeCallbacks(npTick);
+            h.post(npTick);
+        } catch (Exception e) {
+            radioOn = false;
+            npText.setVisibility(View.GONE);
+        }
+    }
+
+    void stopRadio() {
+        radioOn = false;
+        h.removeCallbacks(npTick);
+        if (radio != null) { try { radio.stop(); } catch (Exception ignored) {} radio.release(); radio = null; }
+        if (npText != null) npText.setVisibility(View.GONE);
+    }
+
+    final Runnable npTick = new Runnable() { public void run() {
+        if (!radioOn) return;
+        fetchNowPlaying();
+        h.postDelayed(npTick, 15000);
+    }};
+
+    void fetchNowPlaying() {
+        final String api = p.getString("radio_np", "https://radio.midnox.de/api/nowplaying/midnox");
+        if (api == null || api.isEmpty()) return;
+        new Thread(new Runnable() { public void run() {
+            String text = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "midnox-wand");
+                java.io.InputStream is = c.getInputStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096]; int n;
+                while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                is.close();
+                JSONObject song = new JSONObject(bo.toString("UTF-8")).getJSONObject("now_playing").getJSONObject("song");
+                String t = song.optString("text", "");
+                if (t.isEmpty()) {
+                    String ar = song.optString("artist", ""), ti = song.optString("title", "");
+                    t = (ar.isEmpty() ? "" : ar + " – ") + ti;
+                }
+                text = t;
+            } catch (Exception ignored) {}
+            final String show = text;
+            h.post(new Runnable() { public void run() {
+                if (radioOn) npText.setText("♪ " + (show == null || show.isEmpty() ? "midnox Radio" : show));
+            }});
+        }}).start();
     }
 
     // ---------- Anzeige-Modus ----------
@@ -235,6 +360,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText url = add(box, "HA-Adresse (http/https)", p.getString("url", "http://homeassistant.local:8123"));
         url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
+        final EditText nzb = add(box, "midnox NZB-Adresse (optional)", p.getString("nzb_url", "http://192.168.178.53:8742"));
+        nzb.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+
+        final EditText radioUrl = add(box, "Radio-Stream (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
+        radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+
         final RadioGroup mode = new RadioGroup(this);
         final RadioButton rAlways = new RadioButton(this); rAlways.setText("Immer an");
         final RadioButton rSaver = new RadioButton(this); rSaver.setText("Bildschirmschoner nach Minuten:");
@@ -266,6 +397,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             .setPositiveButton("Speichern", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 p.edit()
                     .putString("url", url.getText().toString().trim())
+                    .putString("nzb_url", nzb.getText().toString().trim())
+                    .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
                     .putBoolean("wake_cam", cCam.isChecked())
@@ -330,6 +463,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onPause() {
         super.onPause();
         if (sm != null) sm.unregisterListener(this);
+        if (motion != null) motion.stop();
+        // Radio läuft bewusst weiter (Hintergrundwiedergabe)
+    }
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        stopRadio();
         if (motion != null) motion.stop();
     }
     @Override public void onWindowFocusChanged(boolean f) {

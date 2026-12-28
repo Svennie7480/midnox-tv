@@ -8,19 +8,23 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -46,28 +50,45 @@ import org.json.JSONObject;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** midnox Wand – Kiosk-WebView für die HA-Wandsteuerung. */
+/** midnox Wand – Kiosk-WebView mit Seitenleiste für die HA-Wandsteuerung. */
 public class MainActivity extends Activity implements SensorEventListener {
+
+    // midnox-Farben
+    static final int BG       = 0xFF0A0A0F;
+    static final int PANEL    = 0xF2111119;
+    static final int ACCENT_A = 0xFFA855F7; // violett
+    static final int ACCENT_B = 0xFF22E8EC; // türkis
+    static final int MUTED    = 0xFF8A90A2;
+    static final int DLG      = android.R.style.Theme_Material_Dialog_Alert; // dunkler Dialog
 
     SharedPreferences p;
     FrameLayout root;
     WebView web;
-    View saver;              // schwarzer Bildschirmschoner-Layer
+    View saver;
+    View scrim;
+    LinearLayout rail;
     final Handler h = new Handler(Looper.getMainLooper());
 
     SensorManager sm;
     Sensor prox;
     MotionDetector motion;
 
-    Button menuBtn;
-    TextView npText;         // Radio-Titelanzeige
+    TextView npText;
     MediaPlayer radio;
     boolean radioOn;
+    String curUrl;
+    String stationName = "midnox Radio";
 
     boolean asleep;
+    boolean railOpen;
     long lastTouch;
-    int tapCount;
-    long tapFirst;
+    int railW;
+    String currentView = "ha";
+
+    // Tab-Container für Aktiv-Zustand
+    LinearLayout tabHa, tabNzb, tabMedia, tabRadio;
+
+    float downX, downY;
 
     static final int REQ_CAM = 101;
 
@@ -79,38 +100,45 @@ public class MainActivity extends Activity implements SensorEventListener {
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
 
+        railW = dp(88);
+
         root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
+        // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
+        scrim = new View(this);
+        scrim.setBackgroundColor(0x66000000);
+        scrim.setVisibility(View.GONE);
+        scrim.setClickable(true);
+        scrim.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { closeRail(); } });
+        root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+
+        buildRail();
+
+        // Radio-Titelanzeige oben rechts (dezente Pille)
+        npText = new TextView(this);
+        npText.setTextColor(0xFFE8E8F0);
+        npText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        npText.setBackground(pill(0xE6151521, 0x33FFFFFF, dp(18)));
+        npText.setPadding(dp(14), dp(7), dp(14), dp(7));
+        npText.setVisibility(View.GONE);
+        npText.setSingleLine(true);
+        npText.setEllipsize(TextUtils.TruncateAt.END);
+        npText.setMaxWidth(dp(260));
+        npText.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showRadioPicker(); } });
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2);
+        nlp.gravity = Gravity.TOP | Gravity.RIGHT; nlp.topMargin = dp(10); nlp.rightMargin = dp(12);
+        root.addView(npText, nlp);
+
+        // Bildschirmschoner (immer oben)
         saver = new View(this);
         saver.setBackgroundColor(Color.BLACK);
         saver.setVisibility(View.GONE);
         saver.setClickable(true);
         saver.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { wake(); } });
         root.addView(saver, new FrameLayout.LayoutParams(-1, -1));
-
-        // Menü-Knopf (unten links) zum Umschalten HA / NZB / Radio
-        menuBtn = new Button(this);
-        menuBtn.setText("≡");
-        menuBtn.setTextColor(Color.WHITE);
-        menuBtn.setBackgroundColor(0x99000000);
-        menuBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showMenu(); } });
-        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(dp(46), dp(46));
-        mlp.gravity = Gravity.BOTTOM | Gravity.LEFT; mlp.leftMargin = dp(8); mlp.bottomMargin = dp(8);
-        root.addView(menuBtn, mlp);
-
-        npText = new TextView(this);
-        npText.setTextColor(Color.WHITE);
-        npText.setBackgroundColor(0x99000000);
-        npText.setPadding(dp(12), dp(6), dp(12), dp(6));
-        npText.setVisibility(View.GONE);
-        npText.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleRadio(); } });
-        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2);
-        nlp.gravity = Gravity.TOP | Gravity.RIGHT; nlp.topMargin = dp(8); nlp.rightMargin = dp(8);
-        root.addView(npText, nlp);
-
-        saver.bringToFront();   // Bildschirmschoner immer oben
 
         setContentView(root);
         setupWeb();
@@ -131,6 +159,138 @@ public class MainActivity extends Activity implements SensorEventListener {
         tryLockTask();
     }
 
+    // ---------- Seitenleiste ----------
+    void buildRail() {
+        rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(PANEL);
+        bg.setCornerRadii(new float[]{ 0,0, dp(22),dp(22), dp(22),dp(22), 0,0 });
+        bg.setStroke(dp(1), 0x1AFFFFFF);
+        rail.setBackground(bg);
+        if (Build.VERSION.SDK_INT >= 21) rail.setElevation(dp(16));
+        rail.setPadding(0, dp(20), 0, dp(14));
+        rail.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        // Logo
+        TextView logo = new TextView(this);
+        logo.setText("midnox");
+        logo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        logo.getPaint().setFakeBoldText(true);
+        logo.getPaint().setShader(new LinearGradient(0, 0, dp(70), 0, ACCENT_A, ACCENT_B, Shader.TileMode.CLAMP));
+        logo.setGravity(Gravity.CENTER);
+        rail.addView(logo);
+        TextView sub = new TextView(this);
+        sub.setText("W A N D");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8);
+        sub.setTextColor(MUTED);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, dp(1), 0, dp(18));
+        rail.addView(sub);
+
+        tabHa    = tab(IconView.HOME,     "Home",  new Runnable(){ public void run(){ selectView("ha"); }});
+        tabNzb   = tab(IconView.DOWNLOAD, "NZB",   new Runnable(){ public void run(){ selectView("nzb"); }});
+        tabMedia = tab(IconView.MEDIA,    "Media", new Runnable(){ public void run(){ selectView("media"); }});
+        tabRadio = tab(IconView.RADIO,    "Radio", new Runnable(){ public void run(){ showRadioPicker(); }});
+        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabRadio);
+
+        View spacer = new View(this);
+        rail.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
+
+        LinearLayout gear = tab(IconView.GEAR, "Einstellungen", new Runnable(){ public void run(){ closeRail(); askPin(); }});
+        rail.addView(gear);
+
+        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(railW, -1);
+        rlp.gravity = Gravity.LEFT;
+        rail.setTranslationX(-railW);
+        rail.setVisibility(View.GONE);
+        root.addView(rail, rlp);
+    }
+
+    LinearLayout tab(int icon, String label, final Runnable onTap) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        c.setClickable(true);
+        c.setPadding(0, dp(9), 0, dp(9));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(72), LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(4); lp.bottomMargin = dp(4);
+        c.setLayoutParams(lp);
+
+        IconView iv = new IconView(this, icon);
+        iv.setColor(MUTED);
+        c.addView(iv, new LinearLayout.LayoutParams(dp(26), dp(26)));
+
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        t.setTextColor(MUTED);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(5), 0, 0);
+        c.addView(t);
+
+        c.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            lastTouch = System.currentTimeMillis();
+            onTap.run();
+        }});
+        return c;
+    }
+
+    void setTabActive(LinearLayout c, boolean active) {
+        if (c == null) return;
+        int col = active ? Color.WHITE : MUTED;
+        ((IconView) c.getChildAt(0)).setColor(col);
+        ((TextView) c.getChildAt(1)).setTextColor(col);
+        if (active) {
+            GradientDrawable g = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR, new int[]{ ACCENT_A, ACCENT_B });
+            g.setCornerRadius(dp(16));
+            c.setBackground(g);
+        } else {
+            c.setBackground(null);
+        }
+    }
+
+    void refreshTabs() {
+        setTabActive(tabHa,    "ha".equals(currentView));
+        setTabActive(tabNzb,   "nzb".equals(currentView));
+        setTabActive(tabMedia, "media".equals(currentView));
+        setTabActive(tabRadio, radioOn);
+    }
+
+    void selectView(String v) {
+        currentView = v;
+        String url = p.getString("ha".equals(v) ? "url" : v + "_url", "");
+        refreshTabs();
+        closeRail();
+        loadView(url);
+    }
+
+    void openRail() {
+        if (railOpen) return;
+        railOpen = true;
+        refreshTabs();
+        scrim.setVisibility(View.VISIBLE);
+        scrim.setAlpha(0f);
+        scrim.animate().alpha(1f).setDuration(180).start();
+        rail.setVisibility(View.VISIBLE);
+        rail.animate().translationX(0).setDuration(220).start();
+        scheduleRailHide();
+    }
+
+    void closeRail() {
+        if (!railOpen) return;
+        railOpen = false;
+        h.removeCallbacks(railHide);
+        scrim.animate().alpha(0f).setDuration(160).start();
+        h.postDelayed(new Runnable(){ public void run(){ if (!railOpen) scrim.setVisibility(View.GONE); }}, 170);
+        rail.animate().translationX(-railW).setDuration(200).start();
+        h.postDelayed(new Runnable(){ public void run(){ if (!railOpen) rail.setVisibility(View.GONE); }}, 210);
+    }
+
+    final Runnable railHide = new Runnable(){ public void run(){ closeRail(); }};
+    void scheduleRailHide() { h.removeCallbacks(railHide); h.postDelayed(railHide, 7000); }
+
     void setupWeb() {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -143,13 +303,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        web.setBackgroundColor(BG);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return false; }
             @Override public void onReceivedError(WebView v, int code, String desc, String url) {
                 v.loadData("<html><body style='background:#0a0a0f;color:#eee;font-family:sans-serif;text-align:center;padding-top:30%'>"
                         + "<h2>Keine Verbindung</h2><p>" + desc + "</p><p>" + url + "</p>"
                         + "<p>Neuer Versuch in 10 s …</p></body></html>", "text/html", "UTF-8");
-                h.postDelayed(new Runnable() { public void run() { loadConfiguredUrl(); } }, 10000);
+                h.postDelayed(new Runnable() { public void run() { reloadCurrent(); } }, 10000);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -160,34 +321,131 @@ public class MainActivity extends Activity implements SensorEventListener {
     void loadConfiguredUrl() {
         String url = p.getString("url", "");
         if (url == null || url.trim().isEmpty()) { openAdmin(true); return; }
+        currentView = "ha";
+        refreshTabs();
         web.loadUrl(url.trim());
+    }
+
+    void reloadCurrent() {
+        String key = "ha".equals(currentView) ? "url" : currentView + "_url";
+        String url = p.getString(key, "");
+        if (url != null && !url.trim().isEmpty()) web.loadUrl(url.trim());
     }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
-    // ---------- Ansichten HA / NZB + Radio ----------
-    void showMenu() {
-        final String[] items = { "Home Assistant", "midnox NZB", "midnox Media", radioOn ? "Radio aus" : "Radio an" };
-        new AlertDialog.Builder(this).setItems(items, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
-            if (which == 0) loadView(p.getString("url", ""));
-            else if (which == 1) loadView(p.getString("nzb_url", ""));
-            else if (which == 2) loadView(p.getString("media_url", ""));
-            else toggleRadio();
-        }}).show();
+    GradientDrawable pill(int fill, int stroke, int radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(radius);
+        g.setStroke(dp(1), stroke);
+        return g;
     }
 
+    // ---------- Ansichten / Radio ----------
     void loadView(String url) {
         wake();
-        if (url == null || url.trim().isEmpty()) { Toast.makeText(this, "Keine Adresse im Admin hinterlegt", Toast.LENGTH_SHORT).show(); return; }
+        if (url == null || url.trim().isEmpty()) {
+            Toast.makeText(this, "Keine Adresse im Admin hinterlegt", Toast.LENGTH_SHORT).show();
+            return;
+        }
         web.loadUrl(url.trim());
+    }
+
+    // ----- Senderliste (im Admin erweiterbar) -----
+    static final String DEF_STATIONS =
+        "[{\"n\":\"midnox Radio\",\"u\":\"https://radio.midnox.de/listen/midnox/radio.mp3\"}," +
+        "{\"n\":\"Deutschlandfunk\",\"u\":\"https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3\"}," +
+        "{\"n\":\"1LIVE\",\"u\":\"https://wdr-1live-live.icecast.wdr.de/wdr/1live/live/mp3/128/stream.mp3\"}," +
+        "{\"n\":\"NDR 2\",\"u\":\"https://icecast.ndr.de/ndr/ndr2/niedersachsen/mp3/128/stream.mp3\"}]";
+
+    org.json.JSONArray stations() {
+        try { return new org.json.JSONArray(p.getString("stations", DEF_STATIONS)); }
+        catch (Exception e) { try { return new org.json.JSONArray(DEF_STATIONS); } catch (Exception x) { return new org.json.JSONArray(); } }
+    }
+    void saveStations(org.json.JSONArray a) { p.edit().putString("stations", a.toString()).apply(); }
+
+    void showRadioPicker() {
+        wake();
+        final org.json.JSONArray st = stations();
+        final int n = st.length();
+        java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
+        for (int i = 0; i < n; i++) {
+            String name = st.optJSONObject(i).optString("n", "Sender");
+            String u = st.optJSONObject(i).optString("u", "");
+            labels.add((radioOn && u.equals(curUrl) ? "▶  " : "     ") + name);
+        }
+        if (radioOn) labels.add("■  Radio aus");
+        labels.add("＋  Sender hinzufügen …");
+        labels.add("✎  Sender verwalten …");
+        final String[] arr = labels.toArray(new String[0]);
+        new AlertDialog.Builder(this, DLG).setTitle("Radiosender")
+            .setItems(arr, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                if (w < n) {
+                    playStation(st.optJSONObject(w).optString("n", "Sender"), st.optJSONObject(w).optString("u", ""));
+                    return;
+                }
+                int i = n;
+                if (radioOn) { if (w == i) { stopRadio(); return; } i++; }
+                if (w == i) addStationDialog();
+                else manageStationsDialog();
+            }}).show();
+    }
+
+    void addStationDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18); box.setPadding(pad, pad, pad, pad);
+        final EditText name = add(box, "Name", "");
+        final EditText u = add(box, "Stream-URL (mp3/aac/m3u8)", "http://");
+        u.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        new AlertDialog.Builder(this, DLG).setTitle("Sender hinzufügen").setView(wrapScroll(box))
+            .setPositiveButton("Speichern", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                String nm = name.getText().toString().trim(), ur = u.getText().toString().trim();
+                if (nm.isEmpty() || ur.isEmpty() || ur.equals("http://")) return;
+                org.json.JSONArray a = stations();
+                try { org.json.JSONObject o = new org.json.JSONObject(); o.put("n", nm); o.put("u", ur); a.put(o); } catch (Exception ignored) {}
+                saveStations(a);
+                playStation(nm, ur);
+            }})
+            .setNegativeButton("Abbrechen", null).show();
+    }
+
+    void manageStationsDialog() {
+        final org.json.JSONArray st = stations();
+        final int n = st.length();
+        final String[] names = new String[n];
+        final boolean[] checked = new boolean[n];
+        for (int i = 0; i < n; i++) names[i] = st.optJSONObject(i).optString("n", "Sender");
+        new AlertDialog.Builder(this, DLG).setTitle("Sender löschen")
+            .setMultiChoiceItems(names, checked, new DialogInterface.OnMultiChoiceClickListener() {
+                public void onClick(DialogInterface d, int which, boolean isChecked) { checked[which] = isChecked; }
+            })
+            .setPositiveButton("Löschen", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                org.json.JSONArray a = new org.json.JSONArray();
+                for (int i = 0; i < n; i++) if (!checked[i]) a.put(st.optJSONObject(i));
+                saveStations(a);
+            }})
+            .setNegativeButton("Abbrechen", null).show();
+    }
+
+    void playStation(String name, String url) {
+        if (url == null || url.trim().isEmpty()) return;
+        stationName = name;
+        curUrl = url.trim();
+        p.edit().putString("last_name", name).putString("last_url", curUrl).apply();
+        startRadio();
     }
 
     void toggleRadio() { if (radioOn) stopRadio(); else startRadio(); }
 
     void startRadio() {
-        final String url = p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3");
-        if (url == null || url.isEmpty()) return;
-        stopRadio();
+        if (curUrl == null || curUrl.isEmpty()) {
+            curUrl = p.getString("last_url", "https://radio.midnox.de/listen/midnox/radio.mp3");
+            stationName = p.getString("last_name", "midnox Radio");
+        }
+        final String url = curUrl;
+        stopRadioPlayer();
         try {
             radio = new MediaPlayer();
             radio.setAudioAttributes(new AudioAttributes.Builder()
@@ -195,7 +453,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             radio.setDataSource(url);
             radio.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) { mp.start(); } });
             radio.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
-                if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 5000);  // Auto-Reconnect
+                if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 5000);
                 return true;
             }});
             radio.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer mp) {
@@ -204,20 +462,26 @@ public class MainActivity extends Activity implements SensorEventListener {
             radio.prepareAsync();
             radioOn = true;
             npText.setVisibility(View.VISIBLE);
-            npText.setText("♪ Radio …");
+            npText.setText("♪ " + stationName);
             h.removeCallbacks(npTick);
-            h.post(npTick);
+            if (url.contains("radio.midnox.de")) h.post(npTick);
         } catch (Exception e) {
             radioOn = false;
             npText.setVisibility(View.GONE);
         }
+        refreshTabs();
+    }
+
+    void stopRadioPlayer() {
+        h.removeCallbacks(npTick);
+        if (radio != null) { try { radio.stop(); } catch (Exception ignored) {} radio.release(); radio = null; }
     }
 
     void stopRadio() {
         radioOn = false;
-        h.removeCallbacks(npTick);
-        if (radio != null) { try { radio.stop(); } catch (Exception ignored) {} radio.release(); radio = null; }
+        stopRadioPlayer();
         if (npText != null) npText.setVisibility(View.GONE);
+        refreshTabs();
     }
 
     final Runnable npTick = new Runnable() { public void run() {
@@ -258,9 +522,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------- Anzeige-Modus ----------
     void applyMode() {
         boolean always = p.getBoolean("always_on", false);
-        WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = always ? -1f : lp.screenBrightness;
-        getWindow().setAttributes(lp);
         if (always) wake();
         registerWake();
     }
@@ -284,9 +545,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     void sleep() {
         if (asleep) return;
         asleep = true;
+        if (railOpen) closeRail();
         saver.setVisibility(View.VISIBLE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = 0.01f;   // Hintergrundbeleuchtung fast aus
+        lp.screenBrightness = 0.01f;
         getWindow().setAttributes(lp);
     }
 
@@ -296,42 +558,42 @@ public class MainActivity extends Activity implements SensorEventListener {
         asleep = false;
         saver.setVisibility(View.GONE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = -1f;     // Systemhelligkeit
+        lp.screenBrightness = -1f;
         getWindow().setAttributes(lp);
     }
 
-    // ---------- Eingaben / Wecken ----------
+    // ---------- Eingaben / Wecken / Wisch-Geste ----------
     @Override public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+        int a = ev.getAction();
+        if (a == MotionEvent.ACTION_DOWN) {
             lastTouch = System.currentTimeMillis();
-            cornerTap(ev);
-            if (asleep) { wake(); return true; }   // erster Tipp weckt nur
+            downX = ev.getX(); downY = ev.getY();
+            if (asleep) { wake(); return true; }
+            if (railOpen) scheduleRailHide();
+        } else if (a == MotionEvent.ACTION_MOVE) {
+            if (!railOpen && !asleep && downX < dp(32)
+                    && ev.getX() - downX > dp(48)
+                    && Math.abs(ev.getY() - downY) < dp(90)) {
+                openRail();
+            }
+            if (railOpen) scheduleRailHide();
         }
         return super.dispatchTouchEvent(ev);
     }
 
-    // Verstecktes Admin-Gate: 5× schnell in die obere rechte Ecke tippen
-    void cornerTap(MotionEvent ev) {
-        int w = root.getWidth(), ht = root.getHeight();
-        boolean corner = ev.getX() > w - 120 && ev.getY() < 120;
-        long now = System.currentTimeMillis();
-        if (!corner) { tapCount = 0; return; }
-        if (now - tapFirst > 2500) { tapCount = 0; tapFirst = now; }
-        tapCount++;
-        if (tapCount >= 5) { tapCount = 0; askPin(); }
-    }
-
     @Override public void onSensorChanged(SensorEvent e) {
         if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) {
-            if (e.values[0] < (prox != null ? prox.getMaximumRange() : 5f)) wake();   // nah -> wecken
+            if (e.values[0] < (prox != null ? prox.getMaximumRange() : 5f)) wake();
         }
     }
-    @Override public void onAccuracyChanged(Sensor s, int a) {}
+    @Override public void onAccuracyChanged(Sensor s, int acc) {}
 
-    // Beenden/Zurück blockieren
-    @Override public void onBackPressed() { wake(); }
+    @Override public void onBackPressed() { if (railOpen) closeRail(); else wake(); }
     @Override public boolean onKeyDown(int code, KeyEvent e) {
-        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_MENU) { wake(); return true; }
+        if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_HOME || code == KeyEvent.KEYCODE_MENU) {
+            if (railOpen) closeRail(); else wake();
+            return true;
+        }
         return super.onKeyDown(code, e);
     }
 
@@ -340,7 +602,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText in = new EditText(this);
         in.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         in.setHint("Admin-PIN");
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, DLG)
             .setTitle("Admin-Bereich")
             .setView(in)
             .setPositiveButton("OK", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
@@ -355,10 +617,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     void openAdmin(boolean firstRun) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        int pad = dp(18);
         box.setPadding(pad, pad, pad, pad);
 
-        final EditText url = add(box, "HA-Adresse (http/https)", p.getString("url", "http://homeassistant.local:8123"));
+        final EditText url = add(box, "Home Assistant (http/https)", p.getString("url", "http://homeassistant.local:8123"));
         url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
         final EditText nzb = add(box, "midnox NZB-Adresse (optional)", p.getString("nzb_url", "http://192.168.178.53:8742"));
@@ -395,7 +657,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }});
         box.addView(launcher);
 
-        AlertDialog.Builder bld = new AlertDialog.Builder(this)
+        AlertDialog.Builder bld = new AlertDialog.Builder(this, DLG)
             .setTitle("midnox Wand – Admin")
             .setView(wrapScroll(box))
             .setPositiveButton("Speichern", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
@@ -469,7 +731,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onPause();
         if (sm != null) sm.unregisterListener(this);
         if (motion != null) motion.stop();
-        // Radio läuft bewusst weiter (Hintergrundwiedergabe)
     }
     @Override protected void onDestroy() {
         super.onDestroy();

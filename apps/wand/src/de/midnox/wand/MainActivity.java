@@ -85,6 +85,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     Sensor prox;
     MotionDetector motion;
 
+    MqttBridge mqtt;
+
     TextView npText;
     MediaPlayer radio;
     boolean radioOn;
@@ -220,12 +222,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         setContentView(root);
         setupWeb();
         openStart();
+        startMqtt();
 
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         prox = sm != null ? sm.getDefaultSensor(Sensor.TYPE_PROXIMITY) : null;
 
         motion = new MotionDetector(this, new MotionDetector.OnMotion() { public void onMotion() {
-            h.post(new Runnable() { public void run() { wake(); } });
+            h.post(new Runnable() { public void run() { wake(); mqttMotion(); } });
         }});
 
         ensureCameraPermission();
@@ -405,6 +408,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if ("cam".equals(v)) { camFull = -1; startCam(); return; }
         stopCam();
         loadView(viewUrl(v));
+        publishView();
     }
 
     ArrayList<String[]> camList() {   // je Eintrag: [url, name]
@@ -523,6 +527,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         for (int slot = 0; slot < show.size(); slot++) {
             createPlayer(slot, all.get(show.get(slot))[0]);
         }
+        publishView();
     }
 
     void createPlayer(int slot, String url) {
@@ -940,6 +945,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     void sleep() {
         if (asleep) return;
         asleep = true;
+        if (mqtt != null) mqtt.pub("screen", "OFF", true);
         if (railOpen) closeRail();
         if ("cam".equals(currentView)) stopCam();
         boolean clock = p.getBoolean("saver_clock", true);
@@ -959,6 +965,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         saver.setVisibility(View.GONE);
         nightApplied = isNight();
         applyBrightness();
+        if (mqtt != null) mqtt.pub("screen", "ON", true);
         if ("cam".equals(currentView) && !camActive) startCam();
     }
 
@@ -1032,6 +1039,87 @@ public class MainActivity extends Activity implements SensorEventListener {
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = isNight() ? Math.max(0.02f, p.getInt("night_bright", 25) / 100f) : -1f;
         getWindow().setAttributes(lp);
+    }
+
+    // ---------- MQTT / Home Assistant ----------
+    void startMqtt() {
+        stopMqtt();
+        if (!p.getBoolean("mqtt_on", false)) return;
+        final String host = p.getString("mqtt_host", "").trim();
+        if (host.isEmpty()) return;
+        int port = parseInt(p.getString("mqtt_port", "1883"), 1883);
+        mqtt = new MqttBridge(host, port, p.getString("mqtt_user", ""), p.getString("mqtt_pass", ""),
+                p.getString("mqtt_base", "midnox-wand"), new MqttBridge.Listener() {
+            public void onCommand(final String what, final String value) {
+                h.post(new Runnable() { public void run() { onMqttCommand(what, value); } });
+            }
+        });
+        mqtt.start();
+        h.postDelayed(mqttStateTick, 4000);
+    }
+
+    void stopMqtt() {
+        h.removeCallbacks(mqttStateTick);
+        if (mqtt != null) { mqtt.stop(); mqtt = null; }
+    }
+
+    final Runnable mqttStateTick = new Runnable() { public void run() {
+        if (mqtt != null) {
+            publishBattery();
+            publishView();
+            mqtt.pub("screen", asleep ? "OFF" : "ON", true);
+        }
+        h.postDelayed(mqttStateTick, 60000);
+    }};
+
+    void publishBattery() {
+        if (mqtt == null) return;
+        try {
+            android.content.Intent bi = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (bi != null) {
+                int l = bi.getIntExtra("level", -1), s = bi.getIntExtra("scale", 100);
+                if (l >= 0 && s > 0) mqtt.pub("battery", String.valueOf(Math.round(l * 100f / s)), true);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    String viewLabel() {
+        if ("cam".equals(currentView)) return camFull >= 0 ? "Kamera " + (camFull + 1) : "Kamera";
+        if ("nzb".equals(currentView)) return "NZB";
+        if ("media".equals(currentView)) return "Media";
+        if ("deezer".equals(currentView)) return "Deezer";
+        return "Home";
+    }
+    void publishView() { if (mqtt != null) mqtt.pub("view", viewLabel(), true); }
+
+    final Runnable motionOff = new Runnable() { public void run() { if (mqtt != null) mqtt.pub("motion", "OFF", false); } };
+    void mqttMotion() {
+        if (mqtt == null) return;
+        mqtt.pub("motion", "ON", false);
+        h.removeCallbacks(motionOff);
+        h.postDelayed(motionOff, 8000);
+    }
+
+    void onMqttCommand(String what, String value) {
+        if ("view".equals(what)) {
+            if (value.startsWith("Kamera")) {
+                String num = value.replaceAll("[^0-9]", "");
+                currentView = "cam";
+                camFull = num.isEmpty() ? -1 : (parseInt(num, 1) - 1);
+                refreshTabs();
+                startCam();
+            } else {
+                String key = "NZB".equals(value) ? "nzb" : "Media".equals(value) ? "media"
+                        : "Deezer".equals(value) ? "deezer" : "ha";
+                selectView(key);
+            }
+            wake();
+        } else if ("screen".equals(what)) {
+            if ("ON".equalsIgnoreCase(value)) wake(); else sleep();
+        } else if ("reload".equals(what)) {
+            reloadCurrent();
+        }
+        publishView();
     }
 
     // ---------- Eingaben / Wecken / Wisch-Geste ----------
@@ -1186,6 +1274,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText nBright = add(box, "Nacht-Helligkeit (0–100 %)", String.valueOf(p.getInt("night_bright", 25)));
         nBright.setInputType(InputType.TYPE_CLASS_NUMBER);
 
+        // Home Assistant (MQTT)
+        TextView mqHead = new TextView(this); mqHead.setText("\nHome Assistant (MQTT)"); box.addView(mqHead);
+        final CheckBox cMqtt = new CheckBox(this); cMqtt.setText("MQTT aktivieren (Auto-Discovery)");
+        cMqtt.setChecked(p.getBoolean("mqtt_on", false)); box.addView(cMqtt);
+        final EditText mqHost = add(box, "Broker (IP/Host)", p.getString("mqtt_host", ""));
+        mqHost.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText mqPort = add(box, "Port", p.getString("mqtt_port", "1883"));
+        mqPort.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final EditText mqUser = add(box, "Benutzer (optional)", p.getString("mqtt_user", ""));
+        final EditText mqPass = add(box, "Passwort (optional)", p.getString("mqtt_pass", ""));
+        final EditText mqBase = add(box, "Basis-Topic", p.getString("mqtt_base", "midnox-wand"));
+
         final EditText pin = add(box, "Admin-PIN", p.getString("pin", "0000"));
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
@@ -1238,12 +1338,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                 te.putInt("night_from", parseInt(nFrom.getText().toString(), 22));
                 te.putInt("night_to", parseInt(nTo.getText().toString(), 6));
                 te.putInt("night_bright", parseInt(nBright.getText().toString(), 25));
+                te.putBoolean("mqtt_on", cMqtt.isChecked());
+                te.putString("mqtt_host", mqHost.getText().toString().trim());
+                te.putString("mqtt_port", mqPort.getText().toString().trim());
+                te.putString("mqtt_user", mqUser.getText().toString().trim());
+                te.putString("mqtt_pass", mqPass.getText().toString());
+                te.putString("mqtt_base", mqBase.getText().toString().trim());
                 te.apply();
                 lastWeather = 0;
                 nightApplied = !isNight();
                 ensureCameraPermission();
                 applyMode();
                 rebuildRail();
+                startMqtt();
                 loadConfiguredUrl();
             }});
         if (!firstRun) bld.setNeutralButton("Kiosk verlassen", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
@@ -1308,6 +1415,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onDestroy();
         stopRadio();
         stopCam();
+        stopMqtt();
         if (libVlc != null) { try { libVlc.release(); } catch (Exception ignored) {} libVlc = null; }
         if (motion != null) motion.stop();
     }

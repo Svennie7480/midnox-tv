@@ -35,6 +35,8 @@ public class MotionDetector {
 
     int[] prev;
     long lastFire;
+    double lastCentroid = -1;
+    public volatile String lastDir = "—";
     static final int STEP = 4;        // nur jedes 4. Pixel abtasten
     static final int THRESHOLD = 9;   // mittlere Luma-Differenz pro Pixel
     static final long COOLDOWN = 2500; // ms zwischen zwei Meldungen
@@ -130,10 +132,29 @@ public class MotionDetector {
                 }
                 if (prev != null && prev.length == cur.length) {
                     long sum = 0;
-                    for (int i = 0; i < cur.length; i++) sum += Math.abs(cur[i] - prev[i]);
+                    long[] colAcc = new long[cols];
+                    for (int row = 0; row < rows; row++) {
+                        for (int col = 0; col < cols; col++) {
+                            int d = Math.abs(cur[row * cols + col] - prev[row * cols + col]);
+                            sum += d; colAcc[col] += d;
+                        }
+                    }
                     double mean = (double) sum / cur.length;
                     long now = System.currentTimeMillis();
-                    if (mean > THRESHOLD && now - lastFire > COOLDOWN) { lastFire = now; if (cb != null) cb.onMotion(); }
+                    if (mean > THRESHOLD && now - lastFire > COOLDOWN) {
+                        lastFire = now;
+                        long ws = 0, tt = 0;
+                        for (int col = 0; col < cols; col++) { ws += (long) col * colAcc[col]; tt += colAcc[col]; }
+                        if (tt > 0) {
+                            double centroid = (double) ws / tt / cols;   // 0..1 über die Breite
+                            if (lastCentroid >= 0) {
+                                double dd = centroid - lastCentroid;
+                                lastDir = dd > 0.06 ? "rechts" : dd < -0.06 ? "links" : "—";
+                            }
+                            lastCentroid = centroid;
+                        }
+                        if (cb != null) cb.onMotion();
+                    }
                 }
                 prev = cur;
             } catch (Exception ignored) {

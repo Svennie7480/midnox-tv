@@ -51,7 +51,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.interfaces.IVLCVout;
@@ -117,8 +119,18 @@ public class MainActivity extends Activity implements SensorEventListener {
     LibVLC libVlc;
     org.videolan.libvlc.MediaPlayer[] vlcPlayers = new org.videolan.libvlc.MediaPlayer[4];
     SurfaceView[] vlcSurfaces = new SurfaceView[4];
+    TextView[] camStatus = new TextView[4];
+    View[] camDot = new View[4];
     boolean camActive;
     int camFull = -1;   // -1 = Raster, sonst Vollbild-Index
+    static final int ST_GREEN = 0xFF35C759, ST_ORANGE = 0xFFFF9F0A, ST_RED = 0xFFFF3B30;
+
+    Sensor light;
+    float lastLux = -1;
+    TextView notifyBanner;
+    int rotIdx;
+    String updateVer, updateUrl;
+    TextView updateRow;
 
     // Tableiste (konfigurierbar: Sichtbarkeit, Name, Reihenfolge)
     java.util.LinkedHashMap<String, LinearLayout> tabViews = new java.util.LinkedHashMap<String, LinearLayout>();
@@ -184,6 +196,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         nlp.gravity = Gravity.TOP | Gravity.RIGHT; nlp.topMargin = dp(10); nlp.rightMargin = dp(12);
         root.addView(npText, nlp);
 
+        // HA-Meldungs-Banner (oben, über allem außer Schoner)
+        notifyBanner = new TextView(this);
+        notifyBanner.setTextColor(0xFFFFFFFF);
+        notifyBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        notifyBanner.setBackground(pill(0xF21A1230, 0x66A855F7, dp(16)));
+        notifyBanner.setPadding(dp(20), dp(13), dp(20), dp(13));
+        notifyBanner.setVisibility(View.GONE);
+        FrameLayout.LayoutParams nbp = new FrameLayout.LayoutParams(-2, -2);
+        nbp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL; nbp.topMargin = dp(16);
+        nbp.leftMargin = dp(90); nbp.rightMargin = dp(16);
+        root.addView(notifyBanner, nbp);
+
         // Bildschirmschoner mit Standby-Uhr (immer oben)
         FrameLayout sv = new FrameLayout(this);
         sv.setBackgroundColor(Color.BLACK);
@@ -226,6 +250,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         prox = sm != null ? sm.getDefaultSensor(Sensor.TYPE_PROXIMITY) : null;
+        light = sm != null ? sm.getDefaultSensor(Sensor.TYPE_LIGHT) : null;
 
         motion = new MotionDetector(this, new MotionDetector.OnMotion() { public void onMotion() {
             h.post(new Runnable() { public void run() { wake(); mqttMotion(); } });
@@ -238,6 +263,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         lastNav = System.currentTimeMillis();
         h.postDelayed(saverTick, 1000);
         h.postDelayed(reloadTick, 30000);
+        h.postDelayed(rotateTick, 1000);
+        fetchUpdateInfo();
 
         tryLockTask();
     }
@@ -322,6 +349,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         View spacer = new View(this);
         rail.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
+        updateRow = new TextView(this);
+        updateRow.setTextColor(0xFFFFD60A);
+        updateRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        updateRow.setGravity(Gravity.CENTER);
+        updateRow.setPadding(dp(4), dp(6), dp(4), dp(6));
+        updateRow.setVisibility(View.GONE);
+        updateRow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (updateUrl != null) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))); } catch (Exception ignored) {}
+        }});
+        rail.addView(updateRow, new LinearLayout.LayoutParams(dp(78), -2));
+
         LinearLayout gear = tab(IconView.GEAR, "Einstellungen", new Runnable(){ public void run(){ closeRail(); askPin(); }});
         rail.addView(gear);
 
@@ -336,6 +374,62 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (stationLabel != null) stationLabel.setText(stationName);
         }
         refreshTabs();
+        showUpdate();
+    }
+
+    void showUpdate() {
+        if (updateRow == null) return;
+        if (updateVer != null) { updateRow.setText("● Update " + updateVer); updateRow.setVisibility(View.VISIBLE); }
+        else updateRow.setVisibility(View.GONE);
+    }
+
+    void fetchUpdateInfo() {
+        new Thread(new Runnable() { public void run() {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/store.json").openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000); c.setRequestProperty("User-Agent", "midnox-wand");
+                java.io.InputStream is = c.getInputStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096]; int n;
+                while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                is.close();
+                JSONObject app = findApp(new JSONTokener(bo.toString("UTF-8")).nextValue(), "midnox-wand");
+                if (app == null) return;
+                String rv = app.optString("version", ""), ru = app.optString("url", "");
+                String local = "0";
+                try { local = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
+                if (!rv.isEmpty() && newerVersion(rv, local)) {
+                    updateVer = rv; updateUrl = ru;
+                    h.post(new Runnable() { public void run() { showUpdate(); } });
+                }
+            } catch (Exception ignored) {}
+        }}).start();
+    }
+
+    JSONObject findApp(Object o, String id) {
+        if (o instanceof JSONObject) {
+            JSONObject j = (JSONObject) o;
+            if (id.equals(j.optString("id"))) return j;
+            java.util.Iterator<String> it = j.keys();
+            while (it.hasNext()) { JSONObject r = findApp(j.opt(it.next()), id); if (r != null) return r; }
+        } else if (o instanceof JSONArray) {
+            JSONArray a = (JSONArray) o;
+            for (int i = 0; i < a.length(); i++) { JSONObject r = findApp(a.opt(i), id); if (r != null) return r; }
+        }
+        return null;
+    }
+
+    static boolean newerVersion(String remote, String local) {
+        try {
+            String[] a = remote.split("\\."), b = local.split("\\.");
+            int nn = Math.max(a.length, b.length);
+            for (int i = 0; i < nn; i++) {
+                int x = i < a.length ? Integer.parseInt(a[i].replaceAll("[^0-9]", "")) : 0;
+                int y = i < b.length ? Integer.parseInt(b[i].replaceAll("[^0-9]", "")) : 0;
+                if (x != y) return x > y;
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     void rebuildRail() {
@@ -440,7 +534,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     void layoutCams(ArrayList<Integer> show, ArrayList<String[]> all) {
         camContainer.removeAllViews();
-        for (int i = 0; i < 4; i++) vlcSurfaces[i] = null;
+        for (int i = 0; i < 4; i++) { vlcSurfaces[i] = null; camStatus[i] = null; camDot[i] = null; }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         camContainer.addView(box, new FrameLayout.LayoutParams(-1, -1));
@@ -484,6 +578,22 @@ public class MainActivity extends Activity implements SensorEventListener {
             llp.setMargins(dp(8), 0, 0, dp(8));
             cell.addView(lbl, llp);
         }
+        View dot = new View(this);
+        GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(ST_ORANGE);
+        dot.setBackground(dg);
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(dp(12), dp(12));
+        dlp.gravity = Gravity.TOP | Gravity.RIGHT; dlp.setMargins(0, dp(8), dp(10), 0);
+        cell.addView(dot, dlp);
+        camDot[slot] = dot;
+        TextView stt = new TextView(this);
+        stt.setText("Verbinde …"); stt.setTextColor(0xFFCBD0DE);
+        stt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        stt.setBackground(pill(0x99000000, 0x33FFFFFF, dp(8)));
+        stt.setPadding(dp(10), dp(5), dp(10), dp(5));
+        FrameLayout.LayoutParams stlp = new FrameLayout.LayoutParams(-2, -2); stlp.gravity = Gravity.CENTER;
+        cell.addView(stt, stlp);
+        camStatus[slot] = stt;
+
         View tapper = new View(this);     // Vollbild-Umschalter
         tapper.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             camFull = (camFull == global) ? -1 : global;
@@ -530,7 +640,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         publishView();
     }
 
-    void createPlayer(int slot, String url) {
+    void createPlayer(final int slot, String url) {
         try {
             org.videolan.libvlc.MediaPlayer mp = new org.videolan.libvlc.MediaPlayer(libVlc);
             vlcPlayers[slot] = mp;
@@ -539,10 +649,16 @@ public class MainActivity extends Activity implements SensorEventListener {
             vout.attachViews();
             mp.setEventListener(new org.videolan.libvlc.MediaPlayer.EventListener() {
                 public void onEvent(org.videolan.libvlc.MediaPlayer.Event ev) {
-                    if (ev.type == org.videolan.libvlc.MediaPlayer.Event.EncounteredError
-                            || ev.type == org.videolan.libvlc.MediaPlayer.Event.EndReached) {
-                        scheduleCamRetry();
-                    }
+                    final int t = ev.type;
+                    h.post(new Runnable() { public void run() {
+                        if (t == org.videolan.libvlc.MediaPlayer.Event.Playing) camState(slot, ST_GREEN, null);
+                        else if (t == org.videolan.libvlc.MediaPlayer.Event.Opening) camState(slot, ST_ORANGE, "Verbinde …");
+                        else if (t == org.videolan.libvlc.MediaPlayer.Event.EncounteredError
+                                || t == org.videolan.libvlc.MediaPlayer.Event.EndReached) {
+                            camState(slot, ST_RED, "Offline – neuer Versuch …");
+                            scheduleCamRetry();
+                        }
+                    }});
                 }
             });
             Media m = new Media(libVlc, Uri.parse(url));
@@ -555,6 +671,16 @@ public class MainActivity extends Activity implements SensorEventListener {
         } catch (Exception e) {
             camMsg.setText("Kamera-Fehler: " + e.getMessage());
             camMsg.setVisibility(View.VISIBLE);
+        }
+    }
+
+    void camState(int slot, int color, String status) {
+        if (slot < 0 || slot >= 4) return;
+        if (camDot[slot] != null && camDot[slot].getBackground() instanceof GradientDrawable)
+            ((GradientDrawable) camDot[slot].getBackground()).setColor(color);
+        if (camStatus[slot] != null) {
+            if (status == null) camStatus[slot].setVisibility(View.GONE);
+            else { camStatus[slot].setText(status); camStatus[slot].setVisibility(View.VISIBLE); }
         }
     }
 
@@ -641,18 +767,43 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void loadConfiguredUrl() {
+        currentView = "ha";
+        java.util.ArrayList<String> ru = rotUrls();
+        if (p.getBoolean("rot_on", false) && !ru.isEmpty()) {
+            rotIdx = 0; refreshTabs(); applyUA();
+            web.loadUrl(ru.get(0)); lastNav = System.currentTimeMillis();
+            return;
+        }
         String url = p.getString("url", "");
         if (url == null || url.trim().isEmpty()) { openAdmin(true); return; }
-        currentView = "ha";
         refreshTabs();
         applyUA();
         web.loadUrl(url.trim());
+        lastNav = System.currentTimeMillis();
     }
 
     void reloadCurrent() {
         String url = viewUrl(currentView);
         if (url != null && !url.trim().isEmpty()) { applyUA(); web.loadUrl(url.trim()); }
     }
+
+    java.util.ArrayList<String> rotUrls() {
+        java.util.ArrayList<String> l = new java.util.ArrayList<String>();
+        for (String s : p.getString("rot_urls", "").split("\\n")) { s = s.trim(); if (!s.isEmpty()) l.add(s); }
+        return l;
+    }
+
+    final Runnable rotateTick = new Runnable() { public void run() {
+        int sec = p.getInt("rot_sec", 30);
+        if (p.getBoolean("rot_on", false) && "ha".equals(currentView) && !asleep && sec > 0) {
+            java.util.ArrayList<String> u = rotUrls();
+            if (u.size() > 1 && System.currentTimeMillis() - lastNav >= sec * 1000L) {
+                rotIdx = (rotIdx + 1) % u.size();
+                applyUA(); web.loadUrl(u.get(rotIdx)); lastNav = System.currentTimeMillis();
+            }
+        }
+        h.postDelayed(rotateTick, 1000);
+    }};
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
@@ -926,9 +1077,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void registerWake() {
-        if (sm != null && prox != null && p.getBoolean("wake_prox", true))
-            sm.registerListener(this, prox, SensorManager.SENSOR_DELAY_NORMAL);
-        else if (sm != null) sm.unregisterListener(this);
+        if (sm != null) {
+            sm.unregisterListener(this);
+            if (prox != null && p.getBoolean("wake_prox", true)) sm.registerListener(this, prox, SensorManager.SENSOR_DELAY_NORMAL);
+            if (light != null && mqtt != null) sm.registerListener(this, light, SensorManager.SENSOR_DELAY_NORMAL);
+        }
         if (p.getBoolean("wake_cam", true) && hasCameraPermission()) motion.start();
         else motion.stop();
     }
@@ -1056,6 +1209,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         mqtt.start();
         h.postDelayed(mqttStateTick, 4000);
+        registerWake();
     }
 
     void stopMqtt() {
@@ -1068,6 +1222,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             publishBattery();
             publishView();
             mqtt.pub("screen", asleep ? "OFF" : "ON", true);
+            if (lastLux >= 0) mqtt.pub("illuminance", String.valueOf(Math.round(lastLux)), true);
         }
         h.postDelayed(mqttStateTick, 60000);
     }};
@@ -1096,6 +1251,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     void mqttMotion() {
         if (mqtt == null) return;
         mqtt.pub("motion", "ON", false);
+        mqtt.pub("motion_dir", motion != null ? motion.lastDir : "—", false);
         h.removeCallbacks(motionOff);
         h.postDelayed(motionOff, 8000);
     }
@@ -1118,8 +1274,21 @@ public class MainActivity extends Activity implements SensorEventListener {
             if ("ON".equalsIgnoreCase(value)) wake(); else sleep();
         } else if ("reload".equals(what)) {
             reloadCurrent();
+        } else if ("notify".equals(what)) {
+            showNotify(value);
         }
         publishView();
+    }
+
+    final Runnable notifyHide = new Runnable() { public void run() { if (notifyBanner != null) notifyBanner.setVisibility(View.GONE); } };
+    void showNotify(String text) {
+        if (notifyBanner == null || text == null || text.isEmpty()) return;
+        wake();
+        notifyBanner.setText(text);
+        notifyBanner.setVisibility(View.VISIBLE);
+        notifyBanner.bringToFront();
+        h.removeCallbacks(notifyHide);
+        h.postDelayed(notifyHide, 12000);
     }
 
     // ---------- Eingaben / Wecken / Wisch-Geste ----------
@@ -1142,8 +1311,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     @Override public void onSensorChanged(SensorEvent e) {
-        if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) {
+        int type = e.sensor.getType();
+        if (type == Sensor.TYPE_PROXIMITY) {
             if (e.values[0] < (prox != null ? prox.getMaximumRange() : 5f)) wake();
+        } else if (type == Sensor.TYPE_LIGHT) {
+            lastLux = e.values[0];
         }
     }
     @Override public void onAccuracyChanged(Sensor s, int acc) {}
@@ -1286,6 +1458,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText mqPass = add(box, "Passwort (optional)", p.getString("mqtt_pass", ""));
         final EditText mqBase = add(box, "Basis-Topic", p.getString("mqtt_base", "midnox-wand"));
 
+        // Dashboard-Rotation (nur Home-Ansicht)
+        TextView rotHead = new TextView(this); rotHead.setText("\nDashboard-Rotation (Home-Ansicht) – URLs eine pro Zeile"); box.addView(rotHead);
+        final CheckBox cRot = new CheckBox(this); cRot.setText("Rotation aktivieren");
+        cRot.setChecked(p.getBoolean("rot_on", false)); box.addView(cRot);
+        final EditText rotUrlsE = new EditText(this);
+        rotUrlsE.setText(p.getString("rot_urls", ""));
+        rotUrlsE.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        rotUrlsE.setMinLines(3);
+        box.addView(rotUrlsE);
+        final EditText rotSec = add(box, "Wechsel alle X Sekunden", String.valueOf(p.getInt("rot_sec", 30)));
+        rotSec.setInputType(InputType.TYPE_CLASS_NUMBER);
+
         final EditText pin = add(box, "Admin-PIN", p.getString("pin", "0000"));
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
@@ -1344,6 +1528,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                 te.putString("mqtt_user", mqUser.getText().toString().trim());
                 te.putString("mqtt_pass", mqPass.getText().toString());
                 te.putString("mqtt_base", mqBase.getText().toString().trim());
+                te.putBoolean("rot_on", cRot.isChecked());
+                te.putString("rot_urls", rotUrlsE.getText().toString());
+                te.putInt("rot_sec", parseInt(rotSec.getText().toString(), 30));
                 te.apply();
                 lastWeather = 0;
                 nightApplied = !isNight();

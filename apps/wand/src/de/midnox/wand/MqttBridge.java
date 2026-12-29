@@ -82,6 +82,7 @@ public class MqttBridge implements MqttCallbackExtended {
         if (topic.equals(base + "/cmd/view")) listener.onCommand("view", payload);
         else if (topic.equals(base + "/cmd/screen")) listener.onCommand("screen", payload);
         else if (topic.equals(base + "/cmd/reload")) listener.onCommand("reload", payload);
+        else if (topic.equals(base + "/cmd/notify")) listener.onCommand("notify", payload);
     }
 
     @Override public void deliveryComplete(IMqttDeliveryToken token) {}
@@ -108,6 +109,10 @@ public class MqttBridge implements MqttCallbackExtended {
             "\"name\":\"Bewegung\",\"uniq_id\":\"" + node + "_motion\",\"stat_t\":\"" + base + "/motion\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\",\"dev_cla\":\"motion\"");
         disc("sensor", "battery",
             "\"name\":\"Akku\",\"uniq_id\":\"" + node + "_battery\",\"stat_t\":\"" + base + "/battery\",\"unit_of_meas\":\"%\",\"dev_cla\":\"battery\"");
+        disc("sensor", "illuminance",
+            "\"name\":\"Helligkeit\",\"uniq_id\":\"" + node + "_illuminance\",\"stat_t\":\"" + base + "/illuminance\",\"unit_of_meas\":\"lx\",\"dev_cla\":\"illuminance\"");
+        disc("sensor", "motiondir",
+            "\"name\":\"Bewegungsrichtung\",\"uniq_id\":\"" + node + "_motiondir\",\"stat_t\":\"" + base + "/motion_dir\"");
         disc("switch", "screen",
             "\"name\":\"Bildschirm\",\"uniq_id\":\"" + node + "_screen\",\"cmd_t\":\"" + base + "/cmd/screen\",\"stat_t\":\"" + base + "/screen\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\"");
         disc("button", "reload",

@@ -42,6 +42,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -82,8 +83,18 @@ public class MainActivity extends Activity implements SensorEventListener {
     boolean asleep;
     boolean railOpen;
     long lastTouch;
+    long lastNav;
     int railW;
+    int radioVol = 100;
     String currentView = "ha";
+
+    // Bildschirmschoner-Uhr
+    TextView clockBig, clockDate;
+    View clockBox;
+
+    // Radio-Panel in der Leiste
+    LinearLayout radioPanel;
+    TextView stationLabel;
 
     // Tab-Container für Aktiv-Zustand
     LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio;
@@ -132,12 +143,32 @@ public class MainActivity extends Activity implements SensorEventListener {
         nlp.gravity = Gravity.TOP | Gravity.RIGHT; nlp.topMargin = dp(10); nlp.rightMargin = dp(12);
         root.addView(npText, nlp);
 
-        // Bildschirmschoner (immer oben)
-        saver = new View(this);
-        saver.setBackgroundColor(Color.BLACK);
-        saver.setVisibility(View.GONE);
-        saver.setClickable(true);
-        saver.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { wake(); } });
+        // Bildschirmschoner mit Standby-Uhr (immer oben)
+        FrameLayout sv = new FrameLayout(this);
+        sv.setBackgroundColor(Color.BLACK);
+        sv.setVisibility(View.GONE);
+        sv.setClickable(true);
+        sv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { wake(); } });
+        LinearLayout cl = new LinearLayout(this);
+        cl.setOrientation(LinearLayout.VERTICAL);
+        cl.setGravity(Gravity.CENTER);
+        clockBig = new TextView(this);
+        clockBig.setTextColor(0xFFEDEDF5);
+        clockBig.setTextSize(TypedValue.COMPLEX_UNIT_SP, 76);
+        clockBig.getPaint().setFakeBoldText(true);
+        clockBig.setGravity(Gravity.CENTER);
+        cl.addView(clockBig);
+        clockDate = new TextView(this);
+        clockDate.setTextColor(0xFF9AA0B2);
+        clockDate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        clockDate.setGravity(Gravity.CENTER);
+        clockDate.setPadding(0, dp(6), 0, 0);
+        cl.addView(clockDate);
+        clockBox = cl;
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2);
+        clp.gravity = Gravity.CENTER;
+        sv.addView(cl, clp);
+        saver = sv;
         root.addView(saver, new FrameLayout.LayoutParams(-1, -1));
 
         setContentView(root);
@@ -153,8 +184,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         ensureCameraPermission();
         applyMode();
+        radioVol = p.getInt("radio_vol", 100);
         lastTouch = System.currentTimeMillis();
+        lastNav = System.currentTimeMillis();
         h.postDelayed(saverTick, 1000);
+        h.postDelayed(reloadTick, 30000);
 
         tryLockTask();
     }
@@ -194,6 +228,34 @@ public class MainActivity extends Activity implements SensorEventListener {
         tabDeezer = tab(IconView.NOTE,     "Deezer", new Runnable(){ public void run(){ selectView("deezer"); }});
         tabRadio  = tab(IconView.RADIO,    "Radio",  new Runnable(){ public void run(){ showRadioPicker(); }});
         rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabDeezer); rail.addView(tabRadio);
+
+        // Radio-Panel: fester Sendername + Lautstärke (nur sichtbar wenn Radio läuft)
+        radioPanel = new LinearLayout(this);
+        radioPanel.setOrientation(LinearLayout.VERTICAL);
+        radioPanel.setGravity(Gravity.CENTER_HORIZONTAL);
+        radioPanel.setVisibility(View.GONE);
+        radioPanel.setPadding(dp(4), dp(8), dp(4), dp(4));
+        stationLabel = new TextView(this);
+        stationLabel.setTextColor(0xFFCBD0DE);
+        stationLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+        stationLabel.setGravity(Gravity.CENTER);
+        stationLabel.setMaxLines(2);
+        stationLabel.setEllipsize(TextUtils.TruncateAt.END);
+        radioPanel.addView(stationLabel);
+        SeekBar vb = new SeekBar(this);
+        vb.setMax(100);
+        vb.setProgress(radioVol);
+        vb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int v, boolean fromUser) { radioVol = v; applyVolume(); lastTouch = System.currentTimeMillis(); if (railOpen) scheduleRailHide(); }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) { p.edit().putInt("radio_vol", radioVol).apply(); }
+        });
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(dp(66), LinearLayout.LayoutParams.WRAP_CONTENT);
+        vlp.topMargin = dp(4);
+        radioPanel.addView(vb, vlp);
+        LinearLayout.LayoutParams rplp = new LinearLayout.LayoutParams(dp(78), LinearLayout.LayoutParams.WRAP_CONTENT);
+        rplp.topMargin = dp(6);
+        rail.addView(radioPanel, rplp);
 
         View spacer = new View(this);
         rail.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
@@ -356,6 +418,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         web.loadUrl(url.trim());
+        lastNav = System.currentTimeMillis();
     }
 
     // ----- Senderliste (im Admin erweiterbar) -----
@@ -456,6 +519,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         radioOn = true;
         npText.setVisibility(View.VISIBLE);
         npText.setText("♪ " + stationName);
+        if (stationLabel != null) stationLabel.setText(stationName);
+        if (radioPanel != null) radioPanel.setVisibility(View.VISIBLE);
         refreshTabs();
         String low = raw.toLowerCase();
         if (low.endsWith(".m3u") || low.endsWith(".pls")) {   // echte Playlists auflösen (.m3u8 = HLS bleibt direkt)
@@ -476,7 +541,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             radio.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             radio.setDataSource(url);
-            radio.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) { mp.start(); } });
+            radio.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) { mp.setVolume(radioVol / 100f, radioVol / 100f); mp.start(); } });
             radio.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
                 if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 5000);
                 return true;
@@ -525,8 +590,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         radioOn = false;
         stopRadioPlayer();
         if (npText != null) npText.setVisibility(View.GONE);
+        if (radioPanel != null) radioPanel.setVisibility(View.GONE);
         refreshTabs();
     }
+
+    void applyVolume() {
+        if (radio != null) { try { radio.setVolume(radioVol / 100f, radioVol / 100f); } catch (Exception ignored) {} }
+    }
+
+    final Runnable reloadTick = new Runnable() { public void run() {
+        int m = p.getInt("reload_min", 0);
+        if (m > 0 && "ha".equals(currentView) && !asleep
+                && System.currentTimeMillis() - lastNav >= m * 60000L) {
+            web.reload();
+            lastNav = System.currentTimeMillis();
+        }
+        h.postDelayed(reloadTick, 30000);
+    }};
 
     final Runnable npTick = new Runnable() { public void run() {
         if (!radioOn) return;
@@ -590,20 +670,39 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (asleep) return;
         asleep = true;
         if (railOpen) closeRail();
+        boolean clock = p.getBoolean("saver_clock", true);
+        clockBox.setVisibility(clock ? View.VISIBLE : View.GONE);
         saver.setVisibility(View.VISIBLE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = 0.01f;
+        lp.screenBrightness = clock ? 0.12f : 0.01f;   // Uhr dezent sichtbar, sonst fast aus
         getWindow().setAttributes(lp);
+        if (clock) { updateClock(); h.removeCallbacks(clockTick); h.post(clockTick); }
     }
 
     void wake() {
         lastTouch = System.currentTimeMillis();
         if (!asleep) return;
         asleep = false;
+        h.removeCallbacks(clockTick);
         saver.setVisibility(View.GONE);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = -1f;
         getWindow().setAttributes(lp);
+    }
+
+    final Runnable clockTick = new Runnable() { public void run() {
+        if (!asleep) return;
+        updateClock();
+        h.postDelayed(clockTick, 10000);
+    }};
+
+    void updateClock() {
+        java.util.Date now = new java.util.Date();
+        clockBig.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMAN).format(now));
+        clockDate.setText(new java.text.SimpleDateFormat("EEEE, d. MMMM", java.util.Locale.GERMAN).format(now));
+        // Anti-Einbrennen: Uhr leicht versetzen
+        clockBox.setTranslationX((float) ((Math.random() - 0.5) * dp(48)));
+        clockBox.setTranslationY((float) ((Math.random() - 0.5) * dp(48)));
     }
 
     // ---------- Eingaben / Wecken / Wisch-Geste ----------
@@ -689,6 +788,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText mins = add(box, "", String.valueOf(p.getInt("saver_min", 2)));
         mins.setInputType(InputType.TYPE_CLASS_NUMBER);
 
+        final CheckBox cClock = new CheckBox(this); cClock.setText("Uhr im Bildschirmschoner anzeigen");
+        cClock.setChecked(p.getBoolean("saver_clock", true)); box.addView(cClock);
+
+        final EditText reload = add(box, "HA-Seite neu laden alle X Min (0 = aus)", String.valueOf(p.getInt("reload_min", 0)));
+        reload.setInputType(InputType.TYPE_CLASS_NUMBER);
+
         final CheckBox cCam = new CheckBox(this); cCam.setText("Wecken per Kamera-Bewegung");
         cCam.setChecked(p.getBoolean("wake_cam", true)); box.addView(cCam);
         final CheckBox cProx = new CheckBox(this); cProx.setText("Wecken per Näherungssensor (falls vorhanden)");
@@ -716,6 +821,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
+                    .putBoolean("saver_clock", cClock.isChecked())
+                    .putInt("reload_min", parseInt(reload.getText().toString(), 0))
                     .putBoolean("wake_cam", cCam.isChecked())
                     .putBoolean("wake_prox", cProx.isChecked())
                     .putString("pin", pin.getText().toString().isEmpty() ? "0000" : pin.getText().toString())

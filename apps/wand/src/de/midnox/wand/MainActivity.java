@@ -68,10 +68,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     static final int ACCENT_B = 0xFF22E8EC; // türkis
     static final int MUTED    = 0xFF8A90A2;
     static final int DLG      = android.R.style.Theme_Material_Dialog_Alert; // dunkler Dialog
+    static final String DESKTOP_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
     SharedPreferences p;
     FrameLayout root;
     WebView web;
+    String defaultUA;
     View saver;
     View scrim;
     LinearLayout rail;
@@ -524,6 +526,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     void setupWeb() {
         WebSettings s = web.getSettings();
+        defaultUA = s.getUserAgentString();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -536,7 +539,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         web.setBackgroundColor(BG);
         web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return false; }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url.startsWith("http://") || url.startsWith("https://")) return false;
+                return true;   // deezer://, intent://, market:// … blocken (kein App-Zwang)
+            }
             @Override public void onReceivedError(WebView v, int code, String desc, String url) {
                 v.loadData("<html><body style='background:#0a0a0f;color:#eee;font-family:sans-serif;text-align:center;padding-top:30%'>"
                         + "<h2>Keine Verbindung</h2><p>" + desc + "</p><p>" + url + "</p>"
@@ -554,12 +560,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (url == null || url.trim().isEmpty()) { openAdmin(true); return; }
         currentView = "ha";
         refreshTabs();
+        applyUA();
         web.loadUrl(url.trim());
     }
 
     void reloadCurrent() {
         String url = viewUrl(currentView);
-        if (url != null && !url.trim().isEmpty()) web.loadUrl(url.trim());
+        if (url != null && !url.trim().isEmpty()) { applyUA(); web.loadUrl(url.trim()); }
     }
 
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
@@ -579,8 +586,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             Toast.makeText(this, "Keine Adresse im Admin hinterlegt", Toast.LENGTH_SHORT).show();
             return;
         }
+        applyUA();
         web.loadUrl(url.trim());
         lastNav = System.currentTimeMillis();
+    }
+
+    void applyUA() {
+        if (web != null) web.getSettings().setUserAgentString("deezer".equals(currentView) ? DESKTOP_UA : defaultUA);
     }
 
     // ----- Senderliste (im Admin erweiterbar) -----

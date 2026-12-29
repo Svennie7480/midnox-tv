@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.8",
+      "version": "1.9",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Deezer: Web-Player laeuft jetzt im Panel (Desktop-Kennung, App-Zwang/Weiterleitungen blockiert). Kamera via libVLC (bis zu 4 RTSP-Streams), Standby-Uhr, Radio mit Senderwahl, HA-Auto-Reload.",
+      "notes": "Kamera-Grid aufgewertet: Tippen schaltet eine Kamera auf Vollbild (nochmal tippen zurueck), saubere Anordnung fuer 1-4 Streams, Kameraname wird eingeblendet (im Admin vergebbar). Plus Deezer-Web-Player, Standby-Uhr, Radio mit Senderwahl.",
       "updated": "2026-12-28"
     },
     {

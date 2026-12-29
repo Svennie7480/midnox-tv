@@ -29,6 +29,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
@@ -49,9 +50,13 @@ import android.widget.Toast;
 import android.widget.VideoView;
 
 import org.json.JSONObject;
+import org.videolan.libvlc.LibVLC;
+import org.videolan.libvlc.Media;
+import org.videolan.libvlc.interfaces.IVLCVout;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 
 /** midnox Wand – Kiosk-WebView mit Seitenleiste für die HA-Wandsteuerung. */
 public class MainActivity extends Activity implements SensorEventListener {
@@ -98,9 +103,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     LinearLayout radioPanel;
     TextView stationLabel;
 
-    // Kamera (RTSP)
-    VideoView cam;
+    // Kamera (RTSP, libVLC – bis zu 4 Streams)
+    FrameLayout camContainer;
     TextView camMsg;
+    LibVLC libVlc;
+    org.videolan.libvlc.MediaPlayer[] vlcPlayers = new org.videolan.libvlc.MediaPlayer[4];
+    SurfaceView[] vlcSurfaces = new SurfaceView[4];
+    boolean camActive;
 
     // Tab-Container für Aktiv-Zustand
     LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio, tabCam;
@@ -124,12 +133,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
-        // Kamera-Player (RTSP) – deckt die WebView ab, wenn aktiv
-        cam = new VideoView(this);
-        cam.setVisibility(View.GONE);
-        FrameLayout.LayoutParams camlp = new FrameLayout.LayoutParams(-1, -1);
-        camlp.gravity = Gravity.CENTER;
-        root.addView(cam, camlp);
+        // Kamera-Grid (RTSP via libVLC) – deckt die WebView ab, wenn aktiv
+        camContainer = new FrameLayout(this);
+        camContainer.setBackgroundColor(Color.BLACK);
+        camContainer.setVisibility(View.GONE);
+        root.addView(camContainer, new FrameLayout.LayoutParams(-1, -1));
         camMsg = new TextView(this);
         camMsg.setTextColor(0xFFCBD0DE);
         camMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -138,15 +146,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         FrameLayout.LayoutParams cmlp = new FrameLayout.LayoutParams(-2, -2);
         cmlp.gravity = Gravity.CENTER;
         root.addView(camMsg, cmlp);
-        cam.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) {
-            mp.setLooping(false); camMsg.setVisibility(View.GONE); cam.start();
-        }});
-        cam.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
-            camMsg.setText("Kamera-Stream nicht abspielbar.\nPrüfe URL/Pfad im Admin.\n(Falls H.265: ExoPlayer-Umbau nötig)");
-            camMsg.setVisibility(View.VISIBLE);
-            if ("cam".equals(currentView)) h.postDelayed(new Runnable() { public void run() { if ("cam".equals(currentView)) startCam(); } }, 8000);
-            return true;
-        }});
 
         // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
         scrim = new View(this);
@@ -369,25 +368,132 @@ public class MainActivity extends Activity implements SensorEventListener {
         loadView(viewUrl(v));
     }
 
+    ArrayList<String> camUrls() {
+        ArrayList<String> urls = new ArrayList<String>();
+        for (int i = 1; i <= 4; i++) {
+            String u = p.getString("cam_url" + i, "").trim();
+            if (!u.isEmpty()) urls.add(u);
+        }
+        if (urls.isEmpty()) {   // Rückwärtskompatibel zur alten Einzel-URL
+            String u = p.getString("cam_url", "").trim();
+            if (!u.isEmpty()) urls.add(u);
+        }
+        return urls;
+    }
+
+    void ensureLibVlc() {
+        if (libVlc != null) return;
+        ArrayList<String> o = new ArrayList<String>();
+        o.add("--rtsp-tcp");
+        o.add("--network-caching=300");
+        o.add("--no-drop-late-frames");
+        o.add("--no-skip-frames");
+        o.add("--no-audio");           // Überwachungs-Grid: stumm
+        libVlc = new LibVLC(this, o);
+    }
+
+    void layoutGrid(int n) {
+        camContainer.removeAllViews();
+        for (int i = 0; i < 4; i++) vlcSurfaces[i] = null;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        camContainer.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        int rows = (n <= 2) ? 1 : 2;
+        int cols = (n == 1) ? 1 : 2;
+        int idx = 0;
+        for (int r = 0; r < rows; r++) {
+            LinearLayout rowL = new LinearLayout(this);
+            rowL.setOrientation(LinearLayout.HORIZONTAL);
+            box.addView(rowL, new LinearLayout.LayoutParams(-1, 0, 1f));
+            for (int c = 0; c < cols; c++) {
+                FrameLayout cell = new FrameLayout(this);
+                cell.setBackgroundColor(0xFF000000);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
+                clp.setMargins(dp(1), dp(1), dp(1), dp(1));
+                rowL.addView(cell, clp);
+                if (idx < n) {
+                    SurfaceView sv = new SurfaceView(this);
+                    cell.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+                    vlcSurfaces[idx] = sv;
+                    idx++;
+                }
+            }
+        }
+    }
+
+    void releasePlayers() {
+        for (int i = 0; i < 4; i++) {
+            org.videolan.libvlc.MediaPlayer mp = vlcPlayers[i];
+            if (mp != null) {
+                try { mp.setEventListener(null); } catch (Exception ignored) {}
+                try { mp.stop(); } catch (Exception ignored) {}
+                try { mp.getVLCVout().detachViews(); } catch (Exception ignored) {}
+                try { mp.release(); } catch (Exception ignored) {}
+                vlcPlayers[i] = null;
+            }
+        }
+    }
+
     void startCam() {
         wake();
-        String url = p.getString("cam_url", "");
-        if (url == null || url.trim().isEmpty()) {
+        ArrayList<String> urls = camUrls();
+        camContainer.setVisibility(View.VISIBLE);
+        releasePlayers();
+        if (urls.isEmpty()) {
             camMsg.setText("Keine Kamera-URL im Admin hinterlegt.");
             camMsg.setVisibility(View.VISIBLE);
-            cam.setVisibility(View.VISIBLE);
+            camContainer.removeAllViews();
             return;
         }
-        camMsg.setText("Verbinde mit Kamera …");
-        camMsg.setVisibility(View.VISIBLE);
-        cam.setVisibility(View.VISIBLE);
-        cam.setZOrderMediaOverlay(true);
-        try { cam.setVideoURI(Uri.parse(url.trim())); cam.requestFocus(); cam.start(); }
-        catch (Exception e) { camMsg.setText("Ungültige Kamera-URL."); }
+        camMsg.setVisibility(View.GONE);
+        ensureLibVlc();
+        int n = Math.min(urls.size(), 4);
+        layoutGrid(n);
+        camActive = true;
+        for (int i = 0; i < n; i++) {
+            final String url = urls.get(i);
+            try {
+                org.videolan.libvlc.MediaPlayer mp = new org.videolan.libvlc.MediaPlayer(libVlc);
+                vlcPlayers[i] = mp;
+                IVLCVout vout = mp.getVLCVout();
+                vout.setVideoView(vlcSurfaces[i]);
+                vout.attachViews();
+                mp.setEventListener(new org.videolan.libvlc.MediaPlayer.EventListener() {
+                    public void onEvent(org.videolan.libvlc.MediaPlayer.Event ev) {
+                        if (ev.type == org.videolan.libvlc.MediaPlayer.Event.EncounteredError
+                                || ev.type == org.videolan.libvlc.MediaPlayer.Event.EndReached) {
+                            scheduleCamRetry();
+                        }
+                    }
+                });
+                Media m = new Media(libVlc, Uri.parse(url));
+                m.setHWDecoderEnabled(true, false);
+                m.addOption(":network-caching=300");
+                m.addOption(":rtsp-tcp");
+                mp.setMedia(m);
+                m.release();
+                mp.play();
+            } catch (Exception e) {
+                camMsg.setText("Kamera " + (i + 1) + ": " + e.getMessage());
+                camMsg.setVisibility(View.VISIBLE);
+            }
+        }
+    }
+
+    final Runnable camRetry = new Runnable() { public void run() {
+        if (camActive && "cam".equals(currentView) && !asleep) startCam();
+    }};
+    void scheduleCamRetry() {
+        if (!camActive) return;
+        h.removeCallbacks(camRetry);
+        h.postDelayed(camRetry, 6000);
     }
 
     void stopCam() {
-        if (cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} cam.setVisibility(View.GONE); }
+        camActive = false;
+        h.removeCallbacks(camRetry);
+        releasePlayers();
+        if (camContainer != null) { camContainer.removeAllViews(); camContainer.setVisibility(View.GONE); }
         if (camMsg != null) camMsg.setVisibility(View.GONE);
     }
 
@@ -726,7 +832,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (asleep) return;
         asleep = true;
         if (railOpen) closeRail();
-        if ("cam".equals(currentView) && cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} }
+        if ("cam".equals(currentView)) stopCam();
         boolean clock = p.getBoolean("saver_clock", true);
         clockBox.setVisibility(clock ? View.VISIBLE : View.GONE);
         saver.setVisibility(View.VISIBLE);
@@ -745,7 +851,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = -1f;
         getWindow().setAttributes(lp);
-        if ("cam".equals(currentView) && (cam == null || !cam.isPlaying())) startCam();
+        if ("cam".equals(currentView) && !camActive) startCam();
     }
 
     final Runnable clockTick = new Runnable() { public void run() {
@@ -833,8 +939,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText deezer = add(box, "Deezer-Web (optional)", p.getString("deezer_url", "https://www.deezer.com/"));
         deezer.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
-        final EditText camUrl = add(box, "Kamera RTSP-URL (optional, z. B. rtsp://user:pass@192.168.x.x:554/pfad)", p.getString("cam_url", ""));
-        camUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        TextView camHead = new TextView(this);
+        camHead.setText("Kameras (RTSP, bis zu 4 – z. B. rtsp://user:pass@192.168.x.x:554/pfad)");
+        box.addView(camHead);
+        final EditText[] cams = new EditText[4];
+        for (int ci = 0; ci < 4; ci++) {
+            String def = p.getString("cam_url" + (ci + 1), ci == 0 ? p.getString("cam_url", "") : "");
+            cams[ci] = add(box, "Kamera " + (ci + 1), def);
+            cams[ci].setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        }
 
         final EditText radioUrl = add(box, "Radio-Stream Fallback (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
         radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
@@ -879,7 +992,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putString("nzb_url", nzb.getText().toString().trim())
                     .putString("media_url", media.getText().toString().trim())
                     .putString("deezer_url", deezer.getText().toString().trim())
-                    .putString("cam_url", camUrl.getText().toString().trim())
+                    .putString("cam_url1", cams[0].getText().toString().trim())
+                    .putString("cam_url2", cams[1].getText().toString().trim())
+                    .putString("cam_url3", cams[2].getText().toString().trim())
+                    .putString("cam_url4", cams[3].getText().toString().trim())
+                    .putString("cam_url", "")
                     .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
@@ -943,17 +1060,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         immersive();
         registerWake();
         tryLockTask();
-        if ("cam".equals(currentView) && (cam == null || !cam.isPlaying())) startCam();
+        if ("cam".equals(currentView) && !camActive) startCam();
     }
     @Override protected void onPause() {
         super.onPause();
         if (sm != null) sm.unregisterListener(this);
         if (motion != null) motion.stop();
-        if (cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} }
+        if ("cam".equals(currentView)) stopCam();
     }
     @Override protected void onDestroy() {
         super.onDestroy();
         stopRadio();
+        stopCam();
+        if (libVlc != null) { try { libVlc.release(); } catch (Exception ignored) {} libVlc = null; }
         if (motion != null) motion.stop();
     }
     @Override public void onWindowFocusChanged(boolean f) {

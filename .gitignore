@@ -8,3 +8,5 @@ apps/emby/libs/
 
 # TMDB-API-Schlüssel (nur im Build, nicht im öffentlichen Repo)
 apps/emby/assets/ui/js/tmdb_key.js
+apps/wand/libs/
+apps/wand/native/

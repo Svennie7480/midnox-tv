@@ -17,6 +17,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -45,6 +46,7 @@ import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.VideoView;
 
 import org.json.JSONObject;
 
@@ -96,8 +98,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     LinearLayout radioPanel;
     TextView stationLabel;
 
+    // Kamera (RTSP)
+    VideoView cam;
+    TextView camMsg;
+
     // Tab-Container für Aktiv-Zustand
-    LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio;
+    LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio, tabCam;
 
     float downX, downY;
 
@@ -117,6 +123,30 @@ public class MainActivity extends Activity implements SensorEventListener {
         root.setBackgroundColor(BG);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+        // Kamera-Player (RTSP) – deckt die WebView ab, wenn aktiv
+        cam = new VideoView(this);
+        cam.setVisibility(View.GONE);
+        FrameLayout.LayoutParams camlp = new FrameLayout.LayoutParams(-1, -1);
+        camlp.gravity = Gravity.CENTER;
+        root.addView(cam, camlp);
+        camMsg = new TextView(this);
+        camMsg.setTextColor(0xFFCBD0DE);
+        camMsg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        camMsg.setGravity(Gravity.CENTER);
+        camMsg.setVisibility(View.GONE);
+        FrameLayout.LayoutParams cmlp = new FrameLayout.LayoutParams(-2, -2);
+        cmlp.gravity = Gravity.CENTER;
+        root.addView(camMsg, cmlp);
+        cam.setOnPreparedListener(new MediaPlayer.OnPreparedListener() { public void onPrepared(MediaPlayer mp) {
+            mp.setLooping(false); camMsg.setVisibility(View.GONE); cam.start();
+        }});
+        cam.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer mp, int what, int extra) {
+            camMsg.setText("Kamera-Stream nicht abspielbar.\nPrüfe URL/Pfad im Admin.\n(Falls H.265: ExoPlayer-Umbau nötig)");
+            camMsg.setVisibility(View.VISIBLE);
+            if ("cam".equals(currentView)) h.postDelayed(new Runnable() { public void run() { if ("cam".equals(currentView)) startCam(); } }, 8000);
+            return true;
+        }});
 
         // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
         scrim = new View(this);
@@ -225,9 +255,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         tabHa     = tab(IconView.HOME,     "Home",   new Runnable(){ public void run(){ selectView("ha"); }});
         tabNzb    = tab(IconView.DOWNLOAD, "NZB",    new Runnable(){ public void run(){ selectView("nzb"); }});
         tabMedia  = tab(IconView.MEDIA,    "Media",  new Runnable(){ public void run(){ selectView("media"); }});
+        tabCam    = tab(IconView.CAM,      "Kamera", new Runnable(){ public void run(){ selectView("cam"); }});
         tabDeezer = tab(IconView.NOTE,     "Deezer", new Runnable(){ public void run(){ selectView("deezer"); }});
         tabRadio  = tab(IconView.RADIO,    "Radio",  new Runnable(){ public void run(){ showRadioPicker(); }});
-        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabDeezer); rail.addView(tabRadio);
+        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabCam); rail.addView(tabDeezer); rail.addView(tabRadio);
 
         // Radio-Panel: fester Sendername + Lautstärke (nur sichtbar wenn Radio läuft)
         radioPanel = new LinearLayout(this);
@@ -318,6 +349,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         setTabActive(tabHa,     "ha".equals(currentView));
         setTabActive(tabNzb,    "nzb".equals(currentView));
         setTabActive(tabMedia,  "media".equals(currentView));
+        setTabActive(tabCam,    "cam".equals(currentView));
         setTabActive(tabDeezer, "deezer".equals(currentView));
         setTabActive(tabRadio,  radioOn);
     }
@@ -332,7 +364,31 @@ public class MainActivity extends Activity implements SensorEventListener {
         currentView = v;
         refreshTabs();
         closeRail();
+        if ("cam".equals(v)) { startCam(); return; }
+        stopCam();
         loadView(viewUrl(v));
+    }
+
+    void startCam() {
+        wake();
+        String url = p.getString("cam_url", "");
+        if (url == null || url.trim().isEmpty()) {
+            camMsg.setText("Keine Kamera-URL im Admin hinterlegt.");
+            camMsg.setVisibility(View.VISIBLE);
+            cam.setVisibility(View.VISIBLE);
+            return;
+        }
+        camMsg.setText("Verbinde mit Kamera …");
+        camMsg.setVisibility(View.VISIBLE);
+        cam.setVisibility(View.VISIBLE);
+        cam.setZOrderMediaOverlay(true);
+        try { cam.setVideoURI(Uri.parse(url.trim())); cam.requestFocus(); cam.start(); }
+        catch (Exception e) { camMsg.setText("Ungültige Kamera-URL."); }
+    }
+
+    void stopCam() {
+        if (cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} cam.setVisibility(View.GONE); }
+        if (camMsg != null) camMsg.setVisibility(View.GONE);
     }
 
     void openRail() {
@@ -670,6 +726,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (asleep) return;
         asleep = true;
         if (railOpen) closeRail();
+        if ("cam".equals(currentView) && cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} }
         boolean clock = p.getBoolean("saver_clock", true);
         clockBox.setVisibility(clock ? View.VISIBLE : View.GONE);
         saver.setVisibility(View.VISIBLE);
@@ -688,6 +745,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = -1f;
         getWindow().setAttributes(lp);
+        if ("cam".equals(currentView) && (cam == null || !cam.isPlaying())) startCam();
     }
 
     final Runnable clockTick = new Runnable() { public void run() {
@@ -775,6 +833,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText deezer = add(box, "Deezer-Web (optional)", p.getString("deezer_url", "https://www.deezer.com/"));
         deezer.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
+        final EditText camUrl = add(box, "Kamera RTSP-URL (optional, z. B. rtsp://user:pass@192.168.x.x:554/pfad)", p.getString("cam_url", ""));
+        camUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+
         final EditText radioUrl = add(box, "Radio-Stream Fallback (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
         radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
@@ -818,6 +879,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putString("nzb_url", nzb.getText().toString().trim())
                     .putString("media_url", media.getText().toString().trim())
                     .putString("deezer_url", deezer.getText().toString().trim())
+                    .putString("cam_url", camUrl.getText().toString().trim())
                     .putString("radio_url", radioUrl.getText().toString().trim())
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
@@ -881,11 +943,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         immersive();
         registerWake();
         tryLockTask();
+        if ("cam".equals(currentView) && (cam == null || !cam.isPlaying())) startCam();
     }
     @Override protected void onPause() {
         super.onPause();
         if (sm != null) sm.unregisterListener(this);
         if (motion != null) motion.stop();
+        if (cam != null) { try { cam.stopPlayback(); } catch (Exception ignored) {} }
     }
     @Override protected void onDestroy() {
         super.onDestroy();

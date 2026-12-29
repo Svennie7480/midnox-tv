@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.3",
+      "version": "1.4",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Komplett neue Bedienung: Wisch von der linken Kante -> Seitenleiste mit Tabs (Home, NZB, Media, Deezer, Radio) im midnox-Look. Admin uebers Zahnrad. Radio jetzt mit Senderauswahl (hinzufuegen/verwalten). Deezer als Web-Player. Kein Eck-Tippen und kein Button unten mehr.",
+      "notes": "Radio mit Senderauswahl inkl. 89.0 RTL; .m3u/.pls-Playlists werden jetzt automatisch aufgeloest. Seitenleiste per Wisch von links, Tabs (Home/NZB/Media/Deezer/Radio), Admin uebers Zahnrad.",
       "updated": "2026-12-28"
     },
     {

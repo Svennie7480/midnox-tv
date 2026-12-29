@@ -360,7 +360,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ----- Senderliste (im Admin erweiterbar) -----
     static final String DEF_STATIONS =
-        "[{\"n\":\"midnox Radio\",\"u\":\"https://radio.midnox.de/listen/midnox/radio.mp3\"}," +
+        "[{\"n\":\"89.0 RTL\",\"u\":\"http://webradio.89.0rtl.de/livestream128.m3u\"}," +
+        "{\"n\":\"midnox Radio\",\"u\":\"https://radio.midnox.de/listen/midnox/radio.mp3\"}," +
         "{\"n\":\"Deutschlandfunk\",\"u\":\"https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3\"}," +
         "{\"n\":\"1LIVE\",\"u\":\"https://wdr-1live-live.icecast.wdr.de/wdr/1live/live/mp3/128/stream.mp3\"}," +
         "{\"n\":\"NDR 2\",\"u\":\"https://icecast.ndr.de/ndr/ndr2/niedersachsen/mp3/128/stream.mp3\"}]";
@@ -450,7 +451,25 @@ public class MainActivity extends Activity implements SensorEventListener {
             curUrl = p.getString("last_url", "https://radio.midnox.de/listen/midnox/radio.mp3");
             stationName = p.getString("last_name", "midnox Radio");
         }
-        final String url = curUrl;
+        final String raw = curUrl;
+        stopRadioPlayer();
+        radioOn = true;
+        npText.setVisibility(View.VISIBLE);
+        npText.setText("♪ " + stationName);
+        refreshTabs();
+        String low = raw.toLowerCase();
+        if (low.endsWith(".m3u") || low.endsWith(".pls")) {   // echte Playlists auflösen (.m3u8 = HLS bleibt direkt)
+            new Thread(new Runnable() { public void run() {
+                final String real = resolvePlaylist(raw);
+                h.post(new Runnable() { public void run() { if (radioOn) playStream(real != null ? real : raw, raw); } });
+            }}).start();
+        } else {
+            playStream(raw, raw);
+        }
+    }
+
+    void playStream(final String url, final String raw) {
+        if (!radioOn) return;
         stopRadioPlayer();
         try {
             radio = new MediaPlayer();
@@ -466,16 +485,35 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 3000);
             }});
             radio.prepareAsync();
-            radioOn = true;
-            npText.setVisibility(View.VISIBLE);
-            npText.setText("♪ " + stationName);
             h.removeCallbacks(npTick);
-            if (url.contains("radio.midnox.de")) h.post(npTick);
+            if (raw.contains("radio.midnox.de")) h.post(npTick);
         } catch (Exception e) {
-            radioOn = false;
-            npText.setVisibility(View.GONE);
+            if (radioOn) h.postDelayed(new Runnable() { public void run() { if (radioOn) startRadio(); } }, 5000);
         }
-        refreshTabs();
+    }
+
+    /** Liest aus einer .m3u/.pls-Playlist die erste echte Stream-URL. */
+    String resolvePlaylist(String url) {
+        java.io.BufferedReader br = null;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(8000); c.setReadTimeout(8000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "midnox-wand");
+            br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                if (line.regionMatches(true, 0, "http", 0, 4)) return line;        // .m3u
+                int eq = line.toLowerCase().indexOf("=http");
+                if (eq >= 0) return line.substring(eq + 1).trim();                  // .pls: FileN=http...
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (br != null) try { br.close(); } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     void stopRadioPlayer() {

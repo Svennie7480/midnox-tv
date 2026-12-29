@@ -42,9 +42,11 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ArrayAdapter;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
@@ -90,6 +92,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     String stationName = "midnox Radio";
 
     boolean asleep;
+    boolean nightApplied;
     boolean railOpen;
     long lastTouch;
     long lastNav;
@@ -98,8 +101,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     String currentView = "ha";
 
     // Bildschirmschoner-Uhr
-    TextView clockBig, clockDate;
+    TextView clockBig, clockDate, clockWeather;
     View clockBox;
+    long lastWeather;
 
     // Radio-Panel in der Leiste
     LinearLayout radioPanel;
@@ -114,8 +118,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     boolean camActive;
     int camFull = -1;   // -1 = Raster, sonst Vollbild-Index
 
-    // Tab-Container für Aktiv-Zustand
-    LinearLayout tabHa, tabNzb, tabMedia, tabDeezer, tabRadio, tabCam;
+    // Tableiste (konfigurierbar: Sichtbarkeit, Name, Reihenfolge)
+    java.util.LinkedHashMap<String, LinearLayout> tabViews = new java.util.LinkedHashMap<String, LinearLayout>();
+    static final String[] TAB_KEYS  = {"ha", "nzb", "media", "cam", "deezer", "radio"};
+    static final int[]    TAB_ICONS = {IconView.HOME, IconView.DOWNLOAD, IconView.MEDIA, IconView.CAM, IconView.NOTE, IconView.RADIO};
+    static final String[] TAB_DEF   = {"Home", "NZB", "Media", "Kamera", "Deezer", "Radio"};
 
     float downX, downY;
 
@@ -196,6 +203,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         clockDate.setGravity(Gravity.CENTER);
         clockDate.setPadding(0, dp(6), 0, 0);
         cl.addView(clockDate);
+        clockWeather = new TextView(this);
+        clockWeather.setTextColor(0xFF8FB7C8);
+        clockWeather.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        clockWeather.setGravity(Gravity.CENTER);
+        clockWeather.setPadding(0, dp(10), 0, 0);
+        clockWeather.setVisibility(View.GONE);
+        cl.addView(clockWeather);
         clockBox = cl;
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2);
         clp.gravity = Gravity.CENTER;
@@ -205,7 +219,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         setContentView(root);
         setupWeb();
-        loadConfiguredUrl();
+        openStart();
 
         sm = (SensorManager) getSystemService(SENSOR_SERVICE);
         prox = sm != null ? sm.getDefaultSensor(Sensor.TYPE_PROXIMITY) : null;
@@ -254,13 +268,25 @@ public class MainActivity extends Activity implements SensorEventListener {
         sub.setPadding(0, dp(1), 0, dp(18));
         rail.addView(sub);
 
-        tabHa     = tab(IconView.HOME,     "Home",   new Runnable(){ public void run(){ selectView("ha"); }});
-        tabNzb    = tab(IconView.DOWNLOAD, "NZB",    new Runnable(){ public void run(){ selectView("nzb"); }});
-        tabMedia  = tab(IconView.MEDIA,    "Media",  new Runnable(){ public void run(){ selectView("media"); }});
-        tabCam    = tab(IconView.CAM,      "Kamera", new Runnable(){ public void run(){ selectView("cam"); }});
-        tabDeezer = tab(IconView.NOTE,     "Deezer", new Runnable(){ public void run(){ selectView("deezer"); }});
-        tabRadio  = tab(IconView.RADIO,    "Radio",  new Runnable(){ public void run(){ showRadioPicker(); }});
-        rail.addView(tabHa); rail.addView(tabNzb); rail.addView(tabMedia); rail.addView(tabCam); rail.addView(tabDeezer); rail.addView(tabRadio);
+        tabViews.clear();
+        final int[] order = new int[TAB_KEYS.length];
+        for (int i = 0; i < TAB_KEYS.length; i++) order[i] = p.getInt("tab_order_" + TAB_KEYS[i], i);
+        Integer[] ix = new Integer[TAB_KEYS.length];
+        for (int i = 0; i < ix.length; i++) ix[i] = i;
+        java.util.Arrays.sort(ix, new java.util.Comparator<Integer>() {
+            public int compare(Integer a, Integer b) { return order[a] - order[b]; }
+        });
+        for (int oi = 0; oi < ix.length; oi++) {
+            final int i = ix[oi];
+            if (!p.getBoolean("tab_vis_" + TAB_KEYS[i], true)) continue;
+            final String key = TAB_KEYS[i];
+            String name = p.getString("tab_name_" + key, TAB_DEF[i]);
+            LinearLayout t = tab(TAB_ICONS[i], name, new Runnable() { public void run() {
+                if ("radio".equals(key)) showRadioPicker(); else selectView(key);
+            }});
+            tabViews.put(key, t);
+            rail.addView(t);
+        }
 
         // Radio-Panel: fester Sendername + Lautstärke (nur sichtbar wenn Radio läuft)
         radioPanel = new LinearLayout(this);
@@ -301,6 +327,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         rail.setTranslationX(-railW);
         rail.setVisibility(View.GONE);
         root.addView(rail, rlp);
+
+        if (radioOn && radioPanel != null) {
+            radioPanel.setVisibility(View.VISIBLE);
+            if (stationLabel != null) stationLabel.setText(stationName);
+        }
+        refreshTabs();
+    }
+
+    void rebuildRail() {
+        if (rail != null) root.removeView(rail);
+        railOpen = false;
+        buildRail();
     }
 
     LinearLayout tab(int icon, String label, final Runnable onTap) {
@@ -348,12 +386,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void refreshTabs() {
-        setTabActive(tabHa,     "ha".equals(currentView));
-        setTabActive(tabNzb,    "nzb".equals(currentView));
-        setTabActive(tabMedia,  "media".equals(currentView));
-        setTabActive(tabCam,    "cam".equals(currentView));
-        setTabActive(tabDeezer, "deezer".equals(currentView));
-        setTabActive(tabRadio,  radioOn);
+        for (java.util.Map.Entry<String, LinearLayout> e : tabViews.entrySet()) {
+            String k = e.getKey();
+            setTabActive(e.getValue(), "radio".equals(k) ? radioOn : k.equals(currentView));
+        }
     }
 
     String viewUrl(String v) {
@@ -591,6 +627,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    void openStart() {
+        String sv = p.getString("start_view", "ha");
+        if (!"ha".equals(sv) && !p.getBoolean("tab_vis_" + sv, true)) sv = "ha";
+        if ("cam".equals(sv)) { currentView = "cam"; camFull = -1; refreshTabs(); startCam(); }
+        else if ("ha".equals(sv)) loadConfiguredUrl();
+        else { currentView = sv; refreshTabs(); loadView(viewUrl(sv)); }
+    }
+
     void loadConfiguredUrl() {
         String url = p.getString("url", "");
         if (url == null || url.trim().isEmpty()) { openAdmin(true); return; }
@@ -648,27 +692,43 @@ public class MainActivity extends Activity implements SensorEventListener {
     void showRadioPicker() {
         wake();
         final org.json.JSONArray st = stations();
-        final int n = st.length();
-        java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
-        for (int i = 0; i < n; i++) {
-            String name = st.optJSONObject(i).optString("n", "Sender");
-            String u = st.optJSONObject(i).optString("u", "");
-            labels.add((radioOn && u.equals(curUrl) ? "▶  " : "     ") + name);
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
+        final java.util.ArrayList<Runnable> acts = new java.util.ArrayList<Runnable>();
+        final String lastName = p.getString("last_name", "");
+        final String lastUrl = p.getString("last_url", "");
+        if (!radioOn && !lastName.isEmpty() && !lastUrl.isEmpty()) {
+            labels.add("▶  Weiter: " + lastName);
+            acts.add(new Runnable() { public void run() { playStation(lastName, lastUrl); } });
         }
-        if (radioOn) labels.add("■  Radio aus");
-        labels.add("＋  Sender hinzufügen …");
-        labels.add("✎  Sender verwalten …");
-        final String[] arr = labels.toArray(new String[0]);
+        for (int i = 0; i < st.length(); i++) {
+            final String nm = st.optJSONObject(i).optString("n", "Sender");
+            final String u = st.optJSONObject(i).optString("u", "");
+            labels.add((radioOn && u.equals(curUrl) ? "▶  " : "       ") + nm);
+            acts.add(new Runnable() { public void run() { playStation(nm, u); } });
+        }
+        if (radioOn) { labels.add("■  Radio aus"); acts.add(new Runnable() { public void run() { stopRadio(); } }); }
+        labels.add("⏱  Sleep-Timer …"); acts.add(new Runnable() { public void run() { sleepTimerDialog(); } });
+        labels.add("＋  Sender hinzufügen …"); acts.add(new Runnable() { public void run() { addStationDialog(); } });
+        labels.add("✎  Sender verwalten …"); acts.add(new Runnable() { public void run() { manageStationsDialog(); } });
         new AlertDialog.Builder(this, DLG).setTitle("Radiosender")
-            .setItems(arr, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
-                if (w < n) {
-                    playStation(st.optJSONObject(w).optString("n", "Sender"), st.optJSONObject(w).optString("u", ""));
-                    return;
+            .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { acts.get(w).run(); }
+            }).show();
+    }
+
+    final Runnable radioSleep = new Runnable() { public void run() { stopRadio(); } };
+    void sleepTimerDialog() {
+        final int[] mins = { 15, 30, 45, 60, 90, 120 };
+        final String[] opts = { "15 Minuten", "30 Minuten", "45 Minuten", "60 Minuten", "90 Minuten", "120 Minuten", "Aus" };
+        new AlertDialog.Builder(this, DLG).setTitle("Sleep-Timer")
+            .setItems(opts, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                h.removeCallbacks(radioSleep);
+                if (w < mins.length) {
+                    h.postDelayed(radioSleep, mins[w] * 60000L);
+                    Toast.makeText(MainActivity.this, "Radio stoppt in " + opts[w], Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "Sleep-Timer aus", Toast.LENGTH_SHORT).show();
                 }
-                int i = n;
-                if (radioOn) { if (w == i) { stopRadio(); return; } i++; }
-                if (w == i) addStationDialog();
-                else manageStationsDialog();
             }}).show();
     }
 
@@ -873,6 +933,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             int mins = p.getInt("saver_min", 2);
             if (!asleep && mins > 0 && System.currentTimeMillis() - lastTouch >= mins * 60000L) sleep();
         }
+        if (!asleep && isNight() != nightApplied) { nightApplied = isNight(); applyBrightness(); }
         h.postDelayed(saverTick, 1000);
     }};
 
@@ -896,9 +957,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         asleep = false;
         h.removeCallbacks(clockTick);
         saver.setVisibility(View.GONE);
-        WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = -1f;
-        getWindow().setAttributes(lp);
+        nightApplied = isNight();
+        applyBrightness();
         if ("cam".equals(currentView) && !camActive) startCam();
     }
 
@@ -912,9 +972,66 @@ public class MainActivity extends Activity implements SensorEventListener {
         java.util.Date now = new java.util.Date();
         clockBig.setText(new java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMAN).format(now));
         clockDate.setText(new java.text.SimpleDateFormat("EEEE, d. MMMM", java.util.Locale.GERMAN).format(now));
+        if (p.getBoolean("saver_weather", false)) {
+            clockWeather.setVisibility(View.VISIBLE);
+            if (System.currentTimeMillis() - lastWeather > 900000L) { lastWeather = System.currentTimeMillis(); fetchWeather(); }
+        } else {
+            clockWeather.setVisibility(View.GONE);
+        }
         // Anti-Einbrennen: Uhr leicht versetzen
         clockBox.setTranslationX((float) ((Math.random() - 0.5) * dp(48)));
         clockBox.setTranslationY((float) ((Math.random() - 0.5) * dp(48)));
+    }
+
+    void fetchWeather() {
+        final String lat = p.getString("weather_lat", "53.92");
+        final String lon = p.getString("weather_lon", "10.70");
+        new Thread(new Runnable() { public void run() {
+            String out = null;
+            try {
+                String api = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,weather_code";
+                HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "midnox-wand");
+                java.io.InputStream is = c.getInputStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096]; int n;
+                while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                is.close();
+                JSONObject cur = new JSONObject(bo.toString("UTF-8")).getJSONObject("current");
+                int t = (int) Math.round(cur.getDouble("temperature_2m"));
+                out = t + "°  ·  " + wmo(cur.optInt("weather_code", 0));
+            } catch (Exception ignored) {}
+            final String show = out;
+            h.post(new Runnable() { public void run() { if (show != null && clockWeather != null) clockWeather.setText(show); } });
+        }}).start();
+    }
+
+    static String wmo(int c) {
+        if (c == 0) return "klar";
+        if (c <= 2) return "leicht bewölkt";
+        if (c == 3) return "bewölkt";
+        if (c <= 48) return "Nebel";
+        if (c <= 57) return "Niesel";
+        if (c <= 67) return "Regen";
+        if (c <= 77) return "Schnee";
+        if (c <= 82) return "Schauer";
+        if (c <= 86) return "Schneeschauer";
+        return "Gewitter";
+    }
+
+    boolean isNight() {
+        if (!p.getBoolean("night_on", false)) return false;
+        int from = p.getInt("night_from", 22), to = p.getInt("night_to", 6);
+        if (from == to) return false;
+        int hh = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return (from < to) ? (hh >= from && hh < to) : (hh >= from || hh < to);
+    }
+
+    void applyBrightness() {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = isNight() ? Math.max(0.02f, p.getInt("night_bright", 25) / 100f) : -1f;
+        getWindow().setAttributes(lp);
     }
 
     // ---------- Eingaben / Wecken / Wisch-Geste ----------
@@ -1023,6 +1140,52 @@ public class MainActivity extends Activity implements SensorEventListener {
         final CheckBox cProx = new CheckBox(this); cProx.setText("Wecken per Näherungssensor (falls vorhanden)");
         cProx.setChecked(p.getBoolean("wake_prox", true)); box.addView(cProx);
 
+        // Startansicht
+        TextView svHead = new TextView(this); svHead.setText("\nStartansicht beim App-Start"); box.addView(svHead);
+        final String[] svKeys = { "ha", "nzb", "media", "deezer", "cam" };
+        final String[] svLabels = { "Home Assistant", "midnox NZB", "Media", "Deezer", "Kamera" };
+        final Spinner svSpin = new Spinner(this);
+        svSpin.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, svLabels));
+        String svCur = p.getString("start_view", "ha");
+        for (int i = 0; i < svKeys.length; i++) if (svKeys[i].equals(svCur)) svSpin.setSelection(i);
+        box.addView(svSpin);
+
+        // Tableiste – sichtbar / Name / Reihenfolge
+        TextView tabHead = new TextView(this); tabHead.setText("\nTableiste – ✓ sichtbar · Name · Reihenfolge"); box.addView(tabHead);
+        final CheckBox[] tvis = new CheckBox[TAB_KEYS.length];
+        final EditText[] tname = new EditText[TAB_KEYS.length];
+        final EditText[] torder = new EditText[TAB_KEYS.length];
+        for (int i = 0; i < TAB_KEYS.length; i++) {
+            LinearLayout rowT = new LinearLayout(this); rowT.setOrientation(LinearLayout.HORIZONTAL);
+            rowT.setGravity(Gravity.CENTER_VERTICAL);
+            tvis[i] = new CheckBox(this); tvis[i].setChecked(p.getBoolean("tab_vis_" + TAB_KEYS[i], true));
+            rowT.addView(tvis[i]);
+            tname[i] = new EditText(this); tname[i].setText(p.getString("tab_name_" + TAB_KEYS[i], TAB_DEF[i]));
+            rowT.addView(tname[i], new LinearLayout.LayoutParams(0, -2, 1f));
+            torder[i] = new EditText(this); torder[i].setText(String.valueOf(p.getInt("tab_order_" + TAB_KEYS[i], i)));
+            torder[i].setInputType(InputType.TYPE_CLASS_NUMBER);
+            rowT.addView(torder[i], new LinearLayout.LayoutParams(dp(48), -2));
+            box.addView(rowT);
+        }
+
+        // Wetter in der Standby-Uhr
+        final CheckBox cWeather = new CheckBox(this); cWeather.setText("Wetter in der Standby-Uhr anzeigen");
+        cWeather.setChecked(p.getBoolean("saver_weather", false)); box.addView(cWeather);
+        final EditText wlat = add(box, "Wetter – Breitengrad", p.getString("weather_lat", "53.92"));
+        wlat.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        final EditText wlon = add(box, "Wetter – Längengrad", p.getString("weather_lon", "10.70"));
+        wlon.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+
+        // Nacht-Helligkeit (Zeitplan)
+        final CheckBox cNight = new CheckBox(this); cNight.setText("Nachts dimmen (Zeitplan)");
+        cNight.setChecked(p.getBoolean("night_on", false)); box.addView(cNight);
+        final EditText nFrom = add(box, "Nacht von (Stunde 0–23)", String.valueOf(p.getInt("night_from", 22)));
+        nFrom.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final EditText nTo = add(box, "Nacht bis (Stunde 0–23)", String.valueOf(p.getInt("night_to", 6)));
+        nTo.setInputType(InputType.TYPE_CLASS_NUMBER);
+        final EditText nBright = add(box, "Nacht-Helligkeit (0–100 %)", String.valueOf(p.getInt("night_bright", 25)));
+        nBright.setInputType(InputType.TYPE_CLASS_NUMBER);
+
         final EditText pin = add(box, "Admin-PIN", p.getString("pin", "0000"));
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
@@ -1060,8 +1223,27 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putBoolean("wake_prox", cProx.isChecked())
                     .putString("pin", pin.getText().toString().isEmpty() ? "0000" : pin.getText().toString())
                     .apply();
+                SharedPreferences.Editor te = p.edit();
+                te.putString("start_view", svKeys[svSpin.getSelectedItemPosition()]);
+                for (int i = 0; i < TAB_KEYS.length; i++) {
+                    te.putBoolean("tab_vis_" + TAB_KEYS[i], tvis[i].isChecked());
+                    String nm = tname[i].getText().toString().trim();
+                    te.putString("tab_name_" + TAB_KEYS[i], nm.isEmpty() ? TAB_DEF[i] : nm);
+                    te.putInt("tab_order_" + TAB_KEYS[i], parseInt(torder[i].getText().toString(), i));
+                }
+                te.putBoolean("saver_weather", cWeather.isChecked());
+                te.putString("weather_lat", wlat.getText().toString().trim());
+                te.putString("weather_lon", wlon.getText().toString().trim());
+                te.putBoolean("night_on", cNight.isChecked());
+                te.putInt("night_from", parseInt(nFrom.getText().toString(), 22));
+                te.putInt("night_to", parseInt(nTo.getText().toString(), 6));
+                te.putInt("night_bright", parseInt(nBright.getText().toString(), 25));
+                te.apply();
+                lastWeather = 0;
+                nightApplied = !isNight();
                 ensureCameraPermission();
                 applyMode();
+                rebuildRail();
                 loadConfiguredUrl();
             }});
         if (!firstRun) bld.setNeutralButton("Kiosk verlassen", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {

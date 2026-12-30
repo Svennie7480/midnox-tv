@@ -123,6 +123,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     View[] camDot = new View[4];
     boolean camActive;
     int camFull = -1;   // -1 = Raster, sonst Vollbild-Index
+    long keepAwakeUntil;
+    TextView keepBtn;
     static final int ST_GREEN = 0xFF35C759, ST_ORANGE = 0xFFFF9F0A, ST_RED = 0xFFFF3B30;
 
     Sensor light;
@@ -170,6 +172,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         FrameLayout.LayoutParams cmlp = new FrameLayout.LayoutParams(-2, -2);
         cmlp.gravity = Gravity.CENTER;
         root.addView(camMsg, cmlp);
+
+        // Button im Kamerabild: Display temporär anlassen
+        keepBtn = new TextView(this);
+        keepBtn.setTextColor(0xFFFFFFFF);
+        keepBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        keepBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
+        keepBtn.setVisibility(View.GONE);
+        keepBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showKeepDialog(); } });
+        FrameLayout.LayoutParams kbp = new FrameLayout.LayoutParams(-2, -2);
+        kbp.gravity = Gravity.TOP | Gravity.LEFT; kbp.topMargin = dp(12); kbp.leftMargin = dp(58);
+        root.addView(keepBtn, kbp);
+        updateKeepLabel();
 
         // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
         scrim = new View(this);
@@ -620,6 +634,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         wake();
         ArrayList<String[]> all = camList();
         camContainer.setVisibility(View.VISIBLE);
+        if (keepBtn != null) { keepBtn.setVisibility(View.VISIBLE); keepBtn.bringToFront(); updateKeepLabel(); }
         releasePlayers();
         if (all.isEmpty()) {
             camMsg.setText("Keine Kamera-URL im Admin hinterlegt.");
@@ -700,6 +715,47 @@ public class MainActivity extends Activity implements SensorEventListener {
         releasePlayers();
         if (camContainer != null) { camContainer.removeAllViews(); camContainer.setVisibility(View.GONE); }
         if (camMsg != null) camMsg.setVisibility(View.GONE);
+        if (keepBtn != null) keepBtn.setVisibility(View.GONE);   // Timer läuft weiter, nur Button aus
+    }
+
+    void showKeepDialog() {
+        final boolean active = keepAwakeUntil > System.currentTimeMillis();
+        final int[] mins = { 5, 10, 15, 30, 45, 60, 90, 120 };
+        final String[] opts = new String[mins.length + (active ? 1 : 0)];
+        for (int i = 0; i < mins.length; i++) opts[i] = mins[i] + " Minuten";
+        if (active) opts[mins.length] = "Aus";
+        new AlertDialog.Builder(this, DLG).setTitle("Display anlassen")
+            .setItems(opts, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                if (w < mins.length) {
+                    keepAwakeUntil = System.currentTimeMillis() + mins[w] * 60000L;
+                    wake();
+                    h.removeCallbacks(keepTick); h.post(keepTick);
+                    Toast.makeText(MainActivity.this, "Display bleibt " + mins[w] + " Min an", Toast.LENGTH_SHORT).show();
+                } else {
+                    keepAwakeUntil = 0; h.removeCallbacks(keepTick); updateKeepLabel();
+                }
+            }}).show();
+    }
+
+    final Runnable keepTick = new Runnable() { public void run() {
+        if (keepAwakeUntil > System.currentTimeMillis()) {
+            lastTouch = System.currentTimeMillis();
+            updateKeepLabel();
+            h.postDelayed(this, 1000);
+        } else { keepAwakeUntil = 0; updateKeepLabel(); }
+    }};
+
+    void updateKeepLabel() {
+        if (keepBtn == null) return;
+        long rem = keepAwakeUntil - System.currentTimeMillis();
+        if (rem > 0) {
+            long s = rem / 1000;
+            keepBtn.setText(String.format(java.util.Locale.GERMANY, "\u2600  %d:%02d", s / 60, s % 60));
+            keepBtn.setBackground(pill(0xCC14321A, 0x8835C759, dp(18)));
+        } else {
+            keepBtn.setText("\u2600  Display anlassen");
+            keepBtn.setBackground(pill(0xCC1A1230, 0x66A855F7, dp(18)));
+        }
     }
 
     void openRail() {
@@ -1087,7 +1143,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     final Runnable saverTick = new Runnable() { public void run() {
-        if (!p.getBoolean("always_on", false)) {
+        if (!p.getBoolean("always_on", false) && keepAwakeUntil < System.currentTimeMillis()) {
             int mins = p.getInt("saver_min", 2);
             if (!asleep && mins > 0 && System.currentTimeMillis() - lastTouch >= mins * 60000L) sleep();
         }

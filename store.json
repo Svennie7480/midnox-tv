@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.19",
+      "version": "1.20",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Kamera-Themes: Profi, Katze, Hund, Ozean, Wald – je mit eigenen Farben, Rahmen und gezeichnetem Maskottchen in der Statusleiste. Video sitzt jetzt mittig im Rahmen mit Matte ringsum. Theme-Wahl im Admin.",
+      "notes": "Video jetzt wirklich mittig im Rahmen (auf echtes Kameraformat zentriert, kein einseitiger Balken mehr). Neue niedliche Landschafts-Themes mit leichter Szene in der Statusleiste: Wiese & Katze, Winter & Fuchs, Wald & Eule, Meer & Fisch, Sternennacht – plus Profi.",
       "updated": "2026-12-28"
     },
     {

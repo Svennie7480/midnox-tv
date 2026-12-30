@@ -121,6 +121,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     org.videolan.libvlc.MediaPlayer[] vlcPlayers = new org.videolan.libvlc.MediaPlayer[4];
     SurfaceView[] vlcSurfaces = new SurfaceView[4];
     TextView[] camStatus = new TextView[4];
+    TextView[] camTs = new TextView[4];   // Zeitstempel je Kamera
     View[] camDot = new View[4];
     boolean[] camSW = new boolean[4];   // true = dieser Stream per Software decodieren
     boolean camActive;
@@ -649,6 +650,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         FrameLayout.LayoutParams nrlp = new FrameLayout.LayoutParams(-1, -2); nrlp.gravity = Gravity.BOTTOM;
         cell.addView(nameRow, nrlp);
 
+        // Zeitstempel oben rechts (CCTV-Look)
+        TextView ts = new TextView(this);
+        ts.setText("");
+        ts.setTextColor(0xFFEDEFF7);
+        ts.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        ts.setTypeface(Typeface.MONOSPACE);
+        ts.setLetterSpacing(0.02f);
+        ts.setShadowLayer(dp(3), 0, dp(1), 0xE6000000);
+        ts.setPadding(dp(9), dp(4), dp(9), dp(4));
+        GradientDrawable tsbg = new GradientDrawable();
+        tsbg.setColor(0x73000000); tsbg.setCornerRadius(dp(6));
+        ts.setBackground(tsbg);
+        FrameLayout.LayoutParams tslp = new FrameLayout.LayoutParams(-2, -2);
+        tslp.gravity = Gravity.TOP | Gravity.RIGHT; tslp.setMargins(0, dp(9), dp(9), 0);
+        cell.addView(ts, tslp);
+        camTs[slot] = ts;
+
         // Statusmeldung mittig
         TextView stt = new TextView(this);
         stt.setText("Verbinde …"); stt.setTextColor(0xFFE6E8F2);
@@ -800,7 +818,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     final Runnable camClockTick = new Runnable() { public void run() {
-        if (camClock != null) camClock.setText(new java.text.SimpleDateFormat("EEE  HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date()));
+        java.util.Date now = new java.util.Date();
+        if (camClock != null) camClock.setText(new java.text.SimpleDateFormat("EEE  HH:mm:ss", java.util.Locale.GERMANY).format(now));
+        String stamp = new java.text.SimpleDateFormat("dd.MM.yyyy  HH:mm:ss", java.util.Locale.GERMANY).format(now);
+        for (int i = 0; i < camTs.length; i++) if (camTs[i] != null) camTs[i].setText(stamp);
         h.postDelayed(camClockTick, 1000);
     }};
 

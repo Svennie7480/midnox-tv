@@ -352,7 +352,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         saverFun.setVisibility(View.GONE);
         FrameLayout.LayoutParams funlp = new FrameLayout.LayoutParams(-2, -2);
         funlp.gravity = Gravity.TOP | Gravity.LEFT;
-        saver.addView(saverFun, funlp);
+        sv.addView(saverFun, funlp);
 
         setContentView(root);
         setupWeb();

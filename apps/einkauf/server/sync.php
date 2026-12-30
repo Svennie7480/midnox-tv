@@ -6,8 +6,8 @@
  * mehrerer Handys zusammen (gleicher Code = gleiche Liste & Essensplan).
  *
  * Installation:
- *   - Diese Datei auf den Webspace laden, z. B. nach  /nox/sync.php
- *     (dann ist die Adresse  https://www.midnox.de/nox/sync.php ).
+ *   - Diese Datei auf den Webspace laden, z. B. nach  /einkaufszettel/sync.php
+ *     (dann ist die Adresse  https://www.midnox.de/einkaufszettel/sync.php ).
  *   - Daneben einen beschreibbaren Ordner "data" anlegen (chmod 755/775).
  *   - In der App unter Einstellungen bei beiden denselben Haushalt-Code eintragen.
  *

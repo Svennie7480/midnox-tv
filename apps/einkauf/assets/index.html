@@ -188,7 +188,7 @@ const MEALS=[
  {n:"Wraps",e:"🌯",ing:[["Wraps",1,"Pkg"],["Hähnchenbrust",600,"g"],["Salat",1,"Stück"],["Tomaten",2,"Stück"],["Joghurtsauce",1,"Glas"]]}
 ];
 const DAYNAMES=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
-const DEFAULT_SYNC="https://www.midnox.de/nox/sync.php";
+const DEFAULT_SYNC="https://www.midnox.de/einkaufszettel/sync.php";
 
 const DB={load(k,d){try{const v=localStorage.getItem("nox_"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
   save(k,v){try{localStorage.setItem("nox_"+k,JSON.stringify(v));}catch(e){}}};

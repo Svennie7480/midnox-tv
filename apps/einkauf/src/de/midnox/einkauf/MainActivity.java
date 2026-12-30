@@ -45,7 +45,32 @@ public class MainActivity extends Activity {
         });
         setContentView(wv);
         wv.loadUrl("file:///android_asset/index.html");
+        handleInstallResult(getIntent());
         fetchUpdateInfo();
+    }
+
+    // Nach dem Download meldet das System „Bestätigung nötig" per Intent – abfangen und Installieren-Dialog zeigen
+    void handleInstallResult(Intent intent) {
+        if (intent == null) return;
+        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+        if (status == -999) return;
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Object extra = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (extra instanceof Intent) {
+                Intent confirm = (Intent) extra;
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(confirm); } catch (Exception ignored) {}
+            }
+        } else if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+            String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+            Toast.makeText(this, "Update fehlgeschlagen" + (msg != null ? ": " + msg : ""), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleInstallResult(intent);
     }
 
     void open(String u) {

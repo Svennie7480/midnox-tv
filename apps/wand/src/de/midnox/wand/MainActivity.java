@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Typeface;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.Sensor;
@@ -126,6 +127,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     int camFull = -1;   // -1 = Raster, sonst Vollbild-Index
     long keepAwakeUntil;
     TextView keepBtn;
+    LinearLayout camBar;
+    TextView camClock;
     static final int ST_GREEN = 0xFF35C759, ST_ORANGE = 0xFFFF9F0A, ST_RED = 0xFFFF3B30;
 
     Sensor light;
@@ -162,7 +165,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         // Kamera-Grid (RTSP via libVLC) – deckt die WebView ab, wenn aktiv
         camContainer = new FrameLayout(this);
-        camContainer.setBackgroundColor(Color.BLACK);
+        camContainer.setBackgroundColor(0xFF07070B);
+        camContainer.setPadding(dp(8), dp(46), dp(8), dp(8));   // Platz oben für die Statusleiste, Rand ums Grid
         camContainer.setVisibility(View.GONE);
         root.addView(camContainer, new FrameLayout.LayoutParams(-1, -1));
         camMsg = new TextView(this);
@@ -174,16 +178,50 @@ public class MainActivity extends Activity implements SensorEventListener {
         cmlp.gravity = Gravity.CENTER;
         root.addView(camMsg, cmlp);
 
-        // Button im Kamerabild: Display temporär anlassen
+        // Professionelle Statusleiste oben (nur im Kamera-Tab sichtbar)
+        camBar = new LinearLayout(this);
+        camBar.setOrientation(LinearLayout.HORIZONTAL);
+        camBar.setGravity(Gravity.CENTER_VERTICAL);
+        camBar.setPadding(dp(16), dp(7), dp(12), dp(7));
+        GradientDrawable cbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ 0xF00C0C14, 0xC00C0C14 });
+        camBar.setBackground(cbg);
+        camBar.setVisibility(View.GONE);
+        View liveDot = new View(this);
+        GradientDrawable ld = new GradientDrawable(); ld.setShape(GradientDrawable.OVAL); ld.setColor(0xFFFF3B30);
+        liveDot.setBackground(ld);
+        LinearLayout.LayoutParams ldlp = new LinearLayout.LayoutParams(dp(9), dp(9)); ldlp.rightMargin = dp(8);
+        camBar.addView(liveDot, ldlp);
+        TextView liveTx = new TextView(this);
+        liveTx.setText("LIVE");
+        liveTx.setTextColor(0xFFFF6B60);
+        liveTx.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        liveTx.setTypeface(Typeface.DEFAULT_BOLD);
+        liveTx.setLetterSpacing(0.18f);
+        camBar.addView(liveTx);
+        TextView camTitle = new TextView(this);
+        camTitle.setText("   ·   KAMERAS");
+        camTitle.setTextColor(0xFFC9CCE0);
+        camTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        camTitle.setLetterSpacing(0.22f);
+        camBar.addView(camTitle);
+        View barSpacer = new View(this);
+        camBar.addView(barSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        camClock = new TextView(this);
+        camClock.setTextColor(0xFFE6E8F2);
+        camClock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        camClock.setLetterSpacing(0.05f);
+        camClock.setPadding(0, 0, dp(14), 0);
+        camBar.addView(camClock);
+        // „Display anlassen" sitzt jetzt rechts in der Leiste
         keepBtn = new TextView(this);
         keepBtn.setTextColor(0xFFFFFFFF);
-        keepBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        keepBtn.setPadding(dp(14), dp(8), dp(14), dp(8));
-        keepBtn.setVisibility(View.GONE);
+        keepBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        keepBtn.setPadding(dp(13), dp(6), dp(13), dp(6));
         keepBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showKeepDialog(); } });
-        FrameLayout.LayoutParams kbp = new FrameLayout.LayoutParams(-2, -2);
-        kbp.gravity = Gravity.TOP | Gravity.LEFT; kbp.topMargin = dp(12); kbp.leftMargin = dp(58);
-        root.addView(keepBtn, kbp);
+        camBar.addView(keepBtn);
+        FrameLayout.LayoutParams cblp = new FrameLayout.LayoutParams(-1, dp(46));
+        cblp.gravity = Gravity.TOP;
+        root.addView(camBar, cblp);
         updateKeepLabel();
 
         // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
@@ -568,7 +606,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 int global = show.get(slot);
                 FrameLayout cell = makeCell(slot, global, all.get(global)[1]);
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
-                clp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                clp.setMargins(dp(5), dp(5), dp(5), dp(5));
                 rowL.addView(cell, clp);
                 slot++;
             }
@@ -581,40 +619,60 @@ public class MainActivity extends Activity implements SensorEventListener {
         SurfaceView sv = new SurfaceView(this);
         cell.addView(sv, new FrameLayout.LayoutParams(-1, -1));
         vlcSurfaces[slot] = sv;
-        if (name != null && !name.isEmpty()) {
-            TextView lbl = new TextView(this);
-            lbl.setText(name);
-            lbl.setTextColor(0xFFFFFFFF);
-            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            lbl.setBackground(pill(0x99000000, 0x33FFFFFF, dp(8)));
-            lbl.setPadding(dp(9), dp(3), dp(9), dp(3));
-            FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(-2, -2);
-            llp.gravity = Gravity.BOTTOM | Gravity.LEFT;
-            llp.setMargins(dp(8), 0, 0, dp(8));
-            cell.addView(lbl, llp);
-        }
+
+        // Verlauf unten für die Namensleiste
+        View grad = new View(this);
+        grad.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{ 0xDD000000, 0x00000000 }));
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(-1, dp(54)); glp.gravity = Gravity.BOTTOM;
+        cell.addView(grad, glp);
+
+        // Live-Punkt + Kameraname
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        nameRow.setPadding(dp(13), 0, dp(13), dp(11));
         View dot = new View(this);
         GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(ST_ORANGE);
         dot.setBackground(dg);
-        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(dp(12), dp(12));
-        dlp.gravity = Gravity.TOP | Gravity.RIGHT; dlp.setMargins(0, dp(8), dp(10), 0);
-        cell.addView(dot, dlp);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(10), dp(10)); dlp.rightMargin = dp(9);
+        nameRow.addView(dot, dlp);
         camDot[slot] = dot;
+        TextView lbl = new TextView(this);
+        lbl.setText(name == null ? "" : name.toUpperCase(java.util.Locale.GERMANY));
+        lbl.setTextColor(0xFFFFFFFF);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        lbl.setTypeface(Typeface.DEFAULT_BOLD);
+        lbl.setLetterSpacing(0.08f);
+        lbl.setMaxLines(1); lbl.setEllipsize(TextUtils.TruncateAt.END);
+        lbl.setShadowLayer(dp(4), 0, dp(1), 0xCC000000);
+        nameRow.addView(lbl);
+        FrameLayout.LayoutParams nrlp = new FrameLayout.LayoutParams(-1, -2); nrlp.gravity = Gravity.BOTTOM;
+        cell.addView(nameRow, nrlp);
+
+        // Statusmeldung mittig
         TextView stt = new TextView(this);
-        stt.setText("Verbinde …"); stt.setTextColor(0xFFCBD0DE);
+        stt.setText("Verbinde …"); stt.setTextColor(0xFFE6E8F2);
         stt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        stt.setBackground(pill(0x99000000, 0x33FFFFFF, dp(8)));
-        stt.setPadding(dp(10), dp(5), dp(10), dp(5));
+        stt.setBackground(pill(0xB3000000, 0x33FFFFFF, dp(20)));
+        stt.setPadding(dp(14), dp(6), dp(14), dp(6));
         FrameLayout.LayoutParams stlp = new FrameLayout.LayoutParams(-2, -2); stlp.gravity = Gravity.CENTER;
         cell.addView(stt, stlp);
         camStatus[slot] = stt;
 
-        View tapper = new View(this);     // Vollbild-Umschalter
+        // Tapper (Vollbild)
+        View tapper = new View(this);
         tapper.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             camFull = (camFull == global) ? -1 : global;
             startCam();
         }});
         cell.addView(tapper, new FrameLayout.LayoutParams(-1, -1));
+
+        // Rahmen über allem
+        GradientDrawable frame = new GradientDrawable();
+        frame.setColor(0x00000000);
+        frame.setStroke(Math.max(1, Math.round(1.6f * getResources().getDisplayMetrics().density)), 0x40FFFFFF);
+        frame.setCornerRadius(dp(8));
+        cell.setForeground(frame);
         return cell;
     }
 
@@ -647,7 +705,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         wake();
         ArrayList<String[]> all = camList();
         camContainer.setVisibility(View.VISIBLE);
-        if (keepBtn != null) { keepBtn.setVisibility(View.VISIBLE); keepBtn.bringToFront(); updateKeepLabel(); }
+        if (camBar != null) { camBar.setVisibility(View.VISIBLE); updateKeepLabel(); h.removeCallbacks(camClockTick); h.post(camClockTick); }
         releasePlayers();
         if (all.isEmpty()) {
             camMsg.setText("Keine Kamera-URL im Admin hinterlegt.");
@@ -737,8 +795,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         releasePlayers();
         if (camContainer != null) { camContainer.removeAllViews(); camContainer.setVisibility(View.GONE); }
         if (camMsg != null) camMsg.setVisibility(View.GONE);
-        if (keepBtn != null) keepBtn.setVisibility(View.GONE);   // Timer läuft weiter, nur Button aus
+        if (camBar != null) camBar.setVisibility(View.GONE);   // Timer läuft weiter, nur Leiste aus
+        h.removeCallbacks(camClockTick);
     }
+
+    final Runnable camClockTick = new Runnable() { public void run() {
+        if (camClock != null) camClock.setText(new java.text.SimpleDateFormat("EEE  HH:mm:ss", java.util.Locale.GERMANY).format(new java.util.Date()));
+        h.postDelayed(camClockTick, 1000);
+    }};
 
     void showKeepDialog() {
         final boolean active = keepAwakeUntil > System.currentTimeMillis();

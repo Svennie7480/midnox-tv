@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.16",
+      "version": "1.17",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Kamera im Originalformat: Streams werden nicht mehr beschnitten, sondern vollständig im richtigen Seitenverhältnis gezeigt (Letterbox). Zwei Kameras jetzt übereinander statt nebeneinander (nutzt den Querbildschirm besser). Antippen zeigt eine Kamera groß – damit auch bequem umschaltbar.",
+      "notes": "Kamera-Ansicht im Überwachungszentralen-Look: Rahmen um jede Kamera, Namensleiste unten mit Live-Punkt, oben eine Statusleiste (LIVE · KAMERAS + Uhr). Streams im Originalformat. „Display anlassen\" sitzt jetzt oben rechts in der Leiste.",
       "updated": "2026-12-28"
     },
     {

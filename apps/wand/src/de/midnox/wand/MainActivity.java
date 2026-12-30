@@ -631,6 +631,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void selectView(String v) {
+        // Deezer: installierte App öffnen (falls aktiviert und vorhanden), sonst Webplayer
+        if ("deezer".equals(v) && p.getBoolean("deezer_app", true) && launchDeezerApp()) { closeRail(); return; }
         currentView = v;
         refreshTabs();
         closeRail();
@@ -638,6 +640,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         stopCam();
         loadView(viewUrl(v));
         publishView();
+    }
+
+    boolean launchDeezerApp() {
+        String[] pkgs = { "com.deezer.android.app", "deezer.android.app" };
+        for (String pkg : pkgs) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(i); return true; } catch (Exception ignored) {} }
+        }
+        return false;
     }
 
     ArrayList<String[]> camList() {   // je Eintrag: [url, name]
@@ -1692,6 +1703,10 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         final EditText deezer = add(box, "Deezer-Web (optional)", p.getString("deezer_url", "https://www.deezer.com/"));
         deezer.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        final CheckBox cDeezerApp = new CheckBox(this);
+        cDeezerApp.setText("Deezer als App öffnen (falls installiert)");
+        cDeezerApp.setChecked(p.getBoolean("deezer_app", true));
+        box.addView(cDeezerApp);
 
         TextView camHead = new TextView(this);
         camHead.setText("Kameras (RTSP, bis zu 4 – z. B. rtsp://user:pass@192.168.x.x:554/pfad)");
@@ -1832,6 +1847,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putString("nzb_url", nzb.getText().toString().trim())
                     .putString("media_url", media.getText().toString().trim())
                     .putString("deezer_url", deezer.getText().toString().trim())
+                    .putBoolean("deezer_app", cDeezerApp.isChecked())
                     .putString("cam_url1", cams[0].getText().toString().trim())
                     .putString("cam_url2", cams[1].getText().toString().trim())
                     .putString("cam_url3", cams[2].getText().toString().trim())

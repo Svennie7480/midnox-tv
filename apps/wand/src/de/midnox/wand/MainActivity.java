@@ -175,7 +175,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         p = getSharedPreferences("wand", MODE_PRIVATE);
-        camThemeIdx = p.getInt("cam_theme", 0);
+        camThemeIdx = p.getInt("cam_theme", 1);   // Standard: Wiese & Katze
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
@@ -250,7 +250,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         // Gemalte Landschaft als Bodenband unten (leichtes Overlay)
         camScene = new SceneView(this);
         camScene.setVisibility(View.GONE);
-        FrameLayout.LayoutParams cslp = new FrameLayout.LayoutParams(-1, dp(104));
+        FrameLayout.LayoutParams cslp = new FrameLayout.LayoutParams(-1, dp(132));
         cslp.gravity = Gravity.BOTTOM;
         root.addView(camScene, cslp);
         FrameLayout.LayoutParams cblp = new FrameLayout.LayoutParams(-1, dp(46));
@@ -2040,109 +2040,90 @@ public class MainActivity extends Activity implements SensorEventListener {
         final Paint p  = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
         final java.util.Random rnd = new java.util.Random(11);
-        SceneView(android.content.Context c) { super(c); }
+        android.graphics.Bitmap bmp; int bmpFor = -1;
+        SceneView(android.content.Context c) { super(c); p.setFilterBitmap(true); }
         void set(int animal, int accent, int hill1, int hill2, int sun, boolean night) {
             this.animal = animal; this.accent = accent; this.hill1 = hill1; this.hill2 = hill2; this.sun = sun; this.night = night; invalidate();
+        }
+        android.graphics.Bitmap animalBmp() {
+            if (bmpFor != animal) {
+                int res = animal == 1 ? R.drawable.scene_cat : animal == 5 ? R.drawable.scene_fox
+                        : animal == 4 ? R.drawable.scene_owl : animal == 3 ? R.drawable.scene_fish : 0;
+                try { bmp = res == 0 ? null : android.graphics.BitmapFactory.decodeResource(getResources(), res); }
+                catch (Exception e) { bmp = null; }
+                bmpFor = animal;
+            }
+            return bmp;
         }
         protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
             rnd.setSeed(11);
-            p.setStyle(Paint.Style.FILL); p.setShader(null);
+            p.setStyle(Paint.Style.FILL); p.setShader(null); p.setColor(0xFFFFFFFF);
             st.setStyle(Paint.Style.STROKE); st.setStrokeCap(Paint.Cap.ROUND);
+            boolean winter = animal == 5, sea = animal == 3;
 
-            // 1) sanfter Boden-Verlauf (oben transparent -> unten getönt), damit das Band weich ins Bild läuft
-            int tint = night ? 0xFF0B0E1E : darken(hill1, 0.35f);
+            // weicher Boden (oben transparent -> unten getönt)
+            int tint = night ? 0xFF0B0E1E : darken(hill1, 0.30f);
             p.setShader(new LinearGradient(0, 0, 0, h,
-                new int[]{ withA(tint, 0), withA(tint, 0), withA(tint, 0xF0) },
-                new float[]{ 0f, 0.42f, 1f }, Shader.TileMode.CLAMP));
+                new int[]{ withA(tint, 0), withA(tint, 0), withA(tint, 0xDE) },
+                new float[]{ 0f, 0.45f, 1f }, Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, p); p.setShader(null);
 
-            // 2) Sonne / Mond mit Schein rechts
-            float sx = w * 0.84f, sy = h * 0.34f, sr = h * 0.20f;
-            p.setShader(new RadialGradient(sx, sy, sr * 3f, withA(sun, 0x66), withA(sun, 0), Shader.TileMode.CLAMP));
-            cv.drawCircle(sx, sy, sr * 3f, p); p.setShader(null);
-            p.setColor(sun); cv.drawCircle(sx, sy, sr, p);
-            if (night) { p.setColor(tint); cv.drawCircle(sx + sr * 0.45f, sy - sr * 0.33f, sr * 0.82f, p); }
-
-            // Sterne / Vögel oben
-            if (night) {
-                for (int i = 0; i < 16; i++) {
-                    p.setColor(withA(0xFFFFFFFF, 120 + rnd.nextInt(120)));
-                    cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.5f, h * (0.008f + rnd.nextFloat() * 0.014f), p);
-                }
-            } else {
-                st.setStrokeWidth(h * 0.012f); st.setColor(withA(0xFF000000, 0x40));
-                for (int i = 0; i < 3; i++) {
-                    float bx = w * (0.4f + i * 0.12f), by = h * (0.2f + (i % 2) * 0.06f), bw = h * 0.05f;
-                    Path bird = new Path(); bird.moveTo(bx - bw, by); bird.quadTo(bx - bw * 0.4f, by - bw * 0.6f, bx, by);
-                    bird.quadTo(bx + bw * 0.4f, by - bw * 0.6f, bx + bw, by); cv.drawPath(bird, st);
-                }
-            }
-
-            // 3) hintere Hügel (mit Verlauf)
-            Path g1 = new Path(); g1.moveTo(0, h);
-            g1.cubicTo(w * 0.18f, h * 0.52f, w * 0.40f, h * 0.60f, w * 0.60f, h * 0.55f);
-            g1.cubicTo(w * 0.80f, h * 0.50f, w * 0.92f, h * 0.64f, w, h * 0.56f); g1.lineTo(w, h); g1.close();
-            p.setShader(new LinearGradient(0, h * 0.4f, 0, h, lighten(hill2, 0.14f), hill2, Shader.TileMode.CLAMP));
-            cv.drawPath(g1, p); p.setShader(null);
-
-            // 4) vordere Hügel (mit Verlauf + Lichtkante)
-            Path g2 = new Path(); g2.moveTo(0, h);
-            g2.cubicTo(w * 0.14f, h * 0.74f, w * 0.34f, h * 0.80f, w * 0.52f, h * 0.73f);
-            g2.cubicTo(w * 0.72f, h * 0.66f, w * 0.88f, h * 0.84f, w, h * 0.74f); g2.lineTo(w, h); g2.close();
-            p.setShader(new LinearGradient(0, h * 0.55f, 0, h, lighten(hill1, 0.12f), darken(hill1, 0.14f), Shader.TileMode.CLAMP));
-            cv.drawPath(g2, p); p.setShader(null);
-            st.setStrokeWidth(h * 0.016f); st.setColor(withA(lighten(hill1, 0.45f), 0xAA));
-            Path crest = new Path(); crest.moveTo(0, h * 0.998f);
-            crest.cubicTo(w * 0.14f, h * 0.74f, w * 0.34f, h * 0.80f, w * 0.52f, h * 0.73f);
-            crest.cubicTo(w * 0.72f, h * 0.66f, w * 0.88f, h * 0.84f, w, h * 0.74f);
+            // sanfter Hügel + Lichtkante
+            Path g = new Path(); g.moveTo(0, h);
+            g.cubicTo(w * 0.16f, h * 0.70f, w * 0.40f, h * 0.78f, w * 0.60f, h * 0.72f);
+            g.cubicTo(w * 0.80f, h * 0.66f, w * 0.90f, h * 0.80f, w, h * 0.74f); g.lineTo(w, h); g.close();
+            p.setShader(new LinearGradient(0, h * 0.55f, 0, h,
+                sea ? lighten(hill1, 0.10f) : lighten(hill1, 0.14f), darken(hill1, 0.12f), Shader.TileMode.CLAMP));
+            cv.drawPath(g, p); p.setShader(null);
+            st.setStrokeWidth(h * 0.012f); st.setColor(withA(lighten(hill1, 0.5f), 0x99));
+            Path crest = new Path(); crest.moveTo(0, h);
+            crest.cubicTo(w * 0.16f, h * 0.70f, w * 0.40f, h * 0.78f, w * 0.60f, h * 0.72f);
+            crest.cubicTo(w * 0.80f, h * 0.66f, w * 0.90f, h * 0.80f, w, h * 0.74f);
             cv.drawPath(crest, st);
 
-            // 5) lebendige Details je nach Theme
-            if (animal == 3) {               // Meer: Blasen
-                for (int i = 0; i < 14; i++) {
-                    p.setColor(withA(lighten(sun, 0.3f), 60 + rnd.nextInt(90)));
-                    cv.drawCircle(rnd.nextFloat() * w, h * (0.5f + rnd.nextFloat() * 0.45f), h * (0.01f + rnd.nextFloat() * 0.03f), p);
-                }
-            } else if (animal == 5) {        // Winter: Schnee
+            // dezente Details
+            if (sea) {                       // Blasen
+                for (int i = 0; i < 9; i++) { p.setColor(withA(0xFFBFEFE6, 50 + rnd.nextInt(70)));
+                    cv.drawCircle(rnd.nextFloat() * w, h * (0.45f + rnd.nextFloat() * 0.4f), h * (0.015f + rnd.nextFloat() * 0.03f), p); }
+            } else if (winter) {             // Schnee
+                for (int i = 0; i < 16; i++) { p.setColor(withA(0xFFFFFFFF, 120 + rnd.nextInt(90)));
+                    cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, h * (0.01f + rnd.nextFloat() * 0.016f), p); }
+            } else {                         // Gras + Blumen bzw. Glühwürmchen
+                st.setStrokeWidth(h * 0.012f);
                 for (int i = 0; i < 26; i++) {
-                    p.setColor(withA(0xFFFFFFFF, 140 + rnd.nextInt(100)));
-                    cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, h * (0.008f + rnd.nextFloat() * 0.016f), p);
+                    float gx = rnd.nextFloat() * w, gyy = h * (0.82f + rnd.nextFloat() * 0.14f), gh = h * (0.09f + rnd.nextFloat() * 0.12f);
+                    st.setColor(withA(lighten(hill1, 0.1f + rnd.nextFloat() * 0.35f), 0xCC));
+                    float sway = (rnd.nextFloat() - 0.5f) * gh * 0.7f;
+                    Path bl = new Path(); bl.moveTo(gx, gyy); bl.quadTo(gx + sway * 0.5f, gyy - gh * 0.6f, gx + sway, gyy - gh); cv.drawPath(bl, st);
                 }
-            } else {                          // Wiese/Wald/Nacht: Gras + Blumen/Glühwürmchen
-                st.setStrokeCap(Paint.Cap.ROUND);
-                for (int i = 0; i < 60; i++) {
-                    float gx = rnd.nextFloat() * w, gy = h * (0.80f + rnd.nextFloat() * 0.18f), gh = h * (0.10f + rnd.nextFloat() * 0.14f);
-                    st.setStrokeWidth(h * 0.01f); st.setColor(withA(lighten(hill1, rnd.nextFloat() * 0.4f), 0xCC));
-                    float sway = (rnd.nextFloat() - 0.5f) * gh * 0.8f;
-                    Path bl = new Path(); bl.moveTo(gx, gy); bl.quadTo(gx + sway * 0.5f, gy - gh * 0.6f, gx + sway, gy - gh); cv.drawPath(bl, st);
-                }
-                if (night || animal == 4) {   // Glühwürmchen
-                    for (int i = 0; i < 12; i++) {
-                        float fx = rnd.nextFloat() * w, fy = h * (0.45f + rnd.nextFloat() * 0.4f), fr = h * 0.02f;
+                if (night || animal == 4) {
+                    for (int i = 0; i < 7; i++) { float fx = rnd.nextFloat() * w, fy = h * (0.4f + rnd.nextFloat() * 0.4f), fr = h * 0.018f;
                         p.setShader(new RadialGradient(fx, fy, fr * 3f, withA(0xFFFFE89A, 0xBB), withA(0xFFFFE89A, 0), Shader.TileMode.CLAMP));
-                        cv.drawCircle(fx, fy, fr * 3f, p); p.setShader(null);
-                        p.setColor(0xFFFFF3C4); cv.drawCircle(fx, fy, fr, p);
-                    }
-                } else {                      // Blumen
-                    int[] petals = { 0xFFFFFFFF, 0xFFFFE07A, 0xFFF4A6C0, 0xFFB7A6F4 };
-                    for (int i = 0; i < 10; i++) {
-                        float fx = rnd.nextFloat() * w, fy = h * (0.82f + rnd.nextFloat() * 0.14f), fr = h * (0.02f + rnd.nextFloat() * 0.015f);
+                        cv.drawCircle(fx, fy, fr * 3f, p); p.setShader(null); p.setColor(0xFFFFF3C4); cv.drawCircle(fx, fy, fr, p); }
+                } else {
+                    int[] petals = { 0xFFFFFFFF, 0xFFFFE07A, 0xFFF4A6C0 };
+                    for (int i = 0; i < 7; i++) { float fx = rnd.nextFloat() * w, fy = h * (0.84f + rnd.nextFloat() * 0.12f), fr = h * (0.016f + rnd.nextFloat() * 0.012f);
                         int col = petals[rnd.nextInt(petals.length)];
                         for (int k = 0; k < 5; k++) { double a = k * 2 * Math.PI / 5; p.setColor(col);
-                            cv.drawCircle(fx + (float)Math.cos(a) * fr, fy + (float)Math.sin(a) * fr, fr * 0.7f, p); }
-                        p.setColor(0xFFFFD23B); cv.drawCircle(fx, fy, fr * 0.55f, p);
-                    }
+                            cv.drawCircle(fx + (float) Math.cos(a) * fr, fy + (float) Math.sin(a) * fr, fr * 0.68f, p); }
+                        p.setColor(0xFFFFD23B); cv.drawCircle(fx, fy, fr * 0.5f, p); }
                 }
             }
 
-            // 6) Held: gemaltes Tier unten rechts (Namensleiste der Kamera bleibt links frei)
-            float ax = w * 0.80f, gy = h * 0.985f, s = h * 0.92f;
-            if (animal == 1)      paintSitter(cv, ax, gy, s, accent, 1);
-            else if (animal == 5) paintSitter(cv, ax, gy, s, accent, 5);
-            else if (animal == 4) paintOwl(cv, ax, gy, s, accent);
-            else if (animal == 3) paintFish(cv, w, h);
+            // Held: echtes gezeichnetes Tier unten rechts, vollständig sichtbar
+            android.graphics.Bitmap b = animalBmp();
+            if (b != null) {
+                float destH = h * 0.98f, destW = b.getWidth() * destH / (float) b.getHeight();
+                float maxW = w * 0.3f;
+                if (destW > maxW) { destH = destH * maxW / destW; destW = maxW; }
+                float right = w - w * 0.025f, left = right - destW, top = h - destH;
+                p.setColor(withA(0xFF000000, 0x3A));
+                cv.drawOval(left + destW * 0.14f, h - destH * 0.08f, right - destW * 0.08f, h + destH * 0.015f, p);
+                p.setColor(0xFFFFFFFF);
+                cv.drawBitmap(b, null, new RectF(left, top, right, h), p);
+            }
         }
 
         // gemeinsamer Schatten + Körper für sitzende Tiere, dann Kopf/Gesicht je Art

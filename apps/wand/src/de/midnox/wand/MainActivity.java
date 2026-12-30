@@ -113,7 +113,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     String currentView = "ha";
 
     // Bildschirmschoner-Uhr
-    TextView clockBig, clockDate, clockWeather;
+    TextView clockBig, clockDate, clockWeather, saverFun;
+    final java.util.Random funRnd = new java.util.Random();
+    static final String[] FUN = {
+        "Finger im Po, Mexiko 👅", "Leck mich 😜", "Fuck me 😏", ">:-)  böses Grinsen 😈",
+        "Na du Schnitte 😘", "Moin, du Hirni", "Heute schon gelebt?", "Chaos ist auch ein Plan",
+        "Hier war Sven 🖍️", "Keine Ahnung, aber mit Stil", "Ich seh dich 👀", "Reiß dich zusammen 💪",
+        "Pups. 💨", "42 – die Antwort auf alles", "Nieder mit der Langeweile!", "Bock auf Blödsinn? 🤪",
+        "Du schaffst das… vielleicht", "Erst Kaffee, dann reden ☕", "Alles kacke, außer du 🫶", "Yolo, Digga"
+    };
+    static final int[] FUN_COLORS = { 0xFF7CF0A0, 0xFFFF6FB5, 0xFFFFD23B, 0xFF5AB0FF, 0xFFB388FF, 0xFF4FE0C8, 0xFFFF8A5C };
     View clockBox;
     long lastWeather;
 
@@ -333,6 +342,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         sv.addView(cl, clp);
         saver = sv;
         root.addView(saver, new FrameLayout.LayoutParams(-1, -1));
+        // Lustiger Spruch im Schoner – schräg, an zufälliger Stelle
+        saverFun = new TextView(this);
+        saverFun.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
+        saverFun.getPaint().setFakeBoldText(true);
+        saverFun.setGravity(Gravity.CENTER);
+        saverFun.setMaxWidth(dp(560));
+        saverFun.setShadowLayer(dp(6), 0, dp(2), 0xCC000000);
+        saverFun.setVisibility(View.GONE);
+        FrameLayout.LayoutParams funlp = new FrameLayout.LayoutParams(-2, -2);
+        funlp.gravity = Gravity.TOP | Gravity.LEFT;
+        saver.addView(saverFun, funlp);
 
         setContentView(root);
         setupWeb();
@@ -1502,6 +1522,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         lp.screenBrightness = clock ? 0.12f : 0.01f;   // Uhr dezent sichtbar, sonst fast aus
         getWindow().setAttributes(lp);
         if (clock) { updateClock(); h.removeCallbacks(clockTick); h.post(clockTick); }
+        h.removeCallbacks(funTick);
+        if (clock && p.getBoolean("saver_fun", true)) h.postDelayed(funTick, 1500);
+        else if (saverFun != null) saverFun.setVisibility(View.GONE);
     }
 
     void wake() {
@@ -1509,6 +1532,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!asleep) return;
         asleep = false;
         h.removeCallbacks(clockTick);
+        h.removeCallbacks(funTick);
+        if (saverFun != null) saverFun.setVisibility(View.GONE);
         saver.setVisibility(View.GONE);
         nightApplied = isNight();
         applyBrightness();
@@ -1520,6 +1545,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!asleep) return;
         updateClock();
         h.postDelayed(clockTick, 10000);
+    }};
+
+    final Runnable funTick = new Runnable() { public void run() {
+        if (!asleep || saverFun == null) return;
+        if (!p.getBoolean("saver_fun", true) || !p.getBoolean("saver_clock", true)) { saverFun.setVisibility(View.GONE); return; }
+        saverFun.setText(FUN[funRnd.nextInt(FUN.length)]);
+        saverFun.setTextColor(FUN_COLORS[funRnd.nextInt(FUN_COLORS.length)]);
+        saverFun.setRotation(funRnd.nextInt(49) - 24);   // schräg: -24°..+24°
+        saverFun.setVisibility(View.VISIBLE);
+        saverFun.post(new Runnable() { public void run() {
+            if (saver == null || saverFun == null) return;
+            int sw = saver.getWidth(), sh = saver.getHeight();
+            int fw = saverFun.getWidth(), fh = saverFun.getHeight();
+            int maxX = Math.max(0, sw - fw - dp(16)), maxY = Math.max(0, sh - fh - dp(16));
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) saverFun.getLayoutParams();
+            lp.leftMargin = dp(8) + (maxX > 0 ? funRnd.nextInt(maxX) : 0);
+            lp.topMargin = dp(8) + (maxY > 0 ? funRnd.nextInt(maxY) : 0);
+            saverFun.setLayoutParams(lp);
+        }});
+        h.postDelayed(funTick, 180000);   // alle 3 Minuten neuer Spruch & neue Stelle
     }};
 
     void updateClock() {
@@ -1795,6 +1840,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         final CheckBox cClock = new CheckBox(this); cClock.setText("Uhr im Bildschirmschoner anzeigen");
         cClock.setChecked(p.getBoolean("saver_clock", true)); box.addView(cClock);
+        final CheckBox cFun = new CheckBox(this); cFun.setText("Lustige Sprüche im Schoner (schräg & wechselnd)");
+        cFun.setChecked(p.getBoolean("saver_fun", true)); box.addView(cFun);
 
         final EditText reload = add(box, "HA-Seite neu laden alle X Min (0 = aus)", String.valueOf(p.getInt("reload_min", 0)));
         reload.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -1915,6 +1962,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putBoolean("always_on", rAlways.isChecked())
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
                     .putBoolean("saver_clock", cClock.isChecked())
+                    .putBoolean("saver_fun", cFun.isChecked())
                     .putInt("reload_min", parseInt(reload.getText().toString(), 0))
                     .putBoolean("wake_cam", cCam.isChecked())
                     .putBoolean("wake_prox", cProx.isChecked())

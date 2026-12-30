@@ -556,7 +556,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         int n = show.size();
         int[] rowCols;                       // Spalten je Zeile – saubere Anordnung
         if (n <= 1) rowCols = new int[]{ 1 };
-        else if (n == 2) rowCols = new int[]{ 2 };
+        else if (n == 2) rowCols = new int[]{ 1, 1 };   // übereinander: nutzt den Querbildschirm besser
         else if (n == 3) rowCols = new int[]{ 2, 1 };
         else rowCols = new int[]{ 2, 2 };
         int slot = 0;
@@ -704,6 +704,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             mp.setMedia(m);
             m.release();
             mp.play();
+            try { mp.setAspectRatio(null); mp.setScale(0f); } catch (Exception ignored) {}   // Originalformat (Letterbox), kein Beschnitt
         } catch (Exception e) {
             camMsg.setText("Kamera-Fehler: " + e.getMessage());
             camMsg.setVisibility(View.VISIBLE);

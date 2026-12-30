@@ -176,6 +176,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        handleInstallResult(getIntent());
         p = getSharedPreferences("wand", MODE_PRIVATE);
         camThemeIdx = p.getInt("cam_theme", 1);   // Standard: Wiese & Katze
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -517,6 +518,30 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }});
             }
         }}).start();
+    }
+
+    // Das System meldet nach dem Download „Bestätigung nötig" über ein Intent – hier abfangen und den Installieren-Dialog zeigen
+    void handleInstallResult(Intent intent) {
+        if (intent == null) return;
+        int status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+        if (status == -999) return;
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Object extra = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (extra instanceof Intent) {
+                Intent confirm = (Intent) extra;
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(confirm); } catch (Exception ignored) {}
+            }
+        } else if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+            String msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+            Toast.makeText(this, "Update fehlgeschlagen" + (msg != null ? ": " + msg : ""), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleInstallResult(intent);
     }
 
     void fetchUpdateInfo() {

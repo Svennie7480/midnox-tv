@@ -25,6 +25,7 @@ import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.webkit.CookieManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -83,7 +84,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     SharedPreferences p;
     FrameLayout root;
     WebView web;
-    String defaultUA;
+    String defaultUA, desktopUA;
     View saver;
     View scrim;
     LinearLayout rail;
@@ -1047,6 +1048,17 @@ public class MainActivity extends Activity implements SensorEventListener {
     void setupWeb() {
         WebSettings s = web.getSettings();
         defaultUA = s.getUserAgentString();
+        // Desktop-Kennung aus der ECHTEN Geräte-Kennung ableiten -> immer aktuelle Chrome-Version (Deezer akzeptiert so den Browser)
+        try {
+            desktopUA = defaultUA.replaceAll("\\([^)]*\\)", "(X11; Linux x86_64)").replace(" Mobile Safari", " Safari").replace("; wv", "");
+        } catch (Exception e) { desktopUA = DESKTOP_UA; }
+        if (desktopUA == null || desktopUA.length() < 20) desktopUA = DESKTOP_UA;
+        // Cookies/Login für den Deezer-Webplayer erlauben
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            cm.setAcceptCookie(true);
+            if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);
+        } catch (Exception ignored) {}
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
@@ -1145,7 +1157,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void applyUA() {
-        if (web != null) web.getSettings().setUserAgentString("deezer".equals(currentView) ? DESKTOP_UA : defaultUA);
+        if (web != null) web.getSettings().setUserAgentString("deezer".equals(currentView) ? (desktopUA != null ? desktopUA : DESKTOP_UA) : defaultUA);
     }
 
     // ----- Senderliste (im Admin erweiterbar) -----

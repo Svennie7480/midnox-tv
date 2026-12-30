@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.22",
+      "version": "1.23",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Sichtbare Versionsnummer oben in der Kameraleiste (zur Kontrolle, welche Version läuft). Enthält alle 1.21-Neuerungen: Bild zentriert, gemalte Landschaft als Bodenband unten, In-App-Update.",
+      "notes": "Zuverlässige Bildzentrierung (libVLC meldet das Videoformat selbst) + sichtbare Versionsnummer oben in der Leiste. Szene/Landschaft wie 1.21 (unten).",
       "updated": "2026-12-28"
     },
     {

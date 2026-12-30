@@ -853,7 +853,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             vlcPlayers[slot] = mp;
             IVLCVout vout = mp.getVLCVout();
             vout.setVideoView(vlcSurfaces[slot]);
-            vout.attachViews();
+            vout.attachViews(new org.videolan.libvlc.interfaces.IVLCVout.OnNewVideoLayoutListener() {
+                public void onNewVideoLayout(org.videolan.libvlc.interfaces.IVLCVout v,
+                        final int width, final int height, final int vw, final int vh, final int sarN, final int sarD) {
+                    if (width == 0 || height == 0) return;
+                    h.post(new Runnable() { public void run() {
+                        double dw = (vw > 0 ? vw : width), dh = (vh > 0 ? vh : height);
+                        if (sarN > 0 && sarD > 0 && sarN != sarD) dw = dw * sarN / sarD;
+                        fitSurfaceTo(slot, dw, dh);
+                    }});
+                }
+            });
             mp.setEventListener(new org.videolan.libvlc.MediaPlayer.EventListener() {
                 public void onEvent(org.videolan.libvlc.MediaPlayer.Event ev) {
                     final int t = ev.type;
@@ -906,6 +916,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         double vw = vt.width, vh = vt.height;
         if (vt.sarNum > 0 && vt.sarDen > 0) vw = vw * vt.sarNum / vt.sarDen;
+        double scale = Math.min(cw / vw, chh / vh);
+        int w = (int) Math.round(vw * scale), hgt = (int) Math.round(vh * scale);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) sv.getLayoutParams();
+        if (lp.width == w && lp.height == hgt) return;
+        lp.width = w; lp.height = hgt; lp.gravity = Gravity.CENTER; lp.setMargins(0, 0, 0, 0);
+        sv.setLayoutParams(lp);
+    }
+
+    // Surface exakt auf die von libVLC gemeldeten Videomaße zentrieren
+    void fitSurfaceTo(int slot, double vw, double vh) {
+        if (slot < 0 || slot >= 4 || vw <= 0 || vh <= 0) return;
+        SurfaceView sv = vlcSurfaces[slot];
+        FrameLayout cell = camCells[slot];
+        if (sv == null || cell == null) return;
+        int cw = cell.getWidth() - dp(8), chh = cell.getHeight() - dp(8);
+        if (cw <= 0 || chh <= 0) return;
         double scale = Math.min(cw / vw, chh / vh);
         int w = (int) Math.round(vw * scale), hgt = (int) Math.round(vh * scale);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) sv.getLayoutParams();

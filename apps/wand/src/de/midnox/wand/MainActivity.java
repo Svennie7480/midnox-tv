@@ -25,6 +25,7 @@ import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Message;
 import android.webkit.CookieManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -1088,6 +1089,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setSupportMultipleWindows(true);                 // Login-Popups (Deezer) erlauben
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
@@ -1109,6 +1112,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(final PermissionRequest r) { r.grant(r.getResources()); }
+            @Override public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                // Popup (z. B. Deezer-/Social-Login) ins Hauptfenster umleiten, statt zu blocken
+                WebView tmp = new WebView(MainActivity.this);
+                tmp.getSettings().setJavaScriptEnabled(true);
+                tmp.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { web.loadUrl(url); return true; }
+                });
+                WebView.WebViewTransport t = (WebView.WebViewTransport) resultMsg.obj;
+                t.setWebView(tmp);
+                resultMsg.sendToTarget();
+                return true;
+            }
         });
     }
 

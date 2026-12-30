@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.27",
+      "version": "1.28",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Deezer-Knopf öffnet jetzt immer die Deezer-App (kein kaputter Webplayer mehr); ist die App nicht installiert, öffnet sich der Play Store. Im Admin weiter abschaltbar.",
+      "notes": "Deezer-Webplayer: Popup-/Login-Fenster werden jetzt unterstützt (häufige Login-Blockade behoben). Webplayer nutzen: im Admin „Deezer als App öffnen“ abwählen.",
       "updated": "2026-12-30"
     },
     {

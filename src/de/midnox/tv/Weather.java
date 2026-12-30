@@ -9,6 +9,37 @@ import java.util.*;
 /** Wetter aus Home Assistant (weather.*) + gezeichnetes Wettersymbol im midnox-Verlauf. */
 public class Weather {
     public static class Now { public String entity, cond = "", name = ""; public double temp = Double.NaN, hi = Double.NaN, lo = Double.NaN; public int rain = -1; }
+    public static class Fore { public String cond = "", label = ""; public double hi = Double.NaN, lo = Double.NaN; public int rain = -1; }
+
+    /** Bis zu n Tage Vorhersage (Heute/Morgen/Wochentag) über HA get_forecasts. */
+    public static java.util.List<Fore> days(Context ctx, int n) {
+        java.util.List<Fore> out = new java.util.ArrayList<>();
+        try {
+            JSONObject cfg = Style.loadConfig(ctx);
+            if (cfg == null) return out;
+            String base = cfg.getString("url").replaceAll("/+$", ""), tok = cfg.getString("token");
+            String ent = Style.prefs(ctx).getString("weather_entity", "");
+            if (ent.isEmpty()) { List<String[]> l = entities(ctx); if (l.isEmpty()) return out; ent = l.get(0)[0]; }
+            JSONObject r = new JSONObject(Style.httpPost(base + "/api/services/weather/get_forecasts?return_response", tok,
+                    new JSONObject().put("entity_id", ent).put("type", "daily").toString()));
+            JSONArray f = r.getJSONObject("service_response").getJSONObject(ent).getJSONArray("forecast");
+            java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", java.util.Locale.GERMANY);
+            for (int i = 0; i < f.length() && out.size() < n; i++) {
+                JSONObject d = f.getJSONObject(i);
+                Fore fo = new Fore();
+                fo.cond = d.optString("condition", "");
+                fo.hi = d.optDouble("temperature", Double.NaN);
+                fo.lo = d.optDouble("templow", Double.NaN);
+                fo.rain = d.has("precipitation_probability") ? d.optInt("precipitation_probability") : -1;
+                String dt = d.optString("datetime", "");
+                if (i == 0) fo.label = "Heute";
+                else if (i == 1) fo.label = "Morgen";
+                else { try { fo.label = new java.text.SimpleDateFormat("EEE", java.util.Locale.GERMANY).format(in.parse(dt.substring(0, 16))); } catch (Exception e) { fo.label = ""; } }
+                out.add(fo);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
 
     static final String[][] NAMES = {
         {"clear-night", "Klar"}, {"cloudy", "Bewölkt"}, {"fog", "Nebel"}, {"hail", "Hagel"},

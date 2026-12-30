@@ -18,17 +18,21 @@ import java.util.regex.*;
 public class Morning {
     static final int WARN = 0, SHIFT = 1, CAL = 2, BDAY = 3, TRASH = 4, CAR = 5, INFO = 6;
     static class Line { int kind; String title, sub; Line(int k, String t, String s) { kind = k; title = t; sub = s == null ? "" : s; } }
-    static class News { String title, desc, img, src; }
+    static class News { String title, desc, img, src, cat = ""; int catColor; }
     static class Day {
         String name = "", holiday = "", sun = "";
         Weather.Now weather;
         final List<Line> lines = new ArrayList<>();
         final List<News> news = new ArrayList<>();
+        final List<Weather.Fore> fore = new ArrayList<>();
     }
 
+    // {Kategorie, RSS-URL, Farbe AARRGGBB}
     static final String[][] FEEDS = {
-        {"tagesschau", "https://www.tagesschau.de/index~rss2.xml"},
-        {"NDR Schleswig-Holstein", "https://www.ndr.de/nachrichten/schleswig-holstein/index~rss2.xml"},
+        {"Inland", "https://www.tagesschau.de/inland/index~rss2.xml", "FF2563EB"},
+        {"Ausland", "https://www.tagesschau.de/ausland/index~rss2.xml", "FF0E7490"},
+        {"Sport", "https://www.sportschau.de/index~rss2.xml", "FF16A34A"},
+        {"Schleswig-Holstein", "https://www.ndr.de/nachrichten/schleswig-holstein/index~rss2.xml", "FF1D4ED8"},
     };
 
     // ------------------------------------------------------------ wann zeigen?
@@ -83,10 +87,17 @@ public class Morning {
         if (cfg != null && cfg.has("url")) {
             try { ha(c, cfg, d); } catch (Exception ignored) {}
             d.weather = Weather.fetch(c);
+            try { d.fore.addAll(Weather.days(c, 3)); } catch (Exception ignored) {}
         }
         int mode = pr.getInt("morning_news", 2);
-        if (mode >= 1) feed(d, FEEDS[0], 5);
-        if (mode >= 2) feed(d, FEEDS[1], 4);
+        int feeds = mode >= 2 ? 4 : mode >= 1 ? 2 : 0;
+        List<List<News>> buckets = new ArrayList<>();
+        for (int i = 0; i < feeds; i++) { List<News> b = new ArrayList<>(); feed(b, FEEDS[i], 4); buckets.add(b); }
+        for (int r = 0; ; r++) {   // Kategorien abwechselnd einsortieren
+            boolean any = false;
+            for (List<News> b : buckets) if (r < b.size()) { d.news.add(b.get(r)); any = true; }
+            if (!any) break;
+        }
         return d;
     }
 
@@ -241,7 +252,10 @@ public class Morning {
     }
 
     // ------------------------------------------------------------ Nachrichten
-    static void feed(Day d, String[] f, int max) {
+    static void feed(List<News> out, String[] f, int max) {
+        int catColor = 0xFF888888;
+        try { catColor = (int) Long.parseLong(f[2], 16); } catch (Exception ignored) {}
+        final int cc = catColor;
         try {
             String xml;
             try { xml = Style.httpGet(f[1], null); } catch (Exception e) { xml = RadioNet.get(f[1]); }
@@ -252,7 +266,7 @@ public class Morning {
             for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT && n < max; ev = p.next()) {
                 if (ev == XmlPullParser.START_TAG) {
                     tag = p.getName();
-                    if ("item".equals(tag)) { cur = new News(); cur.src = f[0]; }
+                    if ("item".equals(tag)) { cur = new News(); cur.src = f[0]; cur.cat = f[0]; cur.catColor = cc; }
                 } else if (ev == XmlPullParser.TEXT || ev == XmlPullParser.CDSECT) {
                     if (cur == null || tag == null) continue;
                     String t = p.getText();
@@ -267,7 +281,7 @@ public class Morning {
                         String t = cur.title == null ? "" : cur.title.trim();
                         if (!t.isEmpty() && !t.startsWith("Livestream") && !t.startsWith("tagesschau in 100") && !t.contains("Wetter:")) {
                             cur.title = t; cur.desc = cur.desc == null ? "" : cur.desc.replaceAll("<[^>]+>", "").trim();
-                            d.news.add(cur); n++;
+                            out.add(cur); n++;
                         }
                         cur = null;
                     }

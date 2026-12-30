@@ -1,6 +1,6 @@
 {
- "versionCode": 76,
- "versionName": "10.16",
+ "versionCode": 77,
+ "versionName": "10.17",
  "apk": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-tv.apk",
- "notes": "midnox Store: neuer Bereich „✨ Neu & Aktualisiert“ mit Änderungsnotizen zu jeder App; Updates zuerst, alle mit einem Klick aktualisieren."
+ "notes": "Guten-Morgen-Screen überarbeitet: Nachrichten blättern automatisch durch, mit Kategorie-Farbchips (Inland/Ausland/Sport/Region) und Vorschaubildern in der Liste. Neu: 3-Tage-Wettervorschau, Icons im „Dein Tag“, sanftes Einblenden und ein Schlagzeilen-Laufband unten."
 }

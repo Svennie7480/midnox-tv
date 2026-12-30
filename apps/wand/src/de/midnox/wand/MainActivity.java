@@ -631,8 +631,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void selectView(String v) {
-        // Deezer: installierte App öffnen (falls aktiviert und vorhanden), sonst Webplayer
-        if ("deezer".equals(v) && p.getBoolean("deezer_app", true) && launchDeezerApp()) { closeRail(); return; }
+        // Deezer: immer die App öffnen (falls aktiviert). Fehlt die App -> Play Store, nicht der Webplayer.
+        if ("deezer".equals(v) && p.getBoolean("deezer_app", true)) {
+            closeRail();
+            if (!launchDeezerApp()) openDeezerInstall();
+            return;
+        }
         currentView = v;
         refreshTabs();
         closeRail();
@@ -649,6 +653,16 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(i); return true; } catch (Exception ignored) {} }
         }
         return false;
+    }
+
+    void openDeezerInstall() {
+        Toast.makeText(this, "Deezer-App nicht gefunden – Play Store wird geöffnet", Toast.LENGTH_SHORT).show();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.deezer.android.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.deezer.android.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Exception ignored) {}
+        }
     }
 
     ArrayList<String[]> camList() {   // je Eintrag: [url, name]

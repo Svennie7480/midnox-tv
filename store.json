@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.13",
+      "version": "1.14",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Im Kamerabild gibt es jetzt oben links einen Knopf „Display anlassen\" – damit bleibt der Bildschirm temporär an (5/10/15/30/45/60/90/120 Min) mit Restzeit-Anzeige, unabhängig vom Bildschirmschoner.",
+      "notes": "Fix: Admin-Einstellungen lassen sich wieder speichern – Tippen neben den Dialog bricht ihn nicht mehr ab, und der Dialog verkleinert sich über der Tastatur, sodass „Speichern\" erreichbar bleibt.",
       "updated": "2026-12-28"
     },
     {

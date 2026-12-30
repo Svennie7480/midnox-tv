@@ -1600,11 +1600,16 @@ public class MainActivity extends Activity implements SensorEventListener {
             exitKiosk();
         }});
         bld.setNegativeButton("Zu", null);
-        bld.show();
+        AlertDialog dlg = bld.create();
+        dlg.setCanceledOnTouchOutside(false);   // Tippen daneben verwirft nicht mehr alles
+        if (dlg.getWindow() != null)
+            dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);   // Dialog schrumpft über der Tastatur -> „Speichern" bleibt erreichbar
+        dlg.show();
     }
 
     View wrapScroll(View v) {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setFillViewport(true);
         sv.addView(v);
         return sv;
     }

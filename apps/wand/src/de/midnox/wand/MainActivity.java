@@ -8,6 +8,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.LinearGradient;
 import android.graphics.Typeface;
 import android.graphics.Shader;
@@ -130,7 +134,23 @@ public class MainActivity extends Activity implements SensorEventListener {
     TextView keepBtn;
     LinearLayout camBar;
     TextView camClock;
+    View camLiveDot; TextView camLiveTx, camBarTitle; MascotView camMascot;
+    int camThemeIdx = 0;
     static final int ST_GREEN = 0xFF35C759, ST_ORANGE = 0xFFFF9F0A, ST_RED = 0xFFFF3B30;
+
+    // --- Kamera-Themes -------------------------------------------------------
+    // Felder: id,label, bg, matte, frame, barA, barB, accent, titleCol, mascot(0=keins,1 Katze,2 Hund,3 Fisch,4 Eule)
+    static final int[][] CAM_THEMES = {
+        //                bg          matte       frame       barA        barB        accent      title       mascot
+        { 0,0,          0xFF07070B, 0xFF000000, 0x40FFFFFF, 0xF00C0C14, 0xC00C0C14, 0xFFFF6B60, 0xFFC9CCE0, 0 }, // Profi
+        { 0,0,          0xFF1A1310, 0xFF0E0A08, 0x66FFB37A, 0xF02A1C12, 0xC02A1C12, 0xFFFFA24D, 0xFFFFD9B0, 1 }, // Katze
+        { 0,0,          0xFF0D1522, 0xFF080D16, 0x6680C2FF, 0xF0122236, 0xC0122236, 0xFF5AB0FF, 0xFFBEDCFF, 2 }, // Hund
+        { 0,0,          0xFF061618, 0xFF03100F, 0x664FE0C8, 0xF0082528, 0xC0082528, 0xFF2FE0C0, 0xFFB4F2E7, 3 }, // Ozean
+        { 0,0,          0xFF0A160C, 0xFF050F09, 0x668FE07A, 0xF0102717, 0xC0102717, 0xFF8BD873, 0xFFCDEFC0, 4 }, // Wald
+    };
+    static final String[] CAM_THEME_LABELS = { "Profi (dunkel)", "Katze", "Hund", "Ozean", "Wald" };
+    int ctC(int field) { int i = (camThemeIdx >= 0 && camThemeIdx < CAM_THEMES.length) ? camThemeIdx : 0; return CAM_THEMES[i][field]; }
+    static final int T_BG=2, T_MATTE=3, T_FRAME=4, T_BARA=5, T_BARB=6, T_ACCENT=7, T_TITLE=8, T_MASCOT=9;
 
     Sensor light;
     float lastLux = -1;
@@ -152,6 +172,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         p = getSharedPreferences("wand", MODE_PRIVATE);
+        camThemeIdx = p.getInt("cam_theme", 0);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                 | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
@@ -184,27 +205,29 @@ public class MainActivity extends Activity implements SensorEventListener {
         camBar.setOrientation(LinearLayout.HORIZONTAL);
         camBar.setGravity(Gravity.CENTER_VERTICAL);
         camBar.setPadding(dp(16), dp(7), dp(12), dp(7));
-        GradientDrawable cbg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ 0xF00C0C14, 0xC00C0C14 });
-        camBar.setBackground(cbg);
+        camBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ 0xF00C0C14, 0xC00C0C14 }));
         camBar.setVisibility(View.GONE);
-        View liveDot = new View(this);
+        camMascot = new MascotView(this);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(30), dp(30)); mlp.rightMargin = dp(10);
+        camBar.addView(camMascot, mlp);
+        camLiveDot = new View(this);
         GradientDrawable ld = new GradientDrawable(); ld.setShape(GradientDrawable.OVAL); ld.setColor(0xFFFF3B30);
-        liveDot.setBackground(ld);
+        camLiveDot.setBackground(ld);
         LinearLayout.LayoutParams ldlp = new LinearLayout.LayoutParams(dp(9), dp(9)); ldlp.rightMargin = dp(8);
-        camBar.addView(liveDot, ldlp);
-        TextView liveTx = new TextView(this);
-        liveTx.setText("LIVE");
-        liveTx.setTextColor(0xFFFF6B60);
-        liveTx.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        liveTx.setTypeface(Typeface.DEFAULT_BOLD);
-        liveTx.setLetterSpacing(0.18f);
-        camBar.addView(liveTx);
-        TextView camTitle = new TextView(this);
-        camTitle.setText("   ·   KAMERAS");
-        camTitle.setTextColor(0xFFC9CCE0);
-        camTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        camTitle.setLetterSpacing(0.22f);
-        camBar.addView(camTitle);
+        camBar.addView(camLiveDot, ldlp);
+        camLiveTx = new TextView(this);
+        camLiveTx.setText("LIVE");
+        camLiveTx.setTextColor(0xFFFF6B60);
+        camLiveTx.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        camLiveTx.setTypeface(Typeface.DEFAULT_BOLD);
+        camLiveTx.setLetterSpacing(0.18f);
+        camBar.addView(camLiveTx);
+        camBarTitle = new TextView(this);
+        camBarTitle.setText("   ·   KAMERAS");
+        camBarTitle.setTextColor(0xFFC9CCE0);
+        camBarTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        camBarTitle.setLetterSpacing(0.22f);
+        camBar.addView(camBarTitle);
         View barSpacer = new View(this);
         camBar.addView(barSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
         camClock = new TextView(this);
@@ -224,6 +247,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         cblp.gravity = Gravity.TOP;
         root.addView(camBar, cblp);
         updateKeepLabel();
+        applyCamTheme();
 
         // Abdunkel-Scrim hinter der offenen Leiste (Tippen schließt)
         scrim = new View(this);
@@ -588,7 +612,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     void layoutCams(ArrayList<Integer> show, ArrayList<String[]> all) {
         camContainer.removeAllViews();
-        for (int i = 0; i < 4; i++) { vlcSurfaces[i] = null; camStatus[i] = null; camDot[i] = null; }
+        for (int i = 0; i < 4; i++) { vlcSurfaces[i] = null; camStatus[i] = null; camDot[i] = null; camTs[i] = null; }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         camContainer.addView(box, new FrameLayout.LayoutParams(-1, -1));
@@ -614,11 +638,30 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    void applyCamTheme() {
+        if (camContainer != null) camContainer.setBackgroundColor(ctC(T_BG));
+        if (camBar != null)
+            camBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ ctC(T_BARA), ctC(T_BARB) }));
+        if (camLiveDot != null) {
+            GradientDrawable ld = new GradientDrawable(); ld.setShape(GradientDrawable.OVAL); ld.setColor(ctC(T_ACCENT));
+            camLiveDot.setBackground(ld);
+        }
+        if (camLiveTx != null) camLiveTx.setTextColor(ctC(T_ACCENT));
+        if (camBarTitle != null) camBarTitle.setTextColor(ctC(T_TITLE));
+        if (camMascot != null) {
+            int mk = ctC(T_MASCOT);
+            camMascot.setVisibility(mk == 0 ? View.GONE : View.VISIBLE);
+            camMascot.set(mk, ctC(T_ACCENT));
+        }
+    }
+
     FrameLayout makeCell(int slot, final int global, String name) {
         FrameLayout cell = new FrameLayout(this);
-        cell.setBackgroundColor(0xFF000000);
+        cell.setBackgroundColor(ctC(T_MATTE));
         SurfaceView sv = new SurfaceView(this);
-        cell.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams svlp = new FrameLayout.LayoutParams(-1, -1);   // Video mittig im Rahmen, etwas Matte ringsum
+        svlp.gravity = Gravity.CENTER; svlp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        cell.addView(sv, svlp);
         vlcSurfaces[slot] = sv;
 
         // Verlauf unten für die Namensleiste
@@ -688,7 +731,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         // Rahmen über allem
         GradientDrawable frame = new GradientDrawable();
         frame.setColor(0x00000000);
-        frame.setStroke(Math.max(1, Math.round(1.6f * getResources().getDisplayMetrics().density)), 0x40FFFFFF);
+        frame.setStroke(Math.max(1, Math.round(1.6f * getResources().getDisplayMetrics().density)), ctC(T_FRAME));
         frame.setCornerRadius(dp(8));
         cell.setForeground(frame);
         return cell;
@@ -1539,6 +1582,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             camNm[ci] = add(box, "Kamera " + (ci + 1) + " – Name", p.getString("cam_name" + (ci + 1), ""));
         }
 
+        TextView camThemeHead = new TextView(this); camThemeHead.setText("\nKamera-Design (Theme)"); box.addView(camThemeHead);
+        final Spinner camThemeSpin = new Spinner(this);
+        camThemeSpin.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, CAM_THEME_LABELS));
+        camThemeSpin.setSelection(camThemeIdx < CAM_THEME_LABELS.length ? camThemeIdx : 0);
+        box.addView(camThemeSpin);
+
         final EditText radioUrl = add(box, "Radio-Stream Fallback (optional)", p.getString("radio_url", "https://radio.midnox.de/listen/midnox/radio.mp3"));
         radioUrl.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
 
@@ -1695,6 +1744,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                 te.putString("rot_urls", rotUrlsE.getText().toString());
                 te.putInt("rot_sec", parseInt(rotSec.getText().toString(), 30));
                 te.apply();
+                camThemeIdx = camThemeSpin.getSelectedItemPosition();
+                p.edit().putInt("cam_theme", camThemeIdx).apply();
+                applyCamTheme();
+                if ("cam".equals(currentView)) startCam();
                 lastWeather = 0;
                 nightApplied = !isNight();
                 ensureCameraPermission();
@@ -1786,5 +1839,65 @@ public class MainActivity extends Activity implements SensorEventListener {
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
             | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    // Gezeichnetes Maskottchen (Canvas, keine Bild-Assets) – kind: 1 Katze, 2 Hund, 3 Fisch, 4 Eule
+    static class MascotView extends View {
+        int kind = 0, color = 0xFFFFFFFF;
+        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint eye  = new Paint(Paint.ANTI_ALIAS_FLAG);
+        MascotView(android.content.Context c) { super(c); eye.setColor(0xFF0B0B10); }
+        void set(int k, int col) { kind = k; color = col; invalidate(); }
+        protected void onDraw(Canvas cv) {
+            if (kind == 0) return;
+            float w = getWidth(), h = getHeight(), s = Math.min(w, h), cx = w / 2f, cy = h / 2f;
+            fill.setStyle(Paint.Style.FILL); fill.setColor(color);
+            line.setStyle(Paint.Style.STROKE); line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeWidth(s * 0.055f); line.setColor(color);
+            float r = s * 0.30f;
+            if (kind == 1) {                       // Katze
+                Path ears = new Path();
+                ears.moveTo(cx - r * 0.85f, cy - r * 0.55f); ears.lineTo(cx - r * 1.15f, cy - r * 1.5f); ears.lineTo(cx - r * 0.15f, cy - r * 0.85f); ears.close();
+                ears.moveTo(cx + r * 0.85f, cy - r * 0.55f); ears.lineTo(cx + r * 1.15f, cy - r * 1.5f); ears.lineTo(cx + r * 0.15f, cy - r * 0.85f); ears.close();
+                cv.drawPath(ears, fill);
+                cv.drawCircle(cx, cy + r * 0.18f, r, fill);
+                cv.drawCircle(cx - r * 0.4f, cy, r * 0.14f, eye);
+                cv.drawCircle(cx + r * 0.4f, cy, r * 0.14f, eye);
+                float ny = cy + r * 0.34f;
+                cv.drawLine(cx - s * 0.33f, cy + r * 0.12f, cx - r * 0.18f, ny, line);
+                cv.drawLine(cx - s * 0.33f, ny + r * 0.18f, cx - r * 0.18f, ny, line);
+                cv.drawLine(cx + s * 0.33f, cy + r * 0.12f, cx + r * 0.18f, ny, line);
+                cv.drawLine(cx + s * 0.33f, ny + r * 0.18f, cx + r * 0.18f, ny, line);
+            } else if (kind == 2) {                // Hund
+                RectF le = new RectF(cx - r * 1.45f, cy - r * 0.6f, cx - r * 0.5f, cy + r * 1.1f);
+                RectF re = new RectF(cx + r * 0.5f, cy - r * 0.6f, cx + r * 1.45f, cy + r * 1.1f);
+                cv.drawRoundRect(le, r * 0.5f, r * 0.5f, fill);
+                cv.drawRoundRect(re, r * 0.5f, r * 0.5f, fill);
+                cv.drawCircle(cx, cy + r * 0.05f, r, fill);
+                cv.drawCircle(cx - r * 0.42f, cy - r * 0.05f, r * 0.14f, eye);
+                cv.drawCircle(cx + r * 0.42f, cy - r * 0.05f, r * 0.14f, eye);
+                cv.drawCircle(cx, cy + r * 0.42f, r * 0.17f, eye);
+            } else if (kind == 3) {                // Fisch
+                RectF body = new RectF(cx - r * 1.2f, cy - r * 0.8f, cx + r * 0.8f, cy + r * 0.8f);
+                cv.drawOval(body, fill);
+                Path tail = new Path();
+                tail.moveTo(cx + r * 0.75f, cy); tail.lineTo(cx + r * 1.5f, cy - r * 0.7f); tail.lineTo(cx + r * 1.5f, cy + r * 0.7f); tail.close();
+                cv.drawPath(tail, fill);
+                cv.drawCircle(cx - r * 0.55f, cy - r * 0.15f, r * 0.14f, eye);
+            } else if (kind == 4) {                // Eule
+                RectF body = new RectF(cx - r, cy - r * 1.1f, cx + r, cy + r * 1.2f);
+                cv.drawRoundRect(body, r * 0.8f, r * 0.8f, fill);
+                Path tufts = new Path();
+                tufts.moveTo(cx - r * 0.9f, cy - r * 0.9f); tufts.lineTo(cx - r * 1.15f, cy - r * 1.6f); tufts.lineTo(cx - r * 0.35f, cy - r * 1.05f); tufts.close();
+                tufts.moveTo(cx + r * 0.9f, cy - r * 0.9f); tufts.lineTo(cx + r * 1.15f, cy - r * 1.6f); tufts.lineTo(cx + r * 0.35f, cy - r * 1.05f); tufts.close();
+                cv.drawPath(tufts, fill);
+                cv.drawCircle(cx - r * 0.42f, cy - r * 0.35f, r * 0.34f, eye);
+                cv.drawCircle(cx + r * 0.42f, cy - r * 0.35f, r * 0.34f, eye);
+                Path beak = new Path();
+                beak.moveTo(cx, cy - r * 0.05f); beak.lineTo(cx - r * 0.2f, cy + r * 0.2f); beak.lineTo(cx + r * 0.2f, cy + r * 0.2f); beak.close();
+                cv.drawPath(beak, eye);
+            }
+        }
     }
 }

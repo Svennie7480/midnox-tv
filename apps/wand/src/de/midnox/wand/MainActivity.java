@@ -121,6 +121,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     SurfaceView[] vlcSurfaces = new SurfaceView[4];
     TextView[] camStatus = new TextView[4];
     View[] camDot = new View[4];
+    boolean[] camSW = new boolean[4];   // true = dieser Stream per Software decodieren
     boolean camActive;
     int camFull = -1;   // -1 = Raster, sonst Vollbild-Index
     long keepAwakeUntil;
@@ -630,6 +631,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    void releaseSlot(int slot) {
+        if (slot < 0 || slot >= 4) return;
+        org.videolan.libvlc.MediaPlayer mp = vlcPlayers[slot];
+        if (mp != null) {
+            try { mp.setEventListener(null); } catch (Exception ignored) {}
+            try { mp.stop(); } catch (Exception ignored) {}
+            try { mp.getVLCVout().detachViews(); } catch (Exception ignored) {}
+            try { mp.release(); } catch (Exception ignored) {}
+            vlcPlayers[slot] = null;
+        }
+    }
+
     void startCam() {
         wake();
         ArrayList<String[]> all = camList();
@@ -649,13 +662,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         else for (int i = 0; i < Math.min(all.size(), 4); i++) show.add(i);  // Raster
         layoutCams(show, all);
         camActive = true;
+        for (int i = 0; i < 4; i++) camSW[i] = false;   // jeder Stream startet mit Hardware-Decoding
         for (int slot = 0; slot < show.size(); slot++) {
             createPlayer(slot, all.get(show.get(slot))[0]);
         }
         publishView();
     }
 
-    void createPlayer(final int slot, String url) {
+    void createPlayer(final int slot, final String url) {
         try {
             org.videolan.libvlc.MediaPlayer mp = new org.videolan.libvlc.MediaPlayer(libVlc);
             vlcPlayers[slot] = mp;
@@ -670,14 +684,21 @@ public class MainActivity extends Activity implements SensorEventListener {
                         else if (t == org.videolan.libvlc.MediaPlayer.Event.Opening) camState(slot, ST_ORANGE, "Verbinde …");
                         else if (t == org.videolan.libvlc.MediaPlayer.Event.EncounteredError
                                 || t == org.videolan.libvlc.MediaPlayer.Event.EndReached) {
-                            camState(slot, ST_RED, "Offline – neuer Versuch …");
-                            scheduleCamRetry();
+                            if (!camSW[slot]) {   // Hardware-Decoding gescheitert -> einmal in Software probieren (z. B. H.265)
+                                camSW[slot] = true;
+                                camState(slot, ST_ORANGE, "Verbinde (Software) …");
+                                releaseSlot(slot);
+                                if (camActive) h.postDelayed(new Runnable() { public void run() { if (camActive) createPlayer(slot, url); } }, 800);
+                            } else {
+                                camState(slot, ST_RED, "Offline – neuer Versuch …");
+                                scheduleCamRetry();
+                            }
                         }
                     }});
                 }
             });
             Media m = new Media(libVlc, Uri.parse(url));
-            m.setHWDecoderEnabled(true, false);
+            m.setHWDecoderEnabled(!camSW[slot], false);
             m.addOption(":network-caching=300");
             m.addOption(":rtsp-tcp");
             mp.setMedia(m);

@@ -31,9 +31,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica N
 .app{display:flex;flex-direction:column;height:100%}
 .head{padding:calc(var(--safe-t) + 18px) 20px 20px; color:#fff; position:relative; overflow:hidden;
   background:linear-gradient(135deg,var(--brand),var(--brand2)); border-radius:0 0 26px 26px; box-shadow:var(--shadow);}
-.head::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12)}
-.head::before{content:"";position:absolute;right:60px;bottom:-70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
-.head .row{display:flex;align-items:flex-start;justify-content:space-between;position:relative}
+.head::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+.head::before{content:"";position:absolute;right:60px;bottom:-70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
+.head .row{display:flex;align-items:flex-start;justify-content:space-between;position:relative;z-index:2}
 .head h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.2px;text-shadow:0 2px 10px rgba(0,0,0,.2)}
 .head p{margin:3px 0 0;font-size:13px;opacity:.92}
 .gear{position:relative;border:none;background:rgba(255,255,255,.18);color:#fff;width:40px;height:40px;border-radius:13px;font-size:20px}

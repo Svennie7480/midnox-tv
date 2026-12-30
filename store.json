@@ -531,9 +531,9 @@
       "cat": "Werkzeuge",
       "pkg": "de.midnox.einkauf",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-einkaufszettel.apk",
-      "version": "1.1",
+      "version": "1.2",
       "desc": "Schöner Einkaufszettel + Essensplaner im midnox-Look. Produkte mit Mengen & Einheiten (L, g, kg, Stück …), Wochen-Essensplan mit Vorschlägen und Abstimmen (👍/👎 pro Person), Zutaten direkt auf den Zettel. Hell/Dunkel wählbar. Sync über gemeinsamen Haushalt-Code (du & Sarah seht dieselbe Liste und die Essenswünsche gegenseitig). In-App-Update.",
-      "notes": "Produkte einem Markt zuordnen (Edeka, Rewe, Aldi, Schlachter, Bäcker …) – die Liste gruppiert automatisch nach Markt. Neu: Rezepte & Zutaten direkt von Chefkoch.de in den Essensplan laden.",
+      "notes": "Fix: Einstellungs-Button (⚙️) reagiert jetzt – damit auch Name, Haushalt-Code, Hell/Dunkel und das In-App-Update erreichbar.",
       "updated": "2026-12-30"
     }
   ]

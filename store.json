@@ -524,6 +524,17 @@
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/apps/evrange/releases/midnox-evrange-1.0.1.apk",
       "version": "1.0.1",
       "desc": "Android-Handy und Tablet: MIDNOX Glass Edition mit schwebender Navigation, Reichweitenring, dreistufigem Einrichtungsassistenten, 336 Offline-Fahrzeugvarianten von 46 Marken, vorbefüllten technischen Werten und gekennzeichneten Schätzungen, eigenen Fahrzeugprofilen, Verbrauchsmodell, drei Szenarien, Geschwindigkeitsvergleich, Akkureserve und rechnerischen Ladehalten. Datenquellen: Gaia EVDB (CC BY-SA 4.0) und Herstellerangaben. Vorhandene Profile bleiben erhalten. Online-Wetter, Straßenrouting und Ladestationen benötigen separat eingerichteten MIDNOX-Datenserver mit lizenzierten API-Zugängen. Beta; keine Reichweiten- oder Verfügbarkeitsgarantie."
+    },
+    {
+      "id": "midnox-einkaufszettel",
+      "name": "midnox Einkaufszettel",
+      "cat": "Werkzeuge",
+      "pkg": "de.midnox.einkauf",
+      "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-einkaufszettel.apk",
+      "version": "1.0",
+      "desc": "Schöner Einkaufszettel + Essensplaner im midnox-Look. Produkte mit Mengen & Einheiten (L, g, kg, Stück …), Wochen-Essensplan mit Vorschlägen und Abstimmen (👍/👎 pro Person), Zutaten direkt auf den Zettel. Hell/Dunkel wählbar. Sync über gemeinsamen Haushalt-Code (du & Sarah seht dieselbe Liste und die Essenswünsche gegenseitig). In-App-Update.",
+      "notes": "Erste Version.",
+      "updated": "2026-12-30"
     }
   ]
 }

@@ -116,6 +116,25 @@ public class MainActivity extends Activity {
     int parseInt(String s) { try { return Integer.parseInt(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return 0; } }
 
     class Bridge {
+        /** HTTP ohne CORS-Hürden (z. B. Chefkoch vom Handy aus). Antwort: window.__http(id, status, body) */
+        @JavascriptInterface public void http(final int id, final String url) {
+            new Thread(new Runnable() { public void run() {
+                int code = 0; String out = "";
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36");
+                    c.setRequestProperty("Accept", "text/html,application/json");
+                    c.setRequestProperty("Accept-Language", "de-DE,de;q=0.9");
+                    code = c.getResponseCode();
+                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                    if (in != null) { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); out = bo.toString("UTF-8"); }
+                } catch (Exception e) { code = 0; out = String.valueOf(e.getMessage()); }
+                final int fc = code; final String fo = out;
+                final String js = "window.__http && window.__http(" + id + "," + fc + "," + JSONObject.quote(fo) + ")";
+                runOnUiThread(new Runnable() { public void run() { wv.evaluateJavascript(js, null); } });
+            }}).start();
+        }
         @JavascriptInterface public String appVersion() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }

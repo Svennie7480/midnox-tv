@@ -13,6 +13,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.Typeface;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
@@ -190,7 +191,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         // Kamera-Grid (RTSP via libVLC) – deckt die WebView ab, wenn aktiv
         camContainer = new FrameLayout(this);
         camContainer.setBackgroundColor(0xFF07070B);
-        camContainer.setPadding(dp(8), dp(60), dp(8), dp(8));   // Platz oben für die Statusleiste, Rand ums Grid
+        camContainer.setPadding(dp(8), dp(46), dp(8), dp(8));   // Platz oben für die Statusleiste, Rand ums Grid
         camContainer.setVisibility(View.GONE);
         root.addView(camContainer, new FrameLayout.LayoutParams(-1, -1));
         camMsg = new TextView(this);
@@ -245,13 +246,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         keepBtn.setPadding(dp(13), dp(6), dp(13), dp(6));
         keepBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showKeepDialog(); } });
         camBar.addView(keepBtn);
-        // Landschafts-Szene hinter der Leiste (leichtes Overlay)
+        // Gemalte Landschaft als Bodenband unten (leichtes Overlay)
         camScene = new SceneView(this);
         camScene.setVisibility(View.GONE);
-        FrameLayout.LayoutParams cslp = new FrameLayout.LayoutParams(-1, dp(58));
-        cslp.gravity = Gravity.TOP;
+        FrameLayout.LayoutParams cslp = new FrameLayout.LayoutParams(-1, dp(104));
+        cslp.gravity = Gravity.BOTTOM;
         root.addView(camScene, cslp);
-        FrameLayout.LayoutParams cblp = new FrameLayout.LayoutParams(-1, dp(58));
+        FrameLayout.LayoutParams cblp = new FrameLayout.LayoutParams(-1, dp(46));
         cblp.gravity = Gravity.TOP;
         root.addView(camBar, cblp);
         updateKeepLabel();
@@ -442,7 +443,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         updateRow.setPadding(dp(4), dp(6), dp(4), dp(6));
         updateRow.setVisibility(View.GONE);
         updateRow.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            if (updateUrl != null) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))); } catch (Exception ignored) {}
+            closeRail(); confirmInstallUpdate();
         }});
         rail.addView(updateRow, new LinearLayout.LayoutParams(dp(78), -2));
 
@@ -467,6 +468,52 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (updateRow == null) return;
         if (updateVer != null) { updateRow.setText("● Update " + updateVer); updateRow.setVisibility(View.VISIBLE); }
         else updateRow.setVisibility(View.GONE);
+    }
+
+    void confirmInstallUpdate() {
+        if (updateUrl == null || updateUrl.isEmpty()) { Toast.makeText(this, "Kein Update verfügbar", Toast.LENGTH_SHORT).show(); return; }
+        new AlertDialog.Builder(this, DLG)
+            .setTitle("Update installieren")
+            .setMessage("Version " + (updateVer == null ? "" : updateVer) + " jetzt laden und installieren? Die App startet dabei kurz neu.")
+            .setPositiveButton("Jetzt installieren", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { installUpdate(); } })
+            .setNegativeButton("Abbrechen", null)
+            .show();
+    }
+
+    void installUpdate() {
+        final String url = updateUrl;
+        if (url == null || url.isEmpty()) return;
+        Toast.makeText(this, "Update wird geladen …", Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() { public void run() {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(60000);
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", "midnox-wand");
+                int len = c.getContentLength();
+                java.io.InputStream is = c.getInputStream();
+                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                android.content.pm.PackageInstaller.SessionParams params =
+                    new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                if (len > 0) params.setSize(len);
+                final int sid = pi.createSession(params);
+                android.content.pm.PackageInstaller.Session session = pi.openSession(sid);
+                java.io.OutputStream out = session.openWrite("wand.apk", 0, len > 0 ? len : -1);
+                byte[] buf = new byte[65536]; int n;
+                while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+                session.fsync(out); out.close(); is.close();
+                Intent it = new Intent(MainActivity.this, MainActivity.class).setAction("de.midnox.wand.INSTALL");
+                android.app.PendingIntent pend = android.app.PendingIntent.getActivity(
+                    MainActivity.this, sid, it, android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                session.commit(pend.getIntentSender());
+                session.close();
+            } catch (final Exception e) {
+                h.post(new Runnable() { public void run() {
+                    Toast.makeText(MainActivity.this, "Update fehlgeschlagen – öffne Browser", Toast.LENGTH_LONG).show();
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                }});
+            }
+        }}).start();
     }
 
     void fetchUpdateInfo() {
@@ -650,11 +697,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         boolean scene = ctC(T_MASCOT) != 0;   // Profi hat keine Szene
         if (camContainer != null) camContainer.setBackgroundColor(ctC(T_BG));
         if (camBar != null) {
-            // Profi: volle Leiste; Themes: links abdunkeln für Text, rechts Szene durchscheinen lassen
-            int[] g = scene ? new int[]{ ctC(T_BARA), (ctC(T_BARA) & 0x00FFFFFF) | 0x10000000 }
-                            : new int[]{ ctC(T_BARA), ctC(T_BARB) };
-            camBar.setBackground(new GradientDrawable(
-                scene ? GradientDrawable.Orientation.LEFT_RIGHT : GradientDrawable.Orientation.TOP_BOTTOM, g));
+            int top = withA(ctC(T_BARA), 0xF0), bot = withA(darken(ctC(T_BARA), 0.30f), 0xC0);
+            camBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ top, bot }));
         }
         if (camLiveDot != null) {
             GradientDrawable ld = new GradientDrawable(); ld.setShape(GradientDrawable.OVAL); ld.setColor(ctC(T_ACCENT));
@@ -1725,6 +1769,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         final EditText pin = add(box, "Admin-PIN", p.getString("pin", "0000"));
         pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
 
+        Button updateBtn = new Button(this);
+        updateBtn.setText("Nach Update suchen / installieren");
+        updateBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (updateVer != null) confirmInstallUpdate();
+            else { Toast.makeText(MainActivity.this, "Suche nach Update …", Toast.LENGTH_SHORT).show(); fetchUpdateInfo(); }
+        }});
+        box.addView(updateBtn);
+
         Button launcher = new Button(this);
         launcher.setText("Als Standard-Startbildschirm setzen");
         launcher.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -1881,6 +1933,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
+    // Farb-Helfer
+    static int lighten(int c, float t) { return android.graphics.Color.rgb(
+        (int)(android.graphics.Color.red(c)   + (255 - android.graphics.Color.red(c))   * t),
+        (int)(android.graphics.Color.green(c) + (255 - android.graphics.Color.green(c)) * t),
+        (int)(android.graphics.Color.blue(c)  + (255 - android.graphics.Color.blue(c))  * t)); }
+    static int darken(int c, float t) { return android.graphics.Color.rgb(
+        (int)(android.graphics.Color.red(c)   * (1 - t)),
+        (int)(android.graphics.Color.green(c) * (1 - t)),
+        (int)(android.graphics.Color.blue(c)  * (1 - t))); }
+    static int withA(int c, int a) { return (c & 0x00FFFFFF) | (a << 24); }
+
     // Gezeichnetes Tier (Canvas, keine Bild-Assets) – kind: 1 Katze, 2 Hund, 3 Fisch, 4 Eule, 5 Fuchs
     static void drawAnimal(Canvas cv, int kind, float cx, float cy, float s, int color, Paint fill, Paint line, Paint eye) {
         fill.setStyle(Paint.Style.FILL); fill.setColor(color);
@@ -1943,53 +2006,237 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    // Niedliche Landschaft als leichtes Overlay in der Statusleiste (Hügel, Sonne/Mond, Bäume, Tier)
+    // Gemalte Landschaft als Bodenband (Verläufe, Schatten, lebendige Details) – unten im Kamerabild
     static class SceneView extends View {
         int animal = 0, accent = 0xFFFFFFFF, hill1 = 0xFF3A5A2A, hill2 = 0xFF2A451F, sun = 0xFFFFE08A;
         boolean night = false;
-        final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint eye  = new Paint(Paint.ANTI_ALIAS_FLAG);
-        SceneView(android.content.Context c) { super(c); eye.setColor(0xFF0B0B10); }
+        final Paint p  = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final java.util.Random rnd = new java.util.Random(11);
+        SceneView(android.content.Context c) { super(c); }
         void set(int animal, int accent, int hill1, int hill2, int sun, boolean night) {
             this.animal = animal; this.accent = accent; this.hill1 = hill1; this.hill2 = hill2; this.sun = sun; this.night = night; invalidate();
         }
         protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
-            pt.setStyle(Paint.Style.FILL);
-            // Sonne / Mond rechts
-            float sx = w * 0.80f, sy = h * 0.42f, sr = h * 0.26f;
-            pt.setColor((sun & 0x00FFFFFF) | 0x55000000); cv.drawCircle(sx, sy, sr * 1.7f, pt);   // Schein
-            pt.setColor(sun); cv.drawCircle(sx, sy, sr, pt);
-            if (night) { pt.setColor(0xFF0B0E1E); cv.drawCircle(sx + sr * 0.5f, sy - sr * 0.35f, sr * 0.85f, pt); }   // Mondsichel
-            // Sterne bei Nacht
+            rnd.setSeed(11);
+            p.setStyle(Paint.Style.FILL); p.setShader(null);
+            st.setStyle(Paint.Style.STROKE); st.setStrokeCap(Paint.Cap.ROUND);
+
+            // 1) sanfter Boden-Verlauf (oben transparent -> unten getönt), damit das Band weich ins Bild läuft
+            int tint = night ? 0xFF0B0E1E : darken(hill1, 0.35f);
+            p.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{ withA(tint, 0), withA(tint, 0), withA(tint, 0xF0) },
+                new float[]{ 0f, 0.42f, 1f }, Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, h, p); p.setShader(null);
+
+            // 2) Sonne / Mond mit Schein rechts
+            float sx = w * 0.84f, sy = h * 0.34f, sr = h * 0.20f;
+            p.setShader(new RadialGradient(sx, sy, sr * 3f, withA(sun, 0x66), withA(sun, 0), Shader.TileMode.CLAMP));
+            cv.drawCircle(sx, sy, sr * 3f, p); p.setShader(null);
+            p.setColor(sun); cv.drawCircle(sx, sy, sr, p);
+            if (night) { p.setColor(tint); cv.drawCircle(sx + sr * 0.45f, sy - sr * 0.33f, sr * 0.82f, p); }
+
+            // Sterne / Vögel oben
             if (night) {
-                pt.setColor(0xCCFFFFFF);
-                float[] stars = { 0.1f,0.3f, 0.22f,0.18f, 0.35f,0.4f, 0.5f,0.22f, 0.62f,0.35f, 0.9f,0.25f };
-                for (int i = 0; i < stars.length; i += 2) cv.drawCircle(w * stars[i], h * stars[i + 1], h * 0.018f, pt);
+                for (int i = 0; i < 16; i++) {
+                    p.setColor(withA(0xFFFFFFFF, 120 + rnd.nextInt(120)));
+                    cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.5f, h * (0.008f + rnd.nextFloat() * 0.014f), p);
+                }
+            } else {
+                st.setStrokeWidth(h * 0.012f); st.setColor(withA(0xFF000000, 0x40));
+                for (int i = 0; i < 3; i++) {
+                    float bx = w * (0.4f + i * 0.12f), by = h * (0.2f + (i % 2) * 0.06f), bw = h * 0.05f;
+                    Path bird = new Path(); bird.moveTo(bx - bw, by); bird.quadTo(bx - bw * 0.4f, by - bw * 0.6f, bx, by);
+                    bird.quadTo(bx + bw * 0.4f, by - bw * 0.6f, bx + bw, by); cv.drawPath(bird, st);
+                }
             }
-            // hintere Hügel
+
+            // 3) hintere Hügel (mit Verlauf)
             Path g1 = new Path(); g1.moveTo(0, h);
-            g1.cubicTo(w * 0.2f, h * 0.45f, w * 0.4f, h * 0.55f, w * 0.6f, h * 0.5f);
-            g1.cubicTo(w * 0.78f, h * 0.46f, w * 0.9f, h * 0.6f, w, h * 0.5f); g1.lineTo(w, h); g1.close();
-            pt.setColor(hill2); cv.drawPath(g1, pt);
-            // vordere Hügel
+            g1.cubicTo(w * 0.18f, h * 0.52f, w * 0.40f, h * 0.60f, w * 0.60f, h * 0.55f);
+            g1.cubicTo(w * 0.80f, h * 0.50f, w * 0.92f, h * 0.64f, w, h * 0.56f); g1.lineTo(w, h); g1.close();
+            p.setShader(new LinearGradient(0, h * 0.4f, 0, h, lighten(hill2, 0.14f), hill2, Shader.TileMode.CLAMP));
+            cv.drawPath(g1, p); p.setShader(null);
+
+            // 4) vordere Hügel (mit Verlauf + Lichtkante)
             Path g2 = new Path(); g2.moveTo(0, h);
-            g2.cubicTo(w * 0.15f, h * 0.68f, w * 0.35f, h * 0.72f, w * 0.52f, h * 0.66f);
-            g2.cubicTo(w * 0.72f, h * 0.6f, w * 0.88f, h * 0.78f, w, h * 0.68f); g2.lineTo(w, h); g2.close();
-            pt.setColor(hill1); cv.drawPath(g2, pt);
-            // ein paar Bäume
-            pt.setColor((hill2 & 0x00FFFFFF) | 0xDD000000);
-            float[] tx = { 0.3f, 0.45f, 0.68f };
-            for (int i = 0; i < tx.length; i++) {
-                float bx = w * tx[i], by = h * 0.72f, tw = h * 0.1f, th = h * 0.34f;
-                Path tr = new Path(); tr.moveTo(bx, by - th); tr.lineTo(bx - tw, by); tr.lineTo(bx + tw, by); tr.close();
-                cv.drawPath(tr, pt);
+            g2.cubicTo(w * 0.14f, h * 0.74f, w * 0.34f, h * 0.80f, w * 0.52f, h * 0.73f);
+            g2.cubicTo(w * 0.72f, h * 0.66f, w * 0.88f, h * 0.84f, w, h * 0.74f); g2.lineTo(w, h); g2.close();
+            p.setShader(new LinearGradient(0, h * 0.55f, 0, h, lighten(hill1, 0.12f), darken(hill1, 0.14f), Shader.TileMode.CLAMP));
+            cv.drawPath(g2, p); p.setShader(null);
+            st.setStrokeWidth(h * 0.016f); st.setColor(withA(lighten(hill1, 0.45f), 0xAA));
+            Path crest = new Path(); crest.moveTo(0, h * 0.998f);
+            crest.cubicTo(w * 0.14f, h * 0.74f, w * 0.34f, h * 0.80f, w * 0.52f, h * 0.73f);
+            crest.cubicTo(w * 0.72f, h * 0.66f, w * 0.88f, h * 0.84f, w, h * 0.74f);
+            cv.drawPath(crest, st);
+
+            // 5) lebendige Details je nach Theme
+            if (animal == 3) {               // Meer: Blasen
+                for (int i = 0; i < 14; i++) {
+                    p.setColor(withA(lighten(sun, 0.3f), 60 + rnd.nextInt(90)));
+                    cv.drawCircle(rnd.nextFloat() * w, h * (0.5f + rnd.nextFloat() * 0.45f), h * (0.01f + rnd.nextFloat() * 0.03f), p);
+                }
+            } else if (animal == 5) {        // Winter: Schnee
+                for (int i = 0; i < 26; i++) {
+                    p.setColor(withA(0xFFFFFFFF, 140 + rnd.nextInt(100)));
+                    cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h, h * (0.008f + rnd.nextFloat() * 0.016f), p);
+                }
+            } else {                          // Wiese/Wald/Nacht: Gras + Blumen/Glühwürmchen
+                st.setStrokeCap(Paint.Cap.ROUND);
+                for (int i = 0; i < 60; i++) {
+                    float gx = rnd.nextFloat() * w, gy = h * (0.80f + rnd.nextFloat() * 0.18f), gh = h * (0.10f + rnd.nextFloat() * 0.14f);
+                    st.setStrokeWidth(h * 0.01f); st.setColor(withA(lighten(hill1, rnd.nextFloat() * 0.4f), 0xCC));
+                    float sway = (rnd.nextFloat() - 0.5f) * gh * 0.8f;
+                    Path bl = new Path(); bl.moveTo(gx, gy); bl.quadTo(gx + sway * 0.5f, gy - gh * 0.6f, gx + sway, gy - gh); cv.drawPath(bl, st);
+                }
+                if (night || animal == 4) {   // Glühwürmchen
+                    for (int i = 0; i < 12; i++) {
+                        float fx = rnd.nextFloat() * w, fy = h * (0.45f + rnd.nextFloat() * 0.4f), fr = h * 0.02f;
+                        p.setShader(new RadialGradient(fx, fy, fr * 3f, withA(0xFFFFE89A, 0xBB), withA(0xFFFFE89A, 0), Shader.TileMode.CLAMP));
+                        cv.drawCircle(fx, fy, fr * 3f, p); p.setShader(null);
+                        p.setColor(0xFFFFF3C4); cv.drawCircle(fx, fy, fr, p);
+                    }
+                } else {                      // Blumen
+                    int[] petals = { 0xFFFFFFFF, 0xFFFFE07A, 0xFFF4A6C0, 0xFFB7A6F4 };
+                    for (int i = 0; i < 10; i++) {
+                        float fx = rnd.nextFloat() * w, fy = h * (0.82f + rnd.nextFloat() * 0.14f), fr = h * (0.02f + rnd.nextFloat() * 0.015f);
+                        int col = petals[rnd.nextInt(petals.length)];
+                        for (int k = 0; k < 5; k++) { double a = k * 2 * Math.PI / 5; p.setColor(col);
+                            cv.drawCircle(fx + (float)Math.cos(a) * fr, fy + (float)Math.sin(a) * fr, fr * 0.7f, p); }
+                        p.setColor(0xFFFFD23B); cv.drawCircle(fx, fy, fr * 0.55f, p);
+                    }
+                }
             }
-            // Tier sitzt links auf dem Hügel
-            if (animal != 0) drawAnimal(cv, animal, w * 0.12f, h * 0.56f, h * 0.6f, accent, fill, line, eye);
+
+            // 6) Held: gemaltes Tier unten rechts (Namensleiste der Kamera bleibt links frei)
+            float ax = w * 0.80f, gy = h * 0.985f, s = h * 0.92f;
+            if (animal == 1)      paintSitter(cv, ax, gy, s, accent, 1);
+            else if (animal == 5) paintSitter(cv, ax, gy, s, accent, 5);
+            else if (animal == 4) paintOwl(cv, ax, gy, s, accent);
+            else if (animal == 3) paintFish(cv, w, h);
+        }
+
+        // gemeinsamer Schatten + Körper für sitzende Tiere, dann Kopf/Gesicht je Art
+        void paintSitter(Canvas cv, float cx, float gy, float s, int c1, int kind) {
+            float bw = s * 0.40f;
+            // Schatten
+            p.setColor(withA(0xFF000000, 0x50));
+            cv.drawOval(cx - bw * 1.2f, gy - s * 0.04f, cx + bw * 1.2f, gy + s * 0.05f, p);
+            // Schweif (hinter dem Körper)
+            Path tail = new Path();
+            tail.moveTo(cx + bw * 0.5f, gy - s * 0.05f);
+            tail.cubicTo(cx + bw * 2.0f, gy - s * 0.02f, cx + bw * 2.1f, gy - s * 0.55f, cx + bw * 1.3f, gy - s * 0.60f);
+            tail.cubicTo(cx + bw * 1.7f, gy - s * 0.42f, cx + bw * 1.5f, gy - s * 0.12f, cx + bw * 0.5f, gy - s * 0.18f);
+            tail.close();
+            p.setColor(darken(c1, 0.12f)); cv.drawPath(tail, p);
+            // Körper mit Verlauf
+            Path body = new Path();
+            body.moveTo(cx, gy - s * 0.82f);
+            body.cubicTo(cx - bw * 0.95f, gy - s * 0.80f, cx - bw * 1.25f, gy - s * 0.30f, cx - bw, gy - s * 0.02f);
+            body.cubicTo(cx - bw * 0.7f, gy + s * 0.05f, cx + bw * 0.7f, gy + s * 0.05f, cx + bw, gy - s * 0.02f);
+            body.cubicTo(cx + bw * 1.25f, gy - s * 0.30f, cx + bw * 0.95f, gy - s * 0.80f, cx, gy - s * 0.82f);
+            body.close();
+            p.setShader(new LinearGradient(0, gy - s * 0.85f, 0, gy, lighten(c1, 0.26f), darken(c1, 0.20f), Shader.TileMode.CLAMP));
+            cv.drawPath(body, p); p.setShader(null);
+            // Pfoten
+            p.setColor(kind == 5 ? darken(c1, 0.45f) : darken(c1, 0.10f));
+            cv.drawOval(cx - bw * 0.62f, gy - s * 0.10f, cx - bw * 0.14f, gy + s * 0.03f, p);
+            cv.drawOval(cx + bw * 0.14f, gy - s * 0.10f, cx + bw * 0.62f, gy + s * 0.03f, p);
+            // heller Bauch / Brust
+            p.setColor(withA(lighten(c1, 0.55f), kind == 5 ? 0xFF : 0x66));
+            cv.drawOval(cx - bw * 0.5f, gy - s * 0.48f, cx + bw * 0.5f, gy - s * 0.02f, p);
+
+            float hy = gy - s * 0.92f, hr = s * 0.30f;
+            // Ohren
+            Path ears = new Path();
+            float eo = kind == 5 ? 1.15f : 0.95f, eh = kind == 5 ? 1.7f : 1.4f;
+            ears.moveTo(cx - hr * eo, hy - hr * 0.2f); ears.lineTo(cx - hr * (eo + 0.3f), hy - hr * eh); ears.lineTo(cx - hr * 0.1f, hy - hr * 0.6f); ears.close();
+            ears.moveTo(cx + hr * eo, hy - hr * 0.2f); ears.lineTo(cx + hr * (eo + 0.3f), hy - hr * eh); ears.lineTo(cx + hr * 0.1f, hy - hr * 0.6f); ears.close();
+            p.setColor(darken(c1, 0.10f)); cv.drawPath(ears, p);
+            // Innenohr
+            Path inner = new Path();
+            inner.moveTo(cx - hr * 0.75f, hy - hr * 0.5f); inner.lineTo(cx - hr * (eo + 0.1f), hy - hr * (eh - 0.35f)); inner.lineTo(cx - hr * 0.3f, hy - hr * 0.7f); inner.close();
+            inner.moveTo(cx + hr * 0.75f, hy - hr * 0.5f); inner.lineTo(cx + hr * (eo + 0.1f), hy - hr * (eh - 0.35f)); inner.lineTo(cx + hr * 0.3f, hy - hr * 0.7f); inner.close();
+            p.setColor(0xFFE9A6AE); cv.drawPath(inner, p);
+            // Kopf mit Verlauf
+            p.setShader(new LinearGradient(0, hy - hr, 0, hy + hr, lighten(c1, 0.22f), darken(c1, 0.12f), Shader.TileMode.CLAMP));
+            cv.drawCircle(cx, hy, hr, p); p.setShader(null);
+            if (kind == 5) {   // Fuchs: helle Wangen + spitze Schnauze
+                Path cheeks = new Path();
+                cheeks.moveTo(cx - hr * 0.9f, hy + hr * 0.1f); cheeks.lineTo(cx, hy + hr * 1.15f); cheeks.lineTo(cx + hr * 0.9f, hy + hr * 0.1f);
+                cheeks.quadTo(cx, hy + hr * 0.45f, cx - hr * 0.9f, hy + hr * 0.1f); cheeks.close();
+                p.setColor(0xFFFFF4E8); cv.drawPath(cheeks, p);
+            }
+            // Augen (mandelförmig) + Glanz
+            float ey = hy + hr * 0.02f, ex = hr * 0.42f;
+            int eyeCol = night ? lighten(c1, 0.5f) : 0xFF23262E;
+            p.setColor(eyeCol);
+            cv.drawOval(cx - ex - hr * 0.16f, ey - hr * 0.22f, cx - ex + hr * 0.16f, ey + hr * 0.22f, p);
+            cv.drawOval(cx + ex - hr * 0.16f, ey - hr * 0.22f, cx + ex + hr * 0.16f, ey + hr * 0.22f, p);
+            p.setColor(0xFFFFFFFF);
+            cv.drawCircle(cx - ex + hr * 0.06f, ey - hr * 0.08f, hr * 0.06f, p);
+            cv.drawCircle(cx + ex + hr * 0.06f, ey - hr * 0.08f, hr * 0.06f, p);
+            // Nase + Mund
+            Path nose = new Path(); float ny = hy + hr * 0.42f;
+            nose.moveTo(cx - hr * 0.13f, ny); nose.lineTo(cx + hr * 0.13f, ny); nose.lineTo(cx, ny + hr * 0.16f); nose.close();
+            p.setColor(0xFFE98FA0); cv.drawPath(nose, p);
+            st.setStrokeWidth(hr * 0.05f); st.setColor(darken(c1, 0.3f));
+            Path mouth = new Path(); mouth.moveTo(cx, ny + hr * 0.16f);
+            mouth.quadTo(cx - hr * 0.18f, ny + hr * 0.42f, cx - hr * 0.3f, ny + hr * 0.3f);
+            mouth.moveTo(cx, ny + hr * 0.16f);
+            mouth.quadTo(cx + hr * 0.18f, ny + hr * 0.42f, cx + hr * 0.3f, ny + hr * 0.3f);
+            cv.drawPath(mouth, st);
+            // Schnurrhaare
+            st.setStrokeWidth(hr * 0.035f); st.setColor(withA(0xFFFFFFFF, 0xCC));
+            for (int k = -1; k <= 1; k++) {
+                cv.drawLine(cx - hr * 0.2f, ny + k * hr * 0.12f, cx - hr * 1.1f, ny + k * hr * 0.22f - hr * 0.05f, st);
+                cv.drawLine(cx + hr * 0.2f, ny + k * hr * 0.12f, cx + hr * 1.1f, ny + k * hr * 0.22f - hr * 0.05f, st);
+            }
+            // Lichtkante
+            st.setStrokeWidth(hr * 0.10f); st.setColor(withA(lighten(c1, 0.5f), 0x99));
+            Path rim = new Path(); rim.addArc(cx - hr, hy - hr, cx + hr, hy + hr, 150, 120);
+            cv.drawPath(rim, st);
+        }
+
+        void paintOwl(Canvas cv, float cx, float gy, float s, int c1) {
+            float bw = s * 0.36f, by = gy - s * 0.42f;
+            p.setColor(withA(0xFF000000, 0x50)); cv.drawOval(cx - bw * 1.1f, gy - s * 0.04f, cx + bw * 1.1f, gy + s * 0.05f, p);
+            // Körper
+            p.setShader(new LinearGradient(0, gy - s * 0.85f, 0, gy, lighten(c1, 0.26f), darken(c1, 0.20f), Shader.TileMode.CLAMP));
+            cv.drawOval(cx - bw, gy - s * 0.85f, cx + bw, gy + s * 0.02f, p); p.setShader(null);
+            // Ohrbüschel
+            Path tufts = new Path();
+            tufts.moveTo(cx - bw * 0.7f, gy - s * 0.78f); tufts.lineTo(cx - bw * 0.95f, gy - s * 0.98f); tufts.lineTo(cx - bw * 0.25f, gy - s * 0.80f); tufts.close();
+            tufts.moveTo(cx + bw * 0.7f, gy - s * 0.78f); tufts.lineTo(cx + bw * 0.95f, gy - s * 0.98f); tufts.lineTo(cx + bw * 0.25f, gy - s * 0.80f); tufts.close();
+            p.setColor(darken(c1, 0.15f)); cv.drawPath(tufts, p);
+            // Bauch heller
+            p.setColor(withA(lighten(c1, 0.5f), 0x88)); cv.drawOval(cx - bw * 0.55f, gy - s * 0.5f, cx + bw * 0.55f, gy - s * 0.02f, p);
+            // große Augen
+            float ey = gy - s * 0.58f, ex = bw * 0.42f, er = bw * 0.38f;
+            p.setColor(0xFFF7F3E8); cv.drawCircle(cx - ex, ey, er, p); cv.drawCircle(cx + ex, ey, er, p);
+            p.setColor(0xFF23262E); cv.drawCircle(cx - ex, ey, er * 0.5f, p); cv.drawCircle(cx + ex, ey, er * 0.5f, p);
+            p.setColor(0xFFFFFFFF); cv.drawCircle(cx - ex + er * 0.18f, ey - er * 0.18f, er * 0.14f, p); cv.drawCircle(cx + ex + er * 0.18f, ey - er * 0.18f, er * 0.14f, p);
+            // Schnabel
+            Path beak = new Path(); beak.moveTo(cx, ey + er * 0.2f); beak.lineTo(cx - bw * 0.14f, ey + er * 0.7f); beak.lineTo(cx + bw * 0.14f, ey + er * 0.7f); beak.close();
+            p.setColor(0xFFF0A94A); cv.drawPath(beak, p);
+            st.setStrokeWidth(bw * 0.10f); st.setColor(withA(lighten(c1, 0.5f), 0x99));
+            Path rim = new Path(); rim.addArc(cx - bw, gy - s * 0.85f, cx + bw, gy + s * 0.02f, 160, 110); cv.drawPath(rim, st);
+        }
+
+        void paintFish(Canvas cv, float w, float h) {
+            float[][] f = { { 0.80f, 0.60f, 1.0f }, { 0.66f, 0.80f, 0.7f }, { 0.90f, 0.82f, 0.6f } };
+            for (int i = 0; i < f.length; i++) {
+                float fx = w * f[i][0], fy = h * f[i][1], fs = h * 0.34f * f[i][2];
+                p.setColor(withA(0xFF000000, 0x40)); cv.drawOval(fx - fs * 0.9f, fy + fs * 0.5f, fx + fs * 0.9f, fy + fs * 0.75f, p);
+                p.setShader(new LinearGradient(fx, fy - fs, fx, fy + fs, lighten(accent, 0.3f), darken(accent, 0.2f), Shader.TileMode.CLAMP));
+                cv.drawOval(fx - fs, fy - fs * 0.6f, fx + fs * 0.7f, fy + fs * 0.6f, p); p.setShader(null);
+                Path tail = new Path(); tail.moveTo(fx + fs * 0.6f, fy); tail.lineTo(fx + fs * 1.25f, fy - fs * 0.55f); tail.lineTo(fx + fs * 1.25f, fy + fs * 0.55f); tail.close();
+                p.setColor(darken(accent, 0.1f)); cv.drawPath(tail, p);
+                p.setColor(0xFFF7F3E8); cv.drawCircle(fx - fs * 0.45f, fy - fs * 0.12f, fs * 0.16f, p);
+                p.setColor(0xFF23262E); cv.drawCircle(fx - fs * 0.45f, fy - fs * 0.12f, fs * 0.08f, p);
+            }
         }
     }
 }

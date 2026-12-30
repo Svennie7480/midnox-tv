@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.21",
+      "version": "1.22",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Gemalte Landschaft als Bodenband (unten statt oben): Verläufe, Schatten, Lichtkanten, Gras/Blumen bzw. Schnee/Blasen/Glühwürmchen und ein gemaltes Tier (Katze/Fuchs/Eule/Fisch) je Theme. Neu: In-App-Update – Update direkt in der App laden und installieren (Update-Button in der Leiste oder im Admin).",
+      "notes": "Sichtbare Versionsnummer oben in der Kameraleiste (zur Kontrolle, welche Version läuft). Enthält alle 1.21-Neuerungen: Bild zentriert, gemalte Landschaft als Bodenband unten, In-App-Update.",
       "updated": "2026-12-28"
     },
     {

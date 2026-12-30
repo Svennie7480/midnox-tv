@@ -224,7 +224,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         camLiveTx.setShadowLayer(dp(4), 0, dp(1), 0xE6000000);
         camBar.addView(camLiveTx);
         camBarTitle = new TextView(this);
-        camBarTitle.setText("   ·   KAMERAS");
+        String vn = ""; try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
+        camBarTitle.setText("   ·   KAMERAS   v" + vn);
         camBarTitle.setTextColor(0xFFC9CCE0);
         camBarTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         camBarTitle.setLetterSpacing(0.22f);

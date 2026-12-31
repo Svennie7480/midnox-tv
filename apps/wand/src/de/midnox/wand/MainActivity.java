@@ -1842,6 +1842,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         cClock.setChecked(p.getBoolean("saver_clock", true)); box.addView(cClock);
         final CheckBox cFun = new CheckBox(this); cFun.setText("Lustige Sprüche im Schoner (schräg & wechselnd)");
         cFun.setChecked(p.getBoolean("saver_fun", true)); box.addView(cFun);
+        final CheckBox cLock = new CheckBox(this); cLock.setText("Kiosk-Sperre (App anheften) – aus, um andere Apps (z. B. Deezer) öffnen zu können");
+        cLock.setChecked(p.getBoolean("lock", true)); box.addView(cLock);
 
         final EditText reload = add(box, "HA-Seite neu laden alle X Min (0 = aus)", String.valueOf(p.getInt("reload_min", 0)));
         reload.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -1963,6 +1965,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     .putInt("saver_min", parseInt(mins.getText().toString(), 2))
                     .putBoolean("saver_clock", cClock.isChecked())
                     .putBoolean("saver_fun", cFun.isChecked())
+                    .putBoolean("lock", cLock.isChecked())
                     .putInt("reload_min", parseInt(reload.getText().toString(), 0))
                     .putBoolean("wake_cam", cCam.isChecked())
                     .putBoolean("wake_prox", cProx.isChecked())
@@ -1995,6 +1998,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 te.apply();
                 camThemeIdx = camThemeSpin.getSelectedItemPosition();
                 p.edit().putInt("cam_theme", camThemeIdx).apply();
+                try { if (cLock.isChecked()) tryLockTask(); else stopLockTask(); } catch (Exception ignored) {}
                 applyCamTheme();
                 if ("cam".equals(currentView)) startCam();
                 lastWeather = 0;

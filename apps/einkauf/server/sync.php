@@ -14,12 +14,24 @@
  * Es werden keine Namen/Logins benötigt – der Code ist das gemeinsame Geheimnis.
  */
 
+require_once __DIR__ . "/lib.php";
+
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json; charset=utf-8");
 
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") { http_response_code(204); exit; }
+
+// Zugriff nur mit gültigem App-Token (pro Gerät) ODER aktiver Web-Anmeldung.
+$key = isset($_GET["key"]) ? (string)$_GET["key"] : "";
+$ok = ($key !== "" && valid_token($key));
+if (!$ok) { start_session(); $ok = is_authed(); }
+if (!$ok) {
+    http_response_code(401);
+    echo json_encode(["error" => "auth"]);
+    exit;
+}
 
 $DATA_DIR = __DIR__ . "/data";
 if (!is_dir($DATA_DIR)) @mkdir($DATA_DIR, 0775, true);

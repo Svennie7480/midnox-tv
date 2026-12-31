@@ -209,12 +209,13 @@ const MEALS=[
 ];
 const DAYNAMES=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
 const DEFAULT_SYNC="https://www.midnox.de/einkaufszettel/sync.php";
+const loginURL=()=>cfg.url.replace(/sync\.php(\?.*)?$/,"login.php");
 
 const DB={load(k,d){try{const v=localStorage.getItem("nox_"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
   save(k,v){try{localStorage.setItem("nox_"+k,JSON.stringify(v));}catch(e){}}};
 let list=DB.load("list",[]);     // {id,name,qty,unit,done,u,del}
 let meals=DB.load("meals",[]);   // {id,d,n,e,votes:{name:1|-1},u,del}
-let cfg=DB.load("cfg",{name:"",code:"",url:DEFAULT_SYNC,theme:"auto"});
+let cfg=DB.load("cfg",{name:"",code:"",url:DEFAULT_SYNC,theme:"auto",apptoken:"",apptuser:""});
 if(!cfg.theme)cfg.theme="auto";
 let weekOffset=0, updateVer="";
 const mq=window.matchMedia("(prefers-color-scheme: dark)");
@@ -331,6 +332,13 @@ function openSettings(hint){const sb=$("#sheetbody");const ver=hasAndroid()?Andr
   openSheet();
   $("#set-save").onclick=()=>{cfg.name=$("#set-name").value.trim();cfg.code=$("#set-code").value.trim().replace(/[^a-zA-Z0-9_-]/g,"-");cfg.url=$("#set-url").value.trim()||DEFAULT_SYNC;DB.save("cfg",cfg);closeSheet();toast("Gespeichert");renderPlan();syncNow(true);};
   $("#set-close").onclick=closeSheet;
+  if(window.__WEB__){const _c=document.createElement("div");_c.style.marginTop="14px";_c.innerHTML='<div class="flabel">Konto</div>'+(window.__ADMIN__?'<button class="secondary" id="set-users">👥 Benutzer verwalten</button>':'')+'<button class="linkbtn" id="set-logout">Abmelden</button>';$("#sheetbody").appendChild(_c);const _su=document.getElementById("set-users");if(_su)_su.onclick=()=>location.href="users.php";document.getElementById("set-logout").onclick=()=>location.href="logout.php";}
+  else{const _c=document.createElement("div");_c.style.marginTop="14px";
+    if(cfg.apptoken){_c.innerHTML='<div class="flabel">Konto</div><div class="status ok"><span class="d"></span><span>Angemeldet als '+esc(cfg.apptuser||"?")+'</span></div><button class="linkbtn" id="app-logout">Abmelden</button>';}
+    else{_c.innerHTML='<div class="flabel">Anmeldung (für Sync nötig)</div><input id="app-u" class="fld" placeholder="Benutzername" autocapitalize="off" autocorrect="off"><input id="app-p" class="fld" type="password" placeholder="Passwort"><button class="primary" id="app-login">Anmelden</button>';}
+    $("#sheetbody").appendChild(_c);
+    const lo=document.getElementById("app-logout");if(lo)lo.onclick=()=>{cfg.apptoken="";cfg.apptuser="";DB.save("cfg",cfg);toast("Abgemeldet");openSettings();};
+    const li=document.getElementById("app-login");if(li)li.onclick=async()=>{const u=$("#app-u").value.trim(),p=$("#app-p").value;if(!u||!p){toast("Benutzer & Passwort eingeben");return;}if(await appLogin(u,p))openSettings();};}
   $("#set-theme").querySelectorAll("button").forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.t;DB.save("cfg",cfg);applyTheme();$("#set-theme").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));});
   const ub=$("#set-upd");if(ub)ub.onclick=()=>{if(updateVer)Android.installUpdate();else{Android.checkUpdate();toast("Suche nach Update …");}};}
 window.__update=function(ver){updateVer=ver||"";$("#btn-gear").classList.add("upd");$("#upd-banner").classList.add("on");};
@@ -343,8 +351,9 @@ async function syncNow(force){
   if(!cfg.code||!cfg.url||syncing)return;syncing=true;
   try{
     const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),9000);
-    const res=await fetch(cfg.url+"?code="+encodeURIComponent(cfg.code),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({list,meals}),signal:ctrl.signal});
+    const res=await fetch(cfg.url+"?code="+encodeURIComponent(cfg.code)+(cfg.apptoken?("&key="+encodeURIComponent(cfg.apptoken)):""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({list,meals}),signal:ctrl.signal});
     clearTimeout(to);
+    if(res.status===401){syncing=false;setStatus("auth");return;}
     if(!res.ok)throw new Error("HTTP "+res.status);
     const data=await res.json();
     if(data&&(data.list||data.meals)){
@@ -361,7 +370,17 @@ async function syncNow(force){
   }catch(e){setStatus("err");}
   syncing=false;
 }
-function setStatus(s){const el=$("#set-status");if(!el)return;el.className="status "+s;const tx=$("#set-status-tx");if(tx)tx.textContent=s==="ok"?"Verbunden – synchron mit dem Haushalt":s==="err"?"Keine Verbindung – versuche es gleich erneut":tx.textContent;}
+function setStatus(s){const el=$("#set-status");if(!el)return;el.className="status "+(s==="auth"?"off":s);const tx=$("#set-status-tx");if(tx)tx.textContent=s==="ok"?"Verbunden – synchron mit dem Haushalt":s==="err"?"Keine Verbindung – versuche es gleich erneut":s==="auth"?"Anmeldung nötig – unten in den Einstellungen anmelden":tx.textContent;}
+async function appLogin(user,pass){
+  try{
+    const body="u="+encodeURIComponent(user)+"&p="+encodeURIComponent(pass);
+    const r=await fetch(loginURL()+"?app=1",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+    if(!r.ok){toast("Anmeldung fehlgeschlagen");return false;}
+    const d=await r.json();
+    if(d&&d.token){cfg.apptoken=d.token;cfg.apptuser=d.user||user;DB.save("cfg",cfg);toast("Angemeldet als "+cfg.apptuser);syncNow(true);return true;}
+    toast("Anmeldung fehlgeschlagen");return false;
+  }catch(e){toast("Keine Verbindung zum Server");return false;}
+}
 
 /* ---------- Navigation ---------- */
 function goto(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="view-"+v));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("#subtitle").textContent=v==="list"?"Alles für den Einkauf":"Was essen wir diese Woche?";if(v==="plan")renderPlan();}

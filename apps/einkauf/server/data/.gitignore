@@ -1,0 +1,3 @@
+# Haushalts-Daten und Benutzer/Token NIE ins Repo
+*.json
+*.json.tmp

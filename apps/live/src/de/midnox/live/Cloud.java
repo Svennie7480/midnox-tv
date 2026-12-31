@@ -24,7 +24,7 @@ final class Cloud {
 
     static JSONObject post(Context c, String api, JSONObject body) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(server(c) + "?api=" + api).openConnection();
-        h.setConnectTimeout(10000); h.setReadTimeout(20000);
+        h.setConnectTimeout(20000); h.setReadTimeout(60000);
         h.setRequestMethod("POST"); h.setDoOutput(true);
         h.setRequestProperty("Content-Type", "application/json");
         h.setRequestProperty("User-Agent", U.UA);

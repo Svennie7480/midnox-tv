@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>midnox Wand – Einstellungen</title>
+<style>
+:root{--bg:#0a0912;--card:#16131f;--card2:#1b1829;--ink:#edecf7;--muted:#9793b6;--line:#2a2740;
+ --brand:#8b5cf6;--brand2:#22d3ee;--cyanSoft:rgba(34,211,238,.14);--ok:#2dd4bf;--danger:#fb5f7f;--hair:rgba(255,255,255,.06)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);
+ background:radial-gradient(130% 80% at 85% -10%,rgba(34,211,238,.10),transparent 60%),radial-gradient(120% 70% at 0% 0%,rgba(139,92,246,.14),transparent 55%),var(--bg);min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:24px 18px 80px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;font-weight:800;margin:0;background:linear-gradient(135deg,#b79bff,#7fe6f5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.gate{display:flex;gap:10px;align-items:center;margin-left:auto}
+input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;width:100%;transition:border .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--brand2)}
+select{appearance:none;-webkit-appearance:none}
+textarea{min-height:90px;resize:vertical}
+.gate input{width:130px}
+button{font-family:inherit;border:none;border-radius:12px;font-weight:800;font-size:15px;padding:11px 18px;cursor:pointer}
+.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 8px 18px rgba(34,211,238,.25)}
+.primary:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid var(--hair)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:9px 15px;font-weight:700;font-size:14px}
+.tab.on{background:var(--cyanSoft);border-color:var(--brand2);color:var(--brand2)}
+.panel{display:none;animation:f .2s}
+.panel.on{display:block}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.fld{margin-bottom:14px}
+.fld:last-child{margin-bottom:0}
+label.l{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 2px 6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.chk input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--brand2)}
+.chk .t{font-weight:600}
+.hint{color:var(--muted);font-size:12px;margin:6px 2px 0}
+.save-bar{position:fixed;left:0;right:0;bottom:0;background:rgba(16,19,30,.92);backdrop-filter:blur(8px);border-top:1px solid var(--hair);padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:flex-end}
+.status{margin-right:auto;color:var(--muted);font-size:14px;font-weight:600}
+.status.ok{color:var(--ok)} .status.err{color:var(--danger)}
+.locked .tabs,.locked .panel,.locked .save-bar .primary{opacity:.45;pointer-events:none}
+.sectlabel{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--brand2);margin:6px 2px 2px}
+</style>
+</head>
+<body class="locked">
+<div class="wrap">
+  <header>
+    <div><h1>midnox Wand</h1><div class="sub">Einstellungen · komfortabel vom PC</div></div>
+    <div class="gate">
+      <input id="pin" type="password" inputmode="numeric" placeholder="Admin-PIN" autocomplete="off">
+      <button class="primary" id="connect">Verbinden</button>
+    </div>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div id="panels"></div>
+</div>
+<div class="save-bar">
+  <span class="status" id="status">Mit PIN verbinden, um die Einstellungen zu laden.</span>
+  <button class="ghost" id="reload" title="Werte neu laden">Neu laden</button>
+  <button class="primary" id="save" disabled>Speichern</button>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const CAM_THEMES=["Profi (dunkel)","Wiese & Katze","Winter & Fuchs","Wald & Eule","Meer & Fisch","Sternennacht"];
+const START=[["ha","Home"],["nzb","NZB"],["media","Media"],["deezer","Deezer"],["cam","Kamera"]];
+const TABS=[["ha","Home"],["nzb","NZB"],["media","Media"],["cam","Kamera"],["deezer","Deezer"],["radio","Radio"]];
+// Schema: Reiter -> Felder. t: text|int|bool|select|area ; opts für select
+const SCHEMA={
+ "Allgemein":[
+   {k:"url",t:"text",l:"Home Assistant Adresse (http/https)"},
+   {k:"reload_min",t:"int",l:"HA-Seite neu laden alle X Minuten (0 = aus)"},
+   {k:"start_view",t:"select",l:"Start-Ansicht",opts:START},
+   {k:"lock",t:"bool",l:"Kiosk-Sperre (App anheften)",hint:"Aus, damit sich andere Apps (z. B. Deezer) öffnen lassen."}
+ ],
+ "Kameras":[
+   {k:"cam_theme",t:"select",l:"Kamera-Design (Theme)",opts:CAM_THEMES.map((n,i)=>[i,n])},
+   {k:"cam_url1",t:"text",l:"Kamera 1 – URL (RTSP)"},{k:"cam_name1",t:"text",l:"Kamera 1 – Name"},
+   {k:"cam_url2",t:"text",l:"Kamera 2 – URL (RTSP)"},{k:"cam_name2",t:"text",l:"Kamera 2 – Name"},
+   {k:"cam_url3",t:"text",l:"Kamera 3 – URL (RTSP)"},{k:"cam_name3",t:"text",l:"Kamera 3 – Name"},
+   {k:"cam_url4",t:"text",l:"Kamera 4 – URL (RTSP)"},{k:"cam_name4",t:"text",l:"Kamera 4 – Name"}
+ ],
+ "Medien & Radio":[
+   {k:"nzb_url",t:"text",l:"midnox NZB-Adresse"},
+   {k:"media_url",t:"text",l:"Media / Emby-Web"},
+   {k:"deezer_url",t:"text",l:"Deezer-Web (Fallback)"},
+   {k:"deezer_app",t:"bool",l:"Deezer als App öffnen (falls installiert)"},
+   {k:"radio_url",t:"text",l:"Radio-Stream Fallback"}
+ ],
+ "Schoner":[
+   {k:"saver_clock",t:"bool",l:"Uhr im Bildschirmschoner anzeigen"},
+   {k:"saver_fun",t:"bool",l:"Lustige Sprüche im Schoner (schräg & wechselnd)"},
+   {k:"saver_weather",t:"bool",l:"Wetter im Schoner anzeigen"},
+   {k:"always_on",t:"bool",l:"Display immer an (kein Schoner)"},
+   {k:"saver_min",t:"int",l:"Schoner nach X Minuten"},
+   {k:"wake_cam",t:"bool",l:"Wecken per Kamera-Bewegung"},
+   {k:"wake_prox",t:"bool",l:"Wecken per Näherungssensor"},
+   {k:"weather_lat",t:"text",l:"Wetter – Breitengrad"},
+   {k:"weather_lon",t:"text",l:"Wetter – Längengrad"}
+ ],
+ "Nacht":[
+   {k:"night_on",t:"bool",l:"Nachtmodus (dunkler) aktiv"},
+   {k:"night_from",t:"int",l:"Nacht von (Stunde 0–23)"},
+   {k:"night_to",t:"int",l:"Nacht bis (Stunde 0–23)"},
+   {k:"night_bright",t:"int",l:"Nacht-Helligkeit (0–100 %)"}
+ ],
+ "MQTT":[
+   {k:"mqtt_on",t:"bool",l:"MQTT / Home-Assistant-Anbindung aktiv"},
+   {k:"mqtt_host",t:"text",l:"Broker (IP/Host)"},
+   {k:"mqtt_port",t:"text",l:"Port"},
+   {k:"mqtt_user",t:"text",l:"Benutzer (optional)"},
+   {k:"mqtt_pass",t:"text",l:"Passwort (optional)"},
+   {k:"mqtt_base",t:"text",l:"Basis-Topic"}
+ ],
+ "Dashboards":[
+   {k:"rot_on",t:"bool",l:"Dashboard-Wechsel aktiv"},
+   {k:"rot_sec",t:"int",l:"Wechsel alle X Sekunden"},
+   {k:"rot_urls",t:"area",l:"Dashboard-URLs (eine pro Zeile)"}
+ ],
+ "Tabs & Start":TABS.flatMap(([k,def])=>[
+   {k:"tab_vis_"+k,t:"bool",l:"Tab „"+def+"" anzeigen"},
+   {k:"tab_name_"+k,t:"text",l:"Tab „"+def+"" – Name"}
+ ]),
+ "Sicherheit":[
+   {k:"pin",t:"text",l:"Admin-PIN"}
+ ]
+};
+let pin="";
+function build(){
+  const tabs=$("#tabs"),panels=$("#panels");tabs.innerHTML="";panels.innerHTML="";
+  Object.keys(SCHEMA).forEach((name,idx)=>{
+    const tb=document.createElement("button");tb.className="tab"+(idx===0?" on":"");tb.textContent=name;tb.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));tb.classList.add("on");
+      document.querySelectorAll(".panel").forEach(x=>x.classList.remove("on"));$("#p"+idx).classList.add("on");};
+    tabs.appendChild(tb);
+    const pn=document.createElement("div");pn.className="panel"+(idx===0?" on":"");pn.id="p"+idx;
+    const card=document.createElement("div");card.className="card";const grid=document.createElement("div");grid.className="row2";
+    SCHEMA[name].forEach(f=>grid.appendChild(fieldEl(f)));
+    card.appendChild(grid);pn.appendChild(card);panels.appendChild(pn);
+  });
+}
+function fieldEl(f){
+  const wrap=document.createElement("div");wrap.className="fld";
+  if(f.t==="area"){wrap.style.gridColumn="1/-1";}
+  if(f.t==="bool"){
+    wrap.className="fld";wrap.style.gridColumn=f.k.startsWith("tab_")?"":"1/-1";
+    const lab=document.createElement("label");lab.className="chk";
+    const i=document.createElement("input");i.type="checkbox";i.id="f_"+f.k;
+    const t=document.createElement("span");t.className="t";t.textContent=f.l;
+    lab.appendChild(i);lab.appendChild(t);wrap.appendChild(lab);
+    if(f.hint){const h=document.createElement("div");h.className="hint";h.textContent=f.hint;wrap.appendChild(h);}
+    return wrap;
+  }
+  const lab=document.createElement("label");lab.className="l";lab.textContent=f.l;lab.htmlFor="f_"+f.k;wrap.appendChild(lab);
+  let el;
+  if(f.t==="select"){el=document.createElement("select");f.opts.forEach(([v,n])=>{const o=document.createElement("option");o.value=v;o.textContent=n;el.appendChild(o);});}
+  else if(f.t==="area"){el=document.createElement("textarea");}
+  else{el=document.createElement("input");el.type=f.t==="int"?"number":"text";}
+  el.id="f_"+f.k;wrap.appendChild(el);
+  if(f.hint){const h=document.createElement("div");h.className="hint";h.textContent=f.hint;wrap.appendChild(h);}
+  return wrap;
+}
+function setStatus(msg,cls){const s=$("#status");s.textContent=msg;s.className="status"+(cls?" "+cls:"");}
+async function load(){
+  pin=$("#pin").value.trim();if(!pin){setStatus("Bitte PIN eingeben.","err");return;}
+  setStatus("Lade …");
+  try{
+    const r=await fetch("/state?pin="+encodeURIComponent(pin));
+    if(r.status===403){setStatus("Falsche PIN.","err");return;}
+    if(!r.ok)throw 0;
+    const d=await r.json();
+    for(const k in d){const el=$("#f_"+k);if(!el)continue;if(el.type==="checkbox")el.checked=!!d[k];else el.value=d[k];}
+    document.body.classList.remove("locked");$("#save").disabled=false;
+    setStatus("Verbunden – Einstellungen geladen.","ok");
+  }catch(e){setStatus("Verbindung fehlgeschlagen.","err");}
+}
+async function save(){
+  const out={pin:pin};
+  Object.values(SCHEMA).flat().forEach(f=>{const el=$("#f_"+f.k);if(!el)return;
+    if(f.t==="bool")out[f.k]=el.checked;
+    else if(f.t==="int")out[f.k]=parseInt(el.value||"0",10)||0;
+    else if(f.t==="select"&&f.k==="cam_theme")out[f.k]=parseInt(el.value,10)||0;
+    else out[f.k]=el.value;});
+  setStatus("Speichere …");
+  try{
+    const r=await fetch("/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(out)});
+    if(r.status===403){setStatus("Falsche PIN.","err");return;}
+    if(!r.ok)throw 0;
+    setStatus("Gespeichert & übernommen ✓","ok");
+  }catch(e){setStatus("Speichern fehlgeschlagen.","err");}
+}
+$("#connect").onclick=load;
+$("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")load();});
+$("#reload").onclick=load;
+$("#save").onclick=save;
+build();
+</script>
+</body>
+</html>

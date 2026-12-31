@@ -7,7 +7,7 @@ B=$SDK/build-tools/35.0.0; J=$SDK/platforms/android-28/android.jar
 L=""; [ -d libs ] && L=$(ls libs/*.jar 2>/dev/null | tr '\n' ':')
 rm -rf build && mkdir -p build/res build/classes build/dex build/gen
 $B/aapt2 compile --dir res -o build/res/
-$B/aapt2 link -o build/base.apk -I $J --manifest AndroidManifest.xml build/res/*.flat --java build/gen --min-sdk-version 22 --target-sdk-version 28
+$B/aapt2 link -o build/base.apk -I $J --manifest AndroidManifest.xml -A assets build/res/*.flat --java build/gen --min-sdk-version 22 --target-sdk-version 28
 javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $J -classpath "$J:$L" -d build/classes $(find src build/gen -name '*.java')
 [ -f build/classes/de/midnox/wand/MainActivity.class ] || { echo "Kompilieren fehlgeschlagen"; exit 1; }
 (cd build/classes && jar cf ../classes.jar .)

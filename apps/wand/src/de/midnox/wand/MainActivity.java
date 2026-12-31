@@ -68,6 +68,12 @@ import org.videolan.libvlc.interfaces.IVLCVout;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.NetworkInterface;
+import java.net.InetAddress;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 /** midnox Wand – Kiosk-WebView mit Seitenleiste für die HA-Wandsteuerung. */
@@ -376,8 +382,179 @@ public class MainActivity extends Activity implements SensorEventListener {
         h.postDelayed(reloadTick, 30000);
         h.postDelayed(rotateTick, 1000);
         fetchUpdateInfo();
+        startConfigServer();
 
         tryLockTask();
+    }
+
+    // ---------- Web-Einstellungen (kleiner Server für den PC) ----------
+    static final int CFG_PORT = 8765;
+    ServerSocket cfgSocket;
+
+    String localIp() {
+        try {
+            java.util.Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
+            while (ifs.hasMoreElements()) {
+                NetworkInterface ni = ifs.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                java.util.Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    void startConfigServer() {
+        if (cfgSocket != null) return;
+        new Thread(new Runnable() { public void run() {
+            try {
+                cfgSocket = new ServerSocket();
+                cfgSocket.setReuseAddress(true);
+                cfgSocket.bind(new java.net.InetSocketAddress(CFG_PORT));
+                while (!cfgSocket.isClosed()) {
+                    Socket s = null;
+                    try { s = cfgSocket.accept(); handleConfigConn(s); }
+                    catch (Exception e) {} finally { if (s != null) try { s.close(); } catch (Exception e) {} }
+                }
+            } catch (Exception ignored) {}
+        }}).start();
+    }
+
+    String readLine(InputStream in) throws Exception {
+        StringBuilder sb = new StringBuilder(); int c;
+        while ((c = in.read()) != -1) { if (c == '\n') break; if (c != '\r') sb.append((char) c); }
+        return (c == -1 && sb.length() == 0) ? null : sb.toString();
+    }
+
+    void handleConfigConn(Socket s) throws Exception {
+        InputStream in = s.getInputStream();
+        OutputStream out = s.getOutputStream();
+        String req = readLine(in);
+        if (req == null) return;
+        String[] parts = req.split(" ");
+        if (parts.length < 2) return;
+        String method = parts[0], path = parts[1];
+        int clen = 0; String l;
+        while ((l = readLine(in)) != null && l.length() > 0) {
+            int idx = l.indexOf(':');
+            if (idx > 0 && l.substring(0, idx).trim().equalsIgnoreCase("Content-Length"))
+                try { clen = Integer.parseInt(l.substring(idx + 1).trim()); } catch (Exception e) {}
+        }
+        String body = "";
+        if (clen > 0) {
+            byte[] buf = new byte[clen]; int off = 0, r;
+            while (off < clen && (r = in.read(buf, off, clen - off)) > 0) off += r;
+            body = new String(buf, 0, off, "UTF-8");
+        }
+        String q = ""; int qi = path.indexOf('?');
+        if (qi >= 0) { q = path.substring(qi + 1); path = path.substring(0, qi); }
+        String want = p.getString("pin", "0000");
+
+        if (path.equals("/state")) {
+            String pinQ = ""; for (String kv : q.split("&")) if (kv.startsWith("pin=")) pinQ = java.net.URLDecoder.decode(kv.substring(4), "UTF-8");
+            if (!want.equals(pinQ)) { send(out, "403 Forbidden", "application/json", "{\"error\":\"pin\"}"); return; }
+            send(out, "200 OK", "application/json", stateJson());
+        } else if (path.equals("/save") && method.equals("POST")) {
+            try {
+                JSONObject j = new JSONObject(body);
+                if (!want.equals(j.optString("pin"))) { send(out, "403 Forbidden", "application/json", "{\"error\":\"pin\"}"); return; }
+                applyConfig(j);
+                send(out, "200 OK", "application/json", "{\"ok\":true}");
+            } catch (Exception e) { send(out, "400 Bad Request", "application/json", "{\"error\":\"body\"}"); }
+        } else {
+            send(out, "200 OK", "text/html; charset=utf-8", asset("config.html"));
+        }
+    }
+
+    void send(OutputStream out, String status, String ctype, String body) throws Exception {
+        byte[] b = body.getBytes("UTF-8");
+        StringBuilder h = new StringBuilder();
+        h.append("HTTP/1.1 ").append(status).append("\r\n");
+        h.append("Content-Type: ").append(ctype).append("\r\n");
+        h.append("Content-Length: ").append(b.length).append("\r\n");
+        h.append("Access-Control-Allow-Origin: *\r\n");
+        h.append("Connection: close\r\n\r\n");
+        out.write(h.toString().getBytes("UTF-8")); out.write(b); out.flush();
+    }
+
+    String asset(String name) {
+        try {
+            InputStream is = getAssets().open(name);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192]; int n; while ((n = is.read(buf)) > 0) bo.write(buf, 0, n); is.close();
+            return bo.toString("UTF-8");
+        } catch (Exception e) { return "<h1>config.html fehlt</h1>"; }
+    }
+
+    static final String[] CFG_STR = { "url","nzb_url","media_url","deezer_url","cam_url1","cam_url2","cam_url3","cam_url4",
+        "cam_name1","cam_name2","cam_name3","cam_name4","radio_url","weather_lat","weather_lon",
+        "mqtt_host","mqtt_port","mqtt_user","mqtt_pass","mqtt_base","rot_urls","start_view","pin",
+        "tab_name_ha","tab_name_nzb","tab_name_media","tab_name_cam","tab_name_deezer","tab_name_radio" };
+    static final String[] CFG_BOOL = { "deezer_app","always_on","saver_clock","saver_fun","saver_weather","lock",
+        "wake_cam","wake_prox","night_on","mqtt_on","rot_on",
+        "tab_vis_ha","tab_vis_nzb","tab_vis_media","tab_vis_cam","tab_vis_deezer","tab_vis_radio" };
+    static final String[] CFG_INT = { "reload_min","saver_min","night_from","night_to","night_bright","rot_sec","cam_theme" };
+
+    String strDef(String k) {
+        if (k.equals("url")) return "http://homeassistant.local:8123";
+        if (k.equals("nzb_url")) return "http://192.168.178.53:8742";
+        if (k.equals("deezer_url")) return "https://www.deezer.com/";
+        if (k.equals("radio_url")) return "https://radio.midnox.de/listen/midnox/radio.mp3";
+        if (k.equals("weather_lat")) return "53.92";
+        if (k.equals("weather_lon")) return "10.70";
+        if (k.equals("mqtt_port")) return "1883";
+        if (k.equals("mqtt_base")) return "midnox-wand";
+        if (k.equals("start_view")) return "ha";
+        if (k.equals("pin")) return "0000";
+        for (int i = 0; i < TAB_KEYS.length; i++) if (k.equals("tab_name_" + TAB_KEYS[i])) return TAB_DEF[i];
+        return "";
+    }
+    boolean boolDef(String k) {
+        if (k.equals("always_on") || k.equals("night_on") || k.equals("mqtt_on") || k.equals("rot_on")) return false;
+        return true;   // deezer_app, saver_*, lock, wake_*, tab_vis_* -> an
+    }
+    int intDef(String k) {
+        if (k.equals("saver_min")) return 2;
+        if (k.equals("night_from")) return 22;
+        if (k.equals("night_to")) return 6;
+        if (k.equals("night_bright")) return 25;
+        if (k.equals("rot_sec")) return 30;
+        if (k.equals("cam_theme")) return 1;
+        return 0;   // reload_min
+    }
+
+    String stateJson() {
+        try {
+            JSONObject j = new JSONObject();
+            for (String k : CFG_STR) j.put(k, p.getString(k, strDef(k)));
+            for (String k : CFG_BOOL) j.put(k, p.getBoolean(k, boolDef(k)));
+            for (String k : CFG_INT) j.put(k, p.getInt(k, intDef(k)));
+            return j.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    void applyConfig(JSONObject j) {
+        android.content.SharedPreferences.Editor e = p.edit();
+        for (String k : CFG_STR) if (j.has(k)) e.putString(k, j.optString(k));
+        for (String k : CFG_BOOL) if (j.has(k)) e.putBoolean(k, j.optBoolean(k));
+        for (String k : CFG_INT) if (j.has(k)) e.putInt(k, j.optInt(k, intDef(k)));
+        e.apply();
+        runOnUiThread(new Runnable() { public void run() {
+            try {
+                camThemeIdx = p.getInt("cam_theme", 1);
+                try { if (p.getBoolean("lock", true)) tryLockTask(); else stopLockTask(); } catch (Exception ex) {}
+                applyCamTheme();
+                nightApplied = !isNight();
+                ensureCameraPermission();
+                applyMode();
+                rebuildRail();
+                startMqtt();
+                loadConfiguredUrl();
+            } catch (Exception ex) {}
+        }});
     }
 
     // ---------- Seitenleiste ----------
@@ -1790,6 +1967,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(18);
         box.setPadding(pad, pad, pad, pad);
+
+        TextView webCfg = new TextView(this);
+        String ip = localIp();
+        webCfg.setText(ip != null
+            ? "⚙ Einstellungen bequem am PC:\nhttp://" + ip + ":" + CFG_PORT + "   (gleiche PIN)"
+            : "⚙ PC-Einstellungen: Tablet-IP im WLAN, dann  http://<IP>:" + CFG_PORT);
+        webCfg.setTextColor(0xFF22D3EE);
+        webCfg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        webCfg.setPadding(0, 0, 0, dp(12));
+        webCfg.setTextIsSelectable(true);
+        box.addView(webCfg);
 
         final EditText url = add(box, "Home Assistant (http/https)", p.getString("url", "http://homeassistant.local:8123"));
         url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);

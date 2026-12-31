@@ -1,0 +1,6 @@
+# Laufzeitdaten NIE ins Repo (enthalten Passwort-Hash, secret, verschlüsselte Pakete)
+config.php
+limits.php
+packages.php
+*.php.tmp
+.lock

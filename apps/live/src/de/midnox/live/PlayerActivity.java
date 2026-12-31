@@ -1134,7 +1134,7 @@ public class PlayerActivity extends Activity implements Views.ListCb {
         h.postDelayed(r, ms);
     }
     void showStatus(String s, long ms) {
-        status.setText(s); status.setVisibility(View.VISIBLE);
+        status.setText(s); status.setVisibility(View.VISIBLE); status.bringToFront();
         h.removeCallbacks(hideStatusR);
         if (ms > 0) h.postDelayed(hideStatusR, ms);
     }

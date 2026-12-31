@@ -13,6 +13,10 @@ javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath $J -classpath "
 (cd build/classes && jar cf ../classes.jar .)
 $B/d8 --release --min-api 22 --lib $J --output build/dex build/classes.jar $(ls libs/*.jar 2>/dev/null)
 cp build/base.apk build/unsigned.apk && (cd build/dex && zip -q -j ../unsigned.apk classes*.dex)
+# Nicht-Class-Ressourcen aus den Bibliotheken (z.B. Paho .properties fuer Fehlertexte) mit in die APK
+rm -rf build/jarres && mkdir -p build/jarres
+for jar in libs/*.jar; do [ -f "$jar" ] && unzip -oq "$jar" -x '*.class' 'META-INF/*' -d build/jarres; done
+(cd build/jarres && find . -type f >/dev/null 2>&1 && zip -q -r ../unsigned.apk . >/dev/null 2>&1) || true
 [ -d native/lib ] && (cd native && zip -q -r ../build/unsigned.apk lib)
 $B/zipalign -f 4 build/unsigned.apk build/aligned.apk
 $B/apksigner sign --ks midnox.jks --ks-pass pass:midnox123 --out build/midnox-wand.apk build/aligned.apk

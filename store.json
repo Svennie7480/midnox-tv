@@ -7,9 +7,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.live",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-live.apk",
-      "version": "2.33",
+      "version": "2.34",
       "desc": "Deine eigene IPTV-App: Live-TV und Mediathek mit Filmen und Serien (Poster, Staffeln, Weiterschauen) aus M3U, Xtream Codes und Stalker-Portalen mit mehreren MACs. TV-Guide, Senderlogos, Favoriten, Senderzuordnung. Quickübertragen: alle Geräte im Netzwerk mit einem Tastendruck auf denselben Stand bringen – ohne Server. Einrichten per Handy, PC oder Einrichtungscode.",
-      "notes": "Fix: Statusmeldung bei der Code-Eingabe wird jetzt angezeigt (lag vorher hinter der QR-Seite).",
+      "notes": "Fix: Klare Meldung, wenn ein Einrichtungscode zu einem Paket ohne gespeicherte Quellen gehört (kein Absturz mehr).",
       "updated": "2026-12-31"
     },
     {

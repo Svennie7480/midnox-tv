@@ -40,9 +40,13 @@ final class Cloud {
     static String redeem(Context c, String code) throws Exception {
         JSONObject r = post(c, "redeem", new JSONObject().put("code", code.replaceAll("\\D", "")).put("device", device(c)));
         if (!r.optBoolean("ok")) throw new Exception(r.optString("msg", "Code nicht angenommen"));
+        JSONObject pkg = r.optJSONObject("package");
+        JSONArray src = pkg == null ? null : pkg.optJSONArray("sources");
+        if (pkg == null || src == null || src.length() == 0)
+            throw new Exception("Dieses Paket enthält noch keine Quellen. Im Panel: Paket öffnen, Quelle hinzufügen, SPEICHERN – und dafür einen neuen Code erzeugen.");
         U.prefs(c).edit().putString("pk_token", r.getString("token")).putInt("pk_ver", r.optInt("ver")).putString("pk_name", r.optString("name"))
             .putLong("pk_pulled", System.currentTimeMillis()).apply();
-        apply(c, r.getJSONObject("package"), true);
+        apply(c, pkg, true);
         return "Eingerichtet: " + r.optString("name");
     }
 
@@ -56,7 +60,9 @@ final class Cloud {
         if (r.optBoolean("revoked") || r.optInt("_http") == 410) { unlink(c); return true; }
         if (!r.optBoolean("ok") || !r.optBoolean("changed")) return false;
         U.prefs(c).edit().putInt("pk_ver", r.optInt("ver")).putString("pk_name", r.optString("name")).apply();
-        apply(c, r.getJSONObject("package"), false);
+        JSONObject pkg = r.optJSONObject("package");
+        if (pkg == null) return false;
+        apply(c, pkg, false);
         return true;
     }
     static boolean due(Context c) { return linked(c) && System.currentTimeMillis() - U.prefs(c).getLong("pk_pulled", 0) > 12 * 3600000L; }

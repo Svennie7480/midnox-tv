@@ -35,33 +35,27 @@ public class MqttBridge implements MqttCallbackExtended {
         if (host == null || host.trim().isEmpty()) { status = "Kein Broker/Host eingetragen"; return; }
         status = "verbinde … (" + host + ":" + port + ")";
         new Thread(new Runnable() { public void run() {
-            final String uri = "tcp://" + host + ":" + port;
-            int tries = 0;
-            while (!stopped && !connected) {
-                tries++;
-                try {
-                    if (client == null) {
-                        client = new MqttAsyncClient(uri, node + "-" + (System.currentTimeMillis() % 100000), new MemoryPersistence());
-                        client.setCallback(MqttBridge.this);
+            try {
+                final String uri = "tcp://" + host + ":" + port;
+                client = new MqttAsyncClient(uri, node + "-" + (System.currentTimeMillis() % 100000), new MemoryPersistence());
+                client.setCallback(MqttBridge.this);
+                MqttConnectOptions o = new MqttConnectOptions();
+                o.setAutomaticReconnect(true);
+                o.setCleanSession(true);
+                o.setConnectionTimeout(10);
+                o.setKeepAliveInterval(30);
+                if (user != null && !user.isEmpty()) o.setUserName(user);
+                if (pass != null && !pass.isEmpty()) o.setPassword(pass.toCharArray());
+                o.setWill(base + "/availability", "offline".getBytes(), 1, true);
+                // Asynchron verbinden; Ergebnis kommt über die Listener (kein close/retry -> kein Paho-Thread-Crash).
+                client.connect(o, null, new org.eclipse.paho.client.mqttv3.IMqttActionListener() {
+                    public void onSuccess(org.eclipse.paho.client.mqttv3.IMqttToken t) { /* connectComplete() meldet */ }
+                    public void onFailure(org.eclipse.paho.client.mqttv3.IMqttToken t, Throwable e) {
+                        status = "Fehler: " + describe(e);
                     }
-                    MqttConnectOptions o = new MqttConnectOptions();
-                    o.setAutomaticReconnect(true);
-                    o.setCleanSession(true);
-                    o.setConnectionTimeout(8);
-                    o.setKeepAliveInterval(30);
-                    if (user != null && !user.isEmpty()) o.setUserName(user);
-                    if (pass != null && !pass.isEmpty()) o.setPassword(pass.toCharArray());
-                    o.setWill(base + "/availability", "offline".getBytes(), 1, true);
-                    status = "verbinde … (Versuch " + tries + ")";
-                    client.connect(o).waitForCompletion(9000);
-                    // Erfolg -> connectComplete() setzt status/connected
-                } catch (Throwable e) {
-                    status = "Fehler: " + describe(e);
-                    try { if (client != null) { client.close(); } } catch (Throwable ignored) {}
-                    client = null;
-                    if (stopped) break;
-                    try { Thread.sleep(5000); } catch (Exception ignored) {}
-                }
+                });
+            } catch (Throwable e) {
+                status = "Fehler: " + describe(e);
             }
         }}).start();
     }

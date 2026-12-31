@@ -1814,20 +1814,22 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ---------- MQTT / Home Assistant ----------
     void startMqtt() {
-        stopMqtt();
-        if (!p.getBoolean("mqtt_on", false)) return;
-        final String host = p.getString("mqtt_host", "").trim();
-        if (host.isEmpty()) return;
-        int port = parseInt(p.getString("mqtt_port", "1883"), 1883);
-        mqtt = new MqttBridge(host, port, p.getString("mqtt_user", ""), p.getString("mqtt_pass", ""),
-                p.getString("mqtt_base", "midnox-wand"), new MqttBridge.Listener() {
-            public void onCommand(final String what, final String value) {
-                h.post(new Runnable() { public void run() { onMqttCommand(what, value); } });
-            }
-        });
-        mqtt.start();
-        h.postDelayed(mqttStateTick, 4000);
-        registerWake();
+        try {
+            stopMqtt();
+            if (!p.getBoolean("mqtt_on", false)) return;
+            final String host = p.getString("mqtt_host", "").trim();
+            if (host.isEmpty()) return;
+            int port = parseInt(p.getString("mqtt_port", "1883"), 1883);
+            mqtt = new MqttBridge(host, port, p.getString("mqtt_user", ""), p.getString("mqtt_pass", ""),
+                    p.getString("mqtt_base", "midnox-wand"), new MqttBridge.Listener() {
+                public void onCommand(final String what, final String value) {
+                    h.post(new Runnable() { public void run() { onMqttCommand(what, value); } });
+                }
+            });
+            mqtt.start();
+            h.postDelayed(mqttStateTick, 4000);
+            registerWake();
+        } catch (Throwable e) { mqtt = null; }
     }
 
     void stopMqtt() {

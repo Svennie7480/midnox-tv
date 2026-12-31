@@ -39,9 +39,9 @@
       "cat": "midnox",
       "pkg": "de.midnox.wand",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-wand.apk",
-      "version": "1.33",
+      "version": "1.34",
       "desc": "Wandpanel-Kiosk für Home Assistant: zeigt dein HA-Dashboard im Vollbild. Verlassen nur mit PIN, Admin-Bereich (Adresse, Zeiten, PIN) nur mit Passwort. Anzeige „immer an\" oder Bildschirmschoner mit Wecken per Kamera-Bewegung, Antippen oder Näherungssensor. Als Standard-Startbildschirm einrichtbar, startet nach dem Hochfahren automatisch.",
-      "notes": "Neu: MQTT-Status wird in der PC-Einstellungsseite angezeigt (verbunden/Fehlergrund), zuverlaessiger Reconnect zur Home-Assistant-Anbindung.",
+      "notes": "Fix: App-Absturz behoben (MQTT-Verbindung laeuft jetzt sicher im Hintergrund). PC-Einstellungsseite zeigt den MQTT-Status an (verbunden/Fehlergrund).",
       "updated": "2026-12-31"
     },
     {

@@ -295,7 +295,7 @@ function openAddMeal(key){const d=new Date(key+"T00:00:00");const sb=$("#sheetbo
           box.innerHTML=`<div style="padding:8px;color:var(--muted)"><span class="spin"></span> Lade Rezept & Zutaten …</div>`;
           ckRecipe(r.url).then(rec=>{addMeal(key,{n:rec.name||r.title,e:"🍳",ing:rec.ing});closeSheet();toast(rec.ing.length?"Rezept + "+rec.ing.length+" Zutaten übernommen":"Rezept übernommen");})
             .catch(()=>{box.innerHTML=`<div style="padding:8px;color:var(--danger)">Rezept konnte nicht geladen werden.</div>`;});});
-      }).catch(()=>{box.innerHTML=`<div style="padding:8px;color:var(--danger)">Keine Verbindung zu Chefkoch (geht nur mit Internet).</div>`;});};
+      }).catch(err=>{box.innerHTML=(err==="no-native"||!hasAndroid())?`<div style="padding:8px;color:var(--muted)">📱 Rezept-Import geht nur in der Handy-App. Am PC kannst du das Gericht von Hand eintragen.</div>`:`<div style="padding:8px;color:var(--danger)">Keine Verbindung zu Chefkoch (geht nur mit Internet).</div>`;});};
     go.onclick=run;$("#ck-q").addEventListener("keydown",e=>{if(e.key==="Enter")run();});}}
 
 /* ---------- Chefkoch (nativ, vom Handy aus) ---------- */

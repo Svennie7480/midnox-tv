@@ -85,7 +85,9 @@ function esc(s){ return (s==null?'':s+'').replace(/[&<>"]/g,m=>({'&':'&amp;','<'
 function el(tag,cls,html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
 function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
 async function ev(d){ try{ await fetch('/ev?pid='+pid+'&key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); }catch(e){} }
-function showMe(){ meEl.textContent=me.emoji+' '+me.name; }
+function showMe(){ meEl.textContent=me.emoji+' '+me.name; ensureLeave(); }
+function ensureLeave(){ if(!pid||document.getElementById('leave'))return; const b=el('button',null,'Verlassen'); b.id='leave'; b.style.cssText='margin-left:10px;border:0;border-radius:8px;background:#3a2020;color:#ffb3b3;font-weight:700;padding:6px 10px;font-size:13px'; b.onclick=leaveGame; document.getElementById('top').appendChild(b); }
+async function leaveGame(){ if(!confirm('Tisch verlassen?'))return; try{ await ev({leave:1}); }catch(e){} store('kr',null); location.reload(); }
 
 // ---- Beitreten ----
 function joinScreen(){

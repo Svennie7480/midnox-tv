@@ -81,7 +81,7 @@ public class TableActivity extends Activity {
         @JavascriptInterface public void log(String m) { android.util.Log.i("krimi", m); }
         @JavascriptInterface public String ip() { return U.ownIp(); }
         @JavascriptInterface public int port() { return Web.port; }
-        @JavascriptInterface public void exit() { finish(); }
+        @JavascriptInterface public void exit() { if (android.os.Build.VERSION.SDK_INT >= 21) finishAndRemoveTask(); else finish(); }
         /** Erzähler: Android-Sprachausgabe (Fallback, wenn keine eingesprochenen Clips dabei sind). */
         @JavascriptInterface public boolean say(String text) { if (tts == null || !ttsOk) return false; tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "n"); return true; }
         @JavascriptInterface public void hush() { if (tts != null) tts.stop(); }

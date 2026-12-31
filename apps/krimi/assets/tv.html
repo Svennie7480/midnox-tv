@@ -176,7 +176,7 @@ function onEvent(e){
     players.push({pid:e.pid,name:((d.name||'Gast')+'').trim().slice(0,14)||'Gast',emoji:d.emoji||'🕵️'}); SND.play('join');
     if(scene==='lobby') renderLobby(); sync(); return; }
   if(e.t==='rejoin'){ delete lastSent[e.pid]; sync(); return; }
-  if(e.t==='ev'){ const p=byId(e.pid); if(!p||!e.d) return; onInput(p,e.d); }
+  if(e.t==='ev'){ const p=byId(e.pid); if(!p||!e.d) return; if(e.d.leave){ players=players.filter(x=>x.pid!==e.pid); delete lastSent[e.pid]; toast(p.name+' hat den Tisch verlassen'); if(scene==='lobby') renderLobby(); sync(); return; } onInput(p,e.d); }
 }
 
 // ---------- Einstellungen ----------

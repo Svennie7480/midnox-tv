@@ -56,6 +56,8 @@ function vib(ms){ if(navigator.vibrate){ try{navigator.vibrate(ms);}catch(e){} }
 function setAccent(c){ document.documentElement.style.setProperty('--me',c); }
 
 async function ev(d){ try{ await fetch('/ev?pid='+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); }catch(e){} }
+function addLeave(){ if(document.getElementById('leave'))return; const b=document.createElement('button'); b.id='leave'; b.textContent='Verlassen'; b.style.cssText='margin-left:10px;border:0;border-radius:8px;background:#3a2020;color:#ffb3b3;font-weight:700;padding:6px 10px;font-size:13px'; b.onclick=leaveGame; document.getElementById('top').appendChild(b); }
+async function leaveGame(){ if(!confirm('Spiel verlassen?'))return; try{ await ev({leave:1}); }catch(e){} location.reload(); }
 
 // ---- Beitreten ----
 function joinScreen(){
@@ -72,7 +74,7 @@ function joinScreen(){
   const go=document.createElement('button'); go.className='send'; go.style.marginTop='auto'; go.textContent='Beitreten'; app.appendChild(go);
   setAccent(me.color);
   go.onclick=async()=>{ me.name=(inp.value||'Gast').slice(0,12); go.disabled=true; go.textContent='Verbinde…';
-    try{ const r=await fetch('/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(me)}); const j=await r.json(); pid=j.pid; meEl.innerHTML='<span class="dot" style="background:'+me.color+'"></span>'+me.emoji+' '+me.name; poll(); }
+    try{ const r=await fetch('/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(me)}); const j=await r.json(); pid=j.pid; meEl.innerHTML='<span class="dot" style="background:'+me.color+'"></span>'+me.emoji+' '+me.name; addLeave(); poll(); }
     catch(e){ go.disabled=false; go.textContent='Nochmal'; } };
 }
 

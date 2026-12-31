@@ -107,8 +107,10 @@
       "cat": "midnox",
       "pkg": "de.midnox.hitster",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-hitster.apk",
-      "version": "1.1",
-      "desc": "Das Musik-Ratespiel für den Fernseher: Der Fernseher spielt einen Song-Ausschnitt, ihr ratet nicht den Titel, sondern ordnet ihn in eure Zeitleiste ein – älter oder neuer als eure Karten? Richtig = Karte gehört dir, wer zuerst 10 Karten hat, gewinnt. Handys sind die Controller (QR-Code scannen, keine App für Gäste nötig). Rund 500 Hits von den 50ern bis heute, Auswahl nach Jahrzehnt oder deutsche Hits, Wechsel-Joker, bis 8 Spieler. Braucht Internet (Song-Ausschnitte von Deezer)."
+      "version": "1.2",
+      "desc": "Das Musik-Ratespiel für den Fernseher: Der Fernseher spielt einen Song-Ausschnitt, ihr ratet nicht den Titel, sondern ordnet ihn in eure Zeitleiste ein – älter oder neuer als eure Karten? Richtig = Karte gehört dir, wer zuerst 10 Karten hat, gewinnt. Handys sind die Controller (QR-Code scannen, keine App für Gäste nötig). Rund 500 Hits von den 50ern bis heute, Auswahl nach Jahrzehnt oder deutsche Hits, Wechsel-Joker, bis 8 Spieler. Braucht Internet (Song-Ausschnitte von Deezer).",
+      "updated": "2026-12-31",
+      "notes": "Mitspieler koennen per Knopf verlassen; Gastgeber kann in der Lobby Spieler rauswerfen (Pfeil runter waehlen, OK entfernen)."
     },
     {
       "id": "midnox-infoscreen",

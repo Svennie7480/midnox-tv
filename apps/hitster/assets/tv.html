@@ -71,7 +71,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function toast(t,ms){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2500); }
 const PAL=['#7C3AED','#3B5BF0','#06B6D4','#10B981','#F59E0B','#EF4444','#EC4899','#8B5CF6'];
-let players=[], seq=0, scene='lobby', ipUrl='', POOL=[], G=null;
+let players=[], seq=0, scene='lobby', ipUrl='', POOL=[], G=null, kickIdx=-1;
 const byId=id=>players.find(p=>p.pid===id);
 function push(pid,view){ fetch('/push?to='+pid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(view)}).catch(()=>{}); }
 const broadcast=v=>players.forEach(p=>push(p.pid,v));
@@ -92,9 +92,9 @@ function renderLobby(){
   const shortUrl=ipUrl.replace('http://','');
   root.innerHTML='<h1>midnox <b>Hitster</b></h1><div class="sub">Hör den Song, ordne ihn in deine Zeitleiste ein – wer zuerst '+SET.goal+' Karten hat, gewinnt.</div>'
    +'<div class="row"><div class="join"><div class="qr">'+qrSvg(ipUrl)+'</div><div class="url">'+esc(shortUrl)+'</div><div class="hint">Handy im selben WLAN:<br>Code scannen oder Adresse öffnen.</div></div>'
-   +'<div style="flex:1;display:flex;flex-direction:column;gap:2.5vh"><div class="plist">'+(players.length?players.map(p=>'<div class="pl"><span class="d" style="background:'+p.color+'"></span>'+p.emoji+' '+esc(p.name)+'</div>').join(''):'<div class="sub">Noch niemand da – scannt den Code!</div>')+'</div>'
-   +'<div><span class="btn" style="opacity:'+(players.length?1:.4)+'">OK  ▶ Weiter zu den Einstellungen</span></div></div></div>'
-   +'<div class="hintbar">Zurück = App beenden</div>';
+   +'<div style="flex:1;display:flex;flex-direction:column;gap:2.5vh"><div class="plist">'+(players.length?players.map((p,i)=>'<div class="pl" style="'+(kickIdx===i?'border-color:#ff5555;background:#2a1414':'')+'"><span class="d" style="background:'+p.color+'"></span>'+p.emoji+' '+esc(p.name)+(kickIdx===i?' ✕':'')+'</div>').join(''):'<div class="sub">Noch niemand da – scannt den Code!</div>')+'</div>'
+   +(kickIdx>=0?'':'<div><span class="btn" style="opacity:'+(players.length?1:.4)+'">OK  ▶ Weiter zu den Einstellungen</span></div>')+'</div></div>'
+   +'<div class="hintbar">'+(kickIdx>=0?'◀ ▶ Spieler wählen · OK entfernen · Zurück abbrechen':(players.length?'↓ Spieler entfernen · OK Weiter · Zurück beenden':'Zurück = App beenden'))+'</div>';
 }
 function renderSetup(){
   scene='setup';
@@ -190,14 +190,38 @@ function endGame(w){
   else { root.innerHTML='<div class="win"><div class="em">🎵</div><div class="nm">Keine Songs mehr</div><div class="sub" style="font-size:3.4vh">Prüft die Internetverbindung oder wählt eine andere Musikauswahl.</div><div style="margin-top:4vh"><span class="btn">OK ▶ Zurück</span></div></div>'; broadcast({t:'done',emoji:'🎵',title:'Spiel zu Ende'}); }
   scene='end';
 }
-function toLobby(){ au.pause(); G=null; players.forEach(p=>push(p.pid,{t:'wait',emoji:p.emoji,title:'Gleich geht’s weiter',sub:'Der Fernseher wählt das nächste Spiel.'})); renderLobby(); }
+function kickPlayer(pid,self){
+  const p=byId(pid); if(!p)return;
+  try{ push(pid,{t:'wait',emoji:'👋',title:self?'Tschüss!':'Du bist raus',sub:self?'Du hast das Spiel verlassen.':'Der Gastgeber hat dich entfernt.'}); }catch(e){}
+  players=players.filter(x=>x.pid!==pid);
+  if(G){
+    const idx=G.order.indexOf(pid);
+    if(idx>=0){
+      const oldLen=G.order.length, curIdx=G.turn%oldLen, wasCur=(idx===curIdx);
+      G.order.splice(idx,1); delete G.tl[pid]; delete G.skips[pid];
+      const newLen=G.order.length;
+      if(newLen===0){ toast('Keine Spieler mehr'); toLobby(); return; }
+      if(idx<curIdx) G.turn--;
+      G.turn=((G.turn%newLen)+newLen)%newLen;
+      toast(p.name+(self?' hat verlassen':' entfernt'));
+      if(wasCur){ G.turn=idx%newLen; startTurn(); } else if(G.phase==='listen') showListen();
+    } else { delete G.tl[pid]; delete G.skips[pid]; toast(p.name+(self?' hat verlassen':' entfernt')); }
+  } else {
+    toast(p.name+(self?' hat verlassen':' entfernt'));
+    if(scene==='lobby'){ if(kickIdx>=0){ if(players.length===0) kickIdx=-1; else if(kickIdx>=players.length) kickIdx=players.length-1; } renderLobby(); }
+    else if(scene==='setup') renderSetup();
+  }
+}
+function toLobby(){ au.pause(); G=null; kickIdx=-1; players.forEach(p=>push(p.pid,{t:'wait',emoji:p.emoji,title:'Gleich geht’s weiter',sub:'Der Fernseher wählt das nächste Spiel.'})); renderLobby(); }
 
 // ---- Ereignisse ----
 function onEvent(e){
   if(e.t==='join'){ if(byId(e.pid))return; const d=e.d||{}; const p={pid:e.pid,name:(d.name||'Gast').slice(0,12),emoji:d.emoji||'🙂',color:d.color||PAL[players.length%PAL.length]}; players.push(p); SND.play('join');
     if(scene==='lobby'){ renderLobby(); push(p.pid,{t:'wait',emoji:p.emoji,title:'Drin, '+p.name+'!',sub:'Gleich geht’s los…'}); }
     else { push(p.pid,{t:'wait',emoji:'🎮',title:'Willkommen!',sub:'Du bist beim nächsten Spiel dabei.'}); if(scene==='setup')renderSetup(); }
-  } else if(e.t==='ev'){ const p=byId(e.pid); if(!p||!G)return; const d=e.d||{};
+  } else if(e.t==='ev'){ const p=byId(e.pid); if(!p)return; const d=e.d||{};
+    if(d.leave){ kickPlayer(e.pid,true); return; }
+    if(!G)return;
     if(G.phase==='listen'&&p===curP()){
       if(typeof d.pos==='number') reveal(d.pos);
       else if(d.replay){ au.currentTime=0; au.play().catch(()=>{}); }
@@ -206,7 +230,18 @@ function onEvent(e){
   }
 }
 window.TV={ key(k){ SND.resume();
-  if(scene==='lobby'){ if(k==='ok'){ if(players.length){ setRow=0; renderSetup(); SND.play('select'); } else toast('Erst Spieler beitreten lassen'); } else if(k==='back'){ try{ Android.exit(); }catch(e){} } return; }
+  if(scene==='lobby'){
+    if(kickIdx>=0){
+      if(k==='left'){ kickIdx=(kickIdx-1+players.length)%players.length; renderLobby(); }
+      else if(k==='right'){ kickIdx=(kickIdx+1)%players.length; renderLobby(); }
+      else if(k==='ok'){ const p=players[kickIdx]; if(p) kickPlayer(p.pid,false); }
+      else if(k==='back'||k==='up'){ kickIdx=-1; renderLobby(); }
+      return;
+    }
+    if(k==='ok'){ if(players.length){ setRow=0; renderSetup(); SND.play('select'); } else toast('Erst Spieler beitreten lassen'); }
+    else if(k==='down'){ if(players.length){ kickIdx=0; SND.play('select'); renderLobby(); } }
+    else if(k==='back'){ try{ Android.exit(); }catch(e){} }
+    return; }
   if(scene==='setup'){ setKey(k); return; }
   if(scene==='end'){ if(k==='ok'||k==='back') toLobby(); return; }
   if(!G)return;

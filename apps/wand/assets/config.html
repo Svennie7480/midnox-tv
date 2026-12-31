@@ -61,6 +61,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0
 </div>
 <div class="save-bar">
   <span class="status" id="status">Mit PIN verbinden, um die Einstellungen zu laden.</span>
+  <span class="status" id="mqtt" style="margin-right:12px"></span>
   <button class="ghost" id="reload" title="Werte neu laden">Neu laden</button>
   <button class="primary" id="save" disabled>Speichern</button>
 </div>
@@ -166,6 +167,14 @@ function fieldEl(f){
   return wrap;
 }
 function setStatus(msg,cls){const s=$("#status");s.textContent=msg;s.className="status"+(cls?" "+cls:"");}
+function setMqtt(s){const el=$("#mqtt");if(!el)return;if(!s){el.textContent="";el.className="status";return;}
+  const ok=s.indexOf("verbunden")===0;const err=s.indexOf("Fehler")===0||s.indexOf("verloren")>=0;
+  el.textContent="MQTT: "+s;el.className="status"+(ok?" ok":(err?" err":""));}
+let mqttTimer=null;
+async function refreshMqtt(){
+  if(!pin)return;
+  try{const r=await fetch("/state?pin="+encodeURIComponent(pin));if(!r.ok)return;const d=await r.json();setMqtt(d.mqtt_status);}catch(e){}
+}
 async function load(){
   pin=$("#pin").value.trim();if(!pin){setStatus("Bitte PIN eingeben.","err");return;}
   setStatus("Lade …");
@@ -177,6 +186,8 @@ async function load(){
     for(const k in d){const el=$("#f_"+k);if(!el)continue;if(el.type==="checkbox")el.checked=!!d[k];else el.value=d[k];}
     document.body.classList.remove("locked");$("#save").disabled=false;
     setStatus("Verbunden – Einstellungen geladen.","ok");
+    setMqtt(d.mqtt_status);
+    if(!mqttTimer)mqttTimer=setInterval(refreshMqtt,5000);
   }catch(e){setStatus("Verbindung fehlgeschlagen.","err");}
 }
 async function save(){
@@ -192,6 +203,7 @@ async function save(){
     if(r.status===403){setStatus("Falsche PIN.","err");return;}
     if(!r.ok)throw 0;
     setStatus("Gespeichert & übernommen ✓","ok");
+    setTimeout(refreshMqtt,1500);setTimeout(refreshMqtt,6000);
   }catch(e){setStatus("Speichern fehlgeschlagen.","err");}
 }
 $("#connect").onclick=load;

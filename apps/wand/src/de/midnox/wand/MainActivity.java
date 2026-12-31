@@ -532,6 +532,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             for (String k : CFG_STR) j.put(k, p.getString(k, strDef(k)));
             for (String k : CFG_BOOL) j.put(k, p.getBoolean(k, boolDef(k)));
             for (String k : CFG_INT) j.put(k, p.getInt(k, intDef(k)));
+            j.put("mqtt_status", mqtt != null ? mqtt.status
+                    : (p.getBoolean("mqtt_on", false) ? "nicht gestartet" : "deaktiviert"));
             return j.toString();
         } catch (Exception e) { return "{}"; }
     }

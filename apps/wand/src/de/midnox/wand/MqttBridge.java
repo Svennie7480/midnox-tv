@@ -20,6 +20,8 @@ public class MqttBridge implements MqttCallbackExtended {
     final String node = "midnoxwand";
     MqttAsyncClient client;
     volatile boolean connected;
+    volatile boolean stopped;
+    volatile String status = "–";   // sichtbar in der Web-Konfig
 
     MqttBridge(String host, int port, String user, String pass, String base, Listener l) {
         this.host = host; this.port = port; this.user = user; this.pass = pass;
@@ -28,34 +30,65 @@ public class MqttBridge implements MqttCallbackExtended {
     }
 
     void start() {
+        stopped = false;
+        connected = false;
+        if (host == null || host.trim().isEmpty()) { status = "Kein Broker/Host eingetragen"; return; }
+        status = "verbinde … (" + host + ":" + port + ")";
         new Thread(new Runnable() { public void run() {
-            try {
-                String uri = "tcp://" + host + ":" + port;
-                client = new MqttAsyncClient(uri, node + "-" + (System.currentTimeMillis() % 100000), new MemoryPersistence());
-                client.setCallback(MqttBridge.this);
-                MqttConnectOptions o = new MqttConnectOptions();
-                o.setAutomaticReconnect(true);
-                o.setCleanSession(true);
-                o.setConnectionTimeout(10);
-                o.setKeepAliveInterval(30);
-                if (user != null && !user.isEmpty()) o.setUserName(user);
-                if (pass != null && !pass.isEmpty()) o.setPassword(pass.toCharArray());
-                o.setWill(base + "/availability", "offline".getBytes(), 1, true);
-                client.connect(o);
-            } catch (Exception ignored) {}
+            final String uri = "tcp://" + host + ":" + port;
+            int tries = 0;
+            while (!stopped && !connected) {
+                tries++;
+                try {
+                    if (client == null) {
+                        client = new MqttAsyncClient(uri, node + "-" + (System.currentTimeMillis() % 100000), new MemoryPersistence());
+                        client.setCallback(MqttBridge.this);
+                    }
+                    MqttConnectOptions o = new MqttConnectOptions();
+                    o.setAutomaticReconnect(true);
+                    o.setCleanSession(true);
+                    o.setConnectionTimeout(8);
+                    o.setKeepAliveInterval(30);
+                    if (user != null && !user.isEmpty()) o.setUserName(user);
+                    if (pass != null && !pass.isEmpty()) o.setPassword(pass.toCharArray());
+                    o.setWill(base + "/availability", "offline".getBytes(), 1, true);
+                    status = "verbinde … (Versuch " + tries + ")";
+                    client.connect(o).waitForCompletion(9000);
+                    // Erfolg -> connectComplete() setzt status/connected
+                } catch (Throwable e) {
+                    status = "Fehler: " + describe(e);
+                    try { if (client != null) { client.close(); } } catch (Throwable ignored) {}
+                    client = null;
+                    if (stopped) break;
+                    try { Thread.sleep(5000); } catch (Exception ignored) {}
+                }
+            }
         }}).start();
     }
 
     void stop() {
+        stopped = true;
         connected = false;
+        status = "aus";
         try { if (client != null) { pub("availability", "offline", true); client.disconnect(); client.close(); } }
-        catch (Exception ignored) {}
+        catch (Throwable ignored) {}
         client = null;
+    }
+
+    static String describe(Throwable e) {
+        StringBuilder sb = new StringBuilder();
+        String m = e.getMessage();
+        sb.append(m != null ? m : e.getClass().getSimpleName());
+        Throwable c = e.getCause();
+        if (c != null && c.getMessage() != null) sb.append(" – ").append(c.getMessage());
+        String s = sb.toString();
+        if (s.length() > 160) s = s.substring(0, 160);
+        return s;
     }
 
     void pub(String suffix, String payload, boolean retain) {
         try {
-            if (client == null) return;
+            if (client == null || !connected) return;
             MqttMessage m = new MqttMessage(payload.getBytes("UTF-8"));
             m.setQos(1); m.setRetained(retain);
             client.publish(base + "/" + suffix, m);
@@ -67,6 +100,7 @@ public class MqttBridge implements MqttCallbackExtended {
     // ---- Callbacks ----
     @Override public void connectComplete(boolean reconnect, String serverURI) {
         connected = true;
+        status = reconnect ? "verbunden (reconnect)" : "verbunden ✓";
         try {
             pub("availability", "online", true);
             publishDiscovery();
@@ -74,7 +108,10 @@ public class MqttBridge implements MqttCallbackExtended {
         } catch (Exception ignored) {}
     }
 
-    @Override public void connectionLost(Throwable cause) { connected = false; }
+    @Override public void connectionLost(Throwable cause) {
+        connected = false;
+        status = "Verbindung verloren" + (cause != null && cause.getMessage() != null ? ": " + cause.getMessage() : "") + " – reconnect …";
+    }
 
     @Override public void messageArrived(String topic, MqttMessage message) {
         if (listener == null) return;

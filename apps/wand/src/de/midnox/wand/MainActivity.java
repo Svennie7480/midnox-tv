@@ -187,7 +187,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     // Tableiste (konfigurierbar: Sichtbarkeit, Name, Reihenfolge)
     java.util.LinkedHashMap<String, LinearLayout> tabViews = new java.util.LinkedHashMap<String, LinearLayout>();
     static final String[] TAB_KEYS  = {"ha", "nzb", "media", "cam", "deezer", "radio", "bilder"};
-    static final int[]    TAB_ICONS = {IconView.HOME, IconView.DOWNLOAD, IconView.MEDIA, IconView.CAM, IconView.NOTE, IconView.RADIO};
+    static final int[]    TAB_ICONS = {IconView.HOME, IconView.DOWNLOAD, IconView.MEDIA, IconView.CAM, IconView.NOTE, IconView.RADIO, IconView.IMAGE};
     static final String[] TAB_DEF   = {"Home", "NZB", "Media", "Kamera", "Deezer", "Radio", "Bilder"};
 
     float downX, downY;

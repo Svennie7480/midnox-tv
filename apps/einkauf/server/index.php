@@ -122,6 +122,13 @@ input,select,button,textarea{font-family:inherit;font-size:15px;color:var(--ink)
 .chipbtn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .chipbtn:active{transform:scale(.95)}
 .sugg{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 2px;margin-top:6px}
+.planactions{display:flex;gap:8px;margin:2px 2px 8px}
+.planactions button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:13px;border-radius:14px;padding:11px 8px}
+.planactions button.prim{border:none;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.pcalc{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--hair);border-radius:14px;padding:8px 12px;font-weight:700;margin-bottom:4px}
+.pstep{display:flex;align-items:center;gap:12px}
+.pstep button{width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-size:18px;font-weight:800}
+.pstep b{min-width:22px;text-align:center;font-size:17px}
 .sugg::-webkit-scrollbar{display:none}
 .scard{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:9px 12px;font-weight:700;font-size:13px;display:flex;gap:7px;align-items:center}
 .scard:active{border-color:var(--brand)}
@@ -158,8 +165,7 @@ input,select,button,textarea{font-family:inherit;font-size:15px;color:var(--ink)
 .tchip.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 .item{touch-action:pan-y;transition:transform .05s linear}
 </style>
-<script>window.__WEB__=true;window.__ADMIN__=<?php echo is_admin()?"true":"false"; ?>;</script>
-</head>
+<script>window.__WEB__=true;window.__ADMIN__=<?php echo is_admin()?"true":"false"; ?>;</script></head>
 <body>
 <div class="app">
   <div class="head">
@@ -188,6 +194,7 @@ input,select,button,textarea{font-family:inherit;font-size:15px;color:var(--ink)
     </section>
     <section id="view-plan" class="view">
       <div class="weeknav"><button id="wk-prev">‹</button><div class="lbl" id="wk-label">Diese Woche</div><button id="wk-next">›</button></div>
+      <div class="planactions"><button id="wk-shop" class="prim">🛒 Wocheneinkauf</button><button id="wk-fill">🎲 Leere Tage füllen</button></div>
       <div id="plan"></div>
     </section>
   </div>
@@ -222,6 +229,13 @@ const MEALS=[
  {n:"Wraps",e:"🌯",ing:[["Wraps",1,"Pkg"],["Hähnchenbrust",600,"g"],["Salat",1,"Stück"],["Tomaten",2,"Stück"],["Joghurtsauce",1,"Glas"]]}
 ];
 const DAYNAMES=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+const BASE_PORTIONS=4;const CNT_UNITS=/^(Stück|Pkg|Dose|Glas|Becher|Bund|Kopf|Zehe|Scheibe|Tasse|Kugel)$/;
+function roundQty(v,u){if(CNT_UNITS.test(u)||!u)return Math.max(1,Math.round(v));if(v>=100)return Math.round(v/10)*10;return Math.round(v*10)/10;}
+function weekIngredients(factor){const days=isoOfWeek(weekOffset).map(isoStr);const acc={},order=[];
+  days.forEach(k=>mealsOn(k).forEach(m=>(m.ing||[]).forEach(([n,q,u])=>{const key=n.toLowerCase()+"|"+(u||"");const qn=parseFloat(String(q).replace(",","."));
+    if(!acc[key]){acc[key]={n,u:u||"",q:(isFinite(qn)&&q!=="")?qn:null};order.push(key);}
+    else if(isFinite(qn)&&q!==""){acc[key].q=(acc[key].q||0)+qn;}})));
+  return order.map(key=>{const a=acc[key];let q="";if(a.q!=null){q=String(roundQty(a.q*factor,a.u));}return [a.n,q,a.u];});}
 // Kategorien in Ladenlauf-Reihenfolge
 const CATS=[["obst","🥦 Obst & Gemüse"],["milch","🧀 Molkerei & Eier"],["fleisch","🥩 Fleisch & Fisch"],["brot","🍞 Brot & Backwaren"],["tk","🧊 Tiefkühl"],["vorrat","🥫 Vorrat & Trocken"],["suess","🍫 Süßes & Snacks"],["getraenke","🧃 Getränke"],["haushalt","🧻 Haushalt & Drogerie"],["sonstiges","🧺 Sonstiges"]];
 const CAT_KW={
@@ -327,6 +341,21 @@ function mealRow(m){const v=m.votes||{};const ups=Object.keys(v).filter(k=>v[k]=
 function voteMeal(id,dir){if(!cfg.name){openSettings("Bitte zuerst deinen Namen eintragen, damit Sarah sieht wer abgestimmt hat.");return;}const m=meals.find(x=>x.id===id);if(!m)return;m.votes=m.votes||{};if(m.votes[cfg.name]===dir)delete m.votes[cfg.name];else m.votes[cfg.name]=dir;m.u=now();save();renderPlan();}
 function addMeal(key,m){meals.push({id:uid(),d:key,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});save();renderPlan();toast(m.n+" eingeplant");}
 function delMeal(id){const m=meals.find(x=>x.id===id);if(m){m.del=true;m.u=now();save();renderPlan();}}
+function fillWeek(){const days=isoOfWeek(weekOffset).map(isoStr);const empties=days.filter(k=>mealsOn(k).length===0);if(!empties.length){toast("Alle Tage sind schon geplant");return;}
+  const pool=MEALS.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  empties.forEach((k,idx)=>{const m=pool[idx%pool.length];meals.push({id:uid(),d:k,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});});
+  save();renderPlan();toast(empties.length+" Tage gefüllt 🎲");}
+function openWeekShop(){const sb=$("#sheetbody");
+  function draw(){const f=(cfg.persons||BASE_PORTIONS)/BASE_PORTIONS,ings=weekIngredients(f);
+    sb.innerHTML=`<h3>🛒 Wocheneinkauf</h3>
+      <div class="pcalc"><span>👥 Portionen</span><div class="pstep"><button data-p="-">–</button><b>${cfg.persons||BASE_PORTIONS}</b><button data-p="+">+</button></div></div>
+      <div style="color:var(--muted);font-size:12px;margin:4px 2px 10px">Mengen umgerechnet (Rezepte ≈ 4 Portionen)</div>
+      ${ings.length?`<div class="card" style="box-shadow:none;padding:4px 8px;margin-bottom:6px;max-height:42vh;overflow:auto">${ings.map(([n,q,u])=>`<div class="ingrow">${emojiFor(n)} ${esc(n)}<span class="ipill">${q?esc(q)+(u==='Stück'?'×':(u?' '+esc(u):'')):'–'}</span></div>`).join("")}</div><button class="primary" id="ws-add">🛒 ${ings.length} Zutaten auf den Zettel</button>`:`<div class="empty" style="padding:26px">Diese Woche sind noch keine Gerichte mit Zutaten geplant.</div>`}
+      <button class="linkbtn" id="ws-close">Schließen</button>`;
+    sb.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{let p=(cfg.persons||BASE_PORTIONS)+(b.dataset.p==="+"?1:-1);cfg.persons=Math.max(1,Math.min(20,p));DB.save("cfg",cfg);draw();});
+    const a=$("#ws-add");if(a)a.onclick=()=>{mergeIntoList(ings);closeSheet();toast(ings.length+" Zutaten hinzugefügt");goto("list");};
+    $("#ws-close").onclick=closeSheet;}
+  draw();openSheet();}
 
 /* ---------- Sheets ---------- */
 function openSheet(){$("#sheet").classList.add("on");}
@@ -336,12 +365,13 @@ function openAddMeal(key){const d=new Date(key+"T00:00:00");const sb=$("#sheetbo
     <div class="addrow" style="margin-bottom:8px"><input id="meal-name" class="fld name" placeholder="Eigenes Gericht eingeben" autocomplete="off"><button class="add" id="meal-add">+</button></div>
     ${hasAndroid()?`<div class="addrow" style="margin-bottom:6px"><input id="ck-q" class="fld name" placeholder="🔎 Rezept bei Chefkoch.de suchen" autocomplete="off"><button class="add" id="ck-go" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">🔎</button></div><div id="ck-res"></div>`:``}
     <div class="sect" style="margin:10px 2px 8px">Schnell-Vorschläge</div>
-    <div class="sugg">${MEALS.map((m,i)=>`<button class="scard" data-pick="${i}">${m.e} ${esc(m.n)}</button>`).join("")}</div>
+    <div class="sugg"><button class="scard" data-rand style="background:var(--brandSoft);color:var(--brand2);font-weight:800">🎲 Überrasch mich</button>${MEALS.map((m,i)=>`<button class="scard" data-pick="${i}">${m.e} ${esc(m.n)}</button>`).join("")}</div>
     <button class="linkbtn" id="meal-close">Abbrechen</button>`;
   openSheet();
   $("#meal-add").onclick=()=>{const n=$("#meal-name").value.trim();if(!n)return;addMeal(key,{n,e:"🍽️",ing:[]});closeSheet();};
   $("#meal-close").onclick=closeSheet;
   sb.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{addMeal(key,MEALS[+b.dataset.pick]);closeSheet();});
+  const rb=sb.querySelector("[data-rand]");if(rb)rb.onclick=()=>{addMeal(key,MEALS[Math.floor(Math.random()*MEALS.length)]);closeSheet();};
   const go=$("#ck-go");
   if(go){const run=()=>{const q=$("#ck-q").value.trim();if(!q)return;const box=$("#ck-res");
       box.innerHTML=`<div style="padding:8px;color:var(--muted)"><span class="spin"></span> Suche bei Chefkoch …</div>`;
@@ -458,6 +488,8 @@ $("#in-name").addEventListener("change",()=>{const h=hist[$("#in-name").value.tr
 $("#plan").addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){openAddMeal(add.dataset.add);return;}const mealEl=e.target.closest(".meal");if(e.target.closest("[data-vote]")&&mealEl){voteMeal(mealEl.dataset.id,+e.target.closest("[data-vote]").dataset.vote);return;}const actions=e.target.closest(".mealactions");if(actions){const m=actions.previousElementSibling.previousElementSibling;const id=m?m.dataset.id:null;if(e.target.closest("[data-ing]"))openIngredients(id);else if(e.target.closest("[data-delmeal]"))delMeal(id);}});
 $("#wk-prev").onclick=()=>{weekOffset--;renderPlan();};
 $("#wk-next").onclick=()=>{weekOffset++;renderPlan();};
+$("#wk-shop").onclick=openWeekShop;
+$("#wk-fill").onclick=fillWeek;
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>goto(b.dataset.v));
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow(false);});

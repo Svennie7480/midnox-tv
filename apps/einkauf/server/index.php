@@ -401,7 +401,7 @@ function renderPlan(){const days=isoOfWeek(weekOffset),el=$("#plan");
     return `<div class="day ${isTom?'tom':''} ${isToday?'today':''}"><div class="dhead"><span class="dn">${DAYNAMES[idx]}</span><span class="dd">${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</span>${tag}</div>${dm.map(mealRow).join("")}<button class="ghost" data-add="${key}">+ Gericht hinzufügen</button></div>`;}).join("");}
 function mealRow(m){const v=m.votes||{};const ups=Object.keys(v).filter(k=>v[k]===1),downs=Object.keys(v).filter(k=>v[k]===-1);const my=v[cfg.name]||0;
   const voters=(ups.length||downs.length)?`<div class="voters">${ups.length?`<b>👍 ${ups.map(esc).join(", ")}</b>`:``}${ups.length&&downs.length?` · `:``}${downs.length?`<i>👎 ${downs.map(esc).join(", ")}</i>`:``}</div>`:`<div class="voters"></div>`;
-  return `<div class="meal" data-id="${m.id}"><span class="me">${m.e||"🍽️"}</span><span class="mn">${esc(m.n)}</span><div class="vote"><button class="vbtn up ${my===1?'on':''}" data-vote="1">👍 ${ups.length}</button><button class="vbtn down ${my===-1?'on':''}" data-vote="-1">👎 ${downs.length}</button></div></div>${voters}<div class="mealactions">${m.ing&&m.ing.length?`<button class="chipbtn" data-ing>🛒 Zutaten auf den Zettel</button>`:``}<button class="chipbtn ghost" data-delmeal>Entfernen</button></div>`;}
+  return `<div class="meal" data-id="${m.id}"><span class="me">${m.e||"🍽️"}</span><span class="mn">${esc(m.n)}</span><div class="vote"><button class="vbtn up ${my===1?'on':''}" data-vote="1">👍 ${ups.length}</button><button class="vbtn down ${my===-1?'on':''}" data-vote="-1">👎 ${downs.length}</button></div></div>${voters}<div class="mealactions">${m.ing&&m.ing.length?`<button class="chipbtn" data-ing>🛒 Zutaten auf den Zettel</button>`:``}<button class="chipbtn" data-movemeal>📅 Verschieben</button><button class="chipbtn ghost" data-delmeal>Entfernen</button></div>`;}
 function voteMeal(id,dir){if(!cfg.name){openSettings("Bitte zuerst deinen Namen eintragen, damit Sarah sieht wer abgestimmt hat.");return;}const m=meals.find(x=>x.id===id);if(!m)return;m.votes=m.votes||{};if(m.votes[cfg.name]===dir)delete m.votes[cfg.name];else m.votes[cfg.name]=dir;m.u=now();save();renderPlan();}
 function addMeal(key,m){meals.push({id:uid(),d:key,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});save();renderPlan();toast(m.n+" eingeplant");}
 function delMeal(id){const m=meals.find(x=>x.id===id);if(m){m.del=true;m.u=now();save();renderPlan();}}
@@ -412,6 +412,17 @@ function fillWeek(){const days=isoOfWeek(weekOffset).map(isoStr);const empties=d
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   empties.forEach((k,idx)=>{const m=pool[idx%pool.length];meals.push({id:uid(),d:k,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});});
   save();renderPlan();toast(empties.length+" Tage gefüllt 🎲");}
+function openMovePicker(id){const m=meals.find(x=>x.id===id);if(!m)return;let wo=weekOffset;const sb=$("#sheetbody");
+  function lbl(days){return wo===0?"Diese Woche":wo===1?"Nächste Woche":wo===-1?"Letzte Woche":days[0].toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+" – "+days[6].toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});}
+  function draw(){const days=isoOfWeek(wo);
+    sb.innerHTML=`<h3>${m.e||"🍽️"} ${esc(m.n)} verschieben</h3>
+      <div class="weeknav"><button data-w="-">‹</button><div class="lbl">${lbl(days)}</div><button data-w="+">›</button></div>
+      <div class="mgrid">${days.map((d,idx)=>{const k=isoStr(d);return `<button data-day="${k}" class="${k===m.d?'on':''}">${DAYNAMES[idx].slice(0,2)}. ${d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})}</button>`;}).join("")}</div>
+      <button class="linkbtn" id="mv-close">Abbrechen</button>`;
+    $("#mv-close").onclick=closeSheet;
+    sb.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{wo+=b.dataset.w==="+"?1:-1;draw();});
+    sb.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{if(b.dataset.day!==m.d){m.d=b.dataset.day;m.u=now();save();renderPlan();toast("Verschoben");}closeSheet();});}
+  draw();openSheet();}
 function openWeekShop(){const sb=$("#sheetbody");
   function draw(){const f=(cfg.persons||BASE_PORTIONS)/BASE_PORTIONS,ings=weekIngredients(f);
     sb.innerHTML=`<h3>🛒 Wocheneinkauf</h3>
@@ -557,7 +568,7 @@ $("#in-name").addEventListener("change",()=>{const h=hist[$("#in-name").value.tr
  L.addEventListener("touchmove",e=>{if(!el)return;const t=e.touches[0];const dx=t.clientX-x0,dy=t.clientY-y0;if(!sw&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.5)sw=true;if(sw){e.preventDefault();const d=Math.max(-160,Math.min(0,dx));el.style.transform="translateX("+d+"px)";el.style.opacity=String(Math.max(.35,1+d/220));}},{passive:false});
  L.addEventListener("touchend",e=>{if(!el)return;const dx=e.changedTouches[0].clientX-x0;if(sw&&dx<-85){const i=list.find(x=>x.id===id);if(i){i.del=true;i.u=now();}save();renderList();toast("Gelöscht");}else{el.style.transform="";el.style.opacity="";}el=null;id=null;sw=false;},{passive:true});
 })();
-$("#plan").addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){openAddMeal(add.dataset.add);return;}const mealEl=e.target.closest(".meal");if(e.target.closest("[data-vote]")&&mealEl){voteMeal(mealEl.dataset.id,+e.target.closest("[data-vote]").dataset.vote);return;}const actions=e.target.closest(".mealactions");if(actions){const m=actions.previousElementSibling.previousElementSibling;const id=m?m.dataset.id:null;if(e.target.closest("[data-ing]"))openIngredients(id);else if(e.target.closest("[data-delmeal]"))delMeal(id);}});
+$("#plan").addEventListener("click",e=>{const add=e.target.closest("[data-add]");if(add){openAddMeal(add.dataset.add);return;}const mealEl=e.target.closest(".meal");if(e.target.closest("[data-vote]")&&mealEl){voteMeal(mealEl.dataset.id,+e.target.closest("[data-vote]").dataset.vote);return;}const actions=e.target.closest(".mealactions");if(actions){const m=actions.previousElementSibling.previousElementSibling;const id=m?m.dataset.id:null;if(e.target.closest("[data-ing]"))openIngredients(id);else if(e.target.closest("[data-movemeal]"))openMovePicker(id);else if(e.target.closest("[data-delmeal]"))delMeal(id);}});
 $("#wk-prev").onclick=()=>{weekOffset--;renderPlan();};
 $("#wk-next").onclick=()=>{weekOffset++;renderPlan();};
 $("#wk-shop").onclick=openWeekShop;

@@ -536,9 +536,9 @@
       "cat": "Werkzeuge",
       "pkg": "de.midnox.einkauf",
       "url": "https://raw.githubusercontent.com/Svennie7480/midnox-tv/main/release/midnox-einkaufszettel.apk",
-      "version": "1.7",
+      "version": "1.8",
       "desc": "Schöner Einkaufszettel + Essensplaner im midnox-Look. Produkte mit Mengen & Einheiten (L, g, kg, Stück …), Wochen-Essensplan mit Vorschlägen und Abstimmen (👍/👎 pro Person), Zutaten direkt auf den Zettel. Hell/Dunkel wählbar. Sync über gemeinsamen Haushalt-Code (du & Sarah seht dieselbe Liste und die Essenswünsche gegenseitig). In-App-Update.",
-      "notes": "Vorlagen speichern/laden, Preise + Budget mit Summe, Barcode-Scanner (Kamera), Nachkauf-Radar (erinnert an faellige Produkte). Web-Version als PWA installierbar.",
+      "notes": "Neu: „Mag ich nicht\"-Liste (z. B. Fisch, Erbsen) – solche Gerichte werden bei „Leere Tage fuellen\" und „Ueberrasch mich\" uebersprungen. Plus Vorlagen, Preise/Budget, Barcode-Scanner, Nachkauf-Radar, PWA.",
       "updated": "2027-01-01"
     }
   ]

@@ -405,8 +405,11 @@ function mealRow(m){const v=m.votes||{};const ups=Object.keys(v).filter(k=>v[k]=
 function voteMeal(id,dir){if(!cfg.name){openSettings("Bitte zuerst deinen Namen eintragen, damit Sarah sieht wer abgestimmt hat.");return;}const m=meals.find(x=>x.id===id);if(!m)return;m.votes=m.votes||{};if(m.votes[cfg.name]===dir)delete m.votes[cfg.name];else m.votes[cfg.name]=dir;m.u=now();save();renderPlan();}
 function addMeal(key,m){meals.push({id:uid(),d:key,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});save();renderPlan();toast(m.n+" eingeplant");}
 function delMeal(id){const m=meals.find(x=>x.id===id);if(m){m.del=true;m.u=now();save();renderPlan();}}
+function mealBlocked(m){const dl=cfg.dislikes||[];if(!dl.length)return false;const hay=((m.n||"")+" "+((m.ing||[]).map(x=>x[0]).join(" "))).toLowerCase();return dl.some(k=>k&&hay.indexOf(k)>=0);}
+function mealPool(){return MEALS.filter(m=>!mealBlocked(m));}
 function fillWeek(){const days=isoOfWeek(weekOffset).map(isoStr);const empties=days.filter(k=>mealsOn(k).length===0);if(!empties.length){toast("Alle Tage sind schon geplant");return;}
-  const pool=MEALS.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const pool=mealPool();if(!pool.length){toast("Mit deinen Ausschlüssen bleibt kein Gericht übrig");return;}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   empties.forEach((k,idx)=>{const m=pool[idx%pool.length];meals.push({id:uid(),d:k,n:m.n,e:m.e||"🍽️",votes:{},ing:(m.ing||[]).map(x=>x.slice()),u:now()});});
   save();renderPlan();toast(empties.length+" Tage gefüllt 🎲");}
 function openWeekShop(){const sb=$("#sheetbody");
@@ -435,7 +438,7 @@ function openAddMeal(key){const d=new Date(key+"T00:00:00");const sb=$("#sheetbo
   $("#meal-add").onclick=()=>{const n=$("#meal-name").value.trim();if(!n)return;addMeal(key,{n,e:"🍽️",ing:[]});closeSheet();};
   $("#meal-close").onclick=closeSheet;
   sb.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{addMeal(key,MEALS[+b.dataset.pick]);closeSheet();});
-  const rb=sb.querySelector("[data-rand]");if(rb)rb.onclick=()=>{addMeal(key,MEALS[Math.floor(Math.random()*MEALS.length)]);closeSheet();};
+  const rb=sb.querySelector("[data-rand]");if(rb)rb.onclick=()=>{const pool=mealPool();if(!pool.length){toast("Mit deinen Ausschlüssen bleibt kein Gericht übrig");return;}addMeal(key,pool[Math.floor(Math.random()*pool.length)]);closeSheet();};
   const go=$("#ck-go");
   if(go){const run=()=>{const q=$("#ck-q").value.trim();if(!q)return;const box=$("#ck-res");
       box.innerHTML=`<div style="padding:8px;color:var(--muted)"><span class="spin"></span> Suche bei Chefkoch …</div>`;
@@ -474,13 +477,14 @@ function openSettings(hint){const sb=$("#sheetbody");const ver=hasAndroid()?Andr
       <button data-t="auto" class="${cfg.theme==='auto'?'on':''}">Auto</button>
     </div>
     <div class="flabel">Budget fürs Einkaufen (€, optional)</div><input id="set-budget" class="fld" type="number" inputmode="decimal" step="0.01" min="0" placeholder="z. B. 80 – zeigt Summe & Rest" value="${cfg.budget||''}">
+    <div class="flabel">Mag ich nicht (kommagetrennt)</div><input id="set-dislikes" class="fld" placeholder="z. B. Fisch, Lachs, Erbsen" value="${esc((cfg.dislikes||[]).join(', '))}" autocapitalize="off"><div class="status off"><span class="d"></span><span>Gerichte mit diesen Zutaten werden bei „Leere Tage füllen" und „Überrasch mich" übersprungen</span></div>
     <button class="primary" id="set-save">Speichern</button>
     <div class="flabel" style="margin-top:18px">App-Version</div>
     <div class="status ${updateVer?'ok':'off'}"><span class="d"></span><span>${esc(ver)}${updateVer?` · Update ${esc(updateVer)} verfügbar`:` · aktuell`}</span></div>
     ${hasAndroid()?`<button class="${updateVer?'primary':'secondary'}" id="set-upd">${updateVer?"Update installieren":"Nach Update suchen"}</button>`:``}
     <button class="linkbtn" id="set-close">Schließen</button>`;
   openSheet();
-  $("#set-save").onclick=()=>{cfg.name=$("#set-name").value.trim();cfg.code=$("#set-code").value.trim().replace(/[^a-zA-Z0-9_-]/g,"-");cfg.url=$("#set-url").value.trim()||DEFAULT_SYNC;const bv=parseFloat(($("#set-budget").value||"").replace(",","."));cfg.budget=(isFinite(bv)&&bv>0)?+bv.toFixed(2):0;DB.save("cfg",cfg);closeSheet();toast("Gespeichert");renderList();renderPlan();syncNow(true);};
+  $("#set-save").onclick=()=>{cfg.name=$("#set-name").value.trim();cfg.code=$("#set-code").value.trim().replace(/[^a-zA-Z0-9_-]/g,"-");cfg.url=$("#set-url").value.trim()||DEFAULT_SYNC;const bv=parseFloat(($("#set-budget").value||"").replace(",","."));cfg.budget=(isFinite(bv)&&bv>0)?+bv.toFixed(2):0;cfg.dislikes=$("#set-dislikes").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);DB.save("cfg",cfg);closeSheet();toast("Gespeichert");renderList();renderPlan();syncNow(true);};
   $("#set-close").onclick=closeSheet;
   if(window.__WEB__){const _c=document.createElement("div");_c.style.marginTop="14px";_c.innerHTML='<div class="flabel">Konto</div>'+(window.__ADMIN__?'<button class="secondary" id="set-users">👥 Benutzer verwalten</button>':'')+'<button class="linkbtn" id="set-logout">Abmelden</button>';$("#sheetbody").appendChild(_c);const _su=document.getElementById("set-users");if(_su)_su.onclick=()=>location.href="users.php";document.getElementById("set-logout").onclick=()=>location.href="logout.php";}
   else{const _c=document.createElement("div");_c.style.marginTop="14px";

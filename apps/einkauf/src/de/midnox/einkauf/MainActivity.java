@@ -1,11 +1,15 @@
 package de.midnox.einkauf;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -22,6 +26,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     WebView wv;
     String updateVer, updateUrl;
+    PermissionRequest pendingPerm;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -35,12 +40,27 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setUserAgentString(s.getUserAgentString() + " NoxEinkauf/1.0");
+        s.setMediaPlaybackRequiresUserGesture(false);
         wv.addJavascriptInterface(new Bridge(), "Android");
         wv.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 String u = r.getUrl().toString();
                 if (u.startsWith("file:")) return false;
                 open(u); return true;
+            }
+        });
+        // Kamera-Freigabe fuer den Barcode-Scanner (getUserMedia im WebView)
+        wv.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() { public void run() {
+                    if (android.os.Build.VERSION.SDK_INT < 23
+                            || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(request.getResources());
+                    } else {
+                        pendingPerm = request;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, 7);
+                    }
+                }});
             }
         });
         setContentView(wv);
@@ -86,6 +106,14 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.onKeyDown(k, e);
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] perms, int[] res) {
+        if (rc == 7 && pendingPerm != null) {
+            final PermissionRequest r = pendingPerm; pendingPerm = null;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) r.grant(r.getResources());
+            else r.deny();
+        } else super.onRequestPermissionsResult(rc, perms, res);
     }
 
     @Override protected void onPause() { super.onPause(); wv.onPause(); }

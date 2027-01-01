@@ -70,7 +70,7 @@ label.l{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0
 const $=s=>document.querySelector(s);
 const CAM_THEMES=["Profi (dunkel)","Wiese & Katze","Winter & Fuchs","Wald & Eule","Meer & Fisch","Sternennacht"];
 const START=[["ha","Home"],["nzb","NZB"],["media","Media"],["deezer","Deezer"],["cam","Kamera"]];
-const TABS=[["ha","Home"],["nzb","NZB"],["media","Media"],["cam","Kamera"],["deezer","Deezer"],["radio","Radio"]];
+const TABS=[["ha","Home"],["nzb","NZB"],["media","Media"],["cam","Kamera"],["deezer","Deezer"],["radio","Radio"],["bilder","Bilder"]];
 // Schema: Reiter -> Felder. t: text|int|bool|select|area ; opts für select
 const SCHEMA={
  "Allgemein":[
@@ -122,6 +122,13 @@ const SCHEMA={
    {k:"rot_on",t:"bool",l:"Dashboard-Wechsel aktiv"},
    {k:"rot_sec",t:"int",l:"Wechsel alle X Sekunden"},
    {k:"rot_urls",t:"area",l:"Dashboard-URLs (eine pro Zeile)"}
+ ],
+ "Bilder":[
+   {k:"img_name1",t:"text",l:"Bild 1 – Name"},{k:"img_url1",t:"text",l:"Bild 1 – URL"},
+   {k:"img_name2",t:"text",l:"Bild 2 – Name"},{k:"img_url2",t:"text",l:"Bild 2 – URL"},
+   {k:"img_name3",t:"text",l:"Bild 3 – Name"},{k:"img_url3",t:"text",l:"Bild 3 – URL"},
+   {k:"img_name4",t:"text",l:"Bild 4 – Name"},{k:"img_url4",t:"text",l:"Bild 4 – URL"},
+   {k:"img_name5",t:"text",l:"Bild 5 – Name"},{k:"img_url5",t:"text",l:"Bild 5 – URL"}
  ],
  "Tabs & Start":TABS.flatMap(([k,def])=>[
    {k:"tab_vis_"+k,t:"bool",l:"Tab "+def+" anzeigen"},

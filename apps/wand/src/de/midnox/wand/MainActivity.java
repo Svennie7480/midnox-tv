@@ -49,6 +49,10 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ScrollView;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.widget.LinearLayout;
 import android.widget.ArrayAdapter;
 import android.widget.RadioButton;
@@ -91,6 +95,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     SharedPreferences p;
     FrameLayout root;
     WebView web;
+    FrameLayout imgOverlay; ImageView imgView; TextView imgCaption; View galleryOverlay;
     String defaultUA, desktopUA;
     View saver;
     View scrim;
@@ -181,9 +186,9 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // Tableiste (konfigurierbar: Sichtbarkeit, Name, Reihenfolge)
     java.util.LinkedHashMap<String, LinearLayout> tabViews = new java.util.LinkedHashMap<String, LinearLayout>();
-    static final String[] TAB_KEYS  = {"ha", "nzb", "media", "cam", "deezer", "radio"};
+    static final String[] TAB_KEYS  = {"ha", "nzb", "media", "cam", "deezer", "radio", "bilder"};
     static final int[]    TAB_ICONS = {IconView.HOME, IconView.DOWNLOAD, IconView.MEDIA, IconView.CAM, IconView.NOTE, IconView.RADIO};
-    static final String[] TAB_DEF   = {"Home", "NZB", "Media", "Kamera", "Deezer", "Radio"};
+    static final String[] TAB_DEF   = {"Home", "NZB", "Media", "Kamera", "Deezer", "Radio", "Bilder"};
 
     float downX, downY;
 
@@ -348,6 +353,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         sv.addView(cl, clp);
         saver = sv;
         root.addView(saver, new FrameLayout.LayoutParams(-1, -1));
+
+        // Vollbild-Bild-Overlay (Rubrik „Bilder") – liegt ganz oben, bleibt auch über Standby stehen
+        imgOverlay = new FrameLayout(this);
+        imgOverlay.setBackgroundColor(0xFF000000);
+        imgOverlay.setVisibility(View.GONE);
+        imgView = new ImageView(this);
+        imgView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        imgOverlay.addView(imgView, new FrameLayout.LayoutParams(-1, -1));
+        imgCaption = new TextView(this);
+        imgCaption.setTextColor(0xFFFFFFFF);
+        imgCaption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+        imgCaption.getPaint().setFakeBoldText(true);
+        imgCaption.setShadowLayer(dp(6), 0, dp(2), 0xCC000000);
+        imgCaption.setVisibility(View.GONE);
+        FrameLayout.LayoutParams icp = new FrameLayout.LayoutParams(-2, -2);
+        icp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        icp.bottomMargin = dp(40);
+        imgOverlay.addView(imgCaption, icp);
+        imgOverlay.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { hideImage(); } });
+        root.addView(imgOverlay, new FrameLayout.LayoutParams(-1, -1));
         // Lustiger Spruch im Schoner – schräg, an zufälliger Stelle
         saverFun = new TextView(this);
         saverFun.setTextSize(TypedValue.COMPLEX_UNIT_SP, 38);
@@ -492,10 +517,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     static final String[] CFG_STR = { "url","nzb_url","media_url","deezer_url","cam_url1","cam_url2","cam_url3","cam_url4",
         "cam_name1","cam_name2","cam_name3","cam_name4","radio_url","weather_lat","weather_lon",
         "mqtt_host","mqtt_port","mqtt_user","mqtt_pass","mqtt_base","rot_urls","start_view","pin",
-        "tab_name_ha","tab_name_nzb","tab_name_media","tab_name_cam","tab_name_deezer","tab_name_radio" };
+        "tab_name_ha","tab_name_nzb","tab_name_media","tab_name_cam","tab_name_deezer","tab_name_radio","tab_name_bilder",
+        "img_name1","img_url1","img_name2","img_url2","img_name3","img_url3","img_name4","img_url4","img_name5","img_url5" };
     static final String[] CFG_BOOL = { "deezer_app","always_on","saver_clock","saver_fun","saver_weather","lock",
         "wake_cam","wake_prox","night_on","mqtt_on","rot_on",
-        "tab_vis_ha","tab_vis_nzb","tab_vis_media","tab_vis_cam","tab_vis_deezer","tab_vis_radio" };
+        "tab_vis_ha","tab_vis_nzb","tab_vis_media","tab_vis_cam","tab_vis_deezer","tab_vis_radio","tab_vis_bilder" };
     static final String[] CFG_INT = { "reload_min","saver_min","night_from","night_to","night_bright","rot_sec","cam_theme" };
 
     String strDef(String k) {
@@ -510,6 +536,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (k.equals("start_view")) return "ha";
         if (k.equals("pin")) return "0000";
         for (int i = 0; i < TAB_KEYS.length; i++) if (k.equals("tab_name_" + TAB_KEYS[i])) return TAB_DEF[i];
+        for (int i = 1; i <= 5; i++) if (k.equals("img_name" + i)) return "Bild " + i;
         return "";
     }
     boolean boolDef(String k) {
@@ -856,6 +883,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     void selectView(String v) {
+        hideImage(); closeGallery();
         // Deezer: immer die App öffnen (falls aktiviert). Fehlt die App -> Play Store, nicht der Webplayer.
         if ("deezer".equals(v) && p.getBoolean("deezer_app", true)) {
             closeRail();
@@ -867,6 +895,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         closeRail();
         if ("cam".equals(v)) { camFull = -1; startCam(); return; }
         stopCam();
+        if ("bilder".equals(v)) { openGallery(); return; }
         loadView(viewUrl(v));
         publishView();
     }
@@ -1373,6 +1402,101 @@ public class MainActivity extends Activity implements SensorEventListener {
         applyUA();
         web.loadUrl(url.trim());
         lastNav = System.currentTimeMillis();
+    }
+
+    // ---- Rubrik „Bilder" ----
+    void showImage(String spec) {
+        final String url = resolveImage(spec);
+        if (url == null) { runOnUiThread(new Runnable() { public void run() { hideImage(); } }); return; }
+        runOnUiThread(new Runnable() { public void run() { wake(); } });
+        new Thread(new Runnable() { public void run() {
+            final Bitmap bmp = loadBitmap(url);
+            runOnUiThread(new Runnable() { public void run() {
+                if (bmp == null) { Toast.makeText(MainActivity.this, "Bild konnte nicht geladen werden", Toast.LENGTH_SHORT).show(); return; }
+                imgView.setImageBitmap(bmp);
+                imgOverlay.setVisibility(View.VISIBLE);
+                imgOverlay.bringToFront();
+                wake();
+            } });
+        } }).start();
+    }
+    void hideImage() {
+        if (imgOverlay == null) return;
+        imgOverlay.setVisibility(View.GONE);
+        imgView.setImageBitmap(null);
+    }
+    String resolveImage(String spec) {
+        if (spec == null) return null;
+        String s = spec.trim();
+        if (s.isEmpty() || s.equalsIgnoreCase("off") || s.equalsIgnoreCase("aus") || s.equalsIgnoreCase("hide")) return null;
+        for (int i = 1; i <= 5; i++) {
+            String nm = p.getString("img_name" + i, "Bild " + i);
+            if (s.equalsIgnoreCase(nm)) { String u = p.getString("img_url" + i, "").trim(); return u.isEmpty() ? null : u; }
+        }
+        if (s.matches("[1-5]")) { String u = p.getString("img_url" + s, "").trim(); return u.isEmpty() ? null : u; }
+        return s;
+    }
+    Bitmap loadBitmap(String url) {
+        try {
+            if (url.startsWith("/") || url.startsWith("file:")) return BitmapFactory.decodeFile(url.replaceFirst("^file://", ""));
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setInstanceFollowRedirects(true);
+            c.setConnectTimeout(8000); c.setReadTimeout(12000);
+            c.connect();
+            java.io.InputStream in = c.getInputStream();
+            Bitmap b = BitmapFactory.decodeStream(in);
+            in.close(); c.disconnect();
+            return b;
+        } catch (Throwable e) { return null; }
+    }
+    void closeGallery() { if (galleryOverlay != null) { root.removeView(galleryOverlay); galleryOverlay = null; } }
+    void openGallery() {
+        closeGallery(); wake();
+        ScrollView sc = new ScrollView(this);
+        sc.setBackgroundColor(0xF2000000);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(28), dp(28), dp(28), dp(28));
+        TextView h = new TextView(this); h.setText("Bilder"); h.setTextColor(0xFFFFFFFF);
+        h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26); h.getPaint().setFakeBoldText(true); h.setPadding(0, 0, 0, dp(16));
+        col.addView(h);
+        int count = 0;
+        for (int i = 1; i <= 5; i++) {
+            final String u = p.getString("img_url" + i, "").trim();
+            if (u.isEmpty()) continue;
+            count++;
+            final String nm = p.getString("img_name" + i, "Bild " + i);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(12), dp(12), dp(12)); row.setBackgroundColor(0xFF1A1526);
+            final ImageView th = new ImageView(this); th.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            th.setBackgroundColor(0xFF0E0B18);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(170), dp(104)); tp.rightMargin = dp(18);
+            row.addView(th, tp);
+            TextView lbl = new TextView(this); lbl.setText(nm); lbl.setTextColor(0xFFFFFFFF); lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            row.addView(lbl);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.bottomMargin = dp(12);
+            col.addView(row, rp);
+            row.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { showImage(u); } });
+            new Thread(new Runnable() { public void run() {
+                final Bitmap b = loadBitmap(u);
+                runOnUiThread(new Runnable() { public void run() { if (b != null) th.setImageBitmap(b); } });
+            } }).start();
+        }
+        if (count == 0) {
+            TextView e = new TextView(this);
+            e.setText("Noch keine Bilder hinterlegt.\nIm Admin / auf der PC-Seite unter \u201EBilder\u201C je einen Namen und eine Bild-URL eintragen.");
+            e.setTextColor(0xFFB9B9C7); e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            col.addView(e);
+        }
+        TextView close = new TextView(this); close.setText("\u2715  Schlie\u00DFen");
+        close.setTextColor(0xFFFF8080); close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20); close.setPadding(0, dp(24), 0, 0);
+        close.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { selectView("ha"); } });
+        col.addView(close);
+        sc.addView(col);
+        galleryOverlay = sc;
+        root.addView(galleryOverlay, new FrameLayout.LayoutParams(-1, -1));
+        galleryOverlay.bringToFront();
     }
 
     void reloadCurrent() {
@@ -1896,6 +2020,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             reloadCurrent();
         } else if ("notify".equals(what)) {
             showNotify(value);
+        } else if ("image".equals(what) || "bild".equals(what)) {
+            showImage(value);
         }
         publishView();
     }

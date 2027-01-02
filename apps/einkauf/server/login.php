@@ -33,25 +33,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?><!doctype html><html lang="de"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0912">
 <title>midnox Einkaufszettel – <?= $setup ? 'Einrichtung' : 'Login' ?></title>
 <style>
-:root{--bg:#0e0b1a;--card:#17132a;--fg:#ece9f5;--muted:#9a93b8;--acc:#7c5cff;--acc2:#19d3c5;--err:#ff5d6c;--bd:#2a2342}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-background:radial-gradient(1200px 600px at 20% -10%,#241a44,transparent),var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--fg)}
-.box{width:92%;max-width:360px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
-h1{margin:0 0 4px;font-size:22px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--muted);font-size:13px;margin-bottom:18px}
-input{width:100%;margin:7px 0;padding:13px 14px;border-radius:12px;border:1px solid var(--bd);background:#120f22;color:var(--fg);font-size:15px}
-button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;font-size:15px;font-weight:700;color:#fff;
-background:linear-gradient(90deg,var(--acc),var(--acc2));cursor:pointer}
-.err{background:rgba(255,93,108,.12);border:1px solid var(--err);color:#ffb3bb;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:10px}
+:root{--bg:#0a0912;--card:#16131f;--card2:#1b1829;--ink:#edecf7;--muted:#9793b6;--line:#2a2740;--hair:rgba(255,255,255,.06);--brand:#8b5cf6;--brand2:#22d3ee;--brandSoft:rgba(139,92,246,.16);--danger:#fb5f7f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;
+ background:radial-gradient(130% 80% at 85% -10%,rgba(34,211,238,.10),transparent 60%),radial-gradient(120% 70% at 0% 0%,rgba(139,92,246,.16),transparent 55%),var(--bg)}
+.box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--hair);border-radius:22px;padding:24px 22px 26px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:18px}
+.logo{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:26px;flex:0 0 auto;box-shadow:0 8px 20px rgba(34,211,238,.28),inset 0 1px 0 rgba(255,255,255,.3)}
+.eyebrow{display:block;font-size:10px;font-weight:800;letter-spacing:2.5px;color:var(--muted);margin-bottom:2px}
+h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 2px 16px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:14px 2px 6px;letter-spacing:.3px}
+input{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-size:15px;outline:none;transition:border .15s,box-shadow .15s}
+input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brandSoft)}
+button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;
+ background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 10px 22px rgba(34,211,238,.28)}
+button:active{transform:scale(.99)}
+.err{background:rgba(251,95,127,.12);border:1px solid var(--danger);color:#ffb3bb;padding:11px 13px;border-radius:12px;font-size:13px;margin-bottom:4px}
 </style></head><body>
 <form class="box" method="post" autocomplete="on">
-  <h1>🛒 Einkaufszettel</h1>
-  <div class="sub"><?= $setup ? 'Ersteinrichtung – lege das Admin-Konto an.' : 'Bitte anmelden.' ?></div>
+  <div class="brand"><div class="logo">🛒</div><div><span class="eyebrow">MIDNOX</span><h1>Einkaufszettel</h1></div></div>
+  <div class="sub"><?= $setup ? 'Ersteinrichtung – lege dein Admin-Konto an.' : 'Bitte melde dich an.' ?></div>
   <?php if ($err) echo '<div class="err">' . htmlspecialchars($err) . '</div>'; ?>
-  <input name="u" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autofocus>
-  <input name="p" type="password" placeholder="Passwort" autocomplete="<?= $setup ? 'new-password' : 'current-password' ?>">
+  <label>Benutzername</label>
+  <input name="u" placeholder="z. B. sven" autocomplete="username" autocapitalize="off" autofocus>
+  <label>Passwort</label>
+  <input name="p" type="password" placeholder="••••••••" autocomplete="<?= $setup ? 'new-password' : 'current-password' ?>">
   <button><?= $setup ? 'Admin anlegen & starten' : 'Anmelden' ?></button>
 </form></body></html>
